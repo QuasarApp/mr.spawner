@@ -429,16 +429,27 @@ void BaseToolsTest::runCommand() {
     QVERIFY(result.output.contains(QStringLiteral("hello-from-the-test")));
     QVERIFY(result.output.contains(QStringLiteral("timed_out: false")));
 
-    // The command runs in the given working directory.
+    // The command runs in the given working directory. 'pwd' prints the
+    // working directory in the POSIX shells, 'cd' (with no arguments)
+    // does the same in cmd.exe, the Windows execution backend of
+    // run_command ('cd' with no arguments changes to the home directory
+    // in POSIX shells and prints nothing, so the commands can not be
+    // shared between the platforms).
+#if defined(Q_OS_WIN)
+    const QString printWorkingDirCommand = QStringLiteral("cd");
+#else
+    const QString printWorkingDirCommand = QStringLiteral("pwd");
+#endif
     parameters.remove(QStringLiteral("command"));
-    parameters.insert(QStringLiteral("command"), QStringLiteral("pwd"));
+    parameters.insert(QStringLiteral("command"), printWorkingDirCommand);
     result = runTool(QStringLiteral("run_command"), parameters);
     QVERIFY(result.isSuccessful());
     // The temporary directory path may be a symlink on macOS, compare
     // the canonical paths.
     QDir canonicalProject(m_project->path());
-    QVERIFY(result.output.contains(QDir(canonicalProject.absolutePath()).absolutePath())
-            || result.output.contains(m_project->path()));
+    QVERIFY2(result.output.contains(QDir(canonicalProject.absolutePath()).absolutePath())
+                     || result.output.contains(m_project->path()),
+             qPrintable(QStringLiteral("the working directory was not printed: ") + result.output));
 
     // A failing command is fed back to the model as a structured error
     // with the exit code in the output.
