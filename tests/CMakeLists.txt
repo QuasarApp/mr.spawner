@@ -29,18 +29,18 @@ add_custom_target(
 set(QT_ROOT_DIR "$ENV{QT_ROOT_DIR}")
 message("QT_ROOT_DIR = ${QT_ROOT_DIR}")
 
-set(TEST_CLASSES Core Tools Skills McpServer NetworkProtocol Plugin ContextStorage)
+# The test suite of the project is implemented as a single QObject
+# (MrSpawnerTest): every test case is a method (slot) of that class,
+# following the QuasarAppLib test suite structure
+# (submodules/QuasarAppLib/QuasarAppTests/tst_quasarapp.cpp). The whole
+# suite builds one test executable.
+set(TEST_EXEC ${PROJECT_NAME}-tests)
 
-foreach (TEST_CLASS ${TEST_CLASSES})
-    string(TOLOWER ${TEST_CLASS} TEST_CLASS_LOWER)
-    set(TEST_EXEC ${PROJECT_NAME}-tests-${TEST_CLASS})
+add_executable(${TEST_EXEC} mrspawnerTest.cpp mrspawnerTest.h)
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
 
-    add_executable(${TEST_EXEC} ${TEST_CLASS_LOWER}test.cpp ${TEST_CLASS_LOWER}test.h)
-    target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
+# Register the test executable with the QuasarApp CI test targets. The
+# test argument makes QtTest write the test_report.txt report.
+addTestsArg(${PROJECT_NAME} ${TEST_EXEC} "-o;test_report.txt;-txt")
 
-    # Register the test executable with the QuasarApp CI test targets. The
-    # test argument makes QtTest write the test_report.txt report.
-    addTestsArg(${TEST_CLASS} ${TEST_EXEC} "-o;test_report.txt;-txt")
-
-    add_dependencies(deployTest${TEST_CLASS} ${TEST_EXEC} prepareTestDir)
-endforeach()
+add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
