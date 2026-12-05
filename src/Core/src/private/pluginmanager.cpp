@@ -1,0 +1,220 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#include "Core/pluginmanager.h"
+
+#include "Interfaces/IPlugin.h"
+#include "Interfaces/ITool.h"
+#include "Interfaces/IToolManager.h"
+#include "Interfaces/IToolProvider.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QPluginLoader>
+#include <QSharedPointer>
+
+namespace MrSpawner {
+
+PluginManager::PluginManager(QObject *parent) : IPluginManager(parent) {
+}
+
+void PluginManager::setToolManager(IToolManager *toolManager) {
+    m_toolManager = toolManager;
+}
+
+IToolManager *PluginManager::toolManager() const {
+    return m_toolManager;
+}
+
+bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
+    if (plugin.isNull()) {
+        return false;
+    }
+
+    const QString pluginName = plugin->name();
+    if (pluginName.isEmpty() || m_plugins.contains(pluginName)) {
+        return false;
+    }
+
+    m_plugins.insert(pluginName, plugin);
+    emit pluginRegistered(pluginName);
+    return true;
+}
+
+bool PluginManager::unregisterPlugin(const QString &pluginName) {
+    if (m_plugins.remove(pluginName) == 0) {
+        return false;
+    }
+
+    m_loaders.remove(pluginName);
+    m_pluginTools.remove(pluginName);
+    emit pluginUnregistered(pluginName);
+    return true;
+}
+
+bool PluginManager::hasPlugin(const QString &pluginName) const {
+    return m_plugins.contains(pluginName);
+}
+
+QSharedPointer<IPlugin> PluginManager::plugin(const QString &pluginName) const {
+    return m_plugins.value(pluginName);
+}
+
+QStringList PluginManager::plugins() const {
+    return m_plugins.keys();
+}
+
+bool PluginManager::loadPlugin(const QString &pluginPath) {
+    const QFileInfo pluginInfo(pluginPath);
+    if (!pluginInfo.exists() || !pluginInfo.isFile()) {
+        const QString error = QStringLiteral("The plugin library does not exist: %1").arg(pluginPath);
+        m_errors.insert(pluginInfo.completeBaseName(), error);
+        return false;
+    }
+
+    const QString pluginName = pluginInfo.completeBaseName();
+    if (m_plugins.contains(pluginName)) {
+        const QString error = QStringLiteral("The plugin is already registered: %1").arg(pluginName);
+        m_errors.insert(pluginName, error);
+        return false;
+    }
+
+    auto loader = QSharedPointer<QPluginLoader>::create(pluginPath);
+    QObject *root = loader->instance();
+    if (root == nullptr) {
+        const QString error = QStringLiteral("The plugin library can not be loaded: %1")
+                                      .arg(loader->errorString());
+        m_errors.insert(pluginName, error);
+        return false;
+    }
+
+    auto *plugin = qobject_cast<IPlugin *>(root);
+    if (plugin == nullptr) {
+        // The library is a valid Qt plugin but not a Mr.Spawner plugin:
+        // the root component does not implement the IPlugin interface.
+        const QString error = QStringLiteral("The library is not a Mr.Spawner plugin: %1").arg(pluginPath);
+        m_errors.insert(pluginName, error);
+        loader->unload();
+        return false;
+    }
+
+    // The plugin object is owned by the QPluginLoader (it is destroyed
+    // when the library is unloaded), the shared pointer is a
+    // non-owning reference of the registry.
+    const QSharedPointer<IPlugin> pluginPtr(plugin, [](IPlugin *) {});
+
+    if (!registerPlugin(pluginPtr)) {
+        const QString error = QStringLiteral("The plugin can not be registered: %1").arg(pluginName);
+        m_errors.insert(pluginName, error);
+        loader->unload();
+        return false;
+    }
+
+    if (!pluginPtr->initialize()) {
+        const QString error = QStringLiteral("The plugin initialization failed: %1")
+                                      .arg(pluginPtr->error().isEmpty()
+                                                   ? QStringLiteral("the plugin did not report a reason")
+                                                   : pluginPtr->error());
+        m_errors.insert(pluginName, error);
+        unregisterPlugin(pluginName);
+        loader->unload();
+        return false;
+    }
+
+    m_errors.remove(pluginName);
+    // The loader is stored under the name of the plugin (the registry
+    // key), so the unloadPlugin() method can unload the library again.
+    m_loaders.insert(pluginPtr->name(), loader);
+    registerPluginTools(pluginPtr);
+    return true;
+}
+
+bool PluginManager::loadPlugins(const QString &pluginDirectory) {
+    QDir directory(pluginDirectory);
+    if (!directory.exists()) {
+        m_errors.insert(QStringLiteral("loadPlugins"),
+                        QStringLiteral("The plugin directory does not exist: %1").arg(pluginDirectory));
+        return false;
+    }
+
+    bool result = true;
+    const QFileInfoList entries = directory.entryInfoList(QDir::Files | QDir::NoSymLinks, QDir::Name);
+    for (const QFileInfo &entry : entries) {
+        // The Qt plugin loader only accepts the shared libraries of the
+        // platform, the other files of the directory are skipped.
+        if (!entry.suffix().contains(QStringLiteral("so"), Qt::CaseInsensitive)
+                && !entry.suffix().contains(QStringLiteral("dylib"), Qt::CaseInsensitive)
+                && !entry.suffix().contains(QStringLiteral("dll"), Qt::CaseInsensitive)) {
+            continue;
+        }
+
+        if (!loadPlugin(entry.absoluteFilePath())) {
+            result = false;
+        }
+    }
+
+    return result;
+}
+
+bool PluginManager::unloadPlugin(const QString &pluginName) {
+    const auto plugin = m_plugins.value(pluginName);
+    if (plugin.isNull()) {
+        return false;
+    }
+
+    unregisterPluginTools(pluginName);
+
+    plugin->shutdown();
+    unregisterPlugin(pluginName);
+
+    const auto loader = m_loaders.take(pluginName);
+    if (!loader.isNull()) {
+        loader->unload();
+    }
+
+    return true;
+}
+
+QString PluginManager::pluginError(const QString &pluginName) const {
+    return m_errors.value(pluginName);
+}
+
+void PluginManager::registerPluginTools(const QSharedPointer<IPlugin> &plugin) {
+    if (m_toolManager == nullptr) {
+        return;
+    }
+
+    auto *provider = qobject_cast<IToolProvider *>(plugin.data());
+    if (provider == nullptr) {
+        return;
+    }
+
+    QStringList toolNames;
+    const QList<QSharedPointer<ITool>> tools = provider->tools();
+    for (const auto &tool : tools) {
+        if (m_toolManager->registerTool(tool)) {
+            toolNames.append(tool->name());
+        }
+    }
+
+    if (!toolNames.isEmpty()) {
+        m_pluginTools.insert(plugin->name(), toolNames);
+    }
+}
+
+void PluginManager::unregisterPluginTools(const QString &pluginName) {
+    if (m_toolManager == nullptr) {
+        return;
+    }
+
+    const QStringList toolNames = m_pluginTools.take(pluginName);
+    for (const QString &toolName : toolNames) {
+        m_toolManager->unregisterTool(toolName);
+    }
+}
+
+}

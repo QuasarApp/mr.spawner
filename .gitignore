@@ -71,6 +71,7 @@ build.gradle
 AndroidManifest.xml
 src/mrspawner/deploy/mrspawner.json
 src/Core/src/public/Core/global.h
+src/plugins/BaseTools/mrspawner-basetools.json
 doxygen.conf
 Distro
 build

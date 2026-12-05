@@ -29,7 +29,7 @@ add_custom_target(
 set(QT_ROOT_DIR "$ENV{QT_ROOT_DIR}")
 message("QT_ROOT_DIR = ${QT_ROOT_DIR}")
 
-set(TEST_CLASSES Core Tools Skills McpServer NetworkProtocol Plugin ContextStorage)
+set(TEST_CLASSES Core Tools ToolManager PluginManager BaseTools Skills McpServer NetworkProtocol Plugin ContextStorage)
 
 foreach (TEST_CLASS ${TEST_CLASSES})
     string(TOLOWER ${TEST_CLASS} TEST_CLASS_LOWER)
@@ -44,3 +44,14 @@ foreach (TEST_CLASS ${TEST_CLASSES})
 
     add_dependencies(deployTest${TEST_CLASS} ${TEST_EXEC} prepareTestDir)
 endforeach()
+
+# The BaseTools test loads the BaseTools plugin library from the build
+# tree: the path of the built plugin library is passed to the test as a
+# compile definition and the test executable depends on the plugin
+# target, so the plugin is always built before the test runs.
+if("BaseTools" IN_LIST TEST_CLASSES)
+    target_compile_definitions(MrSpawner-tests-BaseTools PRIVATE
+        BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>")
+    add_dependencies(MrSpawner-tests-BaseTools BaseTools)
+    add_dependencies(deployTestBaseTools BaseTools)
+endif()
