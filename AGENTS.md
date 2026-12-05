@@ -33,7 +33,7 @@ Folder layout:
 | `src/Interfaces/` | Super lightweight static library with all public project interfaces (e.g. `Interfaces/IAgent.h`). Built against Qt Core, the base dependency of the project; no project dependencies. Public headers live in `src/public/`. |
 | `src/Core/` | Static library that implements all project functions. Built against Qt Core. Public API in `src/public/Core/` (`core.h`; `global.h` is generated from `global.h.in` at configure time), private code in `src/private/`. |
 | `src/mrspawner/` | The `mrspawner` CLI tool for running the agent. Depends on all modules except tests and on the `QuasarApp` target of QuasarAppLib; the `QuasarAppUtils::Config` class of QuasarAppLib is the main system of configuration of the console app. `deploy/mrspawner.json.in` configures the CQtDeployer distribution package. |
-| `tests/` | QtTest-based test suite. One `<name>test.h` + `<name>test.cpp` pair per test class; each pair builds the `MrSpawner-tests-<Name>` executable. |
+| `tests/` | QtTest-based test suite. The whole suite is implemented as a single QObject (`MrSpawnerTest` in `tests/mrspawnerTest.h` + `tests/mrspawnerTest.cpp`), where every test case is a method (slot) of that class, following the QuasarAppLib test suite structure. It builds the single `MrSpawner-tests` executable. |
 | `submodules/QuasarAppLib/` | Git submodule (QuasarApp/QuasarAppLib). The QuasarApp static library (Params, Settings/Config, Locales, Global modules) and the QuasarApp CMake helpers (internal to the library at `CMake/`) that provide the `test`, `doc`, `deploy` and `release` CI targets and the deploy/version helpers used by `initAll()`. |
 | `.github/workflows/` | `pr.yml` — PR build + test matrix (Windows, Linux, macOS with Qt 6.10.3). `cmake-multi-platform-build.yml` — release builds and distribution uploads on `v*` tags. |
 | `doxygen.conf.in` | Doxygen configuration template used by the `doc` target. |
@@ -58,8 +58,9 @@ Design rules:
 * Keep `Interfaces` free of project dependencies and `Core` the only place for
   project functionality — new functionality belongs in `Core`, new public
   contracts in `Interfaces`. Prefer Qt Core classes for the project classes.
-* Add or extend tests in `tests/` for new functionality; new test classes
-  need an entry in `TEST_CLASSES` in `tests/CMakeLists.txt`.
+* Add or extend tests in `tests/` for new functionality; new test cases are
+  added as methods (slots) of the single `MrSpawnerTest` QObject in
+  `tests/mrspawnerTest.h` / `tests/mrspawnerTest.cpp`.
 * Follow the existing C++23 style (4-space indentation, `MrSpawner` namespace)
   and the GPLv3 file header.
 * Do not edit the `submodules/QuasarAppLib` submodule — changes to the
@@ -115,14 +116,14 @@ cmake --build build --config Release
 # Run the whole test suite
 cmake --build build --target test
 
-# Run a single test class (one target per entry in TEST_CLASSES)
-cmake --build build --target testCore
+# Run a single test suite (the project has one test target)
+cmake --build build --target testMrSpawner
 ```
 
-* Each `test<Name>` target deploys `MrSpawner-tests-<Name>` into
-  `Testing/<name>/` (in the source tree) and executes it there, so the
-  executables can also be run manually, e.g. `./Testing/Core/MrSpawner-tests-Core`.
-* QtTest writes a text report to `Testing/<name>/test_report.txt`; CI uploads
+* The `testMrSpawner` target deploys `MrSpawner-tests` into
+  `Testing/MrSpawner/` (in the source tree) and executes it there, so the
+  executable can also be run manually, e.g. `./Testing/MrSpawner/MrSpawner-tests`.
+* QtTest writes a text report to `Testing/MrSpawner/test_report.txt`; CI uploads
   these files as the `unit-test-reports-*` artifacts.
 * The same commands are used by the CI (`.github/workflows/pr.yml`), where
   `QT_ROOT_DIR` points to the installed Qt.
