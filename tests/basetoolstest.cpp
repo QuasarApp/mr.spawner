@@ -445,10 +445,25 @@ void BaseToolsTest::runCommand() {
     result = runTool(QStringLiteral("run_command"), parameters);
     QVERIFY(result.isSuccessful());
     // The temporary directory path may be a symlink on macOS, compare
-    // the canonical paths.
+    // the canonical paths. The shell prints the working directory with
+    // the native separators (cmd.exe prints the backslash form on
+    // Windows) while the Qt paths use the internal form (the forward
+    // slash form), so the expected paths are converted to the native
+    // separators before the comparison. The Windows file system is
+    // case-insensitive and the case of the temporary path follows the
+    // TEMP environment variable of the machine, so the comparison is
+    // case-insensitive on Windows.
     QDir canonicalProject(m_project->path());
-    QVERIFY2(result.output.contains(QDir(canonicalProject.absolutePath()).absolutePath())
-                     || result.output.contains(m_project->path()),
+    const QString canonicalDir = QDir(canonicalProject.absolutePath()).absolutePath();
+#if defined(Q_OS_WIN)
+    const bool workingDirPrinted =
+            result.output.contains(QDir::toNativeSeparators(canonicalDir), Qt::CaseInsensitive)
+            || result.output.contains(QDir::toNativeSeparators(m_project->path()), Qt::CaseInsensitive);
+#else
+    const bool workingDirPrinted =
+            result.output.contains(canonicalDir) || result.output.contains(m_project->path());
+#endif
+    QVERIFY2(workingDirPrinted,
              qPrintable(QStringLiteral("the working directory was not printed: ") + result.output));
 
     // A failing command is fed back to the model as a structured error
