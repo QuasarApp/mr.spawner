@@ -7,6 +7,8 @@
 
 #include "Core/core.h"
 #include "Core/contextstorage.h"
+#include "Core/pluginmanager.h"
+#include "Core/toolmanager.h"
 
 namespace MrSpawner {
 

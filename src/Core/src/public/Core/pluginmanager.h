@@ -1,0 +1,91 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#ifndef CORE_PLUGINMANAGER_H
+#define CORE_PLUGINMANAGER_H
+
+#include "Core/global.h"
+#include "Interfaces/IPluginManager.h"
+
+#include <QHash>
+#include <QSharedPointer>
+#include <QString>
+
+class QPluginLoader;
+
+namespace MrSpawner {
+
+class IToolManager;
+
+/**
+ * @brief The PluginManager class
+ *
+ * The implementation of the IPluginManager interface: the registry and
+ * the loader of the Mr.Spawner plugins. The plugins are QObject based
+ * shared libraries of the Qt plugin system (see the IPlugin interface):
+ * the manager loads a plugin library with the QPluginLoader, casts the
+ * root component to IPlugin and initializes it.
+ *
+ * When the manager has a tool manager (see IToolManager) connected with
+ * setToolManager(), the tools of the plugins that provide them (see the
+ * IToolProvider interface) are registered with the tool manager after
+ * the plugin initialization and are unregistered again when the plugin
+ * is unloaded. This is how the base tools of the agent are loaded: the
+ * BaseTools plugin is a normal plugin library that provides the
+ * read_file, write_file, edit_file, list_dir, find_files, grep_search,
+ * run_command and todo_write tools.
+ */
+class CORE_EXPORT PluginManager : public IPluginManager {
+    Q_OBJECT
+public:
+    /**
+     * @brief PluginManager creates an empty plugin manager
+     * @param parent the parent object, defaults to nullptr
+     */
+    explicit PluginManager(QObject *parent = nullptr);
+
+    bool registerPlugin(const QSharedPointer<IPlugin> &plugin) override;
+    bool unregisterPlugin(const QString &pluginName) override;
+    bool hasPlugin(const QString &pluginName) const override;
+    QSharedPointer<IPlugin> plugin(const QString &pluginName) const override;
+    QStringList plugins() const override;
+    bool loadPlugin(const QString &pluginPath) override;
+    bool loadPlugins(const QString &pluginDirectory) override;
+    bool unloadPlugin(const QString &pluginName) override;
+    QString pluginError(const QString &pluginName) const override;
+
+    /**
+     * @brief setToolManager connects the tool manager to the plugin manager
+     *
+     * The tools of the loaded plugins that implement the IToolProvider
+     * interface are registered with the connected tool manager, and the
+     * tools of the unloaded plugins are unregistered from it. Pass a
+     * null pointer to disconnect the tool manager.
+     * @param toolManager the tool manager that receives the plugin tools
+     */
+    void setToolManager(IToolManager *toolManager);
+
+    /**
+     * @brief toolManager the connected tool manager
+     * @return the tool manager or nullptr when no tool manager is connected
+     */
+    IToolManager *toolManager() const;
+
+private:
+    void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
+    void unregisterPluginTools(const QString &pluginName);
+
+    QHash<QString, QSharedPointer<IPlugin>> m_plugins;
+    QHash<QString, QSharedPointer<QPluginLoader>> m_loaders;
+    QHash<QString, QString> m_errors;
+    QHash<QString, QStringList> m_pluginTools;
+    IToolManager *m_toolManager{nullptr};
+};
+
+}
+
+#endif // CORE_PLUGINMANAGER_H

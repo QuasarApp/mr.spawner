@@ -1,0 +1,20 @@
+{
+    "MrSpawner.PluginData": {
+        "name": "base_tools",
+        "version": "@MRSPAWNER_VERSION@",
+        "vendor": "QuasarApp group",
+        "license": "GPL-3.0-or-later",
+        "description": "The base tools of the Mr.Spawner agent",
+        "tools": [
+            "read_file",
+            "write_file",
+            "edit_file",
+            "delete_file",
+            "list_dir",
+            "find_files",
+            "grep_search",
+            "run_command",
+            "todo_write"
+        ]
+    }
+}
