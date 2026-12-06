@@ -9,13 +9,14 @@
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 
-#include "OptionData/optiondata.h"
 #include "Params/params.h"
 #include "Settings/config.h"
 #include "Utils/qalogger.h"
 
+#include <QCommandLineOption>
 #include <QCoreApplication>
 #include <QDir>
+#include <QList>
 
 using namespace QuasarAppUtils;
 
@@ -25,16 +26,18 @@ namespace {
  * @brief agentOptions This function returns the list of the command-line
  * options of the mrspawner agent. The base options (the -verbose and the
  * -fileLog options) are added by the Params class automatically, so they
- * are not required here.
+ * are not required here. The options are described with the standard Qt
+ * QCommandLineOption class (the QuasarAppUtils::OptionData class was
+ * removed from the QuasarApp library in its issue #85), the option names
+ * must not start with a dash (the QuasarApp single dash form "-agent" is
+ * accepted on the command line as well).
  * @return the options list of the mrspawner agent.
  */
-OptionsDataList agentOptions() {
-    OptionsDataList options;
-    options.insert("Mr.Spawner Options",
-                   OptionData{{"-agent"}, "(name)", "The name of the agent that must be run."});
-    options.insert("Mr.Spawner Options",
-                   OptionData{{"-model"}, "(name)", "The name of the AI model that the agent uses."});
-    return options;
+QList<QCommandLineOption> agentOptions() {
+    return {
+        QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
+        QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+    };
 }
 
 } // namespace
