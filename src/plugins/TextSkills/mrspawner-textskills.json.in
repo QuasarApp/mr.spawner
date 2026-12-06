@@ -1,0 +1,10 @@
+{
+    "MrSpawner.PluginData": {
+        "name": "text_skills",
+        "version": "@MRSPAWNER_VERSION@",
+        "vendor": "QuasarApp group",
+        "license": "GPL-3.0-or-later",
+        "description": "The minimal text (md) skills of the Mr.Spawner agent: every skill is a Markdown file",
+        "skillExtension": "md"
+    }
+}

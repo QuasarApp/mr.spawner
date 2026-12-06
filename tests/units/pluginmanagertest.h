@@ -38,6 +38,7 @@ protected:
     void loadInvalidPlugin();
     void unloadUnknownPlugin();
     void toolManagerConnection();
+    void skillManagerConnection();
 };
 
 #endif // PLUGINMANAGERTEST_H

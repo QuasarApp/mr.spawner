@@ -8,6 +8,7 @@
 #include "Core/core.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
+#include "Core/toolskillmanager.h"
 
 #include "OptionData/optiondata.h"
 #include "Params/params.h"
@@ -72,10 +73,14 @@ int main(int argc, char *argv[]) {
     // the executor of the agent tools, the plugin manager loads the
     // plugin libraries (the base tools of the agent are provided by the
     // BaseTools plugin) and registers the tools of the loaded plugins
-    // with the tool manager automatically.
+    // with the tool manager automatically. The skill manager is the
+    // registry and the executor of the agent skills (the minimal text
+    // (md) skills are provided by the TextSkills plugin).
     MrSpawner::ToolManager toolManager;
+    MrSpawner::ToolSkillManager skillManager;
     MrSpawner::PluginManager pluginManager;
     pluginManager.setToolManager(&toolManager);
+    pluginManager.setSkillManager(&skillManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -89,7 +94,9 @@ int main(int argc, char *argv[]) {
 
     qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
             << "the tool manager registered" << toolManager.tools().size() << "tool(s):"
-            << toolManager.tools();
+            << toolManager.tools()
+            << "the skill manager registered" << skillManager.skills().size() << "skill(s):"
+            << skillManager.skills();
 
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "
