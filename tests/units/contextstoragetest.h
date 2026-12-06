@@ -8,6 +8,8 @@
 #ifndef CONTEXTSTORAGETEST_H
 #define CONTEXTSTORAGETEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -18,13 +20,15 @@
  * listing, renaming, activation and removal), the per-session message
  * context and the JSON persistence of the sessions.
  */
-class ContextStorageTest : public QObject
+class ContextStorageTest: public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    ContextStorageTest() = default;
+    ~ContextStorageTest() override = default;
 
+    void test() override;
+
+protected:
     void sessionCreation();
     void sessionQueries();
     void sessionRename();

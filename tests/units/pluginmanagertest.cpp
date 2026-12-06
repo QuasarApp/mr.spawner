@@ -141,10 +141,15 @@ private:
 
 }
 
-void PluginManagerTest::initTestCase() {
-}
-
-void PluginManagerTest::cleanupTestCase() {
+void PluginManagerTest::test() {
+    registerAndUnregister();
+    duplicateRegistration();
+    pluginRegistry();
+    pluginSignals();
+    loadMissingPlugin();
+    loadInvalidPlugin();
+    unloadUnknownPlugin();
+    toolManagerConnection();
 }
 
 void PluginManagerTest::registerAndUnregister() {
@@ -244,9 +249,5 @@ void PluginManagerTest::toolManagerConnection() {
     manager.setToolManager(nullptr);
     QVERIFY(manager.toolManager() == nullptr);
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(PluginManagerTest)
 
 #include "pluginmanagertest.moc"

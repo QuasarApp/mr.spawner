@@ -8,6 +8,8 @@
 #ifndef CORETEST_H
 #define CORETEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -16,13 +18,15 @@
  * Fast unit tests of the Core module. These tests do not need any
  * deployment, they only check the base skeleton of the Core library.
  */
-class CoreTest : public QObject
+class CoreTest: public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    CoreTest() = default;
+    ~CoreTest() override = default;
 
+    void test() override;
+
+protected:
     void coreInit();
     void coreVersion();
 };

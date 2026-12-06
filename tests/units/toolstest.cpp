@@ -117,10 +117,12 @@ private:
 
 }
 
-void ToolsTest::initTestCase() {
-}
-
-void ToolsTest::cleanupTestCase() {
+void ToolsTest::test() {
+    toolRequestDefaults();
+    toolResultDefaults();
+    dummyToolContract();
+    toolManagerProtocol();
+    toolSignals();
 }
 
 void ToolsTest::toolRequestDefaults() {
@@ -253,7 +255,3 @@ void ToolsTest::toolSignals() {
     QCOMPARE(unregisteredSpy.count(), 1);
     QCOMPARE(unregisteredSpy.at(0).at(0).toString(), QString("dummy"));
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(ToolsTest)

@@ -8,6 +8,8 @@
 #ifndef PLUGINMANAGERTEST_H
 #define PLUGINMANAGERTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -19,13 +21,15 @@
  * BaseTools plugin library and the tool registration of the plugin tools
  * are covered by the BaseToolsTest.
  */
-class PluginManagerTest : public QObject
+class PluginManagerTest : public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    PluginManagerTest() = default;
+    ~PluginManagerTest() override = default;
 
+    void test() override;
+
+protected:
     void registerAndUnregister();
     void duplicateRegistration();
     void pluginRegistry();

@@ -228,10 +228,15 @@ private:
 
 }
 
-void NetworkProtocolTest::initTestCase() {
-}
-
-void NetworkProtocolTest::cleanupTestCase() {
+void NetworkProtocolTest::test() {
+    dummyProtocolContract();
+    protocolConfiguration();
+    protocolModels();
+    protocolConnection();
+    protocolSendDefaults();
+    protocolManagerRegistry();
+    protocolManagerQueries();
+    protocolSignals();
 }
 
 void NetworkProtocolTest::dummyProtocolContract() {
@@ -471,8 +476,4 @@ void NetworkProtocolTest::protocolSignals() {
     QCOMPARE(defaultSpy.count(), 2);
     QCOMPARE(defaultSpy.at(1).at(0).toString(), QString(""));
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(NetworkProtocolTest)
 

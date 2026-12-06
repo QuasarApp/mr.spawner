@@ -103,10 +103,10 @@ private:
 
 } // namespace
 
-void McpServerTest::initTestCase() {
-}
-
-void McpServerTest::cleanupTestCase() {
+void McpServerTest::test() {
+    mcpServerDefaults();
+    mcpServerManagerProtocol();
+    mcpServerSignals();
 }
 
 void McpServerTest::mcpServerDefaults() {
@@ -173,6 +173,3 @@ void McpServerTest::mcpServerSignals() {
     QCOMPARE(disconnectedSpy.count(), 1);
     QCOMPARE(disconnectedSpy.at(0).at(0).toString(), QString("dummy_mcp_server"));
 }
-
-// Standard stand-alone QTest entry point
-QTEST_GUILESS_MAIN(McpServerTest)

@@ -8,6 +8,8 @@
 #ifndef NETWORKPROTOCOLTEST_H
 #define NETWORKPROTOCOLTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -18,13 +20,15 @@
  * check that the model query protocol and the protocol manager work as
  * designed.
  */
-class NetworkProtocolTest : public QObject
+class NetworkProtocolTest: public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    NetworkProtocolTest() = default;
+    ~NetworkProtocolTest() override = default;
 
+    void test() override;
+
+protected:
     void dummyProtocolContract();
     void protocolConfiguration();
     void protocolModels();

@@ -8,15 +8,19 @@
 #ifndef MCPSERVERTEST_H
 #define MCPSERVERTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
-class McpServerTest : public QObject
+class McpServerTest: public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    McpServerTest() = default;
+    ~McpServerTest() override = default;
 
+    void test() override;
+
+protected:
     void mcpServerDefaults();
     void mcpServerManagerProtocol();
     void mcpServerSignals();

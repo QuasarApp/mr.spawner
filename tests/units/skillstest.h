@@ -8,6 +8,8 @@
 #ifndef SKILLSTEST_H
 #define SKILLSTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -17,13 +19,15 @@
  * tests implement the interfaces with small in-test dummy classes and
  * check that the skill call protocol works as designed.
  */
-class SkillsTest : public QObject
+class SkillsTest: public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    SkillsTest() = default;
+    ~SkillsTest() override = default;
 
+    void test() override;
+
+protected:
     void skillDefaults();
     void skillManagerProtocol();
     void skillSignals();

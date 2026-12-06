@@ -8,6 +8,8 @@
 #ifndef TOOLSTEST_H
 #define TOOLSTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -17,13 +19,15 @@
  * tests implement the interfaces with small in-test dummy classes and
  * check that the tool call protocol works as designed.
  */
-class ToolsTest : public QObject
+class ToolsTest: public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    ToolsTest() = default;
+    ~ToolsTest() override = default;
 
+    void test() override;
+
+protected:
     void toolRequestDefaults();
     void toolResultDefaults();
     void dummyToolContract();

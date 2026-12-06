@@ -51,6 +51,26 @@ MrSpawner::ToolResult BaseToolsTest::runTool(const QString &toolName, const QJso
     return m_toolManager->execute(request);
 }
 
+void BaseToolsTest::test() {
+    initTestCase();
+
+    pluginLoadAndToolRegistration();
+    approvalPolicy();
+    readFile();
+    readFileErrorsAndTruncation();
+    writeFile();
+    editFile();
+    deleteFile();
+    listDir();
+    findFiles();
+    grepSearch();
+    runCommand();
+    runCommandTimeoutAndSafety();
+    todoWrite();
+
+    cleanupTestCase();
+}
+
 void BaseToolsTest::initTestCase() {
     m_project = new QTemporaryDir;
     QVERIFY(m_project->isValid());
@@ -533,9 +553,3 @@ void BaseToolsTest::todoWrite() {
     result = runTool(QStringLiteral("todo_write"), QJsonObject());
     QVERIFY(!result.isSuccessful());
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(BaseToolsTest)
-
-#include "basetoolstest.moc"

@@ -9,10 +9,9 @@
 
 #include <Core/core.h>
 
-void CoreTest::initTestCase() {
-}
-
-void CoreTest::cleanupTestCase() {
+void CoreTest::test() {
+    coreInit();
+    coreVersion();
 }
 
 void CoreTest::coreInit() {
@@ -22,7 +21,3 @@ void CoreTest::coreInit() {
 void CoreTest::coreVersion() {
     QVERIFY(!MrSpawner::version().empty());
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(CoreTest)

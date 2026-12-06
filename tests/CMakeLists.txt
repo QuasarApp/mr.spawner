@@ -29,29 +29,33 @@ add_custom_target(
 set(QT_ROOT_DIR "$ENV{QT_ROOT_DIR}")
 message("QT_ROOT_DIR = ${QT_ROOT_DIR}")
 
-set(TEST_CLASSES Core Tools ToolManager PluginManager BaseTools Skills McpServer NetworkProtocol Plugin ContextStorage)
+# The test suite of the project follows the QuasarAppLib test suite
+# structure (submodules/QuasarAppLib/QuasarAppTests/tst_quasarapp.cpp):
+# the main test runner is tests/tst_mrspawner.cpp and every test class
+# is a unit test module in the tests/units directory, started by
+# the runner through the initTest() method. The whole suite builds one
+# test executable.
+set(TEST_EXEC ${PROJECT_NAME}-tests)
 
-foreach (TEST_CLASS ${TEST_CLASSES})
-    string(TOLOWER ${TEST_CLASS} TEST_CLASS_LOWER)
-    set(TEST_EXEC ${PROJECT_NAME}-tests-${TEST_CLASS})
+file(GLOB TEST_SOURCE_CPP
+    "*.cpp"
+    "units/*.cpp" "units/*.h")
 
-    add_executable(${TEST_EXEC} ${TEST_CLASS_LOWER}test.cpp ${TEST_CLASS_LOWER}test.h)
-    target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
+add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
+target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
 
-    # Register the test executable with the QuasarApp CI test targets. The
-    # test argument makes QtTest write the test_report.txt report.
-    addTestsArg(${TEST_CLASS} ${TEST_EXEC} "-o;test_report.txt;-txt")
+# Register the test executable with the QuasarApp CI test targets. The
+# test argument makes QtTest write the test_report.txt report.
+addTestsArg(${PROJECT_NAME} ${TEST_EXEC} "-o;test_report.txt;-txt")
 
-    add_dependencies(deployTest${TEST_CLASS} ${TEST_EXEC} prepareTestDir)
-endforeach()
+add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
 
-# The BaseTools test loads the BaseTools plugin library from the build
+# The BaseTools unit test loads the BaseTools plugin library from the build
 # tree: the path of the built plugin library is passed to the test as a
 # compile definition and the test executable depends on the plugin
 # target, so the plugin is always built before the test runs.
-if("BaseTools" IN_LIST TEST_CLASSES)
-    target_compile_definitions(MrSpawner-tests-BaseTools PRIVATE
-        BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>")
-    add_dependencies(MrSpawner-tests-BaseTools BaseTools)
-    add_dependencies(deployTestBaseTools BaseTools)
-endif()
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>")
+add_dependencies(${TEST_EXEC} BaseTools)
+add_dependencies(deployTest${PROJECT_NAME} BaseTools)

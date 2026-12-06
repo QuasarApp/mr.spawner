@@ -8,6 +8,8 @@
 #ifndef PLUGINTEST_H
 #define PLUGINTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -18,12 +20,15 @@
  * in-test dummy plugin and a dummy plugin manager and check the plugin
  * contract of the Qt plugin system based interfaces.
  */
-class PluginTest : public QObject {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+class PluginTest: public Test
+{
+public:
+    PluginTest() = default;
+    ~PluginTest() override = default;
 
+    void test() override;
+
+protected:
     void pluginMetadata();
     void pluginData();
     void pluginInterfaceCast();

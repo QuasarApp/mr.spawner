@@ -23,10 +23,17 @@ using MrSpawner::ContextSession;
 using MrSpawner::ContextStorage;
 using MrSpawner::MessageRole;
 
-void ContextStorageTest::initTestCase() {
-}
-
-void ContextStorageTest::cleanupTestCase() {
+void ContextStorageTest::test() {
+    sessionCreation();
+    sessionQueries();
+    sessionRename();
+    sessionRemoval();
+    activeSession();
+    contextMessages();
+    clearContext();
+    storageSignals();
+    persistenceRoundTrip();
+    persistenceRemovalAndCorruption();
 }
 
 void ContextStorageTest::sessionCreation() {
@@ -285,7 +292,3 @@ void ContextStorageTest::persistenceRemovalAndCorruption() {
     QCOMPARE(reopened.sessions(), QStringList{"valid-session"});
     QCOMPARE(reopened.activeSession()->id(), QString("valid-session"));
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(ContextStorageTest)

@@ -103,10 +103,10 @@ public:
 
 } // namespace
 
-void SkillsTest::initTestCase() {
-}
-
-void SkillsTest::cleanupTestCase() {
+void SkillsTest::test() {
+    skillDefaults();
+    skillManagerProtocol();
+    skillSignals();
 }
 
 void SkillsTest::skillDefaults() {
@@ -190,6 +190,3 @@ void SkillsTest::skillSignals() {
     QCOMPARE(unregisteredSpy.count(), 1);
     QCOMPARE(unregisteredSpy.at(0).at(0).toString(), QString("dummy_skill"));
 }
-
-// Standard stand-alone QTest entry point
-QTEST_GUILESS_MAIN(SkillsTest)

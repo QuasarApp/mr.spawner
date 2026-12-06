@@ -90,10 +90,14 @@ public:
 
 }
 
-void ToolManagerTest::initTestCase() {
-}
-
-void ToolManagerTest::cleanupTestCase() {
+void ToolManagerTest::test() {
+    registerAndUnregister();
+    duplicateRegistration();
+    executeUnknownTool();
+    executeRegisteredTool();
+    executeExceptionTool();
+    toolSignals();
+    abortTool();
 }
 
 void ToolManagerTest::registerAndUnregister() {
@@ -194,7 +198,3 @@ void ToolManagerTest::abortTool() {
     manager.abortAll();
     QCOMPARE(tool->abortCount(), 2);
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(ToolManagerTest)

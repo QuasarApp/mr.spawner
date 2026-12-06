@@ -182,10 +182,16 @@ private:
 
 }
 
-void PluginTest::initTestCase() {
-}
-
-void PluginTest::cleanupTestCase() {
+void PluginTest::test() {
+    pluginMetadata();
+    pluginData();
+    pluginInterfaceCast();
+    pluginLifecycle();
+    pluginSignals();
+    pluginManagerProtocol();
+    pluginManagerLoad();
+    pluginManagerLoadDirectory();
+    pluginManagerSignals();
 }
 
 void PluginTest::pluginMetadata() {
@@ -375,9 +381,5 @@ void PluginTest::pluginManagerSignals() {
     QCOMPARE(unregisteredSpy.count(), 1);
     QCOMPARE(unregisteredSpy.at(0).at(0).toString(), QString("test-plugin"));
 }
-
-// Standard stand-alone QTest entry point, see the Qt test tutorial:
-// https://doc.qt.io/qt-6/qttestlib-tutorial1-example.html
-QTEST_GUILESS_MAIN(PluginTest)
 
 #include "plugintest.moc"

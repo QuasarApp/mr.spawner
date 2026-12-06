@@ -8,6 +8,8 @@
 #ifndef TOOLMANAGERTEST_H
 #define TOOLMANAGERTEST_H
 
+#include "test.h"
+
 #include <QtTest>
 
 /**
@@ -17,13 +19,15 @@
  * the tool registry, the structured error handling of the unknown and
  * failing tool calls and the cancellation support of the abort methods.
  */
-class ToolManagerTest : public QObject
+class ToolManagerTest : public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    ToolManagerTest() = default;
+    ~ToolManagerTest() override = default;
 
+    void test() override;
+
+protected:
     void registerAndUnregister();
     void duplicateRegistration();
     void executeUnknownTool();

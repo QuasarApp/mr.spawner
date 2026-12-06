@@ -8,6 +8,8 @@
 #ifndef BASETOOLSTEST_H
 #define BASETOOLSTEST_H
 
+#include "test.h"
+
 #include <QJsonObject>
 #include <QtTest>
 
@@ -32,13 +34,15 @@ class ToolManager;
  * truncation, the approval policy and the plugin unload of the tool
  * protocol.
  */
-class BaseToolsTest : public QObject
+class BaseToolsTest : public Test
 {
-    Q_OBJECT
-private slots:
-    void initTestCase();
-    void cleanupTestCase();
+public:
+    BaseToolsTest() = default;
+    ~BaseToolsTest() override = default;
 
+    void test() override;
+
+protected:
     void pluginLoadAndToolRegistration();
     void approvalPolicy();
     void readFile();
@@ -54,6 +58,9 @@ private slots:
     void todoWrite();
 
 private:
+    void initTestCase();
+    void cleanupTestCase();
+
     MrSpawner::ToolResult runTool(const QString &toolName, const QJsonObject &parameters);
 
     QTemporaryDir *m_project{nullptr};
