@@ -33,7 +33,7 @@ Folder layout:
 | `src/Interfaces/` | Super lightweight static library with all public project interfaces (e.g. `Interfaces/IAgent.h`). Built against Qt Core, the base dependency of the project; no project dependencies. Public headers live in `src/public/`. |
 | `src/Core/` | Static library that implements all project functions. Built against Qt Core. Public API in `src/public/Core/` (`core.h`; `global.h` is generated from `global.h.in` at configure time), private code in `src/private/`. |
 | `src/mrspawner/` | The `mrspawner` CLI tool for running the agent. Depends on all modules except tests and on the `QuasarApp` target of QuasarAppLib; the `QuasarAppUtils::Config` class of QuasarAppLib is the main system of configuration of the console app. `deploy/mrspawner.json.in` configures the CQtDeployer distribution package. |
-| `tests/` | QtTest-based test suite. The whole suite is implemented as a single QObject (`MrSpawnerTest` in `tests/mrspawnerTest.h` + `tests/mrspawnerTest.cpp`), where every test case is a method (slot) of that class, following the QuasarAppLib test suite structure. It builds the single `MrSpawner-tests` executable. |
+| `tests/` | QtTest-based test suite following the QuasarAppLib test suite structure (`QuasarAppTests/tst_quasarapp.cpp`): the main test runner is `tests/tst_mrspawner.cpp` (the `testMrSpawner` QObject), and every test class is a unit test module in `tests/units/` deriving from the `Test` base class (`tests/units/test.h`), started by the runner through `initTest()`. It builds the single `MrSpawner-tests` executable. |
 | `submodules/QuasarAppLib/` | Git submodule (QuasarApp/QuasarAppLib). The QuasarApp static library (Params, Settings/Config, Locales, Global modules) and the QuasarApp CMake helpers (internal to the library at `CMake/`) that provide the `test`, `doc`, `deploy` and `release` CI targets and the deploy/version helpers used by `initAll()`. |
 | `.github/workflows/` | `pr.yml` — PR build + test matrix (Windows, Linux, macOS with Qt 6.10.3). `cmake-multi-platform-build.yml` — release builds and distribution uploads on `v*` tags. |
 | `doxygen.conf.in` | Doxygen configuration template used by the `doc` target. |
@@ -58,9 +58,10 @@ Design rules:
 * Keep `Interfaces` free of project dependencies and `Core` the only place for
   project functionality — new functionality belongs in `Core`, new public
   contracts in `Interfaces`. Prefer Qt Core classes for the project classes.
-* Add or extend tests in `tests/` for new functionality; new test cases are
-  added as methods (slots) of the single `MrSpawnerTest` QObject in
-  `tests/mrspawnerTest.h` / `tests/mrspawnerTest.cpp`.
+* Add or extend tests in `tests/` for new functionality; new test classes are
+  added as unit test modules in `tests/units/` deriving from the `Test` base
+  class (implementing the `test()` method) and registered as a `TestCase(...)`
+  slot of the `testMrSpawner` runner in `tests/tst_mrspawner.cpp`.
 * Follow the existing C++23 style (4-space indentation, `MrSpawner` namespace)
   and the GPLv3 file header.
 * Do not edit the `submodules/QuasarAppLib` submodule — changes to the

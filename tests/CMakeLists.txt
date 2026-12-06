@@ -29,14 +29,20 @@ add_custom_target(
 set(QT_ROOT_DIR "$ENV{QT_ROOT_DIR}")
 message("QT_ROOT_DIR = ${QT_ROOT_DIR}")
 
-# The test suite of the project is implemented as a single QObject
-# (MrSpawnerTest): every test case is a method (slot) of that class,
-# following the QuasarAppLib test suite structure
-# (submodules/QuasarAppLib/QuasarAppTests/tst_quasarapp.cpp). The whole
-# suite builds one test executable.
+# The test suite of the project follows the QuasarAppLib test suite
+# structure (submodules/QuasarAppLib/QuasarAppTests/tst_quasarapp.cpp):
+# the main test runner is tests/tst_mrspawner.cpp and every former test
+# class is a unit test module in the tests/units directory, started by
+# the runner through the initTest() method. The whole suite builds one
+# test executable.
 set(TEST_EXEC ${PROJECT_NAME}-tests)
 
-add_executable(${TEST_EXEC} mrspawnerTest.cpp mrspawnerTest.h)
+file(GLOB TEST_SOURCE_CPP
+    "*.cpp"
+    "units/*.cpp" "units/*.h")
+
+add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
+target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
 
 # Register the test executable with the QuasarApp CI test targets. The
