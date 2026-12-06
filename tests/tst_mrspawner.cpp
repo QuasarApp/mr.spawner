@@ -9,6 +9,9 @@
 
 #include "units/coretest.h"
 #include "units/toolstest.h"
+#include "units/toolmanagertest.h"
+#include "units/pluginmanagertest.h"
+#include "units/basetoolstest.h"
 #include "units/skillstest.h"
 #include "units/mcpservertest.h"
 #include "units/networkprotocoltest.h"
@@ -38,6 +41,9 @@ private slots:
 
     TestCase(coreTest, CoreTest);
     TestCase(toolsTest, ToolsTest);
+    TestCase(toolManagerTest, ToolManagerTest);
+    TestCase(pluginManagerTest, PluginManagerTest);
+    TestCase(baseToolsTest, BaseToolsTest);
     TestCase(skillsTest, SkillsTest);
     TestCase(mcpServerTest, McpServerTest);
     TestCase(networkProtocolTest, NetworkProtocolTest);

@@ -6,6 +6,8 @@
 //
 
 #include "Core/core.h"
+#include "Core/pluginmanager.h"
+#include "Core/toolmanager.h"
 
 #include "OptionData/optiondata.h"
 #include "Params/params.h"
@@ -13,6 +15,7 @@
 #include "Utils/qalogger.h"
 
 #include <QCoreApplication>
+#include <QDir>
 
 using namespace QuasarAppUtils;
 
@@ -64,6 +67,29 @@ int main(int argc, char *argv[]) {
     const QString model = config.getStrValue("model");
 
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
+
+    // The tool system of the agent: the tool manager is the registry and
+    // the executor of the agent tools, the plugin manager loads the
+    // plugin libraries (the base tools of the agent are provided by the
+    // BaseTools plugin) and registers the tools of the loaded plugins
+    // with the tool manager automatically.
+    MrSpawner::ToolManager toolManager;
+    MrSpawner::PluginManager pluginManager;
+    pluginManager.setToolManager(&toolManager);
+
+    const QString applicationDir = QCoreApplication::applicationDirPath();
+    for (const QString &pluginDirectory : {applicationDir,
+                                           applicationDir + QStringLiteral("/plugins"),
+                                           applicationDir + QStringLiteral("/../plugins"),
+                                           applicationDir + QStringLiteral("/../../plugins")}) {
+        if (QDir(pluginDirectory).exists()) {
+            pluginManager.loadPlugins(pluginDirectory);
+        }
+    }
+
+    qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
+            << "the tool manager registered" << toolManager.tools().size() << "tool(s):"
+            << toolManager.tools();
 
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "

@@ -31,8 +31,8 @@ message("QT_ROOT_DIR = ${QT_ROOT_DIR}")
 
 # The test suite of the project follows the QuasarAppLib test suite
 # structure (submodules/QuasarAppLib/QuasarAppTests/tst_quasarapp.cpp):
-# the main test runner is tests/tst_mrspawner.cpp and every former test
-# class is a unit test module in the tests/units directory, started by
+# the main test runner is tests/tst_mrspawner.cpp and every test class
+# is a unit test module in the tests/units directory, started by
 # the runner through the initTest() method. The whole suite builds one
 # test executable.
 set(TEST_EXEC ${PROJECT_NAME}-tests)
@@ -50,3 +50,12 @@ target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
 addTestsArg(${PROJECT_NAME} ${TEST_EXEC} "-o;test_report.txt;-txt")
 
 add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
+
+# The BaseTools unit test loads the BaseTools plugin library from the build
+# tree: the path of the built plugin library is passed to the test as a
+# compile definition and the test executable depends on the plugin
+# target, so the plugin is always built before the test runs.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>")
+add_dependencies(${TEST_EXEC} BaseTools)
+add_dependencies(deployTest${PROJECT_NAME} BaseTools)
