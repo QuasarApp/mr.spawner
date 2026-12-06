@@ -14,9 +14,12 @@
 #include "Utils/qalogger.h"
 
 #include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
 #include <QList>
+#include <QStringList>
+#include <iostream>
 
 using namespace QuasarAppUtils;
 
@@ -37,7 +40,32 @@ QList<QCommandLineOption> agentOptions() {
     return {
         QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
         QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
+}
+
+/**
+ * @brief isHelpRequested This function checks the command line for the help
+ * option (-h, -help or --help) before the "--" separator. The help request
+ * is checked before the Config parse because the Params class of the
+ * QuasarApp library reads the value of every used option with the
+ * QCommandLineParser::value method, and the Qt library prints a warning for
+ * the options that do not expect a value (the flag help option): the help
+ * request is handled in the main function directly (the help text is
+ * generated with the QCommandLineParser::helpText method).
+ * @return true if the command line contains the help option.
+ */
+bool isHelpRequested() {
+    const QStringList arguments = QCoreApplication::arguments();
+    for (int i = 1; i < arguments.size(); ++i) {
+        const QString &argument = arguments.at(i);
+        if (argument == QLatin1String("--"))
+            break; // the "--" separator ends the options parsing
+        if (argument == QLatin1String("-h") || argument == QLatin1String("-help")
+                || argument == QLatin1String("--help"))
+            return true;
+    }
+    return false;
 }
 
 } // namespace
@@ -47,6 +75,28 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationName("MrSpawner");
     QCoreApplication::setOrganizationName("QuasarApp");
     QCoreApplication::setApplicationVersion(QString::fromStdString(MrSpawner::version()));
+
+    // The -h/--help option prints the help message of the command line and
+    // exits the application. The help request is checked before the Config
+    // parse: the help text is generated with the Qt
+    // QCommandLineParser::helpText method from the agent options and the
+    // base options of the Params class, like the QuasarApp library does in
+    // its Params::getHelp method, but without the value read of the flag
+    // help option (the Qt library prints a warning for it). The QuasarApp
+    // single dash form ("-h") and the standard Qt double dash form
+    // ("--help") both work.
+    if (isHelpRequested()) {
+        QList<QCommandLineOption> helpOptions = agentOptions();
+        helpOptions.append(Params::availableArguments());
+
+        QCommandLineParser helpParser;
+        helpParser.addOptions(helpOptions);
+
+        std::cout << QCoreApplication::applicationName().toStdString() << ' '
+                  << QCoreApplication::applicationVersion().toStdString() << std::endl;
+        std::cout << helpParser.helpText().toStdString() << std::endl;
+        return 0;
+    }
 
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
