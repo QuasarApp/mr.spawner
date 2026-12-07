@@ -1,0 +1,7 @@
+<map id="MrSpawner::ContextStorage::ContextStorage" name="MrSpawner::ContextStorage::ContextStorage">
+<area shape="rect" id="Node000001" title="ContextStorage creates a persistent context storage." alt="" coords="5,40,209,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#a1fa099f3e340e3685a59203f07ac3dc7" title="dataDirectory the directory the sessions are stored in" alt="" coords="259,5,462,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,46,246,43,241,44,210,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IContextStorage.html#a03135c609b5a4553772fefbca54a23c6" title=" " alt="" coords="257,75,464,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="209,74,244,81,239,81,209,79"/>
+</map>

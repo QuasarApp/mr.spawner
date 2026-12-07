@@ -1,0 +1,5 @@
+<map id="MrSpawner::INetworkProtocol::displayName" name="MrSpawner::INetworkProtocol::displayName">
+<area shape="rect" id="Node000001" title="displayName a short human readable name of the protocol" alt="" coords="5,5,220,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1INetworkProtocol.html#afb1885cd6a70c9dff1897ea674ffe78c" title="name the unique name of the protocol in the protocol registry" alt="" coords="268,5,482,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,25,255,28,250,28,220,30"/>
+</map>

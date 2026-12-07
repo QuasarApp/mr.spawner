@@ -1,0 +1,5 @@
+<map id="MrSpawner::IMcpServerManager::registerServer" name="MrSpawner::IMcpServerManager::registerServer">
+<area shape="rect" id="Node000001" title="registerServer adds an MCP server to the registry" alt="" coords="5,5,238,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IMcpServerManager.html#abb151500970e76f3d962088857d95922" title="server returns the registered MCP server" alt="" coords="286,5,518,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="238,25,273,28,267,28,238,30"/>
+</map>

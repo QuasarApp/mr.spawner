@@ -1,0 +1,36 @@
+var annotated_dup =
+[
+    [ "MrSpawner", "namespaceMrSpawner.html", [
+      [ "BaseTool", "classMrSpawner_1_1BaseTool.html", "classMrSpawner_1_1BaseTool" ],
+      [ "BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", "classMrSpawner_1_1BaseToolsPlugin" ],
+      [ "ContextMessage", "structMrSpawner_1_1ContextMessage.html", "structMrSpawner_1_1ContextMessage" ],
+      [ "ContextSession", "classMrSpawner_1_1ContextSession.html", "classMrSpawner_1_1ContextSession" ],
+      [ "ContextStorage", "classMrSpawner_1_1ContextStorage.html", "classMrSpawner_1_1ContextStorage" ],
+      [ "DeleteFileTool", "classMrSpawner_1_1DeleteFileTool.html", "classMrSpawner_1_1DeleteFileTool" ],
+      [ "EditFileTool", "classMrSpawner_1_1EditFileTool.html", "classMrSpawner_1_1EditFileTool" ],
+      [ "FindFilesTool", "classMrSpawner_1_1FindFilesTool.html", "classMrSpawner_1_1FindFilesTool" ],
+      [ "GrepSearchTool", "classMrSpawner_1_1GrepSearchTool.html", "classMrSpawner_1_1GrepSearchTool" ],
+      [ "IAgent", "classMrSpawner_1_1IAgent.html", "classMrSpawner_1_1IAgent" ],
+      [ "IContextStorage", "classMrSpawner_1_1IContextStorage.html", "classMrSpawner_1_1IContextStorage" ],
+      [ "IMcpServerManager", "classMrSpawner_1_1IMcpServerManager.html", "classMrSpawner_1_1IMcpServerManager" ],
+      [ "INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", "classMrSpawner_1_1INetworkProtocol" ],
+      [ "INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", "classMrSpawner_1_1INetworkProtocolManager" ],
+      [ "IPlugin", "classMrSpawner_1_1IPlugin.html", "classMrSpawner_1_1IPlugin" ],
+      [ "IPluginManager", "classMrSpawner_1_1IPluginManager.html", "classMrSpawner_1_1IPluginManager" ],
+      [ "ITool", "classMrSpawner_1_1ITool.html", "classMrSpawner_1_1ITool" ],
+      [ "IToolManager", "classMrSpawner_1_1IToolManager.html", "classMrSpawner_1_1IToolManager" ],
+      [ "IToolProvider", "classMrSpawner_1_1IToolProvider.html", "classMrSpawner_1_1IToolProvider" ],
+      [ "IToolSkillManager", "classMrSpawner_1_1IToolSkillManager.html", "classMrSpawner_1_1IToolSkillManager" ],
+      [ "ListDirTool", "classMrSpawner_1_1ListDirTool.html", "classMrSpawner_1_1ListDirTool" ],
+      [ "MCPServer", "classMrSpawner_1_1MCPServer.html", "classMrSpawner_1_1MCPServer" ],
+      [ "PluginManager", "classMrSpawner_1_1PluginManager.html", "classMrSpawner_1_1PluginManager" ],
+      [ "ReadFileTool", "classMrSpawner_1_1ReadFileTool.html", "classMrSpawner_1_1ReadFileTool" ],
+      [ "RunCommandTool", "classMrSpawner_1_1RunCommandTool.html", "classMrSpawner_1_1RunCommandTool" ],
+      [ "Skill", "classMrSpawner_1_1Skill.html", "classMrSpawner_1_1Skill" ],
+      [ "TodoWriteTool", "classMrSpawner_1_1TodoWriteTool.html", "classMrSpawner_1_1TodoWriteTool" ],
+      [ "ToolManager", "classMrSpawner_1_1ToolManager.html", "classMrSpawner_1_1ToolManager" ],
+      [ "ToolRequest", "structMrSpawner_1_1ToolRequest.html", "structMrSpawner_1_1ToolRequest" ],
+      [ "ToolResult", "structMrSpawner_1_1ToolResult.html", "structMrSpawner_1_1ToolResult" ],
+      [ "WriteFileTool", "classMrSpawner_1_1WriteFileTool.html", "classMrSpawner_1_1WriteFileTool" ]
+    ] ]
+];

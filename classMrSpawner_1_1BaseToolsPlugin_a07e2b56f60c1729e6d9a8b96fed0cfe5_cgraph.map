@@ -1,0 +1,7 @@
+<map id="MrSpawner::BaseToolsPlugin::initialize" name="MrSpawner::BaseToolsPlugin::initialize">
+<area shape="rect" id="Node000001" title="initialize initializes the plugin" alt="" coords="5,40,213,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#aed9e9345c5305914f445c0c7544d7571" title="progress reports a progress message of an in&#45;flight plugin task" alt="" coords="261,5,407,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="212,44,248,41,242,42,214,49"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IPlugin.html#aff02dd9dcda55e8e664038f9132c1b6e" title="setInitialized sets the initialized state of the plugin" alt="" coords="261,75,407,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="213,76,248,83,242,83,213,81"/>
+</map>

@@ -1,0 +1,19 @@
+<map id="MrSpawner::ReadFileTool::execute" name="MrSpawner::ReadFileTool::execute">
+<area shape="rect" id="Node000001" title="execute runs the tool with the given request" alt="" coords="5,179,190,223"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff" title="errorResult the structured error result of a tool failure" alt="" coords="238,5,398,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,177,166,120,200,88,236,60,247,56,243,60,239,65,203,92,170,124,119,180"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BaseTool.html#a3696c5fbdbc6d48c2eea506f1d238cda" title="missingParameter the structured error result of a missing parameter" alt="" coords="238,75,398,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="141,176,237,129,252,125,247,128,239,134,145,180"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BaseTool.html#ab14291c31cca6c09629fc89b48b876d6" title="paramBool the boolean value of the parameter" alt="" coords="238,144,398,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="189,184,224,180,220,183,191,189"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1BaseTool.html#a9f4277685510baa168ac90cb7fabc37c" title="paramInt the integer value of the parameter" alt="" coords="238,213,398,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="189,213,225,220,220,222,191,218"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1BaseTool.html#ab991db89bbd487141b1301cdfc4b85d3" title="resolvePath resolves the parameter path against the working directory" alt="" coords="238,283,398,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="143,221,239,268,252,276,247,276,237,273,143,226"/>
+<area shape="rect" id="Node000007" href="$namespaceMrSpawner_1_1ToolUtils.html#af2cbfb14f182531a02a462719b78960c" title="truncateText truncates the text to the maximum number of characters" alt="" coords="239,376,397,421"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="120,221,174,276,239,338,274,367,269,366,236,342,170,280,119,226"/>
+<area shape="poly" id="edge7_Node000007_Node000007" title=" " alt="" coords="278,374,277,366,284,357,297,351,318,349,340,352,355,361,350,361,339,357,318,355,299,357,287,361,282,367,283,377"/>
+<area shape="rect" id="Node000008" href="$namespaceMrSpawner_1_1ToolUtils.html#a3c70ea588c0e7866a9cb602b392313e2" title="the marker that is appended to a truncated output" alt="" coords="446,376,604,421"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="397,396,433,398,428,398,397,401"/>
+<area shape="poly" id="edge9_Node000008_Node000008" title=" " alt="" coords="486,374,484,366,491,357,505,351,525,349,548,352,563,361,557,360,546,357,525,355,506,357,494,361,489,367,490,377"/>
+</map>

@@ -1,0 +1,16 @@
+<map id="MrSpawner::PluginManager::loadPlugins" name="MrSpawner::PluginManager::loadPlugins">
+<area shape="rect" id="Node000001" title="loadPlugins loads all the plugins of a directory" alt="" coords="5,72,205,117"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="253,72,452,117"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,92,240,94,235,95,206,97"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="749,5,949,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="441,69,500,57,620,41,737,34,731,35,621,47,500,62,442,74"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="500,72,699,117"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="452,92,487,94,482,95,453,97"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="500,141,699,186"/>
+<area shape="poly" id="edge6_Node000002_Node000006" title=" " alt="" coords="435,115,506,137,500,137,435,120"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="685,69,745,55,750,54,686,74"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="747,75,951,119"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="700,93,734,96,729,96,700,98"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="747,144,951,189"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="700,162,734,165,729,165,700,167"/>
+</map>

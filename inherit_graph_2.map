@@ -1,0 +1,57 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$classMrSpawner_1_1IToolProvider.html" title="The IToolProvider interface." alt="" coords="150,161,336,189"/>
+<area shape="rect" id="Node000001" href="$classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="407,273,614,301"/>
+<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="334,191,360,199,433,235,491,272,486,273,430,240,358,204,336,196"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,356,79,384"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1ContextSession.html" title="The ContextSession class." alt="" coords="141,109,344,137"/>
+<area shape="poly" id="edge2_Node000003_Node000004" title=" " alt="" coords="43,340,50,297,64,245,88,193,105,169,125,148,147,135,144,140,128,152,109,172,93,195,69,247,55,299,48,341"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1IContextStorage.html" title="The IContextStorage interface." alt="" coords="139,5,346,33"/>
+<area shape="poly" id="edge3_Node000003_Node000005" title=" " alt="" coords="44,340,55,269,72,181,95,98,109,66,125,44,145,31,142,36,129,48,114,69,100,100,77,182,60,270,50,341"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1IMcpServerManager.html" title="The IMcpServerManager interface." alt="" coords="127,213,359,241"/>
+<area shape="poly" id="edge5_Node000003_Node000007" title=" " alt="" coords="54,341,82,294,102,271,125,252,153,239,149,244,128,256,106,275,86,298,59,343"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1INetworkProtocol.html" title="The INetworkProtocol interface." alt="" coords="136,265,350,293"/>
+<area shape="poly" id="edge6_Node000003_Node000008" title=" " alt="" coords="66,344,94,321,126,302,158,292,154,296,128,307,97,326,71,347"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1INetworkProtocolManager.html" title="The INetworkProtocolManager interface." alt="" coords="136,317,350,362"/>
+<area shape="poly" id="edge7_Node000003_Node000009" title=" " alt="" coords="92,360,137,354,134,357,96,364"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html" title="The IPlugin interface." alt="" coords="170,385,316,413"/>
+<area shape="poly" id="edge8_Node000003_Node000002" title=" " alt="" coords="93,375,171,387,167,390,95,380"/>
+<area shape="rect" id="Node000010" href="$classMrSpawner_1_1IPluginManager.html" title="The IPluginManager interface." alt="" coords="141,437,344,465"/>
+<area shape="poly" id="edge10_Node000003_Node000010" title=" " alt="" coords="72,390,128,422,165,435,160,438,126,427,74,396"/>
+<area shape="rect" id="Node000012" href="$classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="177,489,309,517"/>
+<area shape="poly" id="edge12_Node000003_Node000012" title=" " alt="" coords="57,395,88,437,107,457,128,474,152,486,179,495,174,497,150,491,125,479,103,461,84,441,58,400"/>
+<area shape="rect" id="Node000023" href="$classMrSpawner_1_1IToolManager.html" title="The IToolManager interface." alt="" coords="148,541,338,569"/>
+<area shape="poly" id="edge23_Node000003_Node000023" title=" " alt="" coords="50,396,63,429,79,464,100,498,128,526,151,540,145,542,125,531,96,501,74,466,58,431,51,402"/>
+<area shape="rect" id="Node000025" href="$classMrSpawner_1_1IToolSkillManager.html" title="The IToolSkillManager interface." alt="" coords="134,593,352,621"/>
+<area shape="poly" id="edge25_Node000003_Node000025" title=" " alt="" coords="46,396,56,439,71,488,94,537,110,559,128,578,148,592,143,593,125,583,106,563,90,540,66,490,51,441,46,402"/>
+<area shape="rect" id="Node000026" href="$classMrSpawner_1_1MCPServer.html" title="The MCPServer interface." alt="" coords="156,645,330,673"/>
+<area shape="poly" id="edge26_Node000003_Node000026" title=" " alt="" coords="44,396,51,449,63,512,74,545,88,576,106,605,128,630,158,649,153,650,125,635,102,608,83,579,69,546,58,513,46,450,44,402"/>
+<area shape="rect" id="Node000027" href="$classMrSpawner_1_1Skill.html" title="The Skill interface." alt="" coords="178,57,308,85"/>
+<area shape="poly" id="edge27_Node000003_Node000027" title=" " alt="" coords="41,340,45,288,57,222,68,187,82,154,101,123,125,96,149,80,179,72,176,76,151,85,128,100,105,126,87,157,73,189,62,223,50,288,46,341"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1ContextStorage.html" title="The ContextStorage class." alt="" coords="409,5,612,33"/>
+<area shape="poly" id="edge4_Node000005_Node000006" title=" " alt="" coords="361,17,411,18,406,21,364,22"/>
+<area shape="poly" id="edge9_Node000002_Node000001" title=" " alt="" coords="329,381,358,371,431,335,491,300,487,303,433,340,360,376,332,385"/>
+<area shape="rect" id="Node000011" href="$classMrSpawner_1_1PluginManager.html" title="The PluginManager class." alt="" coords="411,437,610,465"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="359,449,413,450,408,452,361,454"/>
+<area shape="rect" id="Node000013" href="$classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="430,489,591,517"/>
+<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="324,501,433,502,428,504,325,506"/>
+<area shape="rect" id="Node000014" href="$classMrSpawner_1_1DeleteFileTool.html" title="The DeleteFileTool class." alt="" coords="675,281,870,309"/>
+<area shape="poly" id="edge14_Node000013_Node000014" title=" " alt="" coords="603,482,612,475,627,456,634,438,636,399,637,359,645,339,661,320,678,311,682,308,664,324,650,342,643,360,641,399,639,439,632,459,616,478,606,487"/>
+<area shape="rect" id="Node000015" href="$classMrSpawner_1_1EditFileTool.html" title="The EditFileTool class." alt="" coords="684,333,861,361"/>
+<area shape="poly" id="edge15_Node000013_Node000015" title=" " alt="" coords="604,481,613,474,624,463,630,450,636,425,641,398,649,385,661,372,682,362,686,359,664,376,653,388,646,400,641,426,635,452,628,466,616,479,606,486"/>
+<area shape="rect" id="Node000016" href="$classMrSpawner_1_1FindFilesTool.html" title="The FindFilesTool class." alt="" coords="680,385,865,413"/>
+<area shape="poly" id="edge16_Node000013_Node000016" title=" " alt="" coords="600,481,613,474,627,462,636,450,645,436,661,424,693,412,688,415,664,428,649,440,640,453,631,466,616,479,602,486"/>
+<area shape="rect" id="Node000017" href="$classMrSpawner_1_1GrepSearchTool.html" title="The GrepSearchTool class." alt="" coords="671,437,874,465"/>
+<area shape="poly" id="edge17_Node000013_Node000017" title=" " alt="" coords="598,483,701,465,696,466,600,488"/>
+<area shape="rect" id="Node000018" href="$classMrSpawner_1_1ListDirTool.html" title="The ListDirTool class." alt="" coords="687,489,858,517"/>
+<area shape="poly" id="edge18_Node000013_Node000018" title=" " alt="" coords="606,501,690,503,684,504,607,506"/>
+<area shape="rect" id="Node000019" href="$classMrSpawner_1_1ReadFileTool.html" title="The ReadFileTool class." alt="" coords="680,541,865,569"/>
+<area shape="poly" id="edge19_Node000013_Node000019" title=" " alt="" coords="599,518,702,540,696,541,599,523"/>
+<area shape="rect" id="Node000020" href="$classMrSpawner_1_1RunCommandTool.html" title="The RunCommandTool class." alt="" coords="662,593,883,621"/>
+<area shape="poly" id="edge20_Node000013_Node000020" title=" " alt="" coords="601,520,616,528,631,540,640,554,649,566,664,578,693,593,687,593,661,583,645,570,636,557,627,544,613,532,601,526"/>
+<area shape="rect" id="Node000021" href="$classMrSpawner_1_1TodoWriteTool.html" title="The TodoWriteTool class." alt="" coords="676,645,869,673"/>
+<area shape="poly" id="edge21_Node000013_Node000021" title=" " alt="" coords="605,520,616,528,628,541,635,554,641,581,646,607,653,619,664,630,685,645,680,644,661,635,649,622,641,608,636,582,630,556,624,544,613,532,604,526"/>
+<area shape="rect" id="Node000022" href="$classMrSpawner_1_1WriteFileTool.html" title="The WriteFileTool class." alt="" coords="679,697,866,725"/>
+<area shape="poly" id="edge22_Node000013_Node000022" title=" " alt="" coords="605,519,616,528,632,547,639,568,641,607,643,646,650,664,664,683,683,698,677,696,661,686,645,667,637,647,636,607,634,569,627,550,612,532,604,525"/>
+<area shape="rect" id="Node000024" href="$classMrSpawner_1_1ToolManager.html" title="The ToolManager class." alt="" coords="418,541,603,569"/>
+<area shape="poly" id="edge24_Node000023_Node000024" title=" " alt="" coords="353,553,420,554,415,556,354,558"/>
+</map>

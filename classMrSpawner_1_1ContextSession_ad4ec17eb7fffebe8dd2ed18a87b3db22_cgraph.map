@@ -1,0 +1,8 @@
+<map id="MrSpawner::ContextSession::setTitle" name="MrSpawner::ContextSession::setTitle">
+<area shape="rect" id="Node000001" title="setTitle changes the title of the session" alt="" coords="5,5,209,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextSession.html#a0dcf3194d06b8cd4b2b5cb736c7e06b8" title="title the human readable title of the session" alt="" coords="508,5,711,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,21,257,20,460,20,495,23,489,23,460,25,257,25,210,26"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ContextSession.html#a15e2e2e6370a4478b4d2d863313dc43f" title="titleChanged the title of the session was changed" alt="" coords="257,35,460,79"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="209,37,244,43,238,43,209,42"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="460,42,490,42,495,41,461,48"/>
+</map>

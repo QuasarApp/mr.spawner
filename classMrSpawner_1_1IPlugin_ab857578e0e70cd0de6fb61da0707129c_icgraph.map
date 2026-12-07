@@ -1,0 +1,5 @@
+<map id="MrSpawner::IPlugin::name" name="MrSpawner::IPlugin::name">
+<area shape="rect" id="Node000001" title="name the unique name of the plugin" alt="" coords="200,5,346,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#ad71d7570f7b05dba26846701518216f1" title="displayName a short human readable name of the plugin" alt="" coords="5,5,152,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="181,28,152,30,152,25,187,27"/>
+</map>

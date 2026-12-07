@@ -1,0 +1,5 @@
+<map id="MrSpawner::ContextSession::messagesCleared" name="MrSpawner::ContextSession::messagesCleared">
+<area shape="rect" id="Node000001" title="messagesCleared all messages of the session context were removed" alt="" coords="257,5,460,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextSession.html#ac6caf5333c293a2a5958458d0b0558b9" title="clearMessages removes all messages of the session context" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>

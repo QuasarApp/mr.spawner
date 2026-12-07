@@ -1,0 +1,9 @@
+<map id="MrSpawner::TodoWriteTool::execute" name="MrSpawner::TodoWriteTool::execute">
+<area shape="rect" id="Node000001" title="execute runs the tool with the given request" alt="" coords="5,75,199,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff" title="errorResult the structured error result of a tool failure" alt="" coords="247,5,407,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="176,72,240,54,235,56,178,77"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BaseTool.html#a5f69a1a2eedd81ff194e219473b15344" title="invalidParameter the structured error result of a wrong parameter type" alt="" coords="247,75,407,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="198,94,233,96,228,98,199,100"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BaseTool.html#a3696c5fbdbc6d48c2eea506f1d238cda" title="missingParameter the structured error result of a missing parameter" alt="" coords="247,144,407,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="177,117,240,138,235,139,176,123"/>
+</map>

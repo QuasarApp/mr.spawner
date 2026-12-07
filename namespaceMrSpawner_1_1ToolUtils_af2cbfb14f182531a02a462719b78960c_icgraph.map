@@ -1,0 +1,8 @@
+<map id="MrSpawner::ToolUtils::truncateText" name="MrSpawner::ToolUtils::truncateText">
+<area shape="rect" id="Node000001" title="truncateText truncates the text to the maximum number of characters" alt="" coords="274,40,432,85"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="390,25,377,21,353,19,331,21,317,25,311,31,312,41,308,38,306,30,314,21,330,15,353,13,379,16,395,25"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ReadFileTool.html#a61edfd1de43fe3937997880d6570715b" title="execute runs the tool with the given request" alt="" coords="23,5,208,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="256,49,208,44,208,38,261,48"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1RunCommandTool.html#a47bf4f8401e978602646637d22d70e31" title="execute runs the tool with the given request" alt="" coords="5,75,226,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="256,77,226,84,226,78,261,76"/>
+</map>

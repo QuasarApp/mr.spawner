@@ -1,0 +1,5 @@
+<map id="MrSpawner::MCPServer::name" name="MrSpawner::MCPServer::name">
+<area shape="rect" id="Node000001" title="name the unique name of the MCP server in the MCP protocol" alt="" coords="227,5,400,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1MCPServer.html#aeb7341bb0b23e1f6bd5ab725e67b53cb" title="displayName a short human readable name of the MCP server" alt="" coords="5,5,179,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,28,179,30,179,25,214,27"/>
+</map>

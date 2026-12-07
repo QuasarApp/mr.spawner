@@ -1,0 +1,5 @@
+<map id="MrSpawner::ITool::displayName" name="MrSpawner::ITool::displayName">
+<area shape="rect" id="Node000001" title="displayName a short human readable name of the tool" alt="" coords="5,5,232,33"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ITool.html#aecf4ad4e06f145aec5f130be29e11d86" title="name the unique name of the tool in the tool protocol" alt="" coords="280,5,457,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="232,17,267,19,261,19,232,22"/>
+</map>

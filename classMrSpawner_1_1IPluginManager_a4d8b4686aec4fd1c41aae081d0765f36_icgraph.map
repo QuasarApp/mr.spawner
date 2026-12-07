@@ -1,0 +1,5 @@
+<map id="MrSpawner::IPluginManager::plugin" name="MrSpawner::IPluginManager::plugin">
+<area shape="rect" id="Node000001" title="plugin returns the registered plugin" alt="" coords="257,5,460,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPluginManager.html#a6adbde8bcaef12aab6d0ecddc6fe0f27" title="registerPlugin adds a plugin to the registry" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>

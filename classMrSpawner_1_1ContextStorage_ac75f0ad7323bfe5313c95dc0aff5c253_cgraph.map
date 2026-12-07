@@ -1,0 +1,7 @@
+<map id="MrSpawner::ContextStorage::createSession" name="MrSpawner::ContextStorage::createSession">
+<area shape="rect" id="Node000001" title="createSession creates a new session with a unique id" alt="" coords="5,40,209,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4" title="session returns the session with the given id" alt="" coords="259,5,462,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,46,246,43,241,44,210,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IContextStorage.html#aba1581c8556e8ed0e986843163b01922" title="sessionCreated a new session was added to the storage" alt="" coords="257,75,464,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="209,74,244,81,239,81,209,79"/>
+</map>

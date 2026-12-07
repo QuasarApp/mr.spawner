@@ -1,0 +1,21 @@
+<map id="src/Interfaces/src/public/Interfaces/IToolProvider.h" name="src/Interfaces/src/public/Interfaces/IToolProvider.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="286,5,519,50"/>
+<area shape="rect" id="Node000002" href="$ITool_8h.html" title=" " alt="" coords="219,98,352,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="374,49,318,91,315,87,370,52"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="376,98,430,126"/>
+<area shape="poly" id="edge9_Node000001_Node000008" title=" " alt="" coords="404,48,405,84,400,81,401,53"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="454,98,576,126"/>
+<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="433,48,487,89,482,89,432,53"/>
+<area shape="rect" id="Node000003" href="$ToolRequest_8h.html" title=" " alt="" coords="5,174,187,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="250,128,145,170,143,165,253,124"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="189,249,259,277"/>
+<area shape="poly" id="edge8_Node000002_Node000005" title=" " alt="" coords="279,125,253,175,233,236,228,233,248,173,275,128"/>
+<area shape="rect" id="Node000006" href="$ToolResult_8h.html" title=" " alt="" coords="262,174,431,201"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="297,124,329,162,324,161,295,129"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="455,174,529,201"/>
+<area shape="poly" id="edge7_Node000002_Node000007" title=" " alt="" coords="323,124,443,167,438,169,322,129"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="46,249,146,277"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="98,200,99,235,93,233,94,204"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="120,199,191,241,186,242,118,204"/>
+<area shape="poly" id="edge6_Node000006_Node000005" title=" " alt="" coords="327,201,260,244,258,239,322,203"/>
+</map>

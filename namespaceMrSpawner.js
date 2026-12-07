@@ -1,0 +1,98 @@
+var namespaceMrSpawner =
+[
+    [ "ToolUtils", "namespaceMrSpawner_1_1ToolUtils.html", [
+      [ "globToRegex", "namespaceMrSpawner_1_1ToolUtils.html#aa4d633abe2d75673b4bdb2e28b087885", null ],
+      [ "ignoredDirectories", "namespaceMrSpawner_1_1ToolUtils.html#ad34ee9efeca5860fb812a230477e7f46", null ],
+      [ "isIgnoredDirectory", "namespaceMrSpawner_1_1ToolUtils.html#a6d680154da4bbd9b888778589cdba03c", null ],
+      [ "matchesGlob", "namespaceMrSpawner_1_1ToolUtils.html#a74c427b5bce1bcc840a566a8d18e145f", null ],
+      [ "truncateText", "namespaceMrSpawner_1_1ToolUtils.html#af2cbfb14f182531a02a462719b78960c", null ],
+      [ "truncationMarker", "namespaceMrSpawner_1_1ToolUtils.html#a3c70ea588c0e7866a9cb602b392313e2", null ],
+      [ "MaxCommandOutput", "namespaceMrSpawner_1_1ToolUtils.html#a14e697c3339762926345b1f9a539d019", null ],
+      [ "MaxFindResults", "namespaceMrSpawner_1_1ToolUtils.html#a9ed95a178b3ff5720aeebeea6dd1f6a8", null ],
+      [ "MaxGrepMatches", "namespaceMrSpawner_1_1ToolUtils.html#a401c7cd7f8d064448d3f315c51ef2f56", null ],
+      [ "MaxListEntries", "namespaceMrSpawner_1_1ToolUtils.html#aa41d0c67ff95762b2d20df388a47ccd4", null ],
+      [ "MaxReadChars", "namespaceMrSpawner_1_1ToolUtils.html#acbbef62be25a5261d9b47b5b200d1d40", null ],
+      [ "MaxSearchFileSize", "namespaceMrSpawner_1_1ToolUtils.html#ad49429aebaecf6e74b281da782ad57b9", null ]
+    ] ],
+    [ "BaseTool", "classMrSpawner_1_1BaseTool.html", "classMrSpawner_1_1BaseTool" ],
+    [ "BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", "classMrSpawner_1_1BaseToolsPlugin" ],
+    [ "ContextMessage", "structMrSpawner_1_1ContextMessage.html", "structMrSpawner_1_1ContextMessage" ],
+    [ "ContextSession", "classMrSpawner_1_1ContextSession.html", "classMrSpawner_1_1ContextSession" ],
+    [ "ContextStorage", "classMrSpawner_1_1ContextStorage.html", "classMrSpawner_1_1ContextStorage" ],
+    [ "DeleteFileTool", "classMrSpawner_1_1DeleteFileTool.html", "classMrSpawner_1_1DeleteFileTool" ],
+    [ "EditFileTool", "classMrSpawner_1_1EditFileTool.html", "classMrSpawner_1_1EditFileTool" ],
+    [ "FindFilesTool", "classMrSpawner_1_1FindFilesTool.html", "classMrSpawner_1_1FindFilesTool" ],
+    [ "GrepSearchTool", "classMrSpawner_1_1GrepSearchTool.html", "classMrSpawner_1_1GrepSearchTool" ],
+    [ "IAgent", "classMrSpawner_1_1IAgent.html", "classMrSpawner_1_1IAgent" ],
+    [ "IContextStorage", "classMrSpawner_1_1IContextStorage.html", "classMrSpawner_1_1IContextStorage" ],
+    [ "IMcpServerManager", "classMrSpawner_1_1IMcpServerManager.html", "classMrSpawner_1_1IMcpServerManager" ],
+    [ "INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", "classMrSpawner_1_1INetworkProtocol" ],
+    [ "INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", "classMrSpawner_1_1INetworkProtocolManager" ],
+    [ "IPlugin", "classMrSpawner_1_1IPlugin.html", "classMrSpawner_1_1IPlugin" ],
+    [ "IPluginManager", "classMrSpawner_1_1IPluginManager.html", "classMrSpawner_1_1IPluginManager" ],
+    [ "ITool", "classMrSpawner_1_1ITool.html", "classMrSpawner_1_1ITool" ],
+    [ "IToolManager", "classMrSpawner_1_1IToolManager.html", "classMrSpawner_1_1IToolManager" ],
+    [ "IToolProvider", "classMrSpawner_1_1IToolProvider.html", "classMrSpawner_1_1IToolProvider" ],
+    [ "IToolSkillManager", "classMrSpawner_1_1IToolSkillManager.html", "classMrSpawner_1_1IToolSkillManager" ],
+    [ "ListDirTool", "classMrSpawner_1_1ListDirTool.html", "classMrSpawner_1_1ListDirTool" ],
+    [ "MCPServer", "classMrSpawner_1_1MCPServer.html", "classMrSpawner_1_1MCPServer" ],
+    [ "PluginManager", "classMrSpawner_1_1PluginManager.html", "classMrSpawner_1_1PluginManager" ],
+    [ "ReadFileTool", "classMrSpawner_1_1ReadFileTool.html", "classMrSpawner_1_1ReadFileTool" ],
+    [ "RunCommandTool", "classMrSpawner_1_1RunCommandTool.html", "classMrSpawner_1_1RunCommandTool" ],
+    [ "Skill", "classMrSpawner_1_1Skill.html", "classMrSpawner_1_1Skill" ],
+    [ "TodoWriteTool", "classMrSpawner_1_1TodoWriteTool.html", "classMrSpawner_1_1TodoWriteTool" ],
+    [ "ToolManager", "classMrSpawner_1_1ToolManager.html", "classMrSpawner_1_1ToolManager" ],
+    [ "ToolRequest", "structMrSpawner_1_1ToolRequest.html", "structMrSpawner_1_1ToolRequest" ],
+    [ "ToolResult", "structMrSpawner_1_1ToolResult.html", "structMrSpawner_1_1ToolResult" ],
+    [ "WriteFileTool", "classMrSpawner_1_1WriteFileTool.html", "classMrSpawner_1_1WriteFileTool" ],
+    [ "MCPPurpose", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777", [
+      [ "Unknown", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777a88183b946cc5f0e8c96b2e66e1c74a7e", null ],
+      [ "Code", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777aca0dbad92a874b2f69b549293387925e", null ],
+      [ "Data", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777af6068daa29dbb05a7ead1e3b5a48bbee", null ],
+      [ "Search", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777a13348442cc6a27032d2b4aa28b75a5d3", null ],
+      [ "Database", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777ae307db07b3975fef922a80d07455ee5e", null ],
+      [ "File", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777a0b27918290ff5323bea1e3b78a9cf04e", null ],
+      [ "Web", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777ac6e190b284633c48e39e55049da3cce8", null ],
+      [ "AI", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777a0a40e3c91a3a55c9a37428c6d194d0e5", null ],
+      [ "System", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777aa45da96d0bf6575970f2d27af22be28a", null ]
+    ] ],
+    [ "MessageRole", "namespaceMrSpawner.html#adb442e2bb947b2d293720de2f4cfe52a", [
+      [ "System", "namespaceMrSpawner.html#adb442e2bb947b2d293720de2f4cfe52aaa45da96d0bf6575970f2d27af22be28a", null ],
+      [ "User", "namespaceMrSpawner.html#adb442e2bb947b2d293720de2f4cfe52aa8f9bfe9d1345237cb3b2b205864da075", null ],
+      [ "Assistant", "namespaceMrSpawner.html#adb442e2bb947b2d293720de2f4cfe52aa9b1363da9503dbd4142c0274a88e8d4b", null ],
+      [ "Tool", "namespaceMrSpawner.html#adb442e2bb947b2d293720de2f4cfe52aad421fd439cd14456726791338b3b397e", null ]
+    ] ],
+    [ "ProtocolType", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabba", [
+      [ "Unknown", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa88183b946cc5f0e8c96b2e66e1c74a7e", null ],
+      [ "LlamaCpp", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa83888cbc1972ac14a87fcbde96092c29", null ],
+      [ "Claude", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa892ea6abc9dfd41e8af50ff55705e9f4", null ],
+      [ "Gemini", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa766cc4dd4d5005652e8514e3513683f8", null ],
+      [ "Gpt", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa82607666181d3e6e82c25d485a5a0e0a", null ]
+    ] ],
+    [ "SkillCategory", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538", [
+      [ "Unknown", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a88183b946cc5f0e8c96b2e66e1c74a7e", null ],
+      [ "Search", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a13348442cc6a27032d2b4aa28b75a5d3", null ],
+      [ "Write", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a1129c0e4d43f2d121652a7302712cff6", null ],
+      [ "Read", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a7a1a5f3e79fdc91edf2f5ead9d66abb4", null ],
+      [ "Execute", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a40cd014b7b6251e3a22e6a45a73a64e1", null ],
+      [ "Agent", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a7446050b848d839fe9847073ff94cfd6", null ],
+      [ "Knowledge", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a1e984dbe12c8a779526c498701b8bc73", null ],
+      [ "Tool", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538ad421fd439cd14456726791338b3b397e", null ]
+    ] ],
+    [ "ToolCategory", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9f", [
+      [ "Unknown", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa88183b946cc5f0e8c96b2e66e1c74a7e", null ],
+      [ "Read", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa7a1a5f3e79fdc91edf2f5ead9d66abb4", null ],
+      [ "Write", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa1129c0e4d43f2d121652a7302712cff6", null ],
+      [ "Execute", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa40cd014b7b6251e3a22e6a45a73a64e1", null ],
+      [ "Search", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa13348442cc6a27032d2b4aa28b75a5d3", null ],
+      [ "Agent", "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa7446050b848d839fe9847073ff94cfd6", null ]
+    ] ],
+    [ "ToolStatus", "namespaceMrSpawner.html#a177cdfca8533913867957b793e6e31e6", [
+      [ "Success", "namespaceMrSpawner.html#a177cdfca8533913867957b793e6e31e6a505a83f220c02df2f85c3810cd9ceb38", null ],
+      [ "Error", "namespaceMrSpawner.html#a177cdfca8533913867957b793e6e31e6a902b0d55fddef6f8d651fe1035b7d4bd", null ],
+      [ "Rejected", "namespaceMrSpawner.html#a177cdfca8533913867957b793e6e31e6ad37b1f6c0512e2118cee17fea015b699", null ],
+      [ "Aborted", "namespaceMrSpawner.html#a177cdfca8533913867957b793e6e31e6a721c28f4c74928cc9e0bb3fef345e408", null ]
+    ] ],
+    [ "init", "namespaceMrSpawner.html#ad427c4d3bdc65ba5a2f93bba0b8fa705", null ],
+    [ "version", "namespaceMrSpawner.html#aff88a9468f22211d0c774cf0d62e5ad8", null ]
+];

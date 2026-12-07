@@ -1,0 +1,5 @@
+<map id="MrSpawner::ContextStorage::save" name="MrSpawner::ContextStorage::save">
+<area shape="rect" id="Node000001" title="save writes the session with the given id to the data directory" alt="" coords="257,5,460,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#a6f6c066a07f310ac8e20d5d7bf1e7770" title="saveAll writes all sessions to the data directory" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>

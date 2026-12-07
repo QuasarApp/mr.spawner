@@ -1,0 +1,20 @@
+<map id="MrSpawner::ContextStorage::session" name="MrSpawner::ContextStorage::session">
+<area shape="rect" id="Node000001" title="session returns the session with the given id" alt="" coords="508,195,711,239"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#a4ac1823d775fcef2855532b8bcac3be4" title="activeSession returns the session the agent is currently working on" alt="" coords="257,5,460,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="578,182,526,127,493,98,459,71,426,53,426,48,461,67,497,93,530,123,583,183"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d" title="appendMessage appends a message to the context of the active session" alt="" coords="5,36,209,81"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="570,185,520,149,459,115,396,95,331,80,210,64,209,59,332,75,398,90,461,111,523,144,575,185"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1ContextStorage.html#a6cf2765114b57ac27348203c2d3ad26a" title="clearContext removes all messages of a session context" alt="" coords="257,125,460,170"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="509,191,442,173,442,168,514,190"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1ContextStorage.html#ac75f0ad7323bfe5313c95dc0aff5c253" title="createSession creates a new session with a unique id" alt="" coords="257,195,460,239"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="490,218,461,220,460,214,495,216"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1ContextStorage.html#aab86c6b7a69198f64633bc836f8adfe8" title="load reads all sessions from the data directory" alt="" coords="257,264,460,309"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="509,245,443,266,441,261,514,243"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1ContextStorage.html#a90912f35f7fa1b28db2e08bd70dc37a0" title="renameSession changes the title of the session" alt="" coords="257,333,460,378"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="571,248,520,288,461,323,434,335,433,330,459,319,517,284,566,250"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1ContextStorage.html#aecc6a611404a48bb15df05fc7c98dfb6" title="save writes the session with the given id to the data directory" alt="" coords="257,403,460,447"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="589,251,536,324,501,361,461,393,440,405,438,400,459,388,497,357,532,320,584,254"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,44,211,48,208,44,243,40"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1ContextStorage.html#a6f6c066a07f310ac8e20d5d7bf1e7770" title="saveAll writes all sessions to the data directory" alt="" coords="5,403,209,447"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="239,425,209,428,209,422,244,425"/>
+</map>

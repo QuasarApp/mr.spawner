@@ -1,0 +1,9 @@
+<map id="MrSpawner::PluginManager::unloadPlugin" name="MrSpawner::PluginManager::unloadPlugin">
+<area shape="rect" id="Node000001" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="5,40,205,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="253,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,46,240,43,235,44,206,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="253,75,452,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="205,74,240,81,235,81,205,79"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="500,75,703,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="453,94,487,97,481,97,453,100"/>
+</map>

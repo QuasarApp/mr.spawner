@@ -1,0 +1,10 @@
+<map id="MrSpawner::ContextMessage::ContextMessage" name="MrSpawner::ContextMessage::ContextMessage">
+<area shape="rect" id="Node000001" title=" " alt="" coords="759,5,971,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextSession.html#a00564df2bc148c247a83cf097273d5b5" title="message the message at the given position of the context" alt="" coords="508,5,711,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="741,28,712,30,712,25,746,28"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ContextSession.html#aaefb63c045c5e42d55a6cbc2ddbf9b44" title="appendMessage appends a message to the session context" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="489,23,460,25,257,25,210,26,209,21,257,20,460,20,495,23"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1ContextSession.html#a5227ab63f6dedebb3a25e8d4a7c79db6" title="messageAppended a new message was added to the session context" alt="" coords="257,35,460,79"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="495,41,461,48,460,42,490,42"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="239,44,209,42,209,37,244,43"/>
+</map>

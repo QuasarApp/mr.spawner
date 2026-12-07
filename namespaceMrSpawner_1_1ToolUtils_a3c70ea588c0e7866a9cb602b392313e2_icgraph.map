@@ -1,0 +1,17 @@
+<map id="MrSpawner::ToolUtils::truncationMarker" name="MrSpawner::ToolUtils::truncationMarker">
+<area shape="rect" id="Node000001" title="the marker that is appended to a truncated output" alt="" coords="525,109,683,154"/>
+<area shape="poly" id="edge8_Node000001_Node000001" title=" " alt="" coords="640,94,628,90,604,88,583,90,570,95,564,101,565,110,561,107,559,99,567,90,582,85,604,83,629,85,645,94"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1FindFilesTool.html#a60f26daa778480f181c7f17fed3cef7c" title="execute runs the tool with the given request" alt="" coords="283,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="550,102,476,65,448,53,448,48,478,60,555,101"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1GrepSearchTool.html#a69463169781353533b532c6743c1bc30" title="execute runs the tool with the given request" alt="" coords="274,75,477,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="507,118,478,115,477,110,512,117"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1ListDirTool.html#ad916fc5410ba4acadfb391672a445e07" title="execute runs the tool with the given request" alt="" coords="290,144,460,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="507,147,462,156,461,151,512,145"/>
+<area shape="rect" id="Node000005" href="$namespaceMrSpawner_1_1ToolUtils.html#af2cbfb14f182531a02a462719b78960c" title="truncateText truncates the text to the maximum number of characters" alt="" coords="296,237,454,282"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="552,161,418,239,416,234,547,163"/>
+<area shape="poly" id="edge7_Node000005_Node000005" title=" " alt="" coords="411,222,399,218,375,216,354,218,341,223,335,229,336,238,332,235,330,227,338,218,353,213,375,211,400,213,416,222"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1ReadFileTool.html#a61edfd1de43fe3937997880d6570715b" title="execute runs the tool with the given request" alt="" coords="23,203,208,247"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="278,248,208,240,208,235,284,247"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1RunCommandTool.html#a47bf4f8401e978602646637d22d70e31" title="execute runs the tool with the given request" alt="" coords="5,272,226,317"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="278,273,226,282,226,277,284,272"/>
+</map>

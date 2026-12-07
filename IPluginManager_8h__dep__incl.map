@@ -1,0 +1,13 @@
+<map id="src/Interfaces/src/public/Interfaces/IPluginManager.h" name="src/Interfaces/src/public/Interfaces/IPluginManager.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="257,5,438,67"/>
+<area shape="rect" id="Node000002" href="$pluginmanager_8h.html" title=" " alt="" coords="177,115,345,160"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="313,77,281,117,278,112,309,81"/>
+<area shape="rect" id="Node000006" href="$Interfaces_8cpp.html" title=" " alt="" coords="369,115,502,160"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="385,76,419,115,414,114,384,82"/>
+<area shape="rect" id="Node000003" href="$core_8cpp.html" title=" " alt="" coords="5,216,162,244"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="208,168,110,218,108,213,202,166"/>
+<area shape="rect" id="Node000004" href="$pluginmanager_8cpp.html" title=" " alt="" coords="186,208,336,252"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="263,173,263,209,259,206,259,177"/>
+<area shape="rect" id="Node000005" href="$main_8cpp.html" title=" " alt="" coords="360,216,541,244"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="321,164,425,215,420,216,319,169"/>
+</map>

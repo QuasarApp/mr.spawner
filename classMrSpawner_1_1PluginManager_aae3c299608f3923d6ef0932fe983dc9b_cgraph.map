@@ -1,0 +1,5 @@
+<map id="MrSpawner::PluginManager::setToolManager" name="MrSpawner::PluginManager::setToolManager">
+<area shape="rect" id="Node000001" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="5,5,205,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#a8a3d4722eccb55095bb9bd85849aaa98" title="toolManager the connected tool manager" alt="" coords="253,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>

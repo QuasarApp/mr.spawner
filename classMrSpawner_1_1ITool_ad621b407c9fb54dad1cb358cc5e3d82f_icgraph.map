@@ -1,0 +1,5 @@
+<map id="MrSpawner::ITool::progress" name="MrSpawner::ITool::progress">
+<area shape="rect" id="Node000001" title="progress reports a progress message of an in&#45;flight execution" alt="" coords="274,14,470,42"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1RunCommandTool.html#a47bf4f8401e978602646637d22d70e31" title="execute runs the tool with the given request" alt="" coords="5,5,226,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="255,28,226,30,226,25,261,28"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="MrSpawner::INetworkProtocolManager::protocol" name="MrSpawner::INetworkProtocolManager::protocol">
+<area shape="rect" id="Node000001" title="protocol returns the registered network protocol" alt="" coords="268,5,482,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1INetworkProtocolManager.html#a58b25889ed9d4d06ca33e90b437cf128" title="registerProtocol adds a network protocol to the registry" alt="" coords="5,5,220,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="249,28,220,30,220,25,255,28"/>
+</map>

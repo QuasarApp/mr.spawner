@@ -1,0 +1,5 @@
+<map id="MrSpawner::IContextStorage::activeSessionChanged" name="MrSpawner::IContextStorage::activeSessionChanged">
+<area shape="rect" id="Node000001" title="activeSessionChanged the active session of the agent changed" alt="" coords="257,5,464,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#a8473d54af9117efd630c3a02471e65c9" title="removeSession removes the session with the given id" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>

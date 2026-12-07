@@ -1,0 +1,5 @@
+<map id="MrSpawner::ContextStorage::activeSession" name="MrSpawner::ContextStorage::activeSession">
+<area shape="rect" id="Node000001" title="activeSession returns the session the agent is currently working on" alt="" coords="257,5,460,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d" title="appendMessage appends a message to the context of the active session" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>

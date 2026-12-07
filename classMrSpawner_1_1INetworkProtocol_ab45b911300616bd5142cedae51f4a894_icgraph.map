@@ -1,0 +1,5 @@
+<map id="MrSpawner::INetworkProtocol::finished" name="MrSpawner::INetworkProtocol::finished">
+<area shape="rect" id="Node000001" title="finished the asynchronous model query started by send() finished" alt="" coords="268,5,482,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511" title="send sends a model query and returns immediately. The complete answer is announced through the finish..." alt="" coords="5,5,220,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="249,28,220,30,220,25,255,28"/>
+</map>

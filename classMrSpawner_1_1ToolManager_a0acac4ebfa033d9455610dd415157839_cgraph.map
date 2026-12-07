@@ -1,0 +1,5 @@
+<map id="MrSpawner::ToolManager::abortAll" name="MrSpawner::ToolManager::abortAll">
+<area shape="rect" id="Node000001" title="abortAll stops the in&#45;flight executions of all tools" alt="" coords="5,5,191,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ToolManager.html#ae843f2725cc25429b98864a3e22e0d7d" title="tool returns the registered tool" alt="" coords="239,5,424,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,25,226,27,220,28,191,30"/>
+</map>

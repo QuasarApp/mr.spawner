@@ -1,0 +1,7 @@
+<map id="MrSpawner::ToolManager::registerTool" name="MrSpawner::ToolManager::registerTool">
+<area shape="rect" id="Node000001" title="registerTool adds a tool to the registry" alt="" coords="5,40,191,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ToolManager.html#ae843f2725cc25429b98864a3e22e0d7d" title="tool returns the registered tool" alt="" coords="241,5,426,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,46,228,43,223,44,192,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IToolManager.html#ab035dd20dfcf031b801b45d79b46949d" title="toolRegistered a new tool was added to the registry" alt="" coords="239,75,428,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="191,73,226,81,220,81,191,79"/>
+</map>

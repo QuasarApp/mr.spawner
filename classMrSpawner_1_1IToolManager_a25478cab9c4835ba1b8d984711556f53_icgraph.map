@@ -1,0 +1,5 @@
+<map id="MrSpawner::IToolManager::toolUnregistered" name="MrSpawner::IToolManager::toolUnregistered">
+<area shape="rect" id="Node000001" title="toolUnregistered a tool was removed from the registry" alt="" coords="239,5,428,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ToolManager.html#a902ef9f2b0ebf9588b93f72dcdd03a12" title="unregisterTool removes a tool from the registry" alt="" coords="5,5,191,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,28,191,30,191,25,226,27"/>
+</map>

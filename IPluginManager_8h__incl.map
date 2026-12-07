@@ -1,0 +1,18 @@
+<map id="src/Interfaces/src/public/Interfaces/IPluginManager.h" name="src/Interfaces/src/public/Interfaces/IPluginManager.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="322,5,503,67"/>
+<area shape="rect" id="Node000002" href="$IPlugin_8h.html" title=" " alt="" coords="180,115,326,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="362,66,290,109,288,105,357,69"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="329,191,398,218"/>
+<area shape="poly" id="edge7_Node000001_Node000005" title=" " alt="" coords="405,66,391,116,373,178,369,174,386,114,401,69"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="401,115,523,143"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="430,65,450,102,445,101,428,70"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="548,115,640,143"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="474,65,557,108,552,108,473,70"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,191,79,218"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="216,146,94,188,92,183,214,141"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="102,191,203,218"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="237,142,184,184,181,179,232,144"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="273,141,334,182,329,182,272,146"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="227,191,305,218"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="257,141,263,177,259,174,253,145"/>
+</map>

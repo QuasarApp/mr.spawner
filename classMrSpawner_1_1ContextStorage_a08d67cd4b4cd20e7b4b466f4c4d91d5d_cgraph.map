@@ -1,0 +1,12 @@
+<map id="MrSpawner::ContextStorage::appendMessage" name="MrSpawner::ContextStorage::appendMessage">
+<area shape="rect" id="Node000001" title="appendMessage appends a message to the context of the active session" alt="" coords="5,96,209,141"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#a4ac1823d775fcef2855532b8bcac3be4" title="activeSession returns the session the agent is currently working on" alt="" coords="261,5,464,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="171,93,285,54,281,57,173,98"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4" title="session returns the session with the given id" alt="" coords="516,36,719,81"/>
+<area shape="poly" id="edge5_Node000001_Node000003" title=" " alt="" coords="209,104,502,70,500,74,210,109"/>
+<area shape="rect" id="Node000004" href="$structMrSpawner_1_1ContextMessage.html#a51d408aaa5f9c1c9fac9e04ed00fbbf0" title="isValid true if the message carries a content or metadata" alt="" coords="257,125,468,170"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="209,127,244,133,239,134,210,133"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1IContextStorage.html#a5c084a1099b0568d217c96618d28e37b" title="messageAppended a new message was added to a session context" alt="" coords="259,195,466,239"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="159,139,258,180,278,189,273,189,256,185,158,144"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="464,37,503,44,498,45,465,43"/>
+</map>

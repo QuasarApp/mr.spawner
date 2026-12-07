@@ -1,0 +1,5 @@
+<map id="MrSpawner::PluginManager::unregisterPlugin" name="MrSpawner::PluginManager::unregisterPlugin">
+<area shape="rect" id="Node000001" title="unregisterPlugin removes a plugin from the registry" alt="" coords="5,5,205,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="253,5,456,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,25,239,27,234,28,205,30"/>
+</map>
