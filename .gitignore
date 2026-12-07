@@ -77,3 +77,4 @@ doxygen.conf
 Distro
 build
 *.qmlls.ini
+/docs
