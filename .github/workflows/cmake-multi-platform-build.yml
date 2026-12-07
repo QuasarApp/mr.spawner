@@ -13,12 +13,60 @@ jobs:
       # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations.
       fail-fast: false
 
+      # The release bundle is built for all supported platforms (issue #32):
+      # Windows, Linux x86_64, Linux ARM64 (the ubuntu-24.04-arm runner, the
+      # Qt 6.12.1 aarch64 packages are built for Ubuntu 24.04) and macOS
+      # (the clang_64 Qt package is a universal binary, so it works on both
+      # the Intel and the Apple Silicon runners).
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-15]
+        os: [windows-2025, ubuntu-24.04, ubuntu-24.04-arm, macos-15]
         build_type: [Release]
         c_compiler: [gcc]
 
     steps:
+    - name: Install Qt (Windows)
+      uses: jurplel/install-qt-action@v4.3.0
+      if: runner.os == 'Windows'
+      with:
+        version: '6.12.1'
+        target: 'desktop'
+        arch: 'win64_mingw'
+        cache: true
+        tools: 'tools_mingw1310'
+        aqtversion: ==3.2.*
+
+    - name: Install Qt (Linux)
+      uses: jurplel/install-qt-action@v4.3.0
+      if: runner.os == 'Linux' && runner.arch == 'X64'
+      with:
+        version: '6.12.1'
+        target: 'desktop'
+        arch: 'linux_gcc_64'
+        cache: true
+        aqtversion: ==3.2.*
+
+    - name: Install Qt (Linux ARM)
+      # The aarch64 host of the Qt repository (aqtinstall): the arch
+      # string is linux_gcc_arm64.
+      uses: jurplel/install-qt-action@v4.3.0
+      if: runner.os == 'Linux' && runner.arch == 'ARM64'
+      with:
+        version: '6.12.1'
+        target: 'desktop'
+        arch: 'linux_gcc_arm64'
+        cache: true
+        aqtversion: ==3.2.*
+
+    - name: Install Qt (macOS)
+      uses: jurplel/install-qt-action@v4.3.0
+      if: runner.os == 'macOS'
+      with:
+        version: '6.12.1'
+        target: 'desktop'
+        arch: 'clang_64'
+        cache: true
+        aqtversion: ==3.2.*
+
     # Checkout main repository with submodules
     - uses: actions/checkout@v4
       with:
@@ -44,30 +92,16 @@ jobs:
       with:
         key: ${{ matrix.os }}-${{ matrix.type }}
 
-    - name: Configure CMake (Windows)
-      if: runner.os == 'Windows'
+    - name: Configure CMake
+      # The MRSPAWNER_VERSION and the MRSPAWNER_DISTRO_FULL_NAME variables
+      # used by the release upload steps below are exported to the GitHub
+      # Actions environment by this configure step (see the
+      # src/mrspawner/CMakeLists.txt).
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
         -G Ninja
         -DMRSPAWNER_TESTS=OFF
-        -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -S ${{ github.workspace }}
-
-    - name: Configure CMake (Linux)
-      if: runner.os == 'Linux'
-      run: >
-        cmake -B ${{ steps.strings.outputs.build-output-dir }}
-        -G Ninja
-        -DMRSPAWNER_TESTS=OFF
-        -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -S ${{ github.workspace }}
-
-    - name: Configure CMake (macOS)
-      if: runner.os == 'macOS'
-      run: >
-        cmake -B ${{ steps.strings.outputs.build-output-dir }}
-        -G Ninja
-        -DMRSPAWNER_TESTS=OFF
+        -DCMAKE_PREFIX_PATH='${{ env.QT_ROOT_DIR }}'
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -S ${{ github.workspace }}
 
