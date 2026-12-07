@@ -7,7 +7,7 @@
 
 cmake_minimum_required(VERSION 3.19)
 
-# The TextSkills module is the minimal text (md) skills plugin of the
+# The PromptBasedSkills module is the minimal prompt-based (md) skills plugin of the
 # Mr.Spawner agent. It is a Qt plugin library (a MODULE target) that
 # implements the IPlugin and the ISkillProvider interfaces: the plugin
 # manager loads it at run time and registers the skills of the plugin
@@ -15,7 +15,7 @@ cmake_minimum_required(VERSION 3.19)
 # skills directory: the file name is the skill name and the file content
 # is the skill description.
 
-set(CURRENT_PROJECT "TextSkills")
+set(CURRENT_PROJECT "PromptBasedSkills")
 
 file(GLOB_RECURSE SOURCE_CPP
     "src/*.cpp"
@@ -35,9 +35,9 @@ target_include_directories(${CURRENT_PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_definitions(${CURRENT_PROJECT} PRIVATE
     MRSPAWNER_PLUGIN_VERSION="${MRSPAWNER_VERSION}")
 
-configure_file_in(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/mrspawner-textskills.json")
+configure_file_in(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/mrspawner-promptbasedskills.json")
 
 set_target_properties(${CURRENT_PROJECT} PROPERTIES
-    OUTPUT_NAME "mrspawner-textskills"
+    OUTPUT_NAME "mrspawner-promptbasedskills"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins"
 )

@@ -5,7 +5,7 @@
 // of this license document, but changing it is not allowed.
 //
 
-#include "textskillstest.h"
+#include "promptbasedskillstest.h"
 
 #include "Core/pluginmanager.h"
 #include "Core/toolskillmanager.h"
@@ -20,7 +20,7 @@
 #include <QTemporaryDir>
 #include <QTextStream>
 
-void TextSkillsTest::test() {
+void PromptBasedSkillsTest::test() {
     initTestCase();
 
     pluginLoadAndSkillRegistration();
@@ -31,13 +31,13 @@ void TextSkillsTest::test() {
     missingSkillsDirectory();
 }
 
-void TextSkillsTest::initTestCase() {
+void PromptBasedSkillsTest::initTestCase() {
     m_skillsDir = new QTemporaryDir;
     QVERIFY(m_skillsDir->isValid());
 
     // Create the skills of the temporary skills directory: the two md
     // files become skills, the txt file must be ignored (the minimal
-    // text skills implementation supports only the md extension).
+    // prompt-based skills implementation supports only the md extension).
     auto createFile = [this](const QString &fileName, const QString &content) {
         QFile file(m_skillsDir->filePath(fileName));
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
@@ -54,21 +54,21 @@ void TextSkillsTest::initTestCase() {
                QStringLiteral("This file must be ignored by the plugin."));
 
     // Point the plugin at the temporary skills directory.
-    qputenv("MRSPAWNER_TEXT_SKILLS_PATH", m_skillsDir->path().toUtf8());
+    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH", m_skillsDir->path().toUtf8());
 
-    // Load the TextSkills plugin with the plugin manager: the plugin is
+    // Load the PromptBasedSkills plugin with the plugin manager: the plugin is
     // initialized and its skills are registered with the skill manager.
     m_pluginManager = new MrSpawner::PluginManager;
     m_skillManager = new MrSpawner::ToolSkillManager;
     m_pluginManager->setSkillManager(m_skillManager);
 
-    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(TEXTSKILLS_PLUGIN_PATH)),
-             qPrintable(QStringLiteral("The TextSkills plugin failed to load")));
+    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
+             qPrintable(QStringLiteral("The PromptBasedSkills plugin failed to load")));
 }
 
-void TextSkillsTest::cleanupTestCase() {
+void PromptBasedSkillsTest::cleanupTestCase() {
     // Unloading the plugin unregisters its skills from the skill manager.
-    QVERIFY(m_pluginManager->unloadPlugin(QStringLiteral("text_skills")));
+    QVERIFY(m_pluginManager->unloadPlugin(QStringLiteral("prompt_based_skills")));
     QVERIFY(m_skillManager->skills().isEmpty());
 
     delete m_pluginManager;
@@ -76,18 +76,18 @@ void TextSkillsTest::cleanupTestCase() {
     delete m_skillManager;
     m_skillManager = nullptr;
 
-    qputenv("MRSPAWNER_TEXT_SKILLS_PATH", QByteArray());
+    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH", QByteArray());
 
     // The skills directory is deleted at the end of the missingSkillsDirectory()
     // test, which runs after the cleanup.
 }
 
-void TextSkillsTest::pluginLoadAndSkillRegistration() {
-    QVERIFY(m_pluginManager->hasPlugin(QStringLiteral("text_skills")));
+void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
+    QVERIFY(m_pluginManager->hasPlugin(QStringLiteral("prompt_based_skills")));
 
-    auto plugin = m_pluginManager->plugin(QStringLiteral("text_skills"));
+    auto plugin = m_pluginManager->plugin(QStringLiteral("prompt_based_skills"));
     QVERIFY(plugin->isInitialized());
-    QCOMPARE(plugin->name(), QString("text_skills"));
+    QCOMPARE(plugin->name(), QString("prompt_based_skills"));
     QVERIFY(!plugin->description().isEmpty());
     QVERIFY(!plugin->version().isEmpty());
 
@@ -116,7 +116,7 @@ void TextSkillsTest::pluginLoadAndSkillRegistration() {
     QVERIFY(!codeStyle->isActive());
 }
 
-void TextSkillsTest::skillActivation() {
+void PromptBasedSkillsTest::skillActivation() {
     // The skill activation through the skill manager returns the
     // Markdown content of the skill file.
     MrSpawner::ToolRequest request;
@@ -140,22 +140,22 @@ void TextSkillsTest::skillActivation() {
     QVERIFY(!errorResult.error.isEmpty());
 }
 
-void TextSkillsTest::missingSkillsDirectory() {
+void PromptBasedSkillsTest::missingSkillsDirectory() {
     // A missing skills directory is not an error: the plugin is loaded
     // with no skills.
-    qputenv("MRSPAWNER_TEXT_SKILLS_PATH",
+    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH",
             m_skillsDir->filePath(QStringLiteral("missing-dir")).toUtf8());
 
     MrSpawner::PluginManager pluginManager;
     MrSpawner::ToolSkillManager skillManager;
     pluginManager.setSkillManager(&skillManager);
 
-    QVERIFY2(pluginManager.loadPlugin(QStringLiteral(TEXTSKILLS_PLUGIN_PATH)),
-             qPrintable(QStringLiteral("The TextSkills plugin failed to load without a skills directory")));
+    QVERIFY2(pluginManager.loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
+             qPrintable(QStringLiteral("The PromptBasedSkills plugin failed to load without a skills directory")));
     QVERIFY(skillManager.skills().isEmpty());
 
-    QVERIFY(pluginManager.unloadPlugin(QStringLiteral("text_skills")));
-    qputenv("MRSPAWNER_TEXT_SKILLS_PATH", QByteArray());
+    QVERIFY(pluginManager.unloadPlugin(QStringLiteral("prompt_based_skills")));
+    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH", QByteArray());
 
     delete m_skillsDir;
     m_skillsDir = nullptr;

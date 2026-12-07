@@ -25,8 +25,8 @@ namespace MrSpawner {
  * the plugin was loaded and initialized, and unregisters them again when
  * the plugin is unloaded.
  *
- * The TextSkills plugin of the project implements both IPlugin and this
- * interface: it provides the minimal text (md) skills implementation,
+ * The PromptBasedSkills plugin of the project implements both IPlugin and this
+ * interface: it provides the minimal prompt-based (md) skills implementation,
  * where every skill is a Markdown (.md) file of the skills directory.
  *
  * The interface does not inherit QObject: a plugin class inherits the

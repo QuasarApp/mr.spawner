@@ -5,7 +5,7 @@
 // of this license document, but changing it is not allowed.
 //
 
-#include "textskillsplugin.h"
+#include "promptbasedskillsplugin.h"
 
 #include "private/markdownskill.h"
 
@@ -18,31 +18,31 @@
 
 namespace MrSpawner {
 
-TextSkillsPlugin::TextSkillsPlugin(QObject *parent) : IPlugin(parent) {
+PromptBasedSkillsPlugin::PromptBasedSkillsPlugin(QObject *parent) : IPlugin(parent) {
 }
 
-QString TextSkillsPlugin::name() const {
-    return QStringLiteral("text_skills");
+QString PromptBasedSkillsPlugin::name() const {
+    return QStringLiteral("prompt_based_skills");
 }
 
-QString TextSkillsPlugin::description() const {
-    return QStringLiteral("The minimal text (md) skills of the Mr.Spawner agent: "
+QString PromptBasedSkillsPlugin::description() const {
+    return QStringLiteral("The minimal prompt-based (md) skills of the Mr.Spawner agent: "
                           "every skill is a Markdown file of the skills directory.");
 }
 
-QString TextSkillsPlugin::version() const {
+QString PromptBasedSkillsPlugin::version() const {
     return QStringLiteral(MRSPAWNER_PLUGIN_VERSION);
 }
 
-QString TextSkillsPlugin::vendor() const {
+QString PromptBasedSkillsPlugin::vendor() const {
     return QStringLiteral("QuasarApp group");
 }
 
-QString TextSkillsPlugin::license() const {
+QString PromptBasedSkillsPlugin::license() const {
     return QStringLiteral("GPL-3.0-or-later");
 }
 
-QJsonObject TextSkillsPlugin::data() const {
+QJsonObject PromptBasedSkillsPlugin::data() const {
     QJsonArray skillNames;
     for (const auto &skill : m_skills) {
         skillNames.append(skill->name());
@@ -57,8 +57,8 @@ QJsonObject TextSkillsPlugin::data() const {
     return data;
 }
 
-bool TextSkillsPlugin::initialize() {
-    // The skills directory: the MRSPAWNER_TEXT_SKILLS_PATH environment
+bool PromptBasedSkillsPlugin::initialize() {
+    // The skills directory: the MRSPAWNER_PROMPT_BASED_SKILLS_PATH environment
     // variable or the "skills" subdirectory of the application directory.
     const QString skillsPath = qEnvironmentVariable(SKILLS_PATH_ENV);
     QDir skillsDirectory(skillsPath.isEmpty()
@@ -70,7 +70,7 @@ bool TextSkillsPlugin::initialize() {
     m_skills.clear();
 
     if (skillsDirectory.exists()) {
-        // The minimal text skills implementation supports only the md
+        // The minimal prompt-based skills implementation supports only the md
         // extension: the other files of the directory are skipped.
         const QFileInfoList files = skillsDirectory.entryInfoList(
                 {QStringLiteral("*.md")}, QDir::Files, QDir::Name);
@@ -93,16 +93,16 @@ bool TextSkillsPlugin::initialize() {
     }
 
     setInitialized(true);
-    emit progress(QStringLiteral("The text skills plugin is initialized (%1 skills)").arg(m_skills.size()));
+    emit progress(QStringLiteral("The prompt-based skills plugin is initialized (%1 skills)").arg(m_skills.size()));
     return true;
 }
 
-void TextSkillsPlugin::shutdown() {
+void PromptBasedSkillsPlugin::shutdown() {
     m_skills.clear();
     setInitialized(false);
 }
 
-QList<QSharedPointer<Skill>> TextSkillsPlugin::skills() const {
+QList<QSharedPointer<Skill>> PromptBasedSkillsPlugin::skills() const {
     return m_skills;
 }
 

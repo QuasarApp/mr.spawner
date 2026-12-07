@@ -5,8 +5,8 @@
 // of this license document, but changing it is not allowed.
 //
 
-#ifndef TEXTSKILLS_TEXTSKILLSPLUGIN_H
-#define TEXTSKILLS_TEXTSKILLSPLUGIN_H
+#ifndef PROMPTBASEDSKILLS_PROMPTBASEDSKILLSPLUGIN_H
+#define PROMPTBASEDSKILLS_PROMPTBASEDSKILLSPLUGIN_H
 
 #include "Interfaces/IPlugin.h"
 #include "Interfaces/ISkillProvider.h"
@@ -18,9 +18,9 @@
 namespace MrSpawner {
 
 /**
- * @brief The TextSkillsPlugin class
+ * @brief The PromptBasedSkillsPlugin class
  *
- * The minimal text (md) skills plugin of the Mr.Spawner agent: the
+ * The minimal prompt-based (md) skills plugin of the Mr.Spawner agent: the
  * plugin library that provides the Markdown (.md) file based skills.
  *
  * The plugin implements the IPlugin interface (the plugin contract) and
@@ -31,21 +31,21 @@ namespace MrSpawner {
  * The skills are the *.md files of the skills directory: the file name
  * (without the extension) is the skill name and the file content is the
  * skill description (see the MarkdownSkill class). The skills directory
- * is taken from the MRSPAWNER_TEXT_SKILLS_PATH environment variable, or
+ * is taken from the MRSPAWNER_PROMPT_BASED_SKILLS_PATH environment variable, or
  * from the "skills" subdirectory of the application directory when the
  * variable is not set.
  */
-class TextSkillsPlugin : public IPlugin, public ISkillProvider {
+class PromptBasedSkillsPlugin : public IPlugin, public ISkillProvider {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "MrSpawner::IPlugin" FILE "mrspawner-textskills.json")
+    Q_PLUGIN_METADATA(IID "MrSpawner::IPlugin" FILE "mrspawner-promptbasedskills.json")
     Q_INTERFACES(MrSpawner::IPlugin MrSpawner::ISkillProvider)
 public:
     /**
      * @brief SKILLS_PATH_ENV the environment variable that sets the skills directory
      */
-    static constexpr const char *SKILLS_PATH_ENV = "MRSPAWNER_TEXT_SKILLS_PATH";
+    static constexpr const char *SKILLS_PATH_ENV = "MRSPAWNER_PROMPT_BASED_SKILLS_PATH";
 
-    explicit TextSkillsPlugin(QObject *parent = nullptr);
+    explicit PromptBasedSkillsPlugin(QObject *parent = nullptr);
 
     QString name() const override;
     QString description() const override;
@@ -65,4 +65,4 @@ private:
 
 }
 
-#endif // TEXTSKILLS_TEXTSKILLSPLUGIN_H
+#endif // PROMPTBASEDSKILLS_PROMPTBASEDSKILLSPLUGIN_H

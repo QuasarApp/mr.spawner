@@ -13,7 +13,7 @@
 #include "units/pluginmanagertest.h"
 #include "units/basetoolstest.h"
 #include "units/skillstest.h"
-#include "units/textskillstest.h"
+#include "units/promptbasedskillstest.h"
 #include "units/mcpservertest.h"
 #include "units/networkprotocoltest.h"
 #include "units/plugintest.h"
@@ -46,7 +46,7 @@ private slots:
     TestCase(pluginManagerTest, PluginManagerTest);
     TestCase(baseToolsTest, BaseToolsTest);
     TestCase(skillsTest, SkillsTest);
-    TestCase(textSkillsTest, TextSkillsTest);
+    TestCase(promptBasedSkillsTest, PromptBasedSkillsTest);
     TestCase(mcpServerTest, McpServerTest);
     TestCase(networkProtocolTest, NetworkProtocolTest);
     TestCase(pluginTest, PluginTest);

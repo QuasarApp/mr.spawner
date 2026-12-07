@@ -5,8 +5,8 @@
 // of this license document, but changing it is not allowed.
 //
 
-#ifndef TEXTSKILLSTEST_H
-#define TEXTSKILLSTEST_H
+#ifndef PROMPTBASEDSKILLSTEST_H
+#define PROMPTBASEDSKILLSTEST_H
 
 #include "test.h"
 
@@ -20,20 +20,20 @@ class ToolSkillManager;
 }
 
 /**
- * @brief The TextSkillsTest class
+ * @brief The PromptBasedSkillsTest class
  *
- * Integration tests of the minimal text (md) skills of the agent: the
- * test loads the TextSkills plugin library with the plugin manager,
+ * Integration tests of the minimal prompt-based (md) skills of the agent: the
+ * test loads the PromptBasedSkills plugin library with the plugin manager,
  * registers the skills of the plugin with the skill manager and checks
  * that every skill is a Markdown (.md) file of the skills directory
  * (the file name is the skill name, the file content is the skill
  * description) and that the non-md files of the directory are ignored.
  */
-class TextSkillsTest : public Test
+class PromptBasedSkillsTest : public Test
 {
 public:
-    TextSkillsTest() = default;
-    ~TextSkillsTest() override = default;
+    PromptBasedSkillsTest() = default;
+    ~PromptBasedSkillsTest() override = default;
 
     void test() override;
 
@@ -51,4 +51,4 @@ private:
     MrSpawner::ToolSkillManager *m_skillManager{nullptr};
 };
 
-#endif // TEXTSKILLSTEST_H
+#endif // PROMPTBASEDSKILLSTEST_H

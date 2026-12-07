@@ -28,7 +28,7 @@ QString MarkdownSkill::description() const {
 }
 
 QString MarkdownSkill::contextDescription() const {
-    // The minimal text skills take no activation parameters.
+    // The minimal prompt-based skills take no activation parameters.
     return "{\"type\":\"object\",\"properties\":{}}";
 }
 
@@ -43,7 +43,7 @@ ToolResult MarkdownSkill::activate(const ToolRequest &context) {
 
     m_active = true;
 
-    // The activation of a text skill returns the Markdown content of the
+    // The activation of a prompt-based skill returns the Markdown content of the
     // skill: the description text is handed back to the AI model.
     ToolResult result;
     result.status = ToolStatus::Success;

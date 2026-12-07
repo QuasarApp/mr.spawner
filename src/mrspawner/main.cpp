@@ -75,7 +75,7 @@ int main(int argc, char *argv[]) {
     // BaseTools plugin) and registers the tools of the loaded plugins
     // with the tool manager automatically. The skill manager is the
     // registry and the executor of the agent skills (the minimal text
-    // (md) skills are provided by the TextSkills plugin).
+    // (md) skills are provided by the PromptBasedSkills plugin).
     MrSpawner::ToolManager toolManager;
     MrSpawner::ToolSkillManager skillManager;
     MrSpawner::PluginManager pluginManager;

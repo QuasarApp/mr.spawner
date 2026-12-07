@@ -5,8 +5,8 @@
 // of this license document, but changing it is not allowed.
 //
 
-#ifndef TEXTSKILLS_MARKDOWNSKILL_H
-#define TEXTSKILLS_MARKDOWNSKILL_H
+#ifndef PROMPTBASEDSKILLS_MARKDOWNSKILL_H
+#define PROMPTBASEDSKILLS_MARKDOWNSKILL_H
 
 #include "Interfaces/Skill.h"
 
@@ -17,7 +17,7 @@ namespace MrSpawner {
 /**
  * @brief The MarkdownSkill class
  *
- * The minimal text (md) skill implementation: the skill is defined by a
+ * The minimal prompt-based (md) skill implementation: the skill is defined by a
  * single Markdown (.md) file. The file name (without the extension) is
  * the name of the skill, the file content is the description of the
  * skill that is shown to the AI model. The skill activation returns the
@@ -49,4 +49,4 @@ private:
 
 }
 
-#endif // TEXTSKILLS_MARKDOWNSKILL_H
+#endif // PROMPTBASEDSKILLS_MARKDOWNSKILL_H
