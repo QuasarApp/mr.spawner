@@ -15,7 +15,7 @@ jobs:
 
       # The release bundle is built for all supported platforms (issue #32):
       # Windows, Linux x86_64, Linux ARM64 (the ubuntu-24.04-arm runner, the
-      # Qt 6.10.3 aarch64 packages are built for Ubuntu 24.04) and macOS
+      # Qt 6.12.1 aarch64 packages are built for Ubuntu 24.04) and macOS
       # (the clang_64 Qt package is a universal binary, so it works on both
       # the Intel and the Apple Silicon runners).
       matrix:
@@ -28,7 +28,7 @@ jobs:
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'Windows'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'win64_mingw'
         cache: true
@@ -39,7 +39,7 @@ jobs:
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'Linux' && runner.arch == 'X64'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'linux_gcc_64'
         cache: true
@@ -51,7 +51,7 @@ jobs:
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'Linux' && runner.arch == 'ARM64'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'linux_gcc_arm64'
         cache: true
@@ -61,7 +61,7 @@ jobs:
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'macOS'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'clang_64'
         cache: true
