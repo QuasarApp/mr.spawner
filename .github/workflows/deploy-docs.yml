@@ -1,0 +1,61 @@
+name: Deploy Documentation (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Generate the Doxygen documentation and deploy it to GitHub Pages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The full history is required to compute the
+          # 0.<commit-count>.<short-sha> project version.
+          fetch-depth: 0
+
+      - name: Install Doxygen
+        uses: ssciwr/doxygen-install@v2.0.3
+        with:
+          # The latest stable release the documentation was generated and
+          # validated with (same pin as the Heart project reference).
+          version: 1.18.0
+
+      - name: Install Graphviz
+        uses: ts-graphviz/setup-graphviz@v2.0.2
+
+      - name: Generate the Doxygen configuration file
+        run: |
+          PROJECT_VERSION="0.$(git rev-list --count HEAD).$(git rev-parse --short HEAD)"
+          # The repository has no res/Logo_Web_alpha.png and the referenced
+          # DoxygenLayout.xml does not exist in the submodule either, so both
+          # are cleared to avoid broken references and warnings in the docs.
+          sed -e "s|@MRSPAWNER_VERSION@|${PROJECT_VERSION}|" \
+              -e "s|^PROJECT_LOGO           = .*|PROJECT_LOGO           =|" \
+              -e "s|^LAYOUT_FILE            = .*|LAYOUT_FILE            =|" \
+              doxygen.conf.in > doxygen.conf
+          grep -E '^(PROJECT_NAME|PROJECT_NUMBER|OUTPUT_DIRECTORY)' doxygen.conf
+
+      - name: Generate the Doxygen HTML documentation
+        run: |
+          doxygen doxygen.conf
+          # Doxygen writes the HTML output into docs/ (OUTPUT_DIRECTORY).
+          test -f docs/index.html
+
+      - name: Deploy to GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: docs
+          clean: true
