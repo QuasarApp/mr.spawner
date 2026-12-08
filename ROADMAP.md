@@ -88,6 +88,13 @@ Priority: **P0** blocker, **P1** core, **P2** ecosystem, **P3** add-ons.
 | 0.4 | **`mrspawner` CLI loop:** interactive chat + `--print` (one-shot) + `--json` (NDJSON event stream) for headless/CI use | mrspawner | 6–8 pd | Produces a usable product and CI/headless support in one step. |
 | 0.5 | **Approval gate as a core contract:** `IToolGuard`, per-category auto-approve (read / edit / command / mcp), YOLO mode, stdin confirmations | Interfaces + Core | 5 pd | Safety must live in the tool bus so every plugin does not reinvent it. |
 
+Sub-issues of #36 (one per sub-stage):
+[0.1 agent loop](https://github.com/QuasarApp/mr.spawner/issues/41),
+[0.2 provider layer](https://github.com/QuasarApp/mr.spawner/issues/42),
+[0.3 session persistence](https://github.com/QuasarApp/mr.spawner/issues/43),
+[0.4 CLI loop](https://github.com/QuasarApp/mr.spawner/issues/44),
+[0.5 approval gate](https://github.com/QuasarApp/mr.spawner/issues/45).
+
 **After Phase 0 the project is a minimal but alive agent** (feature parity with
 minimal agent harnesses, and with a coding-agent CLI for the core workflow).
 
