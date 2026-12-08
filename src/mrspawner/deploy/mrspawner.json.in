@@ -1,7 +1,11 @@
 {
     "bin": [
         "src/mrspawner/mrspawner",
-        "src/mrspawner/mrspawner.exe"
+        "src/mrspawner/mrspawner.exe",
+        "plugins/mrspawner-basetools",
+        "plugins/mrspawner-basetools.dll",
+        "plugins/libmrspawner-basetools.so",
+        "plugins/libmrspawner-basetools.dylib"
     ],
     "name": "mrspawner",
     "publisher": "QuasarApp group",
