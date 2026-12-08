@@ -43,7 +43,11 @@ file(GLOB TEST_SOURCE_CPP
 
 add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
 target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
+# The QuasarAppLib configuration system (the QuasarApp target) is linked
+# into the test executable: the PromptBasedSkills unit test provides the
+# "skillsPath" setting of the plugin through the QuasarAppUtils::Settings
+# service (the same shared library instance that the plugin uses).
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core QuasarApp)
 
 # Register the test executable with the QuasarApp CI test targets. The
 # test argument makes QtTest write the test_report.txt report.

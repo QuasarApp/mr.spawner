@@ -9,6 +9,18 @@
 
 #include "private/markdownskill.h"
 
+#include "Settings/settings.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QSet>
+#include <QStringList>
+#include <QTextStream>
+#include "private/markdownskill.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -58,24 +70,52 @@ QJsonObject PromptBasedSkillsPlugin::data() const {
 }
 
 bool PromptBasedSkillsPlugin::initialize() {
-    // The skills directory: the MRSPAWNER_PROMPT_BASED_SKILLS_PATH environment
-    // variable or the "skills" subdirectory of the application directory.
-    const QString skillsPath = qEnvironmentVariable(SKILLS_PATH_ENV);
-    QDir skillsDirectory(skillsPath.isEmpty()
-                                 ? QCoreApplication::applicationDirPath() + QStringLiteral("/skills")
-                                 : skillsPath);
-
     // The skills are recreated on every initialization, so the plugin can
     // be initialized again after a shutdown.
     m_skills.clear();
 
-    if (skillsDirectory.exists()) {
+    // The skills directories that the plugin scans (the first directory
+    // that defines a skill wins):
+    //  - the configured skills directory (the "skillsPath" setting of the
+    //    QuasarAppLib config system),
+    //  - the "skills" subdirectory of the application directory,
+    //  - the standard agent skills directory (~/.agents/skills).
+    QStringList skillsDirectories;
+
+    const QString configuredPath =
+            QuasarAppUtils::Settings::autoInstance()->getStrValue(
+                    QString::fromLatin1(SKILLS_PATH_SETTING));
+    if (!configuredPath.isEmpty()) {
+        skillsDirectories << configuredPath;
+    }
+
+    skillsDirectories << QCoreApplication::applicationDirPath() + QStringLiteral("/skills");
+    skillsDirectories << QDir::homePath() + QLatin1Char('/') +
+                             QString::fromLatin1(STANDARD_SKILLS_SUBDIR);
+
+    // The skill names of the already loaded skills: a skill name that is
+    // defined in more than one directory is loaded once, from the first
+    // directory that defines it (the configured directory has the highest
+    // priority).
+    QSet<QString> loadedSkillNames;
+
+    for (const QString &skillsPath : skillsDirectories) {
+        QDir skillsDirectory(skillsPath);
+        if (!skillsDirectory.exists()) {
+            continue;
+        }
+
         // The minimal prompt-based skills implementation supports only the md
         // extension: the other files of the directory are skipped.
         const QFileInfoList files = skillsDirectory.entryInfoList(
                 {QStringLiteral("*.md")}, QDir::Files, QDir::Name);
 
         for (const QFileInfo &fileInfo : files) {
+            const QString skillName = fileInfo.completeBaseName();
+            if (loadedSkillNames.contains(skillName)) {
+                continue;
+            }
+
             QFile file(fileInfo.absoluteFilePath());
             if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
                 continue;
@@ -87,8 +127,9 @@ bool PromptBasedSkillsPlugin::initialize() {
 
             // The skill name is the file name and the skill description
             // is the Markdown content of the file (trimmed).
-            m_skills.append(QSharedPointer<Skill>(
-                    new MarkdownSkill(fileInfo.absoluteFilePath(), content.trimmed())));
+            m_skills.append(QSharedPointer<MarkdownSkill>::create(
+                    fileInfo.absoluteFilePath(), content.trimmed()));
+            loadedSkillNames.insert(skillName);
         }
     }
 

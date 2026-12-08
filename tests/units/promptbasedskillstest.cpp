@@ -13,7 +13,9 @@
 #include "Interfaces/ISkillProvider.h"
 #include "Interfaces/Skill.h"
 #include "Interfaces/ToolRequest.h"
+#include "Settings/settings.h"
 
+#include <QDir>
 #include <QFile>
 #include <QSharedPointer>
 #include <QString>
@@ -38,23 +40,44 @@ void PromptBasedSkillsTest::initTestCase() {
     // Create the skills of the temporary skills directory: the two md
     // files become skills, the txt file must be ignored (the minimal
     // prompt-based skills implementation supports only the md extension).
-    auto createFile = [this](const QString &fileName, const QString &content) {
-        QFile file(m_skillsDir->filePath(fileName));
+    auto createFile = [](const QString &filePath, const QString &content) {
+        QFile file(filePath);
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
         QTextStream stream(&file);
         stream << content;
         file.close();
     };
 
-    createFile(QStringLiteral("code_style.md"),
+    createFile(m_skillsDir->filePath(QStringLiteral("code_style.md")),
                QStringLiteral("# Code style\nUse 4 space indentation.\n"));
-    createFile(QStringLiteral("testing.md"),
+    createFile(m_skillsDir->filePath(QStringLiteral("testing.md")),
                QStringLiteral("# Testing\nEvery feature needs a unit test.\n"));
-    createFile(QStringLiteral("notes.txt"),
+    createFile(m_skillsDir->filePath(QStringLiteral("notes.txt")),
                QStringLiteral("This file must be ignored by the plugin."));
 
-    // Point the plugin at the temporary skills directory.
-    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH", m_skillsDir->path().toUtf8());
+    // Redirect the user home directory to a temporary directory and create
+    // the standard agent skills directory (~/.agents/skills) with one md
+    // skill in it: the plugin always scans the standard directory.
+    m_homeDir = new QTemporaryDir;
+    QVERIFY(m_homeDir->isValid());
+    QDir homeDirectory(m_homeDir->path());
+    QVERIFY(homeDirectory.mkpath(QStringLiteral(".agents/skills")));
+    createFile(homeDirectory.filePath(QStringLiteral(".agents/skills/agent_style.md")),
+               QStringLiteral("# Agent style\nThe standard directory skill.\n"));
+
+    m_oldHome = QString::fromLocal8Bit(qgetenv("HOME"));
+    m_oldUserProfile = QString::fromLocal8Bit(qgetenv("USERPROFILE"));
+    qputenv("HOME", m_homeDir->path().toUtf8());
+    qputenv("USERPROFILE", m_homeDir->path().toUtf8());
+
+    // Point the plugin at the temporary skills directory through the
+    // "skillsPath" setting of the QuasarAppLib config system (the
+    // QuasarAppUtils::Settings service). The Manual save mode keeps the
+    // test value in the settings cache only (no config file is written).
+    QuasarAppUtils::ISettings *settings = QuasarAppUtils::Settings::autoInstance();
+    QVERIFY(settings != nullptr);
+    settings->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+    settings->setStrValue(QStringLiteral("skillsPath"), m_skillsDir->path());
 
     // Load the PromptBasedSkills plugin with the plugin manager: the plugin is
     // initialized and its skills are registered with the skill manager.
@@ -76,10 +99,8 @@ void PromptBasedSkillsTest::cleanupTestCase() {
     delete m_skillManager;
     m_skillManager = nullptr;
 
-    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH", QByteArray());
-
-    // The skills directory is deleted at the end of the missingSkillsDirectory()
-    // test, which runs after the cleanup.
+    // The skills directory and the home directory are deleted at the end of
+    // the missingSkillsDirectory() test, which runs after the cleanup.
 }
 
 void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
@@ -94,14 +115,17 @@ void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
     // The plugin implements the skill provider interface.
     auto *provider = qobject_cast<MrSpawner::ISkillProvider *>(plugin.data());
     QVERIFY(provider != nullptr);
-    QCOMPARE(provider->skills().size(), 2);
+    // Two skills come from the configured skills directory and one skill
+    // comes from the standard agent skills directory (~/.agents/skills).
+    QCOMPARE(provider->skills().size(), 3);
 
-    // Only the md files of the skills directory became skills: the skill
+    // Only the md files of the skills directories became skills: the skill
     // name is the file name (without the extension) and the skill
     // description is the file content.
-    QCOMPARE(m_skillManager->skills().size(), 2);
+    QCOMPARE(m_skillManager->skills().size(), 3);
     QVERIFY(m_skillManager->hasSkill(QStringLiteral("code_style")));
     QVERIFY(m_skillManager->hasSkill(QStringLiteral("testing")));
+    QVERIFY(m_skillManager->hasSkill(QStringLiteral("agent_style")));
     QVERIFY(!m_skillManager->hasSkill(QStringLiteral("notes")));
 
     auto codeStyle = m_skillManager->skill(QStringLiteral("code_style"));
@@ -114,6 +138,14 @@ void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
     QCOMPARE(static_cast<int>(codeStyle->category()),
              static_cast<int>(MrSpawner::SkillCategory::Knowledge));
     QVERIFY(!codeStyle->isActive());
+
+    // The skill of the standard agent skills directory (~/.agents/skills)
+    // is loaded with the same contract: the file content is the skill
+    // description.
+    auto agentStyle = m_skillManager->skill(QStringLiteral("agent_style"));
+    QVERIFY(!agentStyle.isNull());
+    QCOMPARE(agentStyle->name(), QString("agent_style"));
+    QCOMPARE(agentStyle->description(), QString("# Agent style\nThe standard directory skill."));
 }
 
 void PromptBasedSkillsTest::skillActivation() {
@@ -142,9 +174,18 @@ void PromptBasedSkillsTest::skillActivation() {
 
 void PromptBasedSkillsTest::missingSkillsDirectory() {
     // A missing skills directory is not an error: the plugin is loaded
-    // with no skills.
-    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH",
-            m_skillsDir->filePath(QStringLiteral("missing-dir")).toUtf8());
+    // with no skills when the configured directory is missing and the
+    // standard agent skills directory (~/.agents/skills) does not exist
+    // in the (empty) temporary home directory either.
+    QuasarAppUtils::ISettings *settings = QuasarAppUtils::Settings::autoInstance();
+    QVERIFY(settings != nullptr);
+    settings->setStrValue(QStringLiteral("skillsPath"),
+                          m_skillsDir->filePath(QStringLiteral("missing-dir")));
+
+    QTemporaryDir emptyHomeDir;
+    QVERIFY(emptyHomeDir.isValid());
+    qputenv("HOME", emptyHomeDir.path().toUtf8());
+    qputenv("USERPROFILE", emptyHomeDir.path().toUtf8());
 
     MrSpawner::PluginManager pluginManager;
     MrSpawner::ToolSkillManager skillManager;
@@ -155,8 +196,13 @@ void PromptBasedSkillsTest::missingSkillsDirectory() {
     QVERIFY(skillManager.skills().isEmpty());
 
     QVERIFY(pluginManager.unloadPlugin(QStringLiteral("prompt_based_skills")));
-    qputenv("MRSPAWNER_PROMPT_BASED_SKILLS_PATH", QByteArray());
+
+    // Restore the environment and delete the temporary directories.
+    qputenv("HOME", m_oldHome.toLocal8Bit());
+    qputenv("USERPROFILE", m_oldUserProfile.toLocal8Bit());
 
     delete m_skillsDir;
     m_skillsDir = nullptr;
+    delete m_homeDir;
+    m_homeDir = nullptr;
 }

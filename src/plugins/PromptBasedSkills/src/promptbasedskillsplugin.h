@@ -28,12 +28,15 @@ namespace MrSpawner {
  * manager loads the library, initializes the plugin and registers the
  * skills of the plugin with the skill manager automatically.
  *
- * The skills are the *.md files of the skills directory: the file name
+ * The skills are the *.md files of the skills directories: the file name
  * (without the extension) is the skill name and the file content is the
- * skill description (see the MarkdownSkill class). The skills directory
- * is taken from the MRSPAWNER_PROMPT_BASED_SKILLS_PATH environment variable, or
- * from the "skills" subdirectory of the application directory when the
- * variable is not set.
+ * skill description (see the MarkdownSkill class). The plugin scans the
+ * following skills directories (the first directory that defines a skill
+ * wins, so the configured directory has the highest priority):
+ *  - the skills directory from the "skillsPath" setting of the
+ *    QuasarAppLib config system (the QuasarAppUtils::Settings service),
+ *  - the "skills" subdirectory of the application directory,
+ *  - the standard agent skills directory (~/.agents/skills).
  */
 class PromptBasedSkillsPlugin : public IPlugin, public ISkillProvider {
     Q_OBJECT
@@ -41,9 +44,16 @@ class PromptBasedSkillsPlugin : public IPlugin, public ISkillProvider {
     Q_INTERFACES(MrSpawner::IPlugin MrSpawner::ISkillProvider)
 public:
     /**
-     * @brief SKILLS_PATH_ENV the environment variable that sets the skills directory
+     * @brief SKILLS_PATH_SETTING the name of the QuasarAppLib config
+     * setting that sets the additional skills directory
      */
-    static constexpr const char *SKILLS_PATH_ENV = "MRSPAWNER_PROMPT_BASED_SKILLS_PATH";
+    static constexpr const char *SKILLS_PATH_SETTING = "skillsPath";
+
+    /**
+     * @brief STANDARD_SKILLS_SUBDIR the standard agent skills directory
+     * (relative to the user home directory) that the plugin always scans
+     */
+    static constexpr const char *STANDARD_SKILLS_SUBDIR = ".agents/skills";
 
     explicit PromptBasedSkillsPlugin(QObject *parent = nullptr);
 

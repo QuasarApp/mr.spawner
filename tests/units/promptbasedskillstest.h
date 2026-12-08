@@ -25,9 +25,12 @@ class ToolSkillManager;
  * Integration tests of the minimal prompt-based (md) skills of the agent: the
  * test loads the PromptBasedSkills plugin library with the plugin manager,
  * registers the skills of the plugin with the skill manager and checks
- * that every skill is a Markdown (.md) file of the skills directory
+ * that every skill is a Markdown (.md) file of the skills directories
  * (the file name is the skill name, the file content is the skill
- * description) and that the non-md files of the directory are ignored.
+ * description), that the non-md files of the directories are ignored and
+ * that the plugin scans both the "skillsPath" setting of the
+ * QuasarAppLib config system and the standard agent skills directory
+ * (~/.agents/skills).
  */
 class PromptBasedSkillsTest : public Test
 {
@@ -47,6 +50,9 @@ private:
     void cleanupTestCase();
 
     QTemporaryDir *m_skillsDir{nullptr};
+    QTemporaryDir *m_homeDir{nullptr};
+    QString m_oldHome;
+    QString m_oldUserProfile;
     MrSpawner::PluginManager *m_pluginManager{nullptr};
     MrSpawner::ToolSkillManager *m_skillManager{nullptr};
 };
