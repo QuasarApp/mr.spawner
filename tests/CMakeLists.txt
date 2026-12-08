@@ -47,6 +47,16 @@ target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
 
 # Register the test executable with the QuasarApp CI test targets. The
 # test argument makes QtTest write the test_report.txt report.
+#
+# WORKAROUND for the addTestsArg helper of the QuasarApp CMake layer
+# (QuasarApp/CMake c91ce41, pulled in by the QuasarAppLib main update,
+# issue #25): the helper reads the undefined ${target_name} variable
+# instead of its own testExec parameter in the get_target_property call
+# (CMake/QuasarAppCITargets.cmake), which fails the configure step. The
+# helper reads variables from the caller scope, so defining target_name
+# here provides the missing value. The variable becomes a no-op when the
+# upstream helper is fixed to use its testExec parameter.
+set(target_name ${TEST_EXEC})
 addTestsArg(${PROJECT_NAME} ${TEST_EXEC} "-o;test_report.txt;-txt")
 
 add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
