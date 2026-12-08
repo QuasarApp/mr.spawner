@@ -34,7 +34,10 @@ namespace MrSpawner {
  * following skills directories (the first directory that defines a skill
  * wins, so the configured directory has the highest priority):
  *  - the skills directory from the "skillsPath" setting of the
- *    QuasarAppLib config system (the QuasarAppUtils::Settings service),
+ *    QuasarAppUtils::Config of the host application (the config parses the
+ *    command line once and resolves a setting with the priority:
+ *    command line > config file > default value; the host registers the
+ *    config as the QuasarAppUtils::ISettings service),
  *  - the "skills" subdirectory of the application directory,
  *  - the standard agent skills directory (~/.agents/skills).
  */
@@ -45,7 +48,8 @@ class PromptBasedSkillsPlugin : public IPlugin, public ISkillProvider {
 public:
     /**
      * @brief SKILLS_PATH_SETTING the name of the QuasarAppLib config
-     * setting that sets the additional skills directory
+     * setting (of the QuasarAppUtils::Config of the host application) that
+     * sets the additional skills directory
      */
     static constexpr const char *SKILLS_PATH_SETTING = "skillsPath";
 

@@ -13,18 +13,42 @@
 #include "Interfaces/ISkillProvider.h"
 #include "Interfaces/Skill.h"
 #include "Interfaces/ToolRequest.h"
-#include "Settings/settings.h"
+#include "Settings/config.h"
 
+#include <QCommandLineOption>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QSettings>
 #include <QSharedPointer>
 #include <QString>
 #include <QTemporaryDir>
 #include <QTextStream>
+#include <memory>
+
+namespace {
+
+/**
+ * @brief testAgentOptions returns the command-line options of the test
+ * config: the same "skillsPath" option that the mrspawner agent registers
+ * in its agentOptions list (the QuasarAppLib base options are added by
+ * the Params class automatically).
+ * @return the options list of the test config.
+ */
+QList<QCommandLineOption> testAgentOptions() {
+    return {
+        QCommandLineOption(QStringLiteral("skillsPath"),
+                           QStringLiteral("The directory with the additional agent skills."),
+                           QStringLiteral("path")),
+    };
+}
+
+} // namespace
 
 void PromptBasedSkillsTest::test() {
     initTestCase();
 
+    configResolution();
     pluginLoadAndSkillRegistration();
     skillActivation();
 
@@ -69,24 +93,54 @@ void PromptBasedSkillsTest::initTestCase() {
     m_oldUserProfile = QString::fromLocal8Bit(qgetenv("USERPROFILE"));
     qputenv("HOME", m_homeDir->path().toUtf8());
     qputenv("USERPROFILE", m_homeDir->path().toUtf8());
+}
 
-    // Point the plugin at the temporary skills directory through the
-    // "skillsPath" setting of the QuasarAppLib config system (the
-    // QuasarAppUtils::Settings service). The Manual save mode keeps the
-    // test value in the settings cache only (no config file is written).
-    QuasarAppUtils::ISettings *settings = QuasarAppUtils::Settings::autoInstance();
-    QVERIFY(settings != nullptr);
-    settings->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
-    settings->setStrValue(QStringLiteral("skillsPath"), m_skillsDir->path());
+void PromptBasedSkillsTest::configResolution() {
+    // The QuasarAppUtils::Config parses the command line once (in its
+    // constructor) and resolves a setting with the priority:
+    // command line > config file > default value. The test verifies all
+    // three layers with the "skillsPath" setting of the agent.
+    const QString settingsKey = QStringLiteral("skillsPath");
 
-    // Load the PromptBasedSkills plugin with the plugin manager: the plugin is
-    // initialized and its skills are registered with the skill manager.
-    m_pluginManager = new MrSpawner::PluginManager;
-    m_skillManager = new MrSpawner::ToolSkillManager;
-    m_pluginManager->setSkillManager(m_skillManager);
+    // 1. The default value: without a command line argument and without a
+    //    config file value (the temporary home directory has no config
+    //    file yet), the default value of the accessor is used.
+    {
+        const char *argv[] = {"mrspawner"};
+        QuasarAppUtils::Config config(1, argv, testAgentOptions());
+        QCOMPARE(config.getStrValue(settingsKey, QStringLiteral("defaultSkills")),
+                 QStringLiteral("defaultSkills"));
+    }
 
-    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
-             qPrintable(QStringLiteral("The PromptBasedSkills plugin failed to load")));
+    // 2. The config file value: a value saved in the config file (the
+    //    QSettings backend of the Config) is used when the command line
+    //    does not provide the option.
+    const QString fileValue = m_skillsDir->filePath(QStringLiteral("fromConfigFile"));
+    {
+        QSettings configFile(QSettings::IniFormat, QSettings::UserScope,
+                             QCoreApplication::organizationName(),
+                             QCoreApplication::applicationName());
+        configFile.setValue(settingsKey, fileValue);
+        configFile.sync();
+    }
+    {
+        const char *argv[] = {"mrspawner"};
+        QuasarAppUtils::Config config(1, argv, testAgentOptions());
+        QCOMPARE(config.getStrValue(settingsKey), fileValue);
+    }
+
+    // 3. The command line value: the option parsed in the Config
+    //    constructor wins over the config file value, and the parsed
+    //    command line is exposed through the commandLineArgs accessor.
+    {
+        const QString cliValue = m_skillsDir->filePath(QStringLiteral("fromCommandLine"));
+        const QByteArray cliOption = QStringLiteral("-skillsPath").toLocal8Bit();
+        const QByteArray cliValueBytes = cliValue.toLocal8Bit();
+        const char *argv[] = {"mrspawner", cliOption.constData(), cliValueBytes.constData()};
+        QuasarAppUtils::Config config(3, argv, testAgentOptions());
+        QCOMPARE(config.getStrValue(settingsKey), cliValue);
+        QCOMPARE(config.commandLineArgs().value(settingsKey), cliValue);
+    }
 }
 
 void PromptBasedSkillsTest::cleanupTestCase() {
@@ -104,6 +158,28 @@ void PromptBasedSkillsTest::cleanupTestCase() {
 }
 
 void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
+    // The agent registers its Config (parsing the command line once) as
+    // the global QuasarAppUtils::ISettings service, like the mrspawner
+    // main function does: the command line of the test config provides
+    // the skills directory through the -skillsPath option, so the plugin
+    // reads the configured directory from the same parsed config.
+    const QByteArray cliOption = QStringLiteral("-skillsPath").toLocal8Bit();
+    const QByteArray skillsDirValue = m_skillsDir->path().toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), skillsDirValue.constData()};
+    auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
+    QVERIFY2(QuasarAppUtils::ISettings::initService(
+                 std::unique_ptr<QuasarAppUtils::ISettings>(config)),
+             "The settings service was already initialized by another test");
+
+    // Load the PromptBasedSkills plugin with the plugin manager: the plugin is
+    // initialized and its skills are registered with the skill manager.
+    m_pluginManager = new MrSpawner::PluginManager;
+    m_skillManager = new MrSpawner::ToolSkillManager;
+    m_pluginManager->setSkillManager(m_skillManager);
+
+    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
+             qPrintable(QStringLiteral("The PromptBasedSkills plugin failed to load")));
+
     QVERIFY(m_pluginManager->hasPlugin(QStringLiteral("prompt_based_skills")));
 
     auto plugin = m_pluginManager->plugin(QStringLiteral("prompt_based_skills"));
@@ -177,10 +253,18 @@ void PromptBasedSkillsTest::missingSkillsDirectory() {
     // with no skills when the configured directory is missing and the
     // standard agent skills directory (~/.agents/skills) does not exist
     // in the (empty) temporary home directory either.
-    QuasarAppUtils::ISettings *settings = QuasarAppUtils::Settings::autoInstance();
-    QVERIFY(settings != nullptr);
-    settings->setStrValue(QStringLiteral("skillsPath"),
-                          m_skillsDir->filePath(QStringLiteral("missing-dir")));
+    //
+    // The configured directory is provided through the command line of a
+    // new Config (registered as the ISettings service, like the agent
+    // does): the -skillsPath option points to a missing directory.
+    QuasarAppUtils::ISettings::deinitService();
+    const QByteArray cliOption = QStringLiteral("-skillsPath").toLocal8Bit();
+    const QByteArray missingDirValue =
+            m_skillsDir->filePath(QStringLiteral("missing-dir")).toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), missingDirValue.constData()};
+    auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
+    QVERIFY(QuasarAppUtils::ISettings::initService(
+            std::unique_ptr<QuasarAppUtils::ISettings>(config)));
 
     QTemporaryDir emptyHomeDir;
     QVERIFY(emptyHomeDir.isValid());

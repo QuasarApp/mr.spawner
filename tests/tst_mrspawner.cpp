@@ -63,8 +63,19 @@ private:
 
 testMrSpawner::testMrSpawner() {
 
-    int argc = 0;
-    char * argv[] = {nullptr};
+    // The QCoreApplication instance is created with a non-empty arguments
+    // list: the Qt QCommandLineParser::helpText method reads the
+    // executable name from the QCoreApplication::arguments method for the
+    // usage line of the help text and it requires a non-empty arguments
+    // list (the QuasarAppUtils::Params::parseParams method, used by the
+    // QuasarAppUtils::Config of the PromptBasedSkills unit test, generates
+    // the help text with the helpText method). The QCoreApplication keeps
+    // the pointer to the argv array (it does not copy it), so the argc and
+    // the argv array have the static storage duration and stay alive for
+    // the whole test run.
+    static int argc = 1;
+    static char app_name[] = "MrSpawnerTest";
+    static char *argv[] = {app_name, nullptr};
 
     _app = new QCoreApplication(argc, argv);
     QCoreApplication::setApplicationName("MrSpawnerTest");

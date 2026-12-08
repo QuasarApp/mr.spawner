@@ -9,7 +9,7 @@
 
 #include "private/markdownskill.h"
 
-#include "Settings/settings.h"
+#include "Settings/isettings.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -18,14 +18,6 @@
 #include <QJsonArray>
 #include <QSet>
 #include <QStringList>
-#include <QTextStream>
-#include "private/markdownskill.h"
-
-#include <QCoreApplication>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
-#include <QJsonArray>
 #include <QTextStream>
 
 namespace MrSpawner {
@@ -76,17 +68,22 @@ bool PromptBasedSkillsPlugin::initialize() {
 
     // The skills directories that the plugin scans (the first directory
     // that defines a skill wins):
-    //  - the configured skills directory (the "skillsPath" setting of the
-    //    QuasarAppLib config system),
+    //  - the configured skills directory (the "skillsPath" setting),
     //  - the "skills" subdirectory of the application directory,
     //  - the standard agent skills directory (~/.agents/skills).
     QStringList skillsDirectories;
 
-    const QString configuredPath =
-            QuasarAppUtils::Settings::autoInstance()->getStrValue(
-                    QString::fromLatin1(SKILLS_PATH_SETTING));
-    if (!configuredPath.isEmpty()) {
-        skillsDirectories << configuredPath;
+    // The "skillsPath" setting is read from the QuasarAppUtils::Config that
+    // the host application created (parsing the command line once, with the
+    // priority: command line > config file > default value) and registered
+    // as the global QuasarAppUtils::ISettings service. If the host did not
+    // register a config, the plugin has no configured skills directory.
+    if (QuasarAppUtils::ISettings *config = QuasarAppUtils::ISettings::instance()) {
+        const QString configuredPath =
+                config->getStrValue(QString::fromLatin1(SKILLS_PATH_SETTING));
+        if (!configuredPath.isEmpty()) {
+            skillsDirectories << configuredPath;
+        }
     }
 
     skillsDirectories << QCoreApplication::applicationDirPath() + QStringLiteral("/skills");

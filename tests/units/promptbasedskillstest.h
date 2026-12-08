@@ -28,9 +28,15 @@ class ToolSkillManager;
  * that every skill is a Markdown (.md) file of the skills directories
  * (the file name is the skill name, the file content is the skill
  * description), that the non-md files of the directories are ignored and
- * that the plugin scans both the "skillsPath" setting of the
- * QuasarAppLib config system and the standard agent skills directory
- * (~/.agents/skills).
+ * that the plugin scans both the "skillsPath" setting and the standard
+ * agent skills directory (~/.agents/skills).
+ *
+ * The "skillsPath" setting is provided through the QuasarAppUtils::Config
+ * of the agent (registered as the QuasarAppUtils::ISettings service, as
+ * the mrspawner main function does): the configResolution test verifies
+ * that the config resolves the setting with the priority command line >
+ * config file > default value, and the plugin tests load the plugin with
+ * a config that points to the temporary skills directory.
  */
 class PromptBasedSkillsTest : public Test
 {
@@ -41,6 +47,7 @@ public:
     void test() override;
 
 protected:
+    void configResolution();
     void pluginLoadAndSkillRegistration();
     void skillActivation();
     void missingSkillsDirectory();
