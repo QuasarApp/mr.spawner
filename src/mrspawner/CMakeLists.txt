@@ -45,3 +45,10 @@ endif()
 configure_file_in(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/deploy/mrspawner.json")
 
 addDeployFromCustomFile(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/deploy/mrspawner.json")
+
+# The distribution bundle contains the base plugins next to the mrspawner
+# CLI (see the "bin" list of deploy/mrspawner.json), so the deploy target
+# must build the plugin libraries before running CQtDeployer.
+if(TARGET deploy${CURRENT_PROJECT})
+    add_dependencies(deploy${CURRENT_PROJECT} mrspawner BaseTools)
+endif()
