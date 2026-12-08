@@ -10,13 +10,17 @@
 #include "Core/toolmanager.h"
 #include "Core/toolskillmanager.h"
 
-#include "OptionData/optiondata.h"
 #include "Params/params.h"
 #include "Settings/config.h"
 #include "Utils/qalogger.h"
 
+#include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QList>
+#include <QStringList>
+#include <iostream>
 
 using namespace QuasarAppUtils;
 
@@ -26,16 +30,43 @@ namespace {
  * @brief agentOptions This function returns the list of the command-line
  * options of the mrspawner agent. The base options (the -verbose and the
  * -fileLog options) are added by the Params class automatically, so they
- * are not required here.
+ * are not required here. The options are described with the standard Qt
+ * QCommandLineOption class (the QuasarAppUtils::OptionData class was
+ * removed from the QuasarApp library in its issue #85), the option names
+ * must not start with a dash (the QuasarApp single dash form "-agent" is
+ * accepted on the command line as well).
  * @return the options list of the mrspawner agent.
  */
-OptionsDataList agentOptions() {
-    OptionsDataList options;
-    options.insert("Mr.Spawner Options",
-                   OptionData{{"-agent"}, "(name)", "The name of the agent that must be run."});
-    options.insert("Mr.Spawner Options",
-                   OptionData{{"-model"}, "(name)", "The name of the AI model that the agent uses."});
-    return options;
+QList<QCommandLineOption> agentOptions() {
+    return {
+        QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
+        QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
+    };
+}
+
+/**
+ * @brief isHelpRequested This function checks the command line for the help
+ * option (-h, -help or --help) before the "--" separator. The help request
+ * is checked before the Config parse because the Params class of the
+ * QuasarApp library reads the value of every used option with the
+ * QCommandLineParser::value method, and the Qt library prints a warning for
+ * the options that do not expect a value (the flag help option): the help
+ * request is handled in the main function directly (the help text is
+ * generated with the QCommandLineParser::helpText method).
+ * @return true if the command line contains the help option.
+ */
+bool isHelpRequested() {
+    const QStringList arguments = QCoreApplication::arguments();
+    for (int i = 1; i < arguments.size(); ++i) {
+        const QString &argument = arguments.at(i);
+        if (argument == QLatin1String("--"))
+            break; // the "--" separator ends the options parsing
+        if (argument == QLatin1String("-h") || argument == QLatin1String("-help")
+                || argument == QLatin1String("--help"))
+            return true;
+    }
+    return false;
 }
 
 } // namespace
@@ -45,6 +76,28 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationName("MrSpawner");
     QCoreApplication::setOrganizationName("QuasarApp");
     QCoreApplication::setApplicationVersion(QString::fromStdString(MrSpawner::version()));
+
+    // The -h/--help option prints the help message of the command line and
+    // exits the application. The help request is checked before the Config
+    // parse: the help text is generated with the Qt
+    // QCommandLineParser::helpText method from the agent options and the
+    // base options of the Params class, like the QuasarApp library does in
+    // its Params::getHelp method, but without the value read of the flag
+    // help option (the Qt library prints a warning for it). The QuasarApp
+    // single dash form ("-h") and the standard Qt double dash form
+    // ("--help") both work.
+    if (isHelpRequested()) {
+        QList<QCommandLineOption> helpOptions = agentOptions();
+        helpOptions.append(Params::availableArguments());
+
+        QCommandLineParser helpParser;
+        helpParser.addOptions(helpOptions);
+
+        std::cout << QCoreApplication::applicationName().toStdString() << ' '
+                  << QCoreApplication::applicationVersion().toStdString() << std::endl;
+        std::cout << helpParser.helpText().toStdString() << std::endl;
+        return 0;
+    }
 
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
