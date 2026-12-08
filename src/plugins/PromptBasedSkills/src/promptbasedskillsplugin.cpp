@@ -22,6 +22,37 @@
 
 namespace MrSpawner {
 
+namespace {
+
+/**
+ * @brief userHomeDirectory returns the user home directory that the
+ * standard agent skills directory (~/.agents/skills) is relative to.
+ *
+ * The standard profile locations are checked first - the USERPROFILE
+ * environment variable on Windows and the HOME environment variable on
+ * the other systems (the same variables that QDir::homePath() checks) -
+ * so a redirected home directory (a test that runs with a temporary home)
+ * is honored on every platform: QDir::homePath() on Windows resolves the
+ * profile with the GetUserProfileDirectory API, which ignores the
+ * USERPROFILE environment variable. The QDir::homePath() call is the
+ * fallback for the systems where no profile variable is set.
+ *
+ * @return the user home directory.
+ */
+QString userHomeDirectory() {
+#ifdef Q_OS_WIN
+    const QString userProfile = qEnvironmentVariable("USERPROFILE");
+    if (!userProfile.isEmpty() && QDir(userProfile).exists())
+        return userProfile;
+#endif
+    const QString home = qEnvironmentVariable("HOME");
+    if (!home.isEmpty() && QDir(home).exists())
+        return home;
+    return QDir::homePath();
+}
+
+} // namespace
+
 PromptBasedSkillsPlugin::PromptBasedSkillsPlugin(QObject *parent) : IPlugin(parent) {
 }
 
@@ -87,7 +118,7 @@ bool PromptBasedSkillsPlugin::initialize() {
     }
 
     skillsDirectories << QCoreApplication::applicationDirPath() + QStringLiteral("/skills");
-    skillsDirectories << QDir::homePath() + QLatin1Char('/') +
+    skillsDirectories << userHomeDirectory() + QLatin1Char('/') +
                              QString::fromLatin1(STANDARD_SKILLS_SUBDIR);
 
     // The skill names of the already loaded skills: a skill name that is
