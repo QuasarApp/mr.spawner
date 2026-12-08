@@ -622,9 +622,10 @@ QString LlamaService::startServer(QString *error) {
     const QString binary = effectiveBinary();
     if (binary.isEmpty() || !QFileInfo::exists(binary)) {
         if (error != nullptr) {
-            *error = QStringLiteral("The llama-server binary is not available. Run the "
-                                    "llama_cpp_install tool or set the llamaCppBinaryPath "
-                                    "setting to the path of the llama-server binary.");
+            *error = QStringLiteral("The llama-server binary is not available. Install it "
+                                    "with the llama.cpp protocol in the auto mode or set "
+                                    "the llamaCppBinaryPath setting to the path of the "
+                                    "llama-server binary.");
         }
 
         return QString();

@@ -8,18 +8,19 @@
 #include "llamacppstest.h"
 
 #include "Core/pluginmanager.h"
-#include "Core/toolmanager.h"
 #include "Interfaces/IPlugin.h"
-#include "Interfaces/ITool.h"
+#include "Interfaces/IProtocolProvider.h"
 #include "Interfaces/ToolRequest.h"
 #include "Settings/settings.h"
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSharedPointer>
 #include <QTemporaryDir>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -144,6 +145,97 @@ private:
 };
 
 /**
+ * @brief The DummyProtocolManager class
+ *
+ * A minimal in-memory INetworkProtocolManager implementation: the test
+ * registry of the network protocols of the loaded plugins (the same
+ * pattern as the DummyProtocolManager of the networkprotocoltest).
+ */
+class DummyProtocolManager : public MrSpawner::INetworkProtocolManager {
+public:
+    explicit DummyProtocolManager(QObject *parent = nullptr) : MrSpawner::INetworkProtocolManager(parent) {
+    }
+
+    bool registerProtocol(const QSharedPointer<MrSpawner::INetworkProtocol> &protocol) override {
+        if (m_protocols.contains(protocol->name())) {
+            return false;
+        }
+
+        m_protocols.insert(protocol->name(), protocol);
+        emit protocolRegistered(protocol->name());
+        return true;
+    }
+
+    bool unregisterProtocol(const QString &protocolName) override {
+        if (m_protocols.remove(protocolName) == 0) {
+            return false;
+        }
+
+        if (m_defaultProtocol == protocolName) {
+            m_defaultProtocol.clear();
+            emit defaultProtocolChanged(m_defaultProtocol);
+        }
+
+        emit protocolUnregistered(protocolName);
+        return true;
+    }
+
+    bool hasProtocol(const QString &protocolName) const override {
+        return m_protocols.contains(protocolName);
+    }
+
+    QSharedPointer<MrSpawner::INetworkProtocol> protocol(const QString &protocolName) const override {
+        return m_protocols.value(protocolName);
+    }
+
+    QStringList protocols() const override {
+        return m_protocols.keys();
+    }
+
+    QSharedPointer<MrSpawner::INetworkProtocol> defaultProtocol() const override {
+        return m_protocols.value(m_defaultProtocol);
+    }
+
+    bool setDefaultProtocol(const QString &protocolName) override {
+        if (!m_protocols.contains(protocolName)) {
+            return false;
+        }
+
+        m_defaultProtocol = protocolName;
+        emit defaultProtocolChanged(protocolName);
+        return true;
+    }
+
+    MrSpawner::ToolResult query(const MrSpawner::ToolRequest &request) override {
+        auto protocol = defaultProtocol();
+        if (protocol.isNull()) {
+            MrSpawner::ToolResult result;
+            result.status = MrSpawner::ToolStatus::Error;
+            result.error = QStringLiteral("no default protocol is set");
+            return result;
+        }
+
+        return protocol->query(request);
+    }
+
+    MrSpawner::ToolResult send(const MrSpawner::ToolRequest &request) override {
+        auto protocol = defaultProtocol();
+        if (protocol.isNull()) {
+            MrSpawner::ToolResult result;
+            result.status = MrSpawner::ToolStatus::Error;
+            result.error = QStringLiteral("no default protocol is set");
+            return result;
+        }
+
+        return protocol->send(request);
+    }
+
+private:
+    QHash<QString, QSharedPointer<MrSpawner::INetworkProtocol>> m_protocols;
+    QString m_defaultProtocol;
+};
+
+/**
  * @brief the llamaCpp* settings of the plugin, cleared between the tests
  */
 const QStringList llamaSettingKeys = {
@@ -161,12 +253,11 @@ const QStringList llamaSettingKeys = {
 
 }
 
-
 void LlamaCppTest::test() {
     initTestCase();
 
-    pluginLoadAndToolRegistration();
-    defaultAutoModeStatus();
+    pluginLoadAndProtocolRegistration();
+    defaultAutoModeProtocol();
     manualModeValidation();
     manualModeAgainstFakeService();
     autoModeInstallFailure();
@@ -189,10 +280,12 @@ void LlamaCppTest::initTestCase() {
     clearLlamaSettings();
 
     // Load the LlamaCpp plugin with the plugin manager: the plugin is
-    // initialized and its tools are registered with the tool manager.
+    // initialized and its llama_cpp network protocol is registered with
+    // the protocol manager of the test.
     m_pluginManager = new MrSpawner::PluginManager;
-    m_toolManager = new MrSpawner::ToolManager;
-    m_pluginManager->setToolManager(m_toolManager);
+    auto *protocolManager = new DummyProtocolManager;
+    m_protocolManager = protocolManager;
+    m_pluginManager->setNetworkProtocolManager(protocolManager);
 
     QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(LLAMACPP_PLUGIN_PATH)),
              qPrintable(QStringLiteral("The LlamaCpp plugin failed to load")));
@@ -204,16 +297,31 @@ void LlamaCppTest::cleanupTestCase() {
 
     clearLlamaSettings();
 
+    if (m_pluginManager != nullptr) {
+        m_pluginManager->unloadPlugin(QStringLiteral("llama_cpp"));
+        delete m_pluginManager;
+        m_pluginManager = nullptr;
+    }
+
+    delete m_protocolManager;
+    m_protocolManager = nullptr;
+
     delete m_temp;
     m_temp = nullptr;
 }
 
-MrSpawner::ToolResult LlamaCppTest::runTool(const QString &toolName,
-                                            const QJsonObject &parameters) {
+MrSpawner::ToolResult LlamaCppTest::runQuery(const QString &prompt) {
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
     MrSpawner::ToolRequest request;
-    request.tool = toolName;
-    request.parameters = parameters;
-    return m_toolManager->execute(request);
+    request.tool = QStringLiteral("llama_cpp");
+    if (!prompt.isEmpty()) {
+        QJsonObject parameters;
+        parameters.insert(QStringLiteral("prompt"), prompt);
+        request.parameters = parameters;
+    }
+
+    return protocol->query(request);
 }
 
 void LlamaCppTest::setLlamaSetting(const QString &key, const QString &value) {
@@ -230,91 +338,123 @@ void LlamaCppTest::clearLlamaSettings() {
     }
 }
 
-void LlamaCppTest::pluginLoadAndToolRegistration() {
+void LlamaCppTest::pluginLoadAndProtocolRegistration() {
     QVERIFY(m_pluginManager->hasPlugin(QStringLiteral("llama_cpp")));
 
-    const QStringList toolNames = m_toolManager->tools();
+    // The plugin implements the IProtocolProvider interface and its
+    // llama_cpp protocol is registered with the protocol manager.
+    const auto plugin = m_pluginManager->plugin(QStringLiteral("llama_cpp"));
+    QVERIFY(!plugin.isNull());
+    auto *provider = qobject_cast<MrSpawner::IProtocolProvider *>(plugin.data());
+    QVERIFY(provider != nullptr);
+    QCOMPARE(provider->protocols().size(), 1);
 
-    QVERIFY(toolNames.contains(QStringLiteral("llama_cpp_install")));
-    QVERIFY(toolNames.contains(QStringLiteral("llama_cpp_start")));
-    QVERIFY(toolNames.contains(QStringLiteral("llama_cpp_stop")));
-    QVERIFY(toolNames.contains(QStringLiteral("llama_cpp_status")));
-    QVERIFY(toolNames.contains(QStringLiteral("llama_cpp_inference")));
+    QVERIFY(m_protocolManager->hasProtocol(QStringLiteral("llama_cpp")));
+    QCOMPARE(m_protocolManager->protocols(), QStringList{QStringLiteral("llama_cpp")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+    QVERIFY(!protocol.isNull());
+    QCOMPARE(protocol->type(), MrSpawner::ProtocolType::LlamaCpp);
+    QCOMPARE(protocol->name(), QString(QStringLiteral("llama_cpp")));
+    QCOMPARE(protocol->displayName(), QString(QStringLiteral("llama.cpp")));
+    QVERIFY(!protocol->description().isEmpty());
+
+    // The plugin metadata announces the protocol of the plugin.
+    QVERIFY(plugin->data().contains(QStringLiteral("protocols")));
 }
 
-void LlamaCppTest::defaultAutoModeStatus() {
-    // Without any configuration the plugin runs the default auto mode.
-    const MrSpawner::ToolResult status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY2(status.isSuccessful(), qPrintable(status.error));
-    QVERIFY(status.output.contains(QStringLiteral("mode: auto")));
-    QVERIFY(status.output.contains(QStringLiteral("url: http://127.0.0.1:8080")));
-    QVERIFY(status.output.contains(QStringLiteral("health: unreachable")));
+void LlamaCppTest::defaultAutoModeProtocol() {
+    // Without any configuration the protocol runs the default auto mode.
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+    QVERIFY(!protocol->isConnected());
+
+    const QJsonObject configuration = protocol->configuration();
+    QCOMPARE(configuration.value(QStringLiteral("mode")).toString(),
+             QString(QStringLiteral("auto")));
+    QCOMPARE(configuration.value(QStringLiteral("url")).toString(),
+             QString(QStringLiteral("http://127.0.0.1:8080")));
+    QVERIFY(!configuration.value(QStringLiteral("connected")).toBool());
+    QVERIFY(!configuration.contains(QStringLiteral("configurationError")));
+
+    // The model selection is empty without a configured model.
+    QVERIFY(protocol->models().isEmpty());
+    QVERIFY(protocol->activeModel().isEmpty());
+
+    // A query without a connection is a structured error.
+    const MrSpawner::ToolResult disconnected = runQuery(QStringLiteral("ping"));
+    QVERIFY(!disconnected.isSuccessful());
+    QVERIFY(disconnected.error.contains(QStringLiteral("not available")));
+
+    // The disconnect leaves the external state untouched.
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+    QVERIFY(stop.output.contains(QStringLiteral("No llama.cpp server was started")));
 }
 
 void LlamaCppTest::manualModeValidation() {
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
     // The manual mode requires a well formed llamaCppUrl.
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
 
-    MrSpawner::ToolResult status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("llamaCppUrl")));
+    MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("llamaCppUrl")));
 
     setLlamaSetting(QStringLiteral("llamaCppUrl"), QStringLiteral("not-a-url"));
-    status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("not a valid")));
+    connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("not a valid")));
 
     // An unknown mode value is rejected as well.
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("turbo"));
-    status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("llamaCppMode")));
+    connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("llamaCppMode")));
 
     clearLlamaSettings();
 }
 
 void LlamaCppTest::manualModeAgainstFakeService() {
     // Start the local fake llama.cpp service with an API token and
-    // connect to it with the manual mode.
+    // connect to it with the manual mode of the protocol.
     auto *fakeService = new FakeLlamaService;
     m_fakeService = fakeService;
     m_fakeToken = QStringLiteral("test-token");
     QVERIFY2(fakeService->start(m_fakeToken),
              qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
 
-    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
-    setLlamaSetting(QStringLiteral("llamaCppUrl"),
-                    QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
-    setLlamaSetting(QStringLiteral("llamaCppToken"), m_fakeToken);
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
-    // The status tool reports the healthy service.
-    MrSpawner::ToolResult status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY2(status.isSuccessful(), qPrintable(status.error));
-    QVERIFY(status.output.contains(QStringLiteral("mode: manual")));
-    QVERIFY(status.output.contains(QStringLiteral("health: ok")));
+    // The JSON protocol configuration is applied to the llamaCpp*
+    // settings and accepted by the configuration validation.
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
 
-    // The start tool verifies the existing service without launching it.
-    MrSpawner::ToolResult start = runTool(QStringLiteral("llama_cpp_start"));
-    QVERIFY2(start.isSuccessful(), qPrintable(start.error));
-    QVERIFY(start.output.contains(QStringLiteral("Connected to the existing")));
+    // The connect verifies the existing service without launching it.
+    MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QVERIFY(connect.output.contains(QStringLiteral("Connected to the existing")));
+    QVERIFY(protocol->isConnected());
 
-    // The inference tool returns the generated text of the service.
-    QJsonObject parameters;
-    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
-    MrSpawner::ToolResult inference = runTool(QStringLiteral("llama_cpp_inference"),
-                                              parameters);
-    QVERIFY2(inference.isSuccessful(), qPrintable(inference.error));
-    QVERIFY(inference.output.contains(QStringLiteral("pong from fake llama.cpp")));
+    // The query returns the generated text of the service.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+    QVERIFY(pong.output.contains(QStringLiteral("pong from fake llama.cpp")));
 
-    // The inference tool rejects a missing prompt parameter.
-    MrSpawner::ToolResult noPrompt = runTool(QStringLiteral("llama_cpp_inference"));
+    // A query without the prompt parameter is a structured error.
+    const MrSpawner::ToolResult noPrompt = runQuery();
     QVERIFY(!noPrompt.isSuccessful());
     QVERIFY(noPrompt.error.contains(QStringLiteral("prompt")));
 
     // A wrong API token is reported as a structured error.
     setLlamaSetting(QStringLiteral("llamaCppToken"), QStringLiteral("wrong-token"));
-    MrSpawner::ToolResult denied = runTool(QStringLiteral("llama_cpp_inference"),
-                                           parameters);
+    const MrSpawner::ToolResult denied = runQuery(QStringLiteral("ping"));
     QVERIFY2(!denied.isSuccessful(), qPrintable(denied.error));
     QVERIFY2(denied.error.contains(QStringLiteral("API token")), qPrintable(denied.error));
 
@@ -322,53 +462,45 @@ void LlamaCppTest::manualModeAgainstFakeService() {
 
     // An unreachable service is reported as a structured error.
     setLlamaSetting(QStringLiteral("llamaCppUrl"), QStringLiteral("http://127.0.0.1:9"));
-    MrSpawner::ToolResult unreachable = runTool(QStringLiteral("llama_cpp_inference"),
-                                                parameters);
+    const MrSpawner::ToolResult unreachable = runQuery(QStringLiteral("ping"));
     QVERIFY(!unreachable.isSuccessful());
     QVERIFY(unreachable.error.contains(QStringLiteral("not available")));
 
     setLlamaSetting(QStringLiteral("llamaCppUrl"),
                     QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
 
-    // The stop tool leaves the external service untouched.
-    MrSpawner::ToolResult stop = runTool(QStringLiteral("llama_cpp_stop"));
+    // The disconnect leaves the external service untouched.
+    const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
     QVERIFY(stop.output.contains(QStringLiteral("No llama.cpp server was started")));
+    QVERIFY(!protocol->isConnected());
 }
 
 void LlamaCppTest::autoModeInstallFailure() {
-    // The auto mode installs the llama.cpp runtime: a failing download
-    // URL and a missing binary produce structured errors, the download
-    // URL is never fetched from the network in the successful case.
+    // The auto mode installs the llama.cpp runtime during connect(): a
+    // failing download URL and a missing binary produce structured
+    // errors, the download URL is never fetched from the network in the
+    // successful case.
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
     setLlamaSetting(QStringLiteral("llamaCppBinaryPath"),
                     QDir(m_temp->path()).filePath(QStringLiteral("missing/llama-server")));
     setLlamaSetting(QStringLiteral("llamaCppInstallDir"),
                     QDir(m_temp->path()).filePath(QStringLiteral("install")));
 
-    // Without a download URL the install reports the configuration gap.
-    MrSpawner::ToolResult install = runTool(QStringLiteral("llama_cpp_install"));
-    QVERIFY(!install.isSuccessful());
-    QVERIFY(install.error.contains(QStringLiteral("llamaCppDownloadUrl")));
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
-    // With an unreachable download URL the install reports the failure.
+    // Without a download URL the connect reports the configuration gap.
+    MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("llamaCppDownloadUrl")));
+
+    // With an unreachable download URL the connect reports the failure.
     setLlamaSetting(QStringLiteral("llamaCppDownloadUrl"),
                     QStringLiteral("http://127.0.0.1:9/llama.tar.gz"));
-    install = runTool(QStringLiteral("llama_cpp_install"));
-    QVERIFY(!install.isSuccessful());
-    QVERIFY(install.error.contains(QStringLiteral("download")));
-
-    // The start tool reports the missing binary.
-    MrSpawner::ToolResult start = runTool(QStringLiteral("llama_cpp_start"));
-    QVERIFY(!start.isSuccessful());
-    QVERIFY(start.error.contains(QStringLiteral("llama-server binary is not available")));
-
-    // The install action is rejected outside of the auto mode.
-    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
-    setLlamaSetting(QStringLiteral("llamaCppUrl"), QStringLiteral("http://127.0.0.1:9"));
-    MrSpawner::ToolResult rejected = runTool(QStringLiteral("llama_cpp_install"));
-    QVERIFY(!rejected.isSuccessful());
-    QVERIFY(rejected.error.contains(QStringLiteral("auto mode")));
+    connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("download")));
+    QVERIFY(!protocol->isConnected());
 
     clearLlamaSettings();
 }
@@ -394,20 +526,26 @@ void LlamaCppTest::configModeRecommendation() {
     setLlamaSetting(QStringLiteral("llamaCppBinaryPath"),
                     QDir(m_temp->path()).filePath(QStringLiteral("missing/llama-server")));
 
-    // The status tool reports the parsed recommendation.
-    MrSpawner::ToolResult status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY2(status.isSuccessful(), qPrintable(status.error));
-    QVERIFY(status.output.contains(QStringLiteral("mode: config")));
-    QVERIFY(status.output.contains(QStringLiteral("recommendation: test-model")));
-    QVERIFY(status.output.contains(QStringLiteral("backend: gpu")));
-    QVERIFY(status.output.contains(QStringLiteral("model: /models/test.gguf")));
-    QVERIFY(status.output.contains(QStringLiteral("args: -c 4096")));
-    QVERIFY(status.output.contains(QStringLiteral("url: http://127.0.0.1:9123")));
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
-    // The start tool reports the missing binary instead of launching it.
-    MrSpawner::ToolResult start = runTool(QStringLiteral("llama_cpp_start"));
-    QVERIFY(!start.isSuccessful());
-    QVERIFY(start.error.contains(QStringLiteral("llama-server binary is not available")));
+    // The protocol configuration reports the parsed recommendation.
+    const QJsonObject configuration = protocol->configuration();
+    QCOMPARE(configuration.value(QStringLiteral("mode")).toString(),
+             QString(QStringLiteral("config")));
+    QCOMPARE(configuration.value(QStringLiteral("url")).toString(),
+             QString(QStringLiteral("http://127.0.0.1:9123")));
+    QCOMPARE(configuration.value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("/models/test.gguf")));
+
+    // The model selection exposes the model of the recommendation.
+    QVERIFY(protocol->models().contains(QStringLiteral("/models/test.gguf")));
+    QCOMPARE(protocol->activeModel(), QString(QStringLiteral("/models/test.gguf")));
+    QVERIFY(protocol->selectModel(QStringLiteral("/models/test.gguf")));
+
+    // The connect reports the missing binary instead of launching it.
+    MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("llama-server binary is not available")));
 
     // A recommendation config with the "url" field connects to the
     // existing service instead of launching one.
@@ -427,16 +565,13 @@ void LlamaCppTest::configModeRecommendation() {
 
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"), urlConfigPath);
 
-    MrSpawner::ToolResult connected = runTool(QStringLiteral("llama_cpp_start"));
+    MrSpawner::ToolResult connected = protocol->connect();
     QVERIFY2(connected.isSuccessful(), qPrintable(connected.error));
     QVERIFY(connected.output.contains(QStringLiteral("Connected to the existing")));
 
-    QJsonObject parameters;
-    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
-    MrSpawner::ToolResult inference = runTool(QStringLiteral("llama_cpp_inference"),
-                                              parameters);
-    QVERIFY2(inference.isSuccessful(), qPrintable(inference.error));
-    QVERIFY(inference.output.contains(QStringLiteral("pong from fake llama.cpp")));
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+    QVERIFY(pong.output.contains(QStringLiteral("pong from fake llama.cpp")));
 
     delete fakeService;
     m_fakeService = nullptr;
@@ -447,12 +582,14 @@ void LlamaCppTest::configModeRecommendation() {
 void LlamaCppTest::configModeErrors() {
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
 
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
     // A missing config file is a structured error.
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"),
                     QDir(m_temp->path()).filePath(QStringLiteral("missing.json")));
-    MrSpawner::ToolResult status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("can not be opened")));
+    MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("can not be opened")));
 
     // A broken JSON file is a structured error.
     const QString brokenPath = QDir(m_temp->path()).filePath(QStringLiteral("broken.json"));
@@ -461,9 +598,9 @@ void LlamaCppTest::configModeErrors() {
     brokenFile.write("{not json at all");
     brokenFile.close();
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"), brokenPath);
-    status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("not a valid JSON")));
+    connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("not a valid JSON")));
 
     // A config file without the model field is a structured error.
     const QString noModelPath = QDir(m_temp->path()).filePath(QStringLiteral("nomodel.json"));
@@ -472,9 +609,9 @@ void LlamaCppTest::configModeErrors() {
     noModelFile.write("{\"backend\":\"gpu\"}");
     noModelFile.close();
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"), noModelPath);
-    status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("model")));
+    connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("model")));
 
     // An unknown backend is a structured error.
     const QString badBackendPath = QDir(m_temp->path()).filePath(QStringLiteral("badbackend.json"));
@@ -483,9 +620,9 @@ void LlamaCppTest::configModeErrors() {
     badBackendFile.write("{\"model\":\"/models/test.gguf\",\"backend\":\"tpu\"}");
     badBackendFile.close();
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"), badBackendPath);
-    status = runTool(QStringLiteral("llama_cpp_status"));
-    QVERIFY(!status.isSuccessful());
-    QVERIFY(status.error.contains(QStringLiteral("tpu")));
+    connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("tpu")));
 
     clearLlamaSettings();
 }

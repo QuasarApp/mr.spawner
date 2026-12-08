@@ -8,6 +8,8 @@
 #include "Core/pluginmanager.h"
 
 #include "Interfaces/IPlugin.h"
+#include "Interfaces/INetworkProtocolManager.h"
+#include "Interfaces/IProtocolProvider.h"
 #include "Interfaces/ITool.h"
 #include "Interfaces/IToolManager.h"
 #include "Interfaces/IToolProvider.h"
@@ -28,6 +30,14 @@ void PluginManager::setToolManager(IToolManager *toolManager) {
 
 IToolManager *PluginManager::toolManager() const {
     return m_toolManager;
+}
+
+void PluginManager::setNetworkProtocolManager(INetworkProtocolManager *protocolManager) {
+    m_protocolManager = protocolManager;
+}
+
+INetworkProtocolManager *PluginManager::networkProtocolManager() const {
+    return m_protocolManager;
 }
 
 bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
@@ -52,6 +62,7 @@ bool PluginManager::unregisterPlugin(const QString &pluginName) {
 
     m_loaders.remove(pluginName);
     m_pluginTools.remove(pluginName);
+    m_pluginProtocols.remove(pluginName);
     emit pluginUnregistered(pluginName);
     return true;
 }
@@ -130,6 +141,7 @@ bool PluginManager::loadPlugin(const QString &pluginPath) {
     // key), so the unloadPlugin() method can unload the library again.
     m_loaders.insert(pluginPtr->name(), loader);
     registerPluginTools(pluginPtr);
+    registerPluginProtocols(pluginPtr);
     return true;
 }
 
@@ -167,6 +179,7 @@ bool PluginManager::unloadPlugin(const QString &pluginName) {
     }
 
     unregisterPluginTools(pluginName);
+    unregisterPluginProtocols(pluginName);
 
     plugin->shutdown();
     unregisterPlugin(pluginName);
@@ -214,6 +227,44 @@ void PluginManager::unregisterPluginTools(const QString &pluginName) {
     const QStringList toolNames = m_pluginTools.take(pluginName);
     for (const QString &toolName : toolNames) {
         m_toolManager->unregisterTool(toolName);
+    }
+}
+
+void PluginManager::registerPluginProtocols(const QSharedPointer<IPlugin> &plugin) {
+    if (m_protocolManager == nullptr) {
+        return;
+    }
+
+    auto *provider = qobject_cast<IProtocolProvider *>(plugin.data());
+    if (provider == nullptr) {
+        return;
+    }
+
+    QStringList protocolNames;
+    const QList<QSharedPointer<INetworkProtocol>> protocols = provider->protocols();
+    for (const auto &protocol : protocols) {
+        if (protocol.isNull()) {
+            continue;
+        }
+
+        if (m_protocolManager->registerProtocol(protocol)) {
+            protocolNames.append(protocol->name());
+        }
+    }
+
+    if (!protocolNames.isEmpty()) {
+        m_pluginProtocols.insert(plugin->name(), protocolNames);
+    }
+}
+
+void PluginManager::unregisterPluginProtocols(const QString &pluginName) {
+    if (m_protocolManager == nullptr) {
+        return;
+    }
+
+    const QStringList protocolNames = m_pluginProtocols.take(pluginName);
+    for (const QString &protocolName : protocolNames) {
+        m_protocolManager->unregisterProtocol(protocolName);
     }
 }
 

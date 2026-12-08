@@ -9,10 +9,9 @@ cmake_minimum_required(VERSION 3.19)
 
 # The LlamaCpp module is the llama.cpp inference plugin of the Mr.Spawner
 # agent. It is a Qt plugin library (a MODULE target) that implements the
-# IPlugin and the IToolProvider interfaces: the plugin manager loads it
-# at run time and registers the llama.cpp tools (llama_cpp_install,
-# llama_cpp_start, llama_cpp_stop, llama_cpp_status and
-# llama_cpp_inference) with the tool manager.
+# IPlugin and the IProtocolProvider interfaces: the plugin manager loads it
+# at run time and registers the llama_cpp network protocol (the
+# INetworkProtocol implementation of the plugin) with the protocol manager.
 
 set(CURRENT_PROJECT "LlamaCpp")
 

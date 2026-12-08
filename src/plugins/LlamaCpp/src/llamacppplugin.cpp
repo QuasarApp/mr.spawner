@@ -7,11 +7,7 @@
 
 #include "llamacppplugin.h"
 
-#include "private/llamacppinferencetool.h"
-#include "private/llamacppinstalltool.h"
-#include "private/llamacppstarttool.h"
-#include "private/llamacppstatustool.h"
-#include "private/llamacppstoptool.h"
+#include "private/llamacppprotocol.h"
 
 #include <QJsonArray>
 
@@ -26,10 +22,9 @@ QString LlamaCppPlugin::name() const {
 
 QString LlamaCppPlugin::description() const {
     return QStringLiteral("The llama.cpp inference support of the Mr.Spawner agent: "
-                          "auto mode installs and launches the llama.cpp server, "
-                          "manual mode connects to an existing service and config "
-                          "mode launches the server from a model recommendation "
-                          "config file.");
+                          "the llama_cpp network protocol with the auto, manual and "
+                          "config operating modes and the full service lifecycle "
+                          "(install, start, health check, stop, cleanup).");
 }
 
 QString LlamaCppPlugin::version() const {
@@ -45,16 +40,16 @@ QString LlamaCppPlugin::license() const {
 }
 
 QJsonObject LlamaCppPlugin::data() const {
-    QJsonArray toolNames;
-    for (const auto &tool : m_tools) {
-        toolNames.append(tool->name());
+    QJsonArray protocolNames;
+    for (const auto &protocol : m_protocols) {
+        protocolNames.append(protocol->name());
     }
 
     QJsonObject data;
     data.insert(QStringLiteral("name"), name());
     data.insert(QStringLiteral("version"), version());
     data.insert(QStringLiteral("description"), description());
-    data.insert(QStringLiteral("tools"), toolNames);
+    data.insert(QStringLiteral("protocols"), protocolNames);
     data.insert(QStringLiteral("modes"),
                 QJsonArray{QStringLiteral("auto"), QStringLiteral("manual"),
                            QStringLiteral("config")});
@@ -62,42 +57,41 @@ QJsonObject LlamaCppPlugin::data() const {
 }
 
 bool LlamaCppPlugin::initialize() {
-    if (m_tools.isEmpty()) {
+    if (m_protocols.isEmpty()) {
         // The lifecycle service is created once per plugin instance and
-        // is shared by all tools of the plugin; the tools are recreated
-        // on every initialization, so the plugin can be initialized
-        // again after a shutdown.
+        // is shared by the protocol of the plugin; the protocol is
+        // recreated on every initialization, so the plugin can be
+        // initialized again after a shutdown. The shared pointer of the
+        // registry is a non-owning reference: the plugin owns the
+        // protocol object (it is a child of the plugin).
         m_service = new LlamaService(this);
-
-        m_tools.append(QSharedPointer<ITool>(new LlamaCppInstallTool(m_service)));
-        m_tools.append(QSharedPointer<ITool>(new LlamaCppStartTool(m_service)));
-        m_tools.append(QSharedPointer<ITool>(new LlamaCppStopTool(m_service)));
-        m_tools.append(QSharedPointer<ITool>(new LlamaCppStatusTool(m_service)));
-        m_tools.append(QSharedPointer<ITool>(new LlamaCppInferenceTool(m_service)));
+        auto *protocol = new LlamaCppProtocol(m_service, this);
+        m_protocols.append(QSharedPointer<INetworkProtocol>(
+                protocol, [](INetworkProtocol *) {}));
     }
 
     setInitialized(true);
-    emit progress(QStringLiteral("The llama.cpp plugin is initialized (%1 tools, mode: %2)")
-                          .arg(m_tools.size())
+    emit progress(QStringLiteral("The llama.cpp plugin is initialized (protocol: %1, mode: %2)")
+                          .arg(name())
                           .arg(LlamaService::modeName(m_service->config().mode)));
     return true;
 }
 
 void LlamaCppPlugin::shutdown() {
     // Clean up the lifecycle of the plugin: stop the server that was
-    // started by the plugin before the tools and the service are
+    // started by the plugin before the protocol and the service are
     // destroyed.
     if (m_service != nullptr) {
         QString ignored;
         m_service->stop(&ignored);
     }
 
-    m_tools.clear();
+    m_protocols.clear();
     setInitialized(false);
 }
 
-QList<QSharedPointer<ITool>> LlamaCppPlugin::tools() const {
-    return m_tools;
+QList<QSharedPointer<INetworkProtocol>> LlamaCppPlugin::protocols() const {
+    return m_protocols;
 }
 
 }

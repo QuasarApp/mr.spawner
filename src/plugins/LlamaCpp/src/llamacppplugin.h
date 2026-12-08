@@ -9,8 +9,8 @@
 #define LLAMACPP_LLAMACPPPLUGIN_H
 
 #include "Interfaces/IPlugin.h"
-#include "Interfaces/ITool.h"
-#include "Interfaces/IToolProvider.h"
+#include "Interfaces/INetworkProtocol.h"
+#include "Interfaces/IProtocolProvider.h"
 #include "private/llamaservice.h"
 
 #include <QList>
@@ -35,16 +35,19 @@ namespace MrSpawner {
  *   startup arguments (including the backend selection) and launches
  *   the server accordingly.
  *
- * The plugin implements the IPlugin and the IToolProvider interfaces
- * and provides the llama_cpp_install, llama_cpp_start, llama_cpp_stop,
- * llama_cpp_status and llama_cpp_inference tools, which cover the whole
- * lifecycle of the service (install, start, health check, stop,
- * cleanup) with structured error handling for every mode.
+ * The plugin implements the IPlugin and the IProtocolProvider
+ * interfaces and provides the llama_cpp network protocol
+ * (LlamaCppProtocol, ProtocolType::LlamaCpp): the plugin manager
+ * registers the protocol with the protocol manager (see
+ * INetworkProtocolManager) after the plugin initialization. The
+ * protocol covers the whole lifecycle of the service (install, start,
+ * health check, stop, cleanup), the model selection and the inference
+ * queries with structured error handling for every mode.
  */
-class LlamaCppPlugin : public IPlugin, public IToolProvider {
+class LlamaCppPlugin : public IPlugin, public IProtocolProvider {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID "MrSpawner::IPlugin" FILE "mrspawner-llamacpp.json")
-    Q_INTERFACES(MrSpawner::IPlugin MrSpawner::IToolProvider)
+    Q_INTERFACES(MrSpawner::IPlugin MrSpawner::IProtocolProvider)
 public:
     explicit LlamaCppPlugin(QObject *parent = nullptr);
 
@@ -58,11 +61,11 @@ public:
     bool initialize() override;
     void shutdown() override;
 
-    QList<QSharedPointer<ITool>> tools() const override;
+    QList<QSharedPointer<INetworkProtocol>> protocols() const override;
 
 private:
     LlamaService *m_service = nullptr; //!< the shared lifecycle service
-    QList<QSharedPointer<ITool>> m_tools; //!< the tools of the plugin
+    QList<QSharedPointer<INetworkProtocol>> m_protocols; //!< the protocols of the plugin
 };
 
 }
