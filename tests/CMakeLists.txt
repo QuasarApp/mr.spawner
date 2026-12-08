@@ -12,6 +12,10 @@ cmake_minimum_required(VERSION 3.19)
 
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Test REQUIRED)
 
+# The llama.cpp plugin unit test runs a local fake llama.cpp HTTP service
+# (QTcpServer), so the Qt Network component is required for the tests.
+find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
+
 # The deployTest targets run cqtdeployer and create the deployment folders
 # inside the common ${DIR_FOR_TESTING} directory. If that parent directory
 # does not exist yet, the parallel cqtdeployer instances race on its
@@ -43,7 +47,7 @@ file(GLOB TEST_SOURCE_CPP
 
 add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
 target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core)
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core Qt${QT_VERSION_MAJOR}::Network)
 
 # Register the test executable with the QuasarApp CI test targets. The
 # test argument makes QtTest write the test_report.txt report.
@@ -69,3 +73,17 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
     BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>")
 add_dependencies(${TEST_EXEC} BaseTools)
 add_dependencies(deployTest${PROJECT_NAME} BaseTools)
+
+# The llama.cpp plugin unit test provides the llamaCpp* settings through
+# the shared QuasarApp configuration service, so the test executable
+# links the QuasarApp target as well.
+target_link_libraries(${TEST_EXEC} PRIVATE QuasarApp)
+
+# The LlamaCpp unit test loads the LlamaCpp plugin library from the build
+# tree: the path of the built plugin library is passed to the test as a
+# compile definition and the test executable depends on the plugin
+# target, so the plugin is always built before the test runs.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    LLAMACPP_PLUGIN_PATH="$<TARGET_FILE:LlamaCpp>")
+add_dependencies(${TEST_EXEC} LlamaCpp)
+add_dependencies(deployTest${PROJECT_NAME} LlamaCpp)

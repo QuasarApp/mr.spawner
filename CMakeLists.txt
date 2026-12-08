@@ -70,6 +70,7 @@ add_subdirectory(src/Interfaces)
 add_subdirectory(src/Core)
 add_subdirectory(src/mrspawner)
 add_subdirectory(src/plugins/BaseTools)
+add_subdirectory(src/plugins/LlamaCpp)
 
 if (MRSPAWNER_TESTS)
     add_subdirectory(tests)

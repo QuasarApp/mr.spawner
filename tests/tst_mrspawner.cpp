@@ -17,6 +17,7 @@
 #include "units/networkprotocoltest.h"
 #include "units/plugintest.h"
 #include "units/contextstoragetest.h"
+#include "units/llamacppstest.h"
 
 #define TestCase(name, testClass) \
     void name() { \
@@ -49,6 +50,7 @@ private slots:
     TestCase(networkProtocolTest, NetworkProtocolTest);
     TestCase(pluginTest, PluginTest);
     TestCase(contextStorageTest, ContextStorageTest);
+    TestCase(llamaCppTest, LlamaCppTest);
 
     // END TEST CASES
 
