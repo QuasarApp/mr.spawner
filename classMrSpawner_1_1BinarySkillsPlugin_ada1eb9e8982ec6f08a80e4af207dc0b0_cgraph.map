@@ -1,0 +1,5 @@
+<map id="MrSpawner::BinarySkillsPlugin::shutdown" name="MrSpawner::BinarySkillsPlugin::shutdown">
+<area shape="rect" id="Node000001" title="shutdown shuts the plugin down" alt="" coords="5,5,225,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#aff02dd9dcda55e8e664038f9132c1b6e" title="setInitialized sets the initialized state of the plugin" alt="" coords="273,5,419,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,25,260,28,255,28,225,30"/>
+</map>

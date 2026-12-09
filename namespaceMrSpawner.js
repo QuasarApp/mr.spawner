@@ -16,6 +16,8 @@ var namespaceMrSpawner =
     ] ],
     [ "BaseTool", "classMrSpawner_1_1BaseTool.html", "classMrSpawner_1_1BaseTool" ],
     [ "BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", "classMrSpawner_1_1BaseToolsPlugin" ],
+    [ "BinarySkill", "classMrSpawner_1_1BinarySkill.html", "classMrSpawner_1_1BinarySkill" ],
+    [ "BinarySkillsPlugin", "classMrSpawner_1_1BinarySkillsPlugin.html", "classMrSpawner_1_1BinarySkillsPlugin" ],
     [ "ContextMessage", "structMrSpawner_1_1ContextMessage.html", "structMrSpawner_1_1ContextMessage" ],
     [ "ContextSession", "classMrSpawner_1_1ContextSession.html", "classMrSpawner_1_1ContextSession" ],
     [ "ContextStorage", "classMrSpawner_1_1ContextStorage.html", "classMrSpawner_1_1ContextStorage" ],

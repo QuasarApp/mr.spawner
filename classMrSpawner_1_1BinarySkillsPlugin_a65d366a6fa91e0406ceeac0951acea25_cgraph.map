@@ -1,0 +1,7 @@
+<map id="MrSpawner::BinarySkillsPlugin::initialize" name="MrSpawner::BinarySkillsPlugin::initialize">
+<area shape="rect" id="Node000001" title="initialize initializes the plugin" alt="" coords="5,40,225,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#aed9e9345c5305914f445c0c7544d7571" title="progress reports a progress message of an in&#45;flight plugin task" alt="" coords="273,5,419,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="224,43,260,40,255,42,226,48"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IPlugin.html#aff02dd9dcda55e8e664038f9132c1b6e" title="setInitialized sets the initialized state of the plugin" alt="" coords="273,75,419,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="225,76,260,84,255,84,225,82"/>
+</map>

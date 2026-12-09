@@ -1,0 +1,7 @@
+<map id="MrSpawner::BinarySkill::binaries" name="MrSpawner::BinarySkill::binaries">
+<area shape="rect" id="Node000001" title="binaries the names of the executable binaries of the skill" alt="" coords="226,40,398,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BinarySkill.html#aee70cc12488ed35efce3cc05cf15890e" title="BinarySkill creates a skill from a skill directory." alt="" coords="5,5,178,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,47,178,44,178,39,213,46"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BinarySkill.html#a8708321af33fba68eea87b85b05eecd6" title="contextDescription the JSON description of the context/skills this skill provides" alt="" coords="5,75,178,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="207,79,178,86,178,81,213,78"/>
+</map>

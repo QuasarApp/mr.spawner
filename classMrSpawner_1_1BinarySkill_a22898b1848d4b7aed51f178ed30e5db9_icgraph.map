@@ -1,0 +1,5 @@
+<map id="MrSpawner::BinarySkill::name" name="MrSpawner::BinarySkill::name">
+<area shape="rect" id="Node000001" title="name the unique name of the skill in the skill protocol" alt="" coords="226,5,398,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BinarySkill.html#a1d6a7a072d430051adba1656f27fe2c0" title="activate activates the skill for use by the agent" alt="" coords="5,5,178,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,28,178,30,178,25,213,27"/>
+</map>

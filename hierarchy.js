@@ -3,6 +3,7 @@ var hierarchy =
     [ "MrSpawner::ContextMessage", "structMrSpawner_1_1ContextMessage.html", null ],
     [ "MrSpawner::IAgent", "classMrSpawner_1_1IAgent.html", null ],
     [ "MrSpawner::ISkillProvider", "classMrSpawner_1_1ISkillProvider.html", [
+      [ "MrSpawner::BinarySkillsPlugin", "classMrSpawner_1_1BinarySkillsPlugin.html", null ],
       [ "MrSpawner::PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", null ]
     ] ],
     [ "MrSpawner::IToolProvider", "classMrSpawner_1_1IToolProvider.html", [
@@ -18,6 +19,7 @@ var hierarchy =
       [ "MrSpawner::INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", null ],
       [ "MrSpawner::IPlugin", "classMrSpawner_1_1IPlugin.html", [
         [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ],
+        [ "MrSpawner::BinarySkillsPlugin", "classMrSpawner_1_1BinarySkillsPlugin.html", null ],
         [ "MrSpawner::PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", null ]
       ] ],
       [ "MrSpawner::IPluginManager", "classMrSpawner_1_1IPluginManager.html", [
@@ -44,6 +46,7 @@ var hierarchy =
       ] ],
       [ "MrSpawner::MCPServer", "classMrSpawner_1_1MCPServer.html", null ],
       [ "MrSpawner::Skill", "classMrSpawner_1_1Skill.html", [
+        [ "MrSpawner::BinarySkill", "classMrSpawner_1_1BinarySkill.html", null ],
         [ "MrSpawner::MarkdownSkill", "classMrSpawner_1_1MarkdownSkill.html", null ]
       ] ]
     ] ],

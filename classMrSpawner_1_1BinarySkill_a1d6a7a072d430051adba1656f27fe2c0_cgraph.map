@@ -1,0 +1,7 @@
+<map id="MrSpawner::BinarySkill::activate" name="MrSpawner::BinarySkill::activate">
+<area shape="rect" id="Node000001" title="activate activates the skill for use by the agent" alt="" coords="5,36,178,81"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BinarySkill.html#a22898b1848d4b7aed51f178ed30e5db9" title="name the unique name of the skill in the skill protocol" alt="" coords="237,5,409,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="177,44,224,40,219,42,178,50"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1Skill.html#a201e2621c844903eb9709e92aabe5b87" title="progress reports a progress message of an in&#45;flight activation" alt="" coords="226,74,420,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="178,67,213,73,207,74,178,72"/>
+</map>

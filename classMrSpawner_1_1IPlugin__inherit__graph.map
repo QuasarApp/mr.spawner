@@ -1,9 +1,11 @@
 <map id="MrSpawner::IPlugin" name="MrSpawner::IPlugin">
-<area shape="rect" id="Node000001" title="The IPlugin interface." alt="" coords="145,126,292,578"/>
+<area shape="rect" id="Node000001" title="The IPlugin interface." alt="" coords="257,126,404,578"/>
 <area shape="rect" id="Node000003" href="$classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="5,645,202,919"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="155,590,142,646,137,645,153,595"/>
-<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="226,626,440,938"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="283,589,294,626,289,625,282,595"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="187,5,250,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,90,221,126,216,126,218,95"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="251,502,178,647,173,644,249,507"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BinarySkillsPlugin.html" title="The BinarySkillsPlugin class." alt="" coords="226,634,435,930"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="331,590,333,635,328,634,329,595"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="458,626,672,938"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="412,497,483,626,477,626,410,502"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="299,5,362,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="331,90,333,127,328,126,330,95"/>
 </map>

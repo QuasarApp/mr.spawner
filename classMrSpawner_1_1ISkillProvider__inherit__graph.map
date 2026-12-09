@@ -1,5 +1,7 @@
 <map id="MrSpawner::ISkillProvider" name="MrSpawner::ISkillProvider">
-<area shape="rect" id="Node000001" title="The ISkillProvider interface." alt="" coords="23,5,201,100"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="5,148,219,461"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="113,112,115,149,110,148,112,117"/>
+<area shape="rect" id="Node000001" title="The ISkillProvider interface." alt="" coords="138,5,316,100"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BinarySkillsPlugin.html" title="The BinarySkillsPlugin class." alt="" coords="5,156,214,452"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="200,111,181,158,176,155,198,116"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="238,148,451,461"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="255,111,274,148,269,148,255,116"/>
 </map>

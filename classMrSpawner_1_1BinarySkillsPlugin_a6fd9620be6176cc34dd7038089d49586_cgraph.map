@@ -1,0 +1,10 @@
+<map id="MrSpawner::BinarySkillsPlugin::data" name="MrSpawner::BinarySkillsPlugin::data">
+<area shape="rect" id="Node000001" title="data the Mr.Spawner specific metadata of the plugin" alt="" coords="5,75,225,119"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="64,74,63,64,71,56,89,50,115,48,144,50,162,59,157,60,143,56,115,53,90,55,74,60,68,66,70,74"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BinarySkillsPlugin.html#a9e216c952674ebc5d137877d79e0082b" title="description the description of the plugin" alt="" coords="273,5,492,50"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="203,71,281,53,276,56,205,77"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BinarySkillsPlugin.html#aa0cd04fa7fbad5aba7e4210c9685555d" title="name the unique name of the plugin" alt="" coords="273,75,492,119"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="225,94,260,96,255,98,226,100"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BinarySkillsPlugin.html#a609122196e62e900b80538d754662744" title="version the version of the plugin" alt="" coords="273,144,492,189"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="204,117,281,139,276,140,204,123"/>
+</map>

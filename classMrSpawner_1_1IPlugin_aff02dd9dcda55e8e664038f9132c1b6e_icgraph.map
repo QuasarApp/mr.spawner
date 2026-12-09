@@ -1,11 +1,15 @@
 <map id="MrSpawner::IPlugin::setInitialized" name="MrSpawner::IPlugin::setInitialized">
-<area shape="rect" id="Node000001" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,109,424,154"/>
+<area shape="rect" id="Node000001" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,179,424,223"/>
 <area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5" title="initialize initializes the plugin" alt="" coords="14,5,221,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="300,102,229,65,200,53,199,48,231,60,305,100"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,75,230,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="260,119,231,116,230,111,265,118"/>
-<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,144,221,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="259,146,222,153,221,148,265,144"/>
-<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,213,230,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="305,162,231,203,200,215,199,210,229,199,300,163"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="325,166,284,114,258,87,228,65,209,53,207,48,231,60,261,84,288,111,330,166"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BinarySkillsPlugin.html#a65d366a6fa91e0406ceeac0951acea25" title="initialize initializes the plugin" alt="" coords="8,75,227,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="300,171,229,134,200,123,199,117,231,129,305,170"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,144,230,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="260,189,231,186,230,180,265,187"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,213,221,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="260,215,223,223,221,218,264,213"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0" title="shutdown shuts the plugin down" alt="" coords="8,283,227,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="300,233,231,273,201,284,198,280,229,268,304,230"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,352,230,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="330,235,288,291,261,318,231,342,209,354,207,349,228,337,258,315,284,288,325,238"/>
 </map>

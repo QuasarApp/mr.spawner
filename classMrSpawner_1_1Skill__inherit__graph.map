@@ -1,7 +1,9 @@
 <map id="MrSpawner::Skill" name="MrSpawner::Skill">
-<area shape="rect" id="Node000001" title="The Skill interface." alt="" coords="19,126,179,444"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1MarkdownSkill.html" title="The MarkdownSkill class." alt="" coords="5,492,193,720"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="100,456,102,492,97,491,99,461"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="68,5,130,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,90,102,126,97,126,99,95"/>
+<area shape="rect" id="Node000001" title="The Skill interface." alt="" coords="105,126,265,444"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BinarySkill.html" title="The BinarySkill class." alt="" coords="5,492,167,765"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="136,456,128,493,123,491,134,461"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1MarkdownSkill.html" title="The MarkdownSkill class." alt="" coords="191,514,379,743"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="236,456,254,515,249,514,234,461"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="154,5,216,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,90,187,126,182,126,184,95"/>
 </map>
