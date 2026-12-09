@@ -57,9 +57,11 @@ private:
     void cleanupTestCase();
 
     QTemporaryDir *m_skillsDir{nullptr};
-    QTemporaryDir *m_homeDir{nullptr};
-    QString m_oldHome;
-    QString m_oldUserProfile;
+    QString m_standardSkillsDir;
+    QString m_standardSkillFile;
+    QString m_previousStandardSkill;
+    bool m_previousStandardSkillExists{false};
+    bool m_createdStandardDir{false};
     MrSpawner::PluginManager *m_pluginManager{nullptr};
     MrSpawner::ToolSkillManager *m_skillManager{nullptr};
 };

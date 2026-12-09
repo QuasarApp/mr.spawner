@@ -21,6 +21,7 @@
 #include <QFile>
 #include <QSettings>
 #include <QSharedPointer>
+#include <QStandardPaths>
 #include <QString>
 #include <QTemporaryDir>
 #include <QTextStream>
@@ -79,20 +80,31 @@ void PromptBasedSkillsTest::initTestCase() {
     createFile(m_skillsDir->filePath(QStringLiteral("notes.txt")),
                QStringLiteral("This file must be ignored by the plugin."));
 
-    // Redirect the user home directory to a temporary directory and create
-    // the standard agent skills directory (~/.agents/skills) with one md
-    // skill in it: the plugin always scans the standard directory.
-    m_homeDir = new QTemporaryDir;
-    QVERIFY(m_homeDir->isValid());
-    QDir homeDirectory(m_homeDir->path());
-    QVERIFY(homeDirectory.mkpath(QStringLiteral(".agents/skills")));
-    createFile(homeDirectory.filePath(QStringLiteral(".agents/skills/agent_style.md")),
-               QStringLiteral("# Agent style\nThe standard directory skill.\n"));
+    // The standard agent skills directory (~/.agents/skills) is resolved
+    // with QStandardPaths (the same resolution the plugin uses): the test
+    // creates one md skill in it and removes it again at the cleanup (the
+    // directory itself is removed only if the test created it).
+    m_standardSkillsDir =
+            QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+            + QStringLiteral("/.agents/skills");
+    m_createdStandardDir = !QDir(m_standardSkillsDir).exists();
+    QVERIFY(QDir(m_standardSkillsDir).mkpath(QStringLiteral(".")));
 
-    m_oldHome = QString::fromLocal8Bit(qgetenv("HOME"));
-    m_oldUserProfile = QString::fromLocal8Bit(qgetenv("USERPROFILE"));
-    qputenv("HOME", m_homeDir->path().toUtf8());
-    qputenv("USERPROFILE", m_homeDir->path().toUtf8());
+    // Create the standard directory skill; a skill file with the same name
+    // of an earlier run is backed up and restored at the cleanup.
+    m_standardSkillFile =
+            QDir(m_standardSkillsDir).filePath(QStringLiteral("agent_style.md"));
+    {
+        QFile previousFile(m_standardSkillFile);
+        if (previousFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QTextStream previousStream(&previousFile);
+            m_previousStandardSkill = previousStream.readAll();
+            m_previousStandardSkillExists = true;
+            previousFile.close();
+        }
+    }
+    createFile(m_standardSkillFile,
+               QStringLiteral("# Agent style\nThe standard directory skill.\n"));
 }
 
 void PromptBasedSkillsTest::configResolution() {
@@ -153,8 +165,23 @@ void PromptBasedSkillsTest::cleanupTestCase() {
     delete m_skillManager;
     m_skillManager = nullptr;
 
-    // The skills directory and the home directory are deleted at the end of
-    // the missingSkillsDirectory() test, which runs after the cleanup.
+    // Remove the standard directory skill of the test: the file is removed
+    // when the test created it, otherwise its previous content is restored;
+    // the standard skills directory is removed when the test created it.
+    QFile standardSkill(m_standardSkillFile);
+    if (!m_previousStandardSkillExists) {
+        standardSkill.remove();
+    } else if (standardSkill.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream stream(&standardSkill);
+        stream << m_previousStandardSkill;
+        standardSkill.close();
+    }
+    if (m_createdStandardDir) {
+        QDir().rmdir(m_standardSkillsDir);
+    }
+
+    // The skills directory is deleted at the end of the
+    // missingSkillsDirectory() test, which runs after the cleanup.
 }
 
 void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
@@ -250,9 +277,11 @@ void PromptBasedSkillsTest::skillActivation() {
 
 void PromptBasedSkillsTest::missingSkillsDirectory() {
     // A missing skills directory is not an error: the plugin is loaded
-    // with no skills when the configured directory is missing and the
-    // standard agent skills directory (~/.agents/skills) does not exist
-    // in the (empty) temporary home directory either.
+    // without the skills of the missing configured directory. The standard
+    // agent skills directory (~/.agents/skills) of the QStandardPaths home
+    // still exists on the machine (the test skill of it was already removed
+    // by the cleanup), so the plugin loads exactly the skills that directory
+    // contains - on a clean machine there are no skills at all.
     //
     // The configured directory is provided through the command line of a
     // new Config (registered as the ISettings service, like the agent
@@ -266,10 +295,10 @@ void PromptBasedSkillsTest::missingSkillsDirectory() {
     QVERIFY(QuasarAppUtils::ISettings::initService(
             std::unique_ptr<QuasarAppUtils::ISettings>(config)));
 
-    QTemporaryDir emptyHomeDir;
-    QVERIFY(emptyHomeDir.isValid());
-    qputenv("HOME", emptyHomeDir.path().toUtf8());
-    qputenv("USERPROFILE", emptyHomeDir.path().toUtf8());
+    const QDir standardDirectory(m_standardSkillsDir);
+    const qsizetype standardSkillCount = standardDirectory.exists()
+            ? standardDirectory.entryInfoList({QStringLiteral("*.md")}, QDir::Files).count()
+            : 0;
 
     MrSpawner::PluginManager pluginManager;
     MrSpawner::ToolSkillManager skillManager;
@@ -277,16 +306,11 @@ void PromptBasedSkillsTest::missingSkillsDirectory() {
 
     QVERIFY2(pluginManager.loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
              qPrintable(QStringLiteral("The PromptBasedSkills plugin failed to load without a skills directory")));
-    QVERIFY(skillManager.skills().isEmpty());
+    QCOMPARE(skillManager.skills().size(), standardSkillCount);
 
     QVERIFY(pluginManager.unloadPlugin(QStringLiteral("prompt_based_skills")));
 
-    // Restore the environment and delete the temporary directories.
-    qputenv("HOME", m_oldHome.toLocal8Bit());
-    qputenv("USERPROFILE", m_oldUserProfile.toLocal8Bit());
-
+    // Delete the temporary skills directory.
     delete m_skillsDir;
     m_skillsDir = nullptr;
-    delete m_homeDir;
-    m_homeDir = nullptr;
 }
