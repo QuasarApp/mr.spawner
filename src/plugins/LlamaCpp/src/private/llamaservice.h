@@ -8,16 +8,19 @@
 #ifndef LLAMACPP_LLAMASERVICE_H
 #define LLAMACPP_LLAMASERVICE_H
 
+#include <QElapsedTimer>
 #include <QList>
 #include <QObject>
-#include <QProcess>
+#include <QSharedPointer>
 #include <QString>
 #include <QStringList>
 
-class QNetworkAccessManager;
-class QNetworkReply;
+class QProcess;
+class QTimer;
 
 namespace MrSpawner {
+
+class NetworkManager;
 
 /**
  * @brief The LlamaService class
@@ -30,9 +33,9 @@ namespace MrSpawner {
  *
  * - Auto mode (default): the llama-server binary is located (explicit
  *   llamaCppBinaryPath, the install directory or the PATH); when it is
- *   missing the release archive of llamaCppDownloadUrl is downloaded and
- *   extracted into llamaCppInstallDir, and the server is started with
- *   the default arguments.
+ *   missing the release archive of the llama.cpp GitHub release is
+ *   downloaded into llamaCppInstallDir and extracted there, and the
+ *   server is started with the default arguments.
  * - Manual mode: the plugin connects to an existing llama.cpp service at
  *   the user provided llamaCppUrl with the optional llamaCppToken API
  *   token (Authorization: Bearer header); nothing is installed or
@@ -41,6 +44,23 @@ namespace MrSpawner {
  *   llamaCppConfigPath is read; it contains the startup arguments of the
  *   llama.cpp server including the backend selection (cpu, gpu, cuda,
  *   vulkan, metal or auto), and the server is started accordingly.
+ *
+ * The service runs the whole lifecycle asynchronously (the Qt way): the
+ * lifecycle methods (ensureInstalled(), startServer(), healthCheck(),
+ * completion() and stopServer()) start their work and return immediately;
+ * the result of every operation is reported asynchronously through the
+ * installed()/installFailed(), serverStarted()/serverStartFailed(),
+ * healthChecked()/healthCheckFailed(), completionReady()/
+ * completionFailed() and serverStopped() signals. All the HTTP requests
+ * are processed by the NetworkManager of the plugin (the asynchronous
+ * QNetworkAccessManager wrapper) and the managed llama-server process is
+ * watched through the QProcess signals (started, finished and
+ * errorOccurred) plus the health polling timer - the service never runs
+ * a blocking wait loop and never blocks a thread while the server
+ * starts, runs or stops. The plugin runs the service on a dedicated
+ * worker thread (see LlamaCppPlugin), so the process watching and the
+ * network traffic of the lifecycle never block the main thread of the
+ * agent.
  *
  * All settings are read from the QuasarApp configuration service
  * (QuasarAppUtils::Settings::autoInstance()):
@@ -52,11 +72,26 @@ namespace MrSpawner {
  * | llamaCppToken          | all          | API token sent as the Bearer header
  * | llamaCppBinaryPath     | auto         | explicit path of the llama-server binary
  * | llamaCppInstallDir     | auto         | install directory (default ~/.mrspawner/llamacpp)
- * | llamaCppDownloadUrl    | auto         | llama.cpp release archive URL for the install
+ * | llamaCppDownloadUrl    | auto         | explicit release archive URL override
+ * | llamaCppRelease        | auto         | llama.cpp release tag of the download (default b13104)
+ * | llamaCppBackend        | auto         | backend of the release archive (auto, cpu, cuda, vulkan, ...)
+ * | llamaCppCudaVersion    | auto         | CUDA version of the cuda backend archive
  * | llamaCppModel          | auto, config | path of the .gguf model file
  * | llamaCppConfigPath     | config       | path of the model recommendation config file
- * | llamaCppPort           | auto, config | port of the locally started server (default 8080)
+ * | llamaCppPort           | auto, config | port of the locally started server (default 9931, the llama.cpp default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
+ *
+ * The release download URL of the auto mode: when llamaCppDownloadUrl is
+ * set it is used as is; otherwise the URL of the llama.cpp GitHub release
+ * archive of the current platform is built from the configuration (see
+ * buildDownloadUrl() and releaseAssetName()): the asset name follows the
+ * llama.cpp release scheme
+ * "llama-<release>-bin-<platform>[-<backend>]-<arch>.<ext>" (the platform
+ * is ubuntu/macos/win, the arch is x64/arm64, the extension is zip on
+ * Windows and tar.gz elsewhere, the backend segment is built from
+ * llamaCppBackend/llamaCppCudaVersion) and the final URL is the GitHub
+ * release download link
+ * "https://github.com/ggml-org/llama.cpp/releases/download/<release>/<asset>".
  *
  * The model recommendation configuration file (llamaCppConfigPath) is a
  * JSON object with the fields: "name" (optional display name), "model"
@@ -64,12 +99,18 @@ namespace MrSpawner {
  * default auto), "args" (optional extra llama-server arguments), "url"
  * (optional: connect to an existing service instead of launching one),
  * "token" (optional API token) and "port" (optional port of the launched
- * server, default 8080).
+ * server, default 9931).
  *
  * The backend is mapped to the GPU layer offload argument of the
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
  * vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no
  * offload argument (the llama.cpp default).
+ *
+ * The release archives are extracted with the libarchive library (the
+ * git submodule of the project, see submodules/libarchive) - the tar and
+ * tar.gz archives of the Linux/macOS releases and the zip archives of the
+ * Windows releases - so the extraction does not depend on a tar tool
+ * being installed on the target system.
  */
 class LlamaService : public QObject {
     Q_OBJECT
@@ -93,10 +134,13 @@ public:
         QString token;                  //!< the API token (optional)
         QString binaryPath;             //!< explicit llama-server binary (auto)
         QString installDir;             //!< install directory (auto)
-        QString downloadUrl;            //!< release archive URL (auto install)
+        QString downloadUrl;            //!< explicit release archive URL (auto install)
+        QString release;                //!< the release tag of the download (auto install)
+        QString backend;                //!< the backend of the release archive (auto install)
+        QString cudaVersion;            //!< the CUDA version of the cuda archive (auto install)
         QString model;                  //!< .gguf model file (auto, config)
         QString configPath;             //!< recommendation config file (config)
-        int port = 8080;                //!< local server port (auto, config)
+        int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
 
         // The parsed model recommendation config (config mode only).
@@ -105,7 +149,17 @@ public:
         QStringList recommendationArgs; //!< the "args" field
     };
 
-    explicit LlamaService(QObject *parent = nullptr);
+    /**
+     * @brief LlamaService creates the lifecycle service of the plugin
+     *
+     * The service has no Qt parent: the plugin owns it with a
+     * QSharedPointer and runs it on its worker thread (the Qt parent
+     * system is not used for the smart-pointer owned objects of the
+     * plugin).
+     * @param networkManager the shared HTTP client of the plugin that
+     *        processes all requests of the service
+     */
+    explicit LlamaService(const QSharedPointer<NetworkManager> &networkManager);
     ~LlamaService() override;
 
     /**
@@ -124,16 +178,15 @@ public:
      * @brief config the resolved configuration
      * @return the current configuration (valid after loadConfig())
      */
-    const Config &config() const {
-        return m_config;
-    }
+    const Config &config() const;
 
     /**
      * @brief effectiveUrl the base URL of the service
      *
      * The llamaCppUrl (or the "url" field of the recommendation config)
      * when it is set, otherwise http://127.0.0.1:<port> for the locally
-     * managed modes.
+     * managed modes (the port defaults to 9931, the default port of the
+     * llama.cpp server).
      * @return the base URL without a trailing slash
      */
     QString effectiveUrl() const;
@@ -158,73 +211,33 @@ public:
      * @brief serverPid the PID of the server process started by the plugin
      * @return the process ID, 0 when no managed server is running
      */
-    qint64 serverPid() const {
-        return isServerRunning() ? m_process.processId() : 0;
-    }
+    qint64 serverPid() const;
 
     /**
-     * @brief install ensures the llama-server binary is available (auto mode)
+     * @brief releaseAssetName the file name of the llama.cpp release archive
      *
-     * When the binary is already available nothing happens. Otherwise
-     * the llamaCppDownloadUrl release archive is downloaded into the
-     * install directory and extracted there (tar and zip archives are
-     * supported), and the extracted llama-server binary is made
-     * executable.
-     * @param error the failure message, empty on success
-     * @return the status message of the install
+     * Builds the name of the release archive of the current platform
+     * from the configuration (llamaCppRelease, llamaCppBackend and
+     * llamaCppCudaVersion): "llama-<release>-bin-<platform>[-<backend>]-
+     * <arch>.<ext>" following the llama.cpp release scheme (the
+     * platforms are ubuntu, macos and win, the architectures are x64 and
+     * arm64, the extension is zip on Windows and tar.gz elsewhere).
+     * @return the asset name, empty for an unsupported platform or
+     *         architecture
      */
-    QString install(QString *error);
+    QString releaseAssetName() const;
 
     /**
-     * @brief startServer starts the llama.cpp server for the mode
+     * @brief buildDownloadUrl the download URL of the llama.cpp release
      *
-     * Manual mode only verifies that the existing service answers the
-     * health check. Auto and config mode build the llama-server command
-     * line (model, host, port, backend offload and the recommendation
-     * arguments), start the process and wait until the /health endpoint
-     * answers or the start timeout expires.
-     * @param error the failure message, empty on success
-     * @return the status message of the start
+     * The explicit llamaCppDownloadUrl when it is set; otherwise the
+     * GitHub release download link of the release archive of the current
+     * platform (see releaseAssetName()):
+     * "https://github.com/ggml-org/llama.cpp/releases/download/<release>/<asset>".
+     * @return the download URL, empty when no archive can be built for
+     *         the current platform
      */
-    QString startServer(QString *error);
-
-    /**
-     * @brief healthCheck queries the /health endpoint of the service
-     * @param error the failure message, empty on success
-     * @return the health JSON body of the server, empty when unreachable
-     */
-    QString healthCheck(QString *error);
-
-    /**
-     * @brief completion runs a completion against the service
-     *
-     * POSTs the prompt to the /completion endpoint of the (OpenAI
-     * compatible) llama.cpp server with the Bearer token when one is
-     * configured and returns the generated text.
-     * @param prompt the prompt of the completion
-     * @param error the failure message, empty on success
-     * @return the generated text
-     */
-    QString completion(const QString &prompt, QString *error);
-
-    /**
-     * @brief stop stops the server started by the plugin (cleanup)
-     *
-     * Sends a terminate to the managed process and kills it when it does
-     * not exit in time. Servers that were not started by the plugin
-     * (manual mode, external services) are left untouched.
-     * @param error the failure message, empty on success
-     * @return the status message of the stop
-     */
-    QString stop(QString *error);
-
-    /**
-     * @brief abort stops the in-flight work
-     *
-     * Aborts the pending network request and terminates the managed
-     * server process. Safe to call any time.
-     */
-    void abort();
+    QString buildDownloadUrl() const;
 
     /**
      * @brief modeName the display name of the mode
@@ -233,40 +246,176 @@ public:
      */
     static QString modeName(Mode mode);
 
-private:
-    QStringList serverArguments() const;
-    bool runExtraction(const QString &archivePath, QString *error);
-    QString findExtractedBinary(const QString &dir) const;
-    QString downloadArchive(const QString &targetPath, QString *error);
     /**
-     * @brief sendRequest runs a single HTTP request of the service
+     * @brief ensureInstalled ensures the llama-server binary is available (auto mode)
      *
-     * Runs the request of the method against the URL with the JSON body
-     * (empty for the GET requests) and the Bearer token when one is
-     * configured, waiting for the answer in a nested event loop with the
-     * given timeout. The health check of the local endpoint uses the
-     * short healthRequestTimeoutMs so an unreachable service fails fast
-     * on every platform (on the Apple platforms a connect to a closed
-     * port can hang until the timeout expires instead of being refused
-     * at once).
-     * @param method "GET" or "POST"
-     * @param url the URL of the request
-     * @param body the JSON body of the request
-     * @param httpStatus the out parameter for the HTTP status of the answer
-     * @param error the out parameter for the failure message, empty on success
-     * @param timeoutMs the timeout of the request in milliseconds
-     * @return the response body, empty on failure
+     * Asynchronous operation of the service thread: when the binary is
+     * already available it reports the installed() signal immediately.
+     * Otherwise it downloads the release archive of buildDownloadUrl()
+     * into the install directory with the NetworkManager of the plugin
+     * and extracts it with libarchive (the tar/tar.gz and zip archives
+     * of the llama.cpp releases), making the extracted llama-server
+     * binary executable. The result is reported through installed() or
+     * installFailed().
      */
-    QString sendRequest(const QString &method, const QString &url,
-                        const QJsonObject &body, int *httpStatus, QString *error,
-                        int timeoutMs);
+    void ensureInstalled();
 
+    /**
+     * @brief startServer starts the llama.cpp server for the mode
+     *
+     * Asynchronous operation of the service thread: manual mode and the
+     * config mode with the "url" field only verify that the existing
+     * service answers the health check. Auto and config mode build the
+     * llama-server command line (model, host, port, backend offload and
+     * the recommendation arguments), start the process (the process is
+     * watched through the QProcess signals, never with a blocking wait)
+     * and poll the /health endpoint with a timer until it answers or the
+     * start timeout expires. The result is reported through
+     * serverStarted() or serverStartFailed().
+     */
+    void startServer();
+
+    /**
+     * @brief healthCheck queries the /health endpoint of the service
+     *
+     * Asynchronous operation of the service thread: the health JSON body
+     * of the server is reported through healthChecked(), the failure
+     * through healthCheckFailed(). The probe uses the short
+     * healthRequestTimeoutMs so an unreachable service fails fast on
+     * every platform (on the Apple platforms a connect to a closed port
+     * can hang until the timeout expires instead of being refused at
+     * once).
+     */
+    void healthCheck();
+
+    /**
+     * @brief completion runs a completion against the service
+     *
+     * Asynchronous operation of the service thread: POSTs the prompt to
+     * the /completion endpoint of the (OpenAI compatible) llama.cpp
+     * server with the Bearer token when one is configured. The generated
+     * text is reported through completionReady(), the failure through
+     * completionFailed().
+     * @param prompt the prompt of the completion
+     */
+    void completion(const QString &prompt);
+
+    /**
+     * @brief stopServer stops the server started by the plugin (cleanup)
+     *
+     * Asynchronous operation of the service thread: sends a terminate to
+     * the managed process and kills it when it does not exit in time,
+     * reporting the result through serverStopped(). Servers that were
+     * not started by the plugin (manual mode, external services) are
+     * left untouched.
+     */
+    void stopServer();
+
+    /**
+     * @brief abort stops the in-flight work
+     *
+     * Aborts the pending network request of the NetworkManager and
+     * terminates the managed server process. Safe to call any time.
+     */
+    void abort();
+
+signals:
+    /**
+     * @brief installed the llama.cpp release is installed (or was already available)
+     * @param message the status message of the install
+     */
+    void installed(const QString &message);
+
+    /**
+     * @brief installFailed the install of the llama.cpp release failed
+     * @param error the failure message
+     */
+    void installFailed(const QString &error);
+
+    /**
+     * @brief serverStarted the llama.cpp server is running
+     * @param message the status message of the start
+     */
+    void serverStarted(const QString &message);
+
+    /**
+     * @brief serverStartFailed the llama.cpp server could not be started
+     * @param error the failure message
+     */
+    void serverStartFailed(const QString &error);
+
+    /**
+     * @brief healthChecked the health endpoint answered
+     * @param body the health JSON body of the server
+     */
+    void healthChecked(const QString &body);
+
+    /**
+     * @brief healthCheckFailed the health endpoint did not answer
+     * @param error the failure message
+     */
+    void healthCheckFailed(const QString &error);
+
+    /**
+     * @brief completionReady the completion of the service arrived
+     * @param text the generated text
+     */
+    void completionReady(const QString &text);
+
+    /**
+     * @brief completionFailed the completion of the service failed
+     * @param error the failure message
+     */
+    void completionFailed(const QString &error);
+
+    /**
+     * @brief serverStopped the server started by the plugin was stopped
+     * @param message the status message of the stop
+     */
+    void serverStopped(const QString &message);
+
+private:
+    /**
+     * @brief The PendingOperation enum of the running lifecycle operation
+     */
+    enum class PendingOperation {
+        None,       //!< no operation is running
+        Install,    //!< ensureInstalled() is running
+        Start,      //!< startServer() is running
+        Health,     //!< healthCheck() is running
+        Completion, //!< completion() is running
+        Stop        //!< stopServer() is running
+    };
+
+    QStringList serverArguments() const;
+    bool extractArchive(const QString &archivePath, QString *error);
+    QString findExtractedBinary(const QString &dir) const;
+    QString archivePathForUrl(const QString &url) const;
+    QString effectiveRelease() const;
+
+    void beginOperation(PendingOperation operation);
+    void endOperation();
+    void runHealthProbe();
+    void beginHealthPolling();
+    void pollServerHealth();
+    void terminateManagedProcess();
+    void handleInstallResponse(int httpStatus, const QByteArray &body);
+    void handleCompletionResponse(int httpStatus, const QByteArray &body);
+
+    const QSharedPointer<NetworkManager> m_networkManager; //!< the HTTP client of the plugin
     Config m_config; //!< the resolved configuration
-    QNetworkAccessManager *m_network = nullptr; //!< the HTTP client
-    QNetworkReply *m_pending = nullptr; //!< the in-flight network request
-    QProcess m_process; //!< the managed llama-server process
+    QSharedPointer<QProcess> m_process; //!< the managed llama-server process (no Qt parent)
     bool m_processStartedByPlugin = false; //!< true when the plugin launched it
-    bool m_aborted = false; //!< the abort flag of the in-flight work
+    PendingOperation m_pendingOperation = PendingOperation::None; //!< the running operation
+    QList<QMetaObject::Connection> m_operationConnections; //!< the connections of the running operation
+    QMetaObject::Connection m_healthSuccessConnection; //!< the health probe connections
+    QMetaObject::Connection m_healthFailureConnection;
+    QMetaObject::Connection m_healthAuthConnection;
+    QSharedPointer<QTimer> m_healthPollTimer; //!< the health polling timer of the server start
+    QSharedPointer<QTimer> m_stopTimer; //!< the kill fallback timer of the managed process
+    QElapsedTimer m_startElapsed; //!< the start timeout clock
+    QString m_archivePath; //!< the download target of the running install
+    QString m_archiveUrl; //!< the download URL of the running install
 };
 
 }

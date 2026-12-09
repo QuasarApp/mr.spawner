@@ -17,8 +17,11 @@
 #include <QSharedPointer>
 
 class QJsonObject;
+class QThread;
 
 namespace MrSpawner {
+
+class NetworkManager;
 
 /**
  * @brief The LlamaCppPlugin class
@@ -43,6 +46,15 @@ namespace MrSpawner {
  * protocol covers the whole lifecycle of the service (install, start,
  * health check, stop, cleanup), the model selection and the inference
  * queries with structured error handling for every mode.
+ *
+ * The plugin owns one NetworkManager instance (the field m_networkManager)
+ * that processes all HTTP requests of the plugin as asynchronous Qt
+ * requests, and it runs the lifecycle service (LlamaService) on a
+ * dedicated worker thread (the field m_serviceThread): the server start
+ * with its health polling, the process watching and the network traffic
+ * never block the main thread of the agent. All the plugin objects are
+ * owned by QSharedPointers (the Qt parent system is not used for the
+ * smart-pointer owned objects of the plugin).
  */
 class LlamaCppPlugin : public IPlugin, public IProtocolProvider {
     Q_OBJECT
@@ -50,6 +62,7 @@ class LlamaCppPlugin : public IPlugin, public IProtocolProvider {
     Q_INTERFACES(MrSpawner::IPlugin MrSpawner::IProtocolProvider)
 public:
     explicit LlamaCppPlugin(QObject *parent = nullptr);
+    ~LlamaCppPlugin() override;
 
     QString name() const override;
     QString description() const override;
@@ -64,7 +77,19 @@ public:
     QList<QSharedPointer<INetworkProtocol>> protocols() const override;
 
 private:
-    LlamaService *m_service = nullptr; //!< the shared lifecycle service
+    /**
+     * @brief shutdownService stops the managed server on the service
+     *  thread and stops the worker thread of the plugin
+     *
+     * Called by shutdown() before the protocol and the service are
+     * released and by the destructor as the safety net for the case the
+     * plugin object is destroyed without a shutdown call.
+     */
+    void shutdownService();
+
+    QSharedPointer<LlamaService> m_service; //!< the shared lifecycle service (no Qt parent)
+    QSharedPointer<NetworkManager> m_networkManager; //!< the HTTP client of the plugin (no Qt parent)
+    QSharedPointer<QThread> m_serviceThread; //!< the worker thread that runs the service
     QList<QSharedPointer<INetworkProtocol>> m_protocols; //!< the protocols of the plugin
 };
 

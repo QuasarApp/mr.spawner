@@ -87,3 +87,11 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
     LLAMACPP_PLUGIN_PATH="$<TARGET_FILE:LlamaCpp>")
 add_dependencies(${TEST_EXEC} LlamaCpp)
 add_dependencies(deployTest${PROJECT_NAME} LlamaCpp)
+
+# The llama.cpp plugin unit test verifies the release archive extraction
+# with the fixture archives of the tests/fixtures directory (the tar.gz
+# fixture of the Linux/macOS releases, the zip fixture of the Windows
+# releases): the path of the fixtures directory is passed to the test as
+# a compile definition.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    LLAMACPP_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

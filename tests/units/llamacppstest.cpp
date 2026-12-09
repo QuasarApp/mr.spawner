@@ -14,6 +14,7 @@
 #include "Settings/settings.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -34,7 +35,10 @@ namespace {
  * the tests: it answers the /health endpoint with the health JSON and
  * the /completion endpoint with the generated text. The /completion
  * endpoint requires the "Authorization: Bearer <token>" header when a
- * token is configured and answers the HTTP 401 status otherwise.
+ * token is configured and answers the HTTP 401 status otherwise. When
+ * a fixture archive is set (setArchive()), every other request is
+ * answered with the archive bytes (the release archive download of the
+ * auto mode install).
  */
 class FakeLlamaService : public QObject {
     Q_OBJECT
@@ -55,6 +59,10 @@ public:
 
     void stop() {
         m_server.close();
+    }
+
+    void setArchive(const QByteArray &data) {
+        m_archive = data;
     }
 
 private slots:
@@ -121,6 +129,9 @@ private:
             } else {
                 body = "{\"completion\":\"pong from fake llama.cpp\",\"content\":\"pong from fake llama.cpp\"}";
             }
+        } else if (!m_archive.isEmpty()) {
+            // The release archive download of the auto mode install.
+            body = m_archive;
         } else {
             status = 404;
             body = "{\"error\":\"not found\"}";
@@ -142,6 +153,7 @@ private:
 
     QTcpServer m_server;
     QString m_token;
+    QByteArray m_archive;
 };
 
 /**
@@ -245,6 +257,9 @@ const QStringList llamaSettingKeys = {
     QStringLiteral("llamaCppBinaryPath"),
     QStringLiteral("llamaCppInstallDir"),
     QStringLiteral("llamaCppDownloadUrl"),
+    QStringLiteral("llamaCppRelease"),
+    QStringLiteral("llamaCppBackend"),
+    QStringLiteral("llamaCppCudaVersion"),
     QStringLiteral("llamaCppModel"),
     QStringLiteral("llamaCppConfigPath"),
     QStringLiteral("llamaCppPort"),
@@ -261,6 +276,7 @@ void LlamaCppTest::test() {
     manualModeValidation();
     manualModeAgainstFakeService();
     autoModeInstallFailure();
+    autoModeInstallAndExtract();
     configModeRecommendation();
     configModeErrors();
 
@@ -371,10 +387,30 @@ void LlamaCppTest::defaultAutoModeProtocol() {
     const QJsonObject configuration = protocol->configuration();
     QCOMPARE(configuration.value(QStringLiteral("mode")).toString(),
              QString(QStringLiteral("auto")));
+    // The default port of the locally managed server is 9931, the
+    // default port of the llama.cpp server.
     QCOMPARE(configuration.value(QStringLiteral("url")).toString(),
-             QString(QStringLiteral("http://127.0.0.1:8080")));
+             QString(QStringLiteral("http://127.0.0.1:9931")));
     QVERIFY(!configuration.value(QStringLiteral("connected")).toBool());
     QVERIFY(!configuration.contains(QStringLiteral("configurationError")));
+
+    // The download URL of the auto mode is built as the GitHub release
+    // download link of the llama.cpp release archive of the current
+    // platform (no explicit llamaCppDownloadUrl is configured): the
+    // release tag is the pinned default and the archive name follows
+    // the llama.cpp release asset scheme.
+    const QString downloadUrl = configuration.value(QStringLiteral("downloadUrl")).toString();
+    QVERIFY2(downloadUrl.startsWith(QStringLiteral("https://github.com/ggml-org/llama.cpp/releases/download/")),
+             qPrintable(downloadUrl));
+    QVERIFY2(downloadUrl.contains(QStringLiteral("llama-")), qPrintable(downloadUrl));
+    QVERIFY2(downloadUrl.contains(QStringLiteral("-bin-")), qPrintable(downloadUrl));
+#ifdef Q_OS_WIN
+    QVERIFY2(downloadUrl.endsWith(QStringLiteral(".zip")), qPrintable(downloadUrl));
+#else
+    QVERIFY2(downloadUrl.endsWith(QStringLiteral(".tar.gz")), qPrintable(downloadUrl));
+#endif
+    QCOMPARE(configuration.value(QStringLiteral("release")).toString(),
+             QString(QStringLiteral("b13104")));
 
     // The model selection is empty without a configured model.
     QVERIFY(protocol->models().isEmpty());
@@ -480,7 +516,8 @@ void LlamaCppTest::autoModeInstallFailure() {
     // The auto mode installs the llama.cpp runtime during connect(): a
     // failing download URL and a missing binary produce structured
     // errors, the download URL is never fetched from the network in the
-    // successful case.
+    // failure case (the successful install is verified hermetically with
+    // the fixture archive in autoModeInstallAndExtract()).
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
     setLlamaSetting(QStringLiteral("llamaCppBinaryPath"),
                     QDir(m_temp->path()).filePath(QStringLiteral("missing/llama-server")));
@@ -489,17 +526,107 @@ void LlamaCppTest::autoModeInstallFailure() {
 
     const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
-    // Without a download URL the connect reports the configuration gap.
-    MrSpawner::ToolResult connect = protocol->connect();
-    QVERIFY(!connect.isSuccessful());
-    QVERIFY(connect.error.contains(QStringLiteral("llamaCppDownloadUrl")));
+    // Without an explicit download URL the protocol configuration
+    // reports the built GitHub release download link of the current
+    // platform with the pinned default release tag.
+    const QJsonObject configuration = protocol->configuration();
+    const QString builtUrl = configuration.value(QStringLiteral("downloadUrl")).toString();
+    QVERIFY2(builtUrl.startsWith(QStringLiteral("https://github.com/ggml-org/llama.cpp/releases/download/")),
+             qPrintable(builtUrl));
+    QCOMPARE(configuration.value(QStringLiteral("release")).toString(),
+             QString(QStringLiteral("b13104")));
 
-    // With an unreachable download URL the connect reports the failure.
+    // The explicit release tag and backend of the configuration are
+    // carried into the built URL (the llama.cpp release asset scheme).
+    setLlamaSetting(QStringLiteral("llamaCppRelease"), QStringLiteral("b99999"));
+    setLlamaSetting(QStringLiteral("llamaCppBackend"), QStringLiteral("cuda"));
+    const QString releaseUrl = protocol->configuration()
+                                       .value(QStringLiteral("downloadUrl")).toString();
+    QVERIFY2(releaseUrl.contains(QStringLiteral("/download/b99999/")), qPrintable(releaseUrl));
+    QVERIFY2(releaseUrl.contains(QStringLiteral("cuda-")), qPrintable(releaseUrl));
+
+    // With an unreachable download URL the connect reports the failure
+    // of the download as a structured error (the message carries the
+    // URL of the release archive).
     setLlamaSetting(QStringLiteral("llamaCppDownloadUrl"),
                     QStringLiteral("http://127.0.0.1:9/llama.tar.gz"));
-    connect = protocol->connect();
+    MrSpawner::ToolResult connect = protocol->connect();
     QVERIFY(!connect.isSuccessful());
-    QVERIFY(connect.error.contains(QStringLiteral("download")));
+    QVERIFY2(connect.error.contains(QStringLiteral("127.0.0.1:9")),
+             qPrintable(connect.error));
+    QVERIFY(!protocol->isConnected());
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::autoModeInstallAndExtract() {
+    // The auto mode install downloads the release archive and extracts
+    // it with libarchive (the tar/tar.gz and zip archives of the llama.cpp
+    // releases, no tar tool involved): the local fake service serves the
+    // fixture archive of the tests/fixtures directory and the protocol
+    // installs it into the install directory. The extracted llama-server
+    // is not a real server, so the server start fails after the install
+    // with a structured error - the install and the extraction itself
+    // succeed and the binary is extracted.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+#ifdef Q_OS_WIN
+    const QString fixtureName = QStringLiteral("llama-server-test.zip");
+    const QString binaryName = QStringLiteral("llama-server.exe");
+#else
+    const QString fixtureName = QStringLiteral("llama-server-test.tar.gz");
+    const QString binaryName = QStringLiteral("llama-server");
+#endif
+
+    QFile fixtureFile(QStringLiteral(LLAMACPP_TEST_FIXTURES_DIR) + QLatin1Char('/') + fixtureName);
+    QVERIFY2(fixtureFile.open(QIODevice::ReadOnly),
+             qPrintable(QStringLiteral("The fixture archive '%1' can not be opened")
+                                .arg(fixtureName)));
+    fakeService->setArchive(fixtureFile.readAll());
+    fixtureFile.close();
+
+    const QString installDir = QDir(m_temp->path()).filePath(QStringLiteral("extract-install"));
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    // No explicit binary path: the binary is not available (the install
+    // directory is empty and the CI machines do not have the llama-server
+    // binary in the PATH), so the install downloads and extracts the
+    // fixture archive; after the extraction the binary of the install
+    // directory is the effective binary of the server start.
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"), installDir);
+    setLlamaSetting(QStringLiteral("llamaCppDownloadUrl"),
+                    QStringLiteral("http://127.0.0.1:%1/%2")
+                            .arg(fakeService->port())
+                            .arg(fixtureName));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    MrSpawner::ToolResult connect = protocol->connect();
+
+    // The download and the extraction succeed: the llama-server binary
+    // of the fixture archive is extracted into the install directory.
+    bool binaryFound = false;
+    QDirIterator binaryIterator(installDir, QStringList{binaryName},
+                                QDir::Files, QDirIterator::Subdirectories);
+    while (binaryIterator.hasNext()) {
+        binaryIterator.next();
+        binaryFound = true;
+    }
+
+    QVERIFY2(binaryFound,
+             qPrintable(QStringLiteral("The llama-server binary was not extracted "
+                                       "from the fixture archive (connect error: %1)")
+                                .arg(connect.error)));
+
+    // The start of the extracted fake binary fails with a structured
+    // error (it is not a real llama-server), never with a download or
+    // an extraction error.
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(!connect.error.contains(QStringLiteral("download")));
+    QVERIFY(!connect.error.contains(QStringLiteral("extract")));
+    QVERIFY(!connect.error.contains(QStringLiteral("not available")));
     QVERIFY(!protocol->isConnected());
 
     clearLlamaSettings();

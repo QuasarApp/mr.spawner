@@ -12,7 +12,10 @@
 #include "private/llamaservice.h"
 
 #include <QJsonObject>
+#include <QSharedPointer>
 #include <QStringList>
+
+#include <functional>
 
 namespace MrSpawner {
 
@@ -35,6 +38,16 @@ namespace MrSpawner {
  *   from the startup arguments (including the backend selection) of the
  *   recommendation config file.
  *
+ * The lifecycle operations of the service (install, start, health check,
+ * completion, stop) are asynchronous Qt operations that run on the
+ * service thread of the plugin (a worker thread, so the process watching
+ * and the network traffic never block the main thread of the agent). The
+ * synchronous protocol interface methods bridge them with
+ * runServiceOperation(): the operation is dispatched to the service
+ * thread as a queued invocation and its result signal is waited for with
+ * a bounded event loop, so the protocol never runs a blocking wait loop
+ * of its own.
+ *
  * configuration()/configure() expose and apply the llamaCpp* settings of
  * the QuasarApp configuration service as the JSON protocol configuration,
  * models()/activeModel()/selectModel() expose the .gguf model of the
@@ -44,13 +57,16 @@ namespace MrSpawner {
  * reported as a structured ToolResult error and through the
  * connectionError signal.
  *
- * The protocol object does not own the LlamaService: the service is
- * owned by the plugin and outlives the protocol registration.
+ * The protocol object shares the LlamaService with the plugin through a
+ * QSharedPointer (the Qt parent system is not used for the smart-pointer
+ * owned objects of the plugin): the service outlives the protocol
+ * registration.
  */
 class LlamaCppProtocol : public INetworkProtocol {
     Q_OBJECT
 public:
-    explicit LlamaCppProtocol(LlamaService *service, QObject *parent = nullptr);
+    explicit LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
+                              QObject *parent = nullptr);
 
     ProtocolType type() const override;
     QString name() const override;
@@ -73,13 +89,42 @@ public:
 
 private:
     /**
+     * @brief The ServiceOutcome enum of a bridged service operation
+     */
+    enum class ServiceOutcome {
+        Success, //!< the operation reported its success signal
+        Failure, //!< the operation reported its failure signal
+        Timeout  //!< the operation did not answer in time
+    };
+
+    /**
      * @brief errorResult the structured error result of a protocol failure
      * @param message the failure message
      * @return the Error result of the query protocol
      */
     static ToolResult errorResult(const QString &message);
 
-    LlamaService *m_service; //!< the lifecycle engine owned by the plugin
+    /**
+     * @brief runServiceOperation bridges an asynchronous service operation
+     *
+     * Dispatches the operation to the thread of the service as a queued
+     * invocation and waits for its result signal with a bounded event
+     * loop (the operationTimeoutMs watchdog is the safety net; the real
+     * bounds are the timeouts of the service and of its network
+     * requests). On the timeout the in-flight work of the service is
+     * aborted and the structured timeout error is returned.
+     * @param successSignal the success signal of the service operation
+     * @param failureSignal the failure signal of the service operation
+     *        (nullptr when the operation has no failure signal)
+     * @param operation the operation to run on the service thread
+     * @return the ToolResult of the operation
+     */
+    ToolResult runServiceOperation(
+            void (LlamaService::*successSignal)(const QString &),
+            void (LlamaService::*failureSignal)(const QString &),
+            const std::function<void(LlamaService *)> &operation);
+
+    QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
 };
 

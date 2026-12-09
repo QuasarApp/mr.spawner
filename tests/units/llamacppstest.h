@@ -59,6 +59,7 @@ private:
     void manualModeValidation();
     void manualModeAgainstFakeService();
     void autoModeInstallFailure();
+    void autoModeInstallAndExtract();
     void configModeRecommendation();
     void configModeErrors();
 
