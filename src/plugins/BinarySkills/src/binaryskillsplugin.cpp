@@ -11,7 +11,6 @@
 
 #include "Settings/isettings.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -72,7 +71,6 @@ bool BinarySkillsPlugin::initialize() {
     // The skills directories that the plugin scans (the first directory
     // that defines a skill wins):
     //  - the configured skills directory (the "skillsPath" setting),
-    //  - the "skills" subdirectory of the application directory,
     //  - the standard agent skills directory (~/.agents/skills).
     QStringList skillsDirectories;
 
@@ -89,7 +87,6 @@ bool BinarySkillsPlugin::initialize() {
         }
     }
 
-    skillsDirectories << QCoreApplication::applicationDirPath() + QStringLiteral("/skills");
     // The standard agent skills directory (~/.agents/skills) is resolved
     // with QStandardPaths (the Qt standard locations, the user home
     // directory of the current user).

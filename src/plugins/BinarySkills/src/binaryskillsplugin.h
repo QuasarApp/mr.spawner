@@ -37,15 +37,14 @@ namespace MrSpawner {
  * manager loads the library, initializes the plugin and registers the
  * skills of the plugin with the skill manager automatically.
  *
- * The plugin scans the same skills directories as the PromptBasedSkills
- * plugin (the first directory that defines a skill wins, so the
+ * The plugin scans the configured skills directory and the standard agent
+ * skills directory (the first directory that defines a skill wins, so the
  * configured directory has the highest priority):
  *  - the skills directory from the "skillsPath" setting of the
  *    QuasarAppUtils::Config of the host application (the config parses the
  *    command line once and resolves a setting with the priority:
  *    command line > config file > default value; the host registers the
  *    config as the QuasarAppUtils::ISettings service),
- *  - the "skills" subdirectory of the application directory,
  *  - the standard agent skills directory (~/.agents/skills).
  */
 class BinarySkillsPlugin : public IPlugin, public ISkillProvider {
