@@ -9,7 +9,11 @@
         "plugins/mrspawner-promptbasedskills",
         "plugins/mrspawner-promptbasedskills.dll",
         "plugins/libmrspawner-promptbasedskills.so",
-        "plugins/libmrspawner-promptbasedskills.dylib"
+        "plugins/libmrspawner-promptbasedskills.dylib",
+        "plugins/mrspawner-binaryskills",
+        "plugins/mrspawner-binaryskills.dll",
+        "plugins/libmrspawner-binaryskills.so",
+        "plugins/libmrspawner-binaryskills.dylib"
     ],
     "name": "mrspawner",
     "publisher": "QuasarApp group",

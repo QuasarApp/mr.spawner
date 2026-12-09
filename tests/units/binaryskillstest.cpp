@@ -1,0 +1,288 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#include "binaryskillstest.h"
+
+#include "Core/pluginmanager.h"
+#include "Core/toolskillmanager.h"
+#include "Interfaces/IPlugin.h"
+#include "Interfaces/ISkillProvider.h"
+#include "Interfaces/Skill.h"
+#include "Interfaces/ToolRequest.h"
+#include "Settings/config.h"
+
+#include <QCommandLineOption>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSharedPointer>
+#include <QStandardPaths>
+#include <QString>
+#include <QTemporaryDir>
+#include <QTextStream>
+#include <memory>
+
+namespace {
+
+/**
+ * @brief testAgentOptions returns the command-line options of the test
+ * config: the same "skillsPath" option that the mrspawner agent registers
+ * in its agentOptions list (the QuasarAppLib base options are added by
+ * the Params class automatically).
+ * @return the options list of the test config.
+ */
+QList<QCommandLineOption> testAgentOptions() {
+    return {
+        QCommandLineOption(QStringLiteral("skillsPath"),
+                           QStringLiteral("The directory with the additional agent skills."),
+                           QStringLiteral("path")),
+    };
+}
+
+/**
+ * @brief createFile writes the content to the file (the parent
+ * directories are created when needed).
+ * @param filePath the path of the file to write.
+ * @param content the content of the file.
+ */
+void createFile(const QString &filePath, const QString &content) {
+    QDir().mkpath(QFileInfo(filePath).absolutePath());
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        qWarning().noquote() << "Failed to create the test file" << filePath;
+        return;
+    }
+    QTextStream stream(&file);
+    stream << content;
+    file.close();
+}
+
+} // namespace
+
+void BinarySkillsTest::test() {
+    initTestCase();
+
+    pluginLoadAndSkillRegistration();
+    skillActivation();
+
+    cleanupTestCase();
+
+    missingSkillsDirectory();
+}
+
+void BinarySkillsTest::initTestCase() {
+    m_skillsDir = new QTemporaryDir;
+    QVERIFY(m_skillsDir->isValid());
+
+    // Create the binary skills of the temporary skills directory: the
+    // greet_tool directory becomes a skill (it bundles the greet binary
+    // and the SKILL.md documentation), the notes_only directory (no md
+    // documentation) and the loose loose.md file (not a directory) must
+    // be ignored by the plugin.
+    createFile(m_skillsDir->filePath(QStringLiteral("greet_tool/SKILL.md")),
+               QStringLiteral("# Greet tool\nRuns the greet binary to print a greeting.\n"));
+    createFile(m_skillsDir->filePath(QStringLiteral("greet_tool/greet")),
+               QStringLiteral("echo hello"));
+    createFile(m_skillsDir->filePath(QStringLiteral("greet_tool/README.txt")),
+               QStringLiteral("Additional notes of the skill."));
+    createFile(m_skillsDir->filePath(QStringLiteral("notes_only/notes.txt")),
+               QStringLiteral("This directory must be ignored (no documentation)."));
+    createFile(m_skillsDir->filePath(QStringLiteral("loose.md")),
+               QStringLiteral("This file must be ignored (not a skill directory)."));
+
+    // The standard agent skills directory (~/.agents/skills) is resolved
+    // with QStandardPaths (the same resolution the plugin uses): the test
+    // creates one binary skill directory in it and removes it again at the
+    // cleanup (the directory itself is removed only if the test created
+    // it). The skill directory name is unique, so a leftover of an
+    // earlier crashed run is replaced and removed by the test as well.
+    m_standardSkillsDir =
+            QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+            + QStringLiteral("/.agents/skills");
+    m_createdStandardDir = !QDir(m_standardSkillsDir).exists();
+    QVERIFY(QDir(m_standardSkillsDir).mkpath(QStringLiteral(".")));
+
+    m_standardSkillDir =
+            QDir(m_standardSkillsDir).filePath(QStringLiteral("agent_binary_skill_test"));
+    QDir(m_standardSkillDir).removeRecursively();
+    createFile(m_standardSkillDir + QStringLiteral("/SKILL.md"),
+               QStringLiteral("# Agent binary skill\nThe standard directory skill.\n"));
+    createFile(m_standardSkillDir + QStringLiteral("/agent_tool"),
+               QStringLiteral("echo agent"));
+}
+
+void BinarySkillsTest::cleanupTestCase() {
+    // Unloading the plugin unregisters its skills from the skill manager.
+    QVERIFY(m_pluginManager->unloadPlugin(QStringLiteral("binary_skills")));
+    QVERIFY(m_skillManager->skills().isEmpty());
+
+    delete m_pluginManager;
+    m_pluginManager = nullptr;
+    delete m_skillManager;
+    m_skillManager = nullptr;
+
+    // Remove the standard directory binary skill of the test and the
+    // standard skills directory when the test created it.
+    QDir(m_standardSkillDir).removeRecursively();
+    if (m_createdStandardDir) {
+        QDir().rmdir(m_standardSkillsDir);
+    }
+
+    // The skills directory is deleted at the end of the
+    // missingSkillsDirectory() test, which runs after the cleanup.
+}
+
+void BinarySkillsTest::pluginLoadAndSkillRegistration() {
+    // The agent registers its Config (parsing the command line once) as
+    // the global QuasarAppUtils::ISettings service, like the mrspawner
+    // main function does: the command line of the test config provides
+    // the skills directory through the -skillsPath option, so the plugin
+    // reads the configured directory from the same parsed config.
+    // The settings service of the previous test run is deinitialized
+    // before the registration: initService fails when a service already
+    // exists (the PromptBasedSkills test leaves its config registered).
+    QuasarAppUtils::ISettings::deinitService();
+    const QByteArray cliOption = QStringLiteral("-skillsPath").toLocal8Bit();
+    const QByteArray skillsDirValue = m_skillsDir->path().toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), skillsDirValue.constData()};
+    auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
+    QVERIFY2(QuasarAppUtils::ISettings::initService(
+                  std::unique_ptr<QuasarAppUtils::ISettings>(config)),
+              "The settings service was already initialized by another test");
+
+    // Load the BinarySkills plugin with the plugin manager: the plugin is
+    // initialized and its skills are registered with the skill manager.
+    m_pluginManager = new MrSpawner::PluginManager;
+    m_skillManager = new MrSpawner::ToolSkillManager;
+    m_pluginManager->setSkillManager(m_skillManager);
+
+    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(BINARYSKILLS_PLUGIN_PATH)),
+              qPrintable(QStringLiteral("The BinarySkills plugin failed to load")));
+
+    QVERIFY(m_pluginManager->hasPlugin(QStringLiteral("binary_skills")));
+
+    auto plugin = m_pluginManager->plugin(QStringLiteral("binary_skills"));
+    QVERIFY(plugin->isInitialized());
+    QCOMPARE(plugin->name(), QString("binary_skills"));
+    QVERIFY(!plugin->description().isEmpty());
+    QVERIFY(!plugin->version().isEmpty());
+
+    // The plugin implements the skill provider interface.
+    auto *provider = qobject_cast<MrSpawner::ISkillProvider *>(plugin.data());
+    QVERIFY(provider != nullptr);
+    // One skill comes from the configured skills directory (the greet_tool
+    // directory) and one skill comes from the standard agent skills
+    // directory (~/.agents/skills); the notes_only directory (no md
+    // documentation) and the loose md file are not skills.
+    QCOMPARE(provider->skills().size(), 2);
+
+    // Only the subdirectories with a Markdown documentation file of the
+    // skills directories became skills: the skill name is the directory
+    // name and the skill description is the content of the SKILL.md file.
+    QCOMPARE(m_skillManager->skills().size(), 2);
+    QVERIFY(m_skillManager->hasSkill(QStringLiteral("greet_tool")));
+    QVERIFY(m_skillManager->hasSkill(QStringLiteral("agent_binary_skill_test")));
+    QVERIFY(!m_skillManager->hasSkill(QStringLiteral("notes_only")));
+    QVERIFY(!m_skillManager->hasSkill(QStringLiteral("loose")));
+
+    auto greetTool = m_skillManager->skill(QStringLiteral("greet_tool"));
+    QVERIFY(!greetTool.isNull());
+    QCOMPARE(greetTool->name(), QString("greet_tool"));
+    QCOMPARE(greetTool->description(),
+             QString("# Greet tool\nRuns the greet binary to print a greeting."));
+    QCOMPARE(greetTool->displayName(), QString("greet_tool"));
+    QVERIFY(!greetTool->contextDescription().isEmpty());
+    // The context description lists the bundled binaries of the skill.
+    QVERIFY(greetTool->contextDescription().contains(QStringLiteral("greet")));
+    QVERIFY(greetTool->requiresApproval());
+    QCOMPARE(static_cast<int>(greetTool->category()),
+             static_cast<int>(MrSpawner::SkillCategory::Execute));
+    QVERIFY(!greetTool->isActive());
+
+    // The skill of the standard agent skills directory (~/.agents/skills)
+    // is loaded with the same contract: the SKILL.md content is the skill
+    // description.
+    auto agentSkill = m_skillManager->skill(QStringLiteral("agent_binary_skill_test"));
+    QVERIFY(!agentSkill.isNull());
+    QCOMPARE(agentSkill->name(), QString("agent_binary_skill_test"));
+    QCOMPARE(agentSkill->description(),
+             QString("# Agent binary skill\nThe standard directory skill."));
+}
+
+void BinarySkillsTest::skillActivation() {
+    // The skill activation through the skill manager returns the Markdown
+    // documentation content of the skill: the agent learns how the
+    // bundled binaries work from the activation result.
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("greet_tool");
+    MrSpawner::ToolResult result = m_skillManager->execute(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(result.output.contains(QStringLiteral("Runs the greet binary to print a greeting.")));
+
+    // The activation activates the skill, the deactivation resets it.
+    auto greetTool = m_skillManager->skill(QStringLiteral("greet_tool"));
+    QVERIFY(greetTool->isActive());
+    QVERIFY(greetTool->deactivate().isSuccessful());
+    QVERIFY(!greetTool->isActive());
+
+    // An unknown skill is reported as a structured error result.
+    MrSpawner::ToolRequest unknown;
+    unknown.tool = QStringLiteral("unknown_skill");
+    MrSpawner::ToolResult errorResult = m_skillManager->execute(unknown);
+    QVERIFY(!errorResult.isSuccessful());
+    QCOMPARE(static_cast<int>(errorResult.status), static_cast<int>(MrSpawner::ToolStatus::Error));
+    QVERIFY(!errorResult.error.isEmpty());
+}
+
+void BinarySkillsTest::missingSkillsDirectory() {
+    // A missing skills directory is not an error: the plugin is loaded
+    // without the skills of the missing configured directory. The standard
+    // agent skills directory (~/.agents/skills) of the QStandardPaths home
+    // still exists on the machine (the test skill of it was already removed
+    // by the cleanup), so the plugin loads exactly the binary skill
+    // directories that directory contains - on a clean machine there are
+    // no skills at all.
+    //
+    // The configured directory is provided through the command line of a
+    // new Config (registered as the ISettings service, like the agent
+    // does): the -skillsPath option points to a missing directory.
+    QuasarAppUtils::ISettings::deinitService();
+    const QByteArray cliOption = QStringLiteral("-skillsPath").toLocal8Bit();
+    const QByteArray missingDirValue =
+            m_skillsDir->filePath(QStringLiteral("missing-dir")).toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), missingDirValue.constData()};
+    auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
+    QVERIFY(QuasarAppUtils::ISettings::initService(
+            std::unique_ptr<QuasarAppUtils::ISettings>(config)));
+
+    const QDir standardDirectory(m_standardSkillsDir);
+    qsizetype standardSkillCount = 0;
+    if (standardDirectory.exists()) {
+        const QFileInfoList standardDirs = standardDirectory.entryInfoList(
+                QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+        for (const QFileInfo &dir : standardDirs) {
+            if (!QDir(dir.absoluteFilePath())
+                     .entryInfoList({QStringLiteral("*.md")}, QDir::Files).isEmpty()) {
+                ++standardSkillCount;
+            }
+        }
+    }
+
+    MrSpawner::PluginManager pluginManager;
+    MrSpawner::ToolSkillManager skillManager;
+    pluginManager.setSkillManager(&skillManager);
+
+    QVERIFY2(pluginManager.loadPlugin(QStringLiteral(BINARYSKILLS_PLUGIN_PATH)),
+              qPrintable(QStringLiteral("The BinarySkills plugin failed to load without a skills directory")));
+    QCOMPARE(skillManager.skills().size(), standardSkillCount);
+
+    QVERIFY(pluginManager.unloadPlugin(QStringLiteral("binary_skills")));
+
+    // Delete the temporary skills directory.
+    delete m_skillsDir;
+    m_skillsDir = nullptr;
+}
