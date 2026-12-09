@@ -162,6 +162,14 @@ int main(int argc, char *argv[]) {
             << "the skill manager registered" << skillManager.skills().size() << "skill(s):"
             << skillManager.skills();
 
+    // The agent functionality is provided by the agent plugins (the
+    // AgentLoop plugin implements the IAgentProvider interface): the
+    // plugin manager provides the agents of the agent loop.
+    if (!pluginManager.agents().isEmpty()) {
+        qInfo() << "The plugin manager provides" << pluginManager.agents().size()
+                << "agent(s) (the agent loop plugins).";
+    }
+
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "
                      "The agent was not started.";

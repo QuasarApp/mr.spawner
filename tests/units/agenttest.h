@@ -1,0 +1,49 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#ifndef AGENTTEST_H
+#define AGENTTEST_H
+
+#include "test.h"
+
+#include <QtTest>
+
+/**
+ * @brief The AgentTest class
+ *
+ * Tests of the agent loop (the state-decision API of the IAgent
+ * interface, issue #41): the tests drive the Core Agent implementation
+ * with a scripted fake model protocol and fake tools and check the
+ * state -> decision -> tool call -> observation cycle, the streaming
+ * output, the cancellation, the retries and the error recovery of the
+ * loop, and the AgentLoop plugin that provides the agent functionality
+ * as a plugin.
+ */
+class AgentTest: public Test
+{
+public:
+    AgentTest() = default;
+    ~AgentTest() override = default;
+
+    void test() override;
+
+protected:
+    void agentLoopCompletes();
+    void agentStreamingOutput();
+    void agentCancellationDuringToolCall();
+    void agentCancelBeforeStart();
+    void agentModelRetries();
+    void agentRetryExhausted();
+    void agentToolErrorRecovery();
+    void agentUnknownToolRecovery();
+    void agentIterationLimit();
+    void agentRequiresModelConnection();
+    void agentProtocolManagerQueries();
+    void agentPluginProvidesAgent();
+};
+
+#endif // AGENTTEST_H

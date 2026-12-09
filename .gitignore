@@ -73,6 +73,7 @@ src/mrspawner/deploy/mrspawner.json
 src/Core/src/public/Core/global.h
 src/plugins/BaseTools/mrspawner-basetools.json
 src/plugins/PromptBasedSkills/mrspawner-promptbasedskills.json
+src/plugins/AgentLoop/mrspawner-agentloop.json
 doxygen.conf
 Distro
 build

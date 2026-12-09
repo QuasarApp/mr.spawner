@@ -51,5 +51,5 @@ addDeployFromCustomFile(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/deploy/m
 # deploy target must build the plugin libraries before running
 # CQtDeployer.
 if(TARGET deploy${CURRENT_PROJECT})
-    add_dependencies(deploy${CURRENT_PROJECT} mrspawner BaseTools PromptBasedSkills)
+    add_dependencies(deploy${CURRENT_PROJECT} mrspawner BaseTools PromptBasedSkills AgentLoop)
 endif()

@@ -12,6 +12,7 @@
 #include "Interfaces/IPluginManager.h"
 
 #include <QHash>
+#include <QList>
 #include <QSharedPointer>
 #include <QString>
 
@@ -19,6 +20,7 @@ class QPluginLoader;
 
 namespace MrSpawner {
 
+class IAgent;
 class IToolManager;
 class IToolSkillManager;
 
@@ -93,17 +95,40 @@ public:
      */
     IToolSkillManager *skillManager() const;
 
+    /**
+     * @brief agent the agent provided by the loaded agent plugins
+     *
+     * The plugins that implement the IAgentProvider interface (the
+     * AgentLoop plugin of the project) provide the agents of the agent
+     * loop. The tool manager of the plugin manager (see
+     * setToolManager) is connected with the provided agents, so the
+     * agents execute their tool calls with the tools of the loaded
+     * plugins.
+     * @return the agent of the first registered agent provider, a null
+     *         QSharedPointer when no loaded plugin provides an agent
+     */
+    QSharedPointer<IAgent> agent() const;
+
+    /**
+     * @brief agents the agents provided by the loaded agent plugins
+     * @return the list of the provided agents, in plugin registration order
+     */
+    QList<QSharedPointer<IAgent>> agents() const;
+
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginTools(const QString &pluginName);
     void registerPluginSkills(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginSkills(const QString &pluginName);
+    void registerPluginAgent(const QSharedPointer<IPlugin> &plugin);
+    void unregisterPluginAgent(const QString &pluginName);
 
     QHash<QString, QSharedPointer<IPlugin>> m_plugins;
     QHash<QString, QSharedPointer<QPluginLoader>> m_loaders;
     QHash<QString, QString> m_errors;
     QHash<QString, QStringList> m_pluginTools;
     QHash<QString, QStringList> m_pluginSkills;
+    QHash<QString, QSharedPointer<IAgent>> m_pluginAgents;
     IToolManager *m_toolManager{nullptr};
     IToolSkillManager *m_skillManager{nullptr};
 };

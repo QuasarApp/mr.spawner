@@ -72,6 +72,7 @@ add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
 # target, so the plugin is always built before the test runs.
 target_compile_definitions(${TEST_EXEC} PRIVATE
     BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>"
-    PROMPTBASEDSKILLS_PLUGIN_PATH="$<TARGET_FILE:PromptBasedSkills>")
-add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills)
-add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills)
+    PROMPTBASEDSKILLS_PLUGIN_PATH="$<TARGET_FILE:PromptBasedSkills>"
+    AGENTLOOP_PLUGIN_PATH="$<TARGET_FILE:AgentLoop>")
+add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills AgentLoop)
+add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills AgentLoop)
