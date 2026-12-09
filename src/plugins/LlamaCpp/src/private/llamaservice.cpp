@@ -198,11 +198,13 @@ QString LlamaService::releaseAssetName() const {
     platform = QStringLiteral("ubuntu");
 #endif
 
-    // The architecture of the release archive.
+    // The architecture of the release archive. Qt defines the 64-bit ARM
+    // macro as Q_PROCESSOR_ARM_64 (qprocessordetection.h), the other
+    // spellings are kept for the toolchains that use them.
     QString arch;
 #if defined(Q_PROCESSOR_X86_64) || defined(Q_PROCESSOR_AMD64)
     arch = QStringLiteral("x64");
-#elif defined(Q_PROCESSOR_AARCH64) || defined(Q_PROCESSOR_ARM64)
+#elif defined(Q_PROCESSOR_ARM_64) || defined(Q_PROCESSOR_AARCH64) || defined(Q_PROCESSOR_ARM64)
     arch = QStringLiteral("arm64");
 #else
     return QString();

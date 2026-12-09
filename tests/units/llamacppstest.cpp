@@ -560,6 +560,12 @@ void LlamaCppTest::autoModeInstallFailure() {
 }
 
 void LlamaCppTest::autoModeInstallAndExtract() {
+    // The settings are cleared at the start of the sub-test: a failed
+    // assertion of the previous sub-test (QVERIFY aborts the function
+    // before its clearLlamaSettings() call) must not leak its settings
+    // (for example the forced llamaCppBinaryPath) into this test.
+    clearLlamaSettings();
+
     // The auto mode install downloads the release archive and extracts
     // it with libarchive (the tar/tar.gz and zip archives of the llama.cpp
     // releases, no tar tool involved): the local fake service serves the
