@@ -55,16 +55,30 @@ constexpr int healthPollIntervalMs = 500;
 constexpr int processStopTimeoutMs = 5000;
 
 /**
- * @brief defaultLlamaCppRelease the release tag of the llama.cpp release
- *  archive used when the llamaCppRelease setting is not configured
+ * @brief latestReleaseApiUrl the default URL of the latest stable
+ *  llama.cpp release
  *
- * The llama.cpp project publishes its release archives as GitHub release
- * assets named "llama-<release>-bin-<platform>[-<backend>]-<arch>.<ext>"
- * (for example llama-b13104-bin-ubuntu-x64.tar.gz); the default release
- * tag is pinned here and can be overridden with the llamaCppRelease
- * setting.
+ * The llama.cpp project publishes its releases as GitHub releases. The
+ * binary releases of the llama.cpp project (the "b<build>" tags with the
+ * release archives of every platform) are marked as pre-releases by
+ * GitHub and the stable tagged releases carry no binary archives, so the
+ * plugin does NOT hardcode the llama.cpp version: when the
+ * llamaCppRelease setting does not pin a release tag, the latest
+ * published llama.cpp release that provides the release archive of the
+ * current platform is resolved dynamically at the install time through
+ * the releases list API endpoint below (the llamaCppLatestReleaseUrl
+ * setting overrides it; the endpoint may answer with the list of the
+ * releases or with a single release object).
  */
-constexpr char defaultLlamaCppRelease[] = "b13104";
+constexpr char latestReleaseApiUrl[] = "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20";
+
+/**
+ * @brief releaseApiTimeoutMs the timeout of the latest release API request
+ *
+ * The latest release API request is a metadata probe: it must not
+ * inherit the long request timeout of the release archive downloads.
+ */
+constexpr int releaseApiTimeoutMs = 30000;
 
 /**
  * @brief llamaServerNames the file names of the llama-server binary
@@ -184,10 +198,22 @@ QString LlamaService::effectiveRelease() const {
         return m_config.release;
     }
 
-    return QString::fromLatin1(defaultLlamaCppRelease);
+    // The dynamically resolved latest stable release tag (the install
+    // resolved it through the latest release API request).
+    return m_resolvedRelease;
 }
 
 QString LlamaService::releaseAssetName() const {
+    return releaseAssetNameFor(effectiveRelease());
+}
+
+QString LlamaService::releaseAssetNameFor(const QString &release) const {
+    if (release.isEmpty()) {
+        // No release tag is known yet: the latest stable release is
+        // resolved dynamically at the install time.
+        return QString();
+    }
+
     // The platform of the release archive.
     QString platform;
 #if defined(Q_OS_WIN)
@@ -251,12 +277,17 @@ QString LlamaService::releaseAssetName() const {
                                       ? QStringLiteral("zip")
                                       : QStringLiteral("tar.gz");
 
-    QString asset = QStringLiteral("llama-%1-bin-%2").arg(effectiveRelease(), platform);
+    QString asset = QStringLiteral("llama-%1-bin-%2").arg(release, platform);
     if (!backendPart.isEmpty()) {
         asset += QLatin1Char('-') + backendPart;
     }
     asset += QLatin1Char('-') + arch + QLatin1Char('.') + extension;
     return asset;
+}
+
+QString LlamaService::releaseDownloadUrl(const QString &release, const QString &asset) {
+    return QStringLiteral("https://github.com/ggml-org/llama.cpp/releases/download/%1/%2")
+            .arg(release, asset);
 }
 
 QString LlamaService::buildDownloadUrl() const {
@@ -265,13 +296,20 @@ QString LlamaService::buildDownloadUrl() const {
         return m_config.downloadUrl;
     }
 
-    const QString asset = releaseAssetName();
+    const QString release = effectiveRelease();
+    if (release.isEmpty()) {
+        // No release tag is pinned and none is resolved yet: the latest
+        // stable release is resolved dynamically at the install time
+        // (see resolveLatestRelease()).
+        return QString();
+    }
+
+    const QString asset = releaseAssetNameFor(release);
     if (asset.isEmpty()) {
         return QString();
     }
 
-    return QStringLiteral("https://github.com/ggml-org/llama.cpp/releases/download/%1/%2")
-            .arg(effectiveRelease(), asset);
+    return releaseDownloadUrl(release, asset);
 }
 
 void LlamaService::beginOperation(PendingOperation operation) {
@@ -297,6 +335,10 @@ void LlamaService::endOperation() {
     disconnect(m_healthFailureConnection);
     disconnect(m_healthAuthConnection);
 
+    disconnect(m_resolveResponseConnection);
+    disconnect(m_resolveFailureConnection);
+    disconnect(m_resolveAuthConnection);
+
     m_pendingOperation = PendingOperation::None;
 }
 
@@ -304,6 +346,7 @@ bool LlamaService::loadConfig(QString *error) {
     auto *settings = QuasarAppUtils::Settings::autoInstance();
 
     m_config = Config();
+    m_resolvedRelease.clear();
 
     const QString modeValue = settings->getStrValue(QStringLiteral("llamaCppMode"),
                                                      QStringLiteral("auto"))
@@ -337,14 +380,14 @@ bool LlamaService::loadConfig(QString *error) {
     m_config.model = settings->getStrValue(QStringLiteral("llamaCppModel")).trimmed();
     m_config.configPath = settings->getStrValue(QStringLiteral("llamaCppConfigPath")).trimmed();
 
-    // The release download settings of the auto mode: the release tag of
-    // the llama.cpp GitHub release (normalized to the "b<build>" form of
-    // the llama.cpp release tags), the backend of the release archive and
-    // the CUDA version of the cuda backend archives.
+    // The release download settings of the auto mode: the pinned release
+    // tag of the llama.cpp GitHub release (normalized to the "b<build>"
+    // form of the llama.cpp release tags; empty when no tag is pinned
+    // and the latest stable release is resolved dynamically at the
+    // install time), the latest release API endpoint, the backend of the
+    // release archive and the CUDA version of the cuda backend archives.
     QString release = settings->getStrValue(QStringLiteral("llamaCppRelease")).trimmed();
-    if (release.isEmpty()) {
-        release = QString::fromLatin1(defaultLlamaCppRelease);
-    } else if (!release.startsWith(QLatin1Char('b'))) {
+    if (!release.isEmpty() && !release.startsWith(QLatin1Char('b'))) {
         bool releaseOk = false;
         release.toLongLong(&releaseOk);
         if (releaseOk) {
@@ -352,6 +395,10 @@ bool LlamaService::loadConfig(QString *error) {
         }
     }
     m_config.release = release;
+    m_config.latestReleaseUrl = settings->getStrValue(QStringLiteral("llamaCppLatestReleaseUrl")).trimmed();
+    if (m_config.latestReleaseUrl.isEmpty()) {
+        m_config.latestReleaseUrl = QString::fromLatin1(latestReleaseApiUrl);
+    }
     m_config.backend = settings->getStrValue(QStringLiteral("llamaCppBackend")).trimmed().toLower();
     m_config.cudaVersion = settings->getStrValue(QStringLiteral("llamaCppCudaVersion")).trimmed();
 
@@ -597,15 +644,35 @@ void LlamaService::ensureInstalled() {
         return;
     }
 
-    const QString url = buildDownloadUrl();
-    if (url.isEmpty()) {
-        endOperation();
-        emit installFailed(QStringLiteral("The llama.cpp release archive can not be built for the "
-                                          "current platform: set the llamaCppDownloadUrl setting to "
-                                          "the URL of the release archive of this platform."));
+    // The explicit download URL is used as is.
+    if (!m_config.downloadUrl.isEmpty()) {
+        startInstallDownload(m_config.downloadUrl);
         return;
     }
 
+    // A pinned release tag builds the download URL directly.
+    if (!m_config.release.isEmpty()) {
+        const QString url = buildDownloadUrl();
+        if (url.isEmpty()) {
+            endOperation();
+            emit installFailed(QStringLiteral("The llama.cpp release archive can not be built for the "
+                                              "current platform: set the llamaCppDownloadUrl setting to "
+                                              "the URL of the release archive of this platform."));
+            return;
+        }
+
+        startInstallDownload(url);
+        return;
+    }
+
+    // No download URL and no pinned release tag: the latest stable
+    // llama.cpp release is resolved dynamically through the latest
+    // release API request (the plugin does not hardcode the llama.cpp
+    // version).
+    resolveLatestRelease();
+}
+
+void LlamaService::startInstallDownload(const QString &url) {
     m_archiveUrl = url;
     m_archivePath = archivePathForUrl(url);
 
@@ -631,6 +698,154 @@ void LlamaService::ensureInstalled() {
             }));
 
     m_networkManager->get(url, m_config.token, requestTimeoutMs);
+}
+
+void LlamaService::resolveLatestRelease() {
+    disconnect(m_resolveResponseConnection);
+    disconnect(m_resolveFailureConnection);
+    disconnect(m_resolveAuthConnection);
+
+    m_resolveResponseConnection = connect(m_networkManager.data(), &NetworkManager::responseReceived,
+            this, [this](int httpStatus, const QByteArray &body) {
+                disconnect(m_resolveResponseConnection);
+                disconnect(m_resolveFailureConnection);
+                disconnect(m_resolveAuthConnection);
+
+                handleReleaseResponse(httpStatus, body);
+            });
+    m_resolveFailureConnection = connect(m_networkManager.data(), &NetworkManager::requestFailed,
+            this, [this](const QString &error) {
+                disconnect(m_resolveResponseConnection);
+                disconnect(m_resolveFailureConnection);
+                disconnect(m_resolveAuthConnection);
+
+                endOperation();
+                emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
+                                                  "through the release API '%1': %2")
+                                               .arg(m_config.latestReleaseUrl, error));
+            });
+    m_resolveAuthConnection = connect(m_networkManager.data(), &NetworkManager::authenticationRequired,
+            this, [this]() {
+                disconnect(m_resolveResponseConnection);
+                disconnect(m_resolveFailureConnection);
+                disconnect(m_resolveAuthConnection);
+
+                endOperation();
+                emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
+                                                  "through the release API '%1': the service rejected "
+                                                  "the API token (HTTP 401)")
+                                               .arg(m_config.latestReleaseUrl));
+            });
+
+    // The latest release request runs as an asynchronous request of the
+    // NetworkManager of the plugin with the short release API timeout
+    // (a metadata probe, not an archive download).
+    m_networkManager->get(m_config.latestReleaseUrl, QString(), releaseApiTimeoutMs);
+}
+
+void LlamaService::handleReleaseResponse(int httpStatus, const QByteArray &body) {
+    if (httpStatus != 200) {
+        endOperation();
+        emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved: "
+                                          "the release API '%1' answered the HTTP status %2")
+                                       .arg(m_config.latestReleaseUrl)
+                                       .arg(httpStatus));
+        return;
+    }
+
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
+    if (parseError.error != QJsonParseError::NoError) {
+        endOperation();
+        emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved: "
+                                          "the release API answer is not a valid JSON: %1")
+                                       .arg(parseError.errorString()));
+        return;
+    }
+
+    // The answer is either the list of the published releases (the
+    // default latest release API endpoint) or a single release object
+    // (the override endpoint of llamaCppLatestReleaseUrl). The list is
+    // scanned from the newest release and the first release that
+    // provides the release archive of the current platform wins (the
+    // binary release archives of a release may still be uploading when
+    // the release is published, so the next release is checked).
+    QJsonArray releases;
+    if (document.isArray()) {
+        releases = document.array();
+    } else if (document.isObject()) {
+        releases.append(document.object());
+    } else {
+        endOperation();
+        emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved: "
+                                          "the release API answer is not a valid JSON object"));
+        return;
+    }
+
+    for (const QJsonValue &releaseValue : releases) {
+        if (!releaseValue.isObject()) {
+            continue;
+        }
+
+        const QJsonObject releaseObject = releaseValue.toObject();
+        if (releaseObject.value(QStringLiteral("draft")).toBool()) {
+            continue;
+        }
+
+        QString release = releaseObject.value(QStringLiteral("tag_name")).toString().trimmed();
+        if (release.isEmpty()) {
+            continue;
+        }
+
+        // The release tag is normalized to the "b<build>" form of the
+        // llama.cpp release tags.
+        if (!release.startsWith(QLatin1Char('b'))) {
+            bool releaseOk = false;
+            release.toLongLong(&releaseOk);
+            if (releaseOk) {
+                release.prepend(QLatin1Char('b'));
+            }
+        }
+
+        const QString asset = releaseAssetNameFor(release);
+        if (asset.isEmpty()) {
+            endOperation();
+            emit installFailed(QStringLiteral("The llama.cpp release archive can not be built for the "
+                                              "current platform: set the llamaCppDownloadUrl setting to "
+                                              "the URL of the release archive of this platform."));
+            return;
+        }
+
+        // The release answer carries the browser download URLs of the
+        // release assets of every platform; the download URL of the
+        // asset of the current platform is taken from it.
+        const QJsonArray assets = releaseObject.value(QStringLiteral("assets")).toArray();
+        for (const QJsonValue &assetValue : assets) {
+            if (!assetValue.isObject()) {
+                continue;
+            }
+
+            const QJsonObject assetObject = assetValue.toObject();
+            if (assetObject.value(QStringLiteral("name")).toString() == asset) {
+                const QString assetUrl = assetObject.value(QStringLiteral("browser_download_url"))
+                                                 .toString()
+                                                 .trimmed();
+                if (isHttpUrl(assetUrl)) {
+                    m_resolvedRelease = release;
+                    startInstallDownload(assetUrl);
+                    return;
+                }
+            }
+        }
+    }
+
+    endOperation();
+    emit installFailed(QStringLiteral("The latest llama.cpp release with the release archive of "
+                                      "the current platform could not be resolved through the "
+                                      "release API '%1': set the llamaCppRelease setting to pin a "
+                                      "release tag or the llamaCppDownloadUrl setting to the URL of "
+                                      "the release archive of this platform.")
+                                   .arg(m_config.latestReleaseUrl));
 }
 
 void LlamaService::handleInstallResponse(int httpStatus, const QByteArray &body) {

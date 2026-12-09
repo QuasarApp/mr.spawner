@@ -19,6 +19,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QHostAddress>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSharedPointer>
@@ -63,6 +64,10 @@ public:
 
     void setArchive(const QByteArray &data) {
         m_archive = data;
+    }
+
+    void setReleaseInfo(const QByteArray &data) {
+        m_releaseInfo = data;
     }
 
 private slots:
@@ -129,6 +134,10 @@ private:
             } else {
                 body = "{\"completion\":\"pong from fake llama.cpp\",\"content\":\"pong from fake llama.cpp\"}";
             }
+        } else if (!m_releaseInfo.isEmpty() && path.startsWith("/releases/latest")) {
+            // The latest release API answer of the dynamic release
+            // resolution of the auto mode install.
+            body = m_releaseInfo;
         } else if (!m_archive.isEmpty()) {
             // The release archive download of the auto mode install.
             body = m_archive;
@@ -154,6 +163,7 @@ private:
     QTcpServer m_server;
     QString m_token;
     QByteArray m_archive;
+    QByteArray m_releaseInfo;
 };
 
 /**
@@ -258,6 +268,7 @@ const QStringList llamaSettingKeys = {
     QStringLiteral("llamaCppInstallDir"),
     QStringLiteral("llamaCppDownloadUrl"),
     QStringLiteral("llamaCppRelease"),
+    QStringLiteral("llamaCppLatestReleaseUrl"),
     QStringLiteral("llamaCppBackend"),
     QStringLiteral("llamaCppCudaVersion"),
     QStringLiteral("llamaCppModel"),
@@ -277,6 +288,7 @@ void LlamaCppTest::test() {
     manualModeAgainstFakeService();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
+    autoModeLatestReleaseResolution();
     configModeRecommendation();
     configModeErrors();
 
@@ -394,23 +406,16 @@ void LlamaCppTest::defaultAutoModeProtocol() {
     QVERIFY(!configuration.value(QStringLiteral("connected")).toBool());
     QVERIFY(!configuration.contains(QStringLiteral("configurationError")));
 
-    // The download URL of the auto mode is built as the GitHub release
-    // download link of the llama.cpp release archive of the current
-    // platform (no explicit llamaCppDownloadUrl is configured): the
-    // release tag is the pinned default and the archive name follows
-    // the llama.cpp release asset scheme.
-    const QString downloadUrl = configuration.value(QStringLiteral("downloadUrl")).toString();
-    QVERIFY2(downloadUrl.startsWith(QStringLiteral("https://github.com/ggml-org/llama.cpp/releases/download/")),
-             qPrintable(downloadUrl));
-    QVERIFY2(downloadUrl.contains(QStringLiteral("llama-")), qPrintable(downloadUrl));
-    QVERIFY2(downloadUrl.contains(QStringLiteral("-bin-")), qPrintable(downloadUrl));
-#ifdef Q_OS_WIN
-    QVERIFY2(downloadUrl.endsWith(QStringLiteral(".zip")), qPrintable(downloadUrl));
-#else
-    QVERIFY2(downloadUrl.endsWith(QStringLiteral(".tar.gz")), qPrintable(downloadUrl));
-#endif
-    QCOMPARE(configuration.value(QStringLiteral("release")).toString(),
-             QString(QStringLiteral("b13104")));
+    // Without an explicit llamaCppDownloadUrl or llamaCppRelease the
+    // plugin does not hardcode the llama.cpp version: the configuration
+    // reports no download URL and no release tag, the latest stable
+    // llama.cpp release is resolved dynamically at the install time
+    // (the latest release API request of the plugin).
+    QVERIFY(configuration.value(QStringLiteral("downloadUrl")).toString().isEmpty());
+    QVERIFY(configuration.value(QStringLiteral("release")).toString().isEmpty());
+    QVERIFY2(configuration.value(QStringLiteral("latestReleaseUrl")).toString()
+                     .startsWith(QStringLiteral("https://")),
+             qPrintable(configuration.value(QStringLiteral("latestReleaseUrl")).toString()));
 
     // The model selection is empty without a configured model.
     QVERIFY(protocol->models().isEmpty());
@@ -526,15 +531,13 @@ void LlamaCppTest::autoModeInstallFailure() {
 
     const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
-    // Without an explicit download URL the protocol configuration
-    // reports the built GitHub release download link of the current
-    // platform with the pinned default release tag.
+    // Without a pinned release the configuration reports no download URL
+    // and no release tag: the latest stable llama.cpp release is
+    // resolved dynamically at the install time (verified hermetically
+    // in autoModeLatestReleaseResolution()).
     const QJsonObject configuration = protocol->configuration();
-    const QString builtUrl = configuration.value(QStringLiteral("downloadUrl")).toString();
-    QVERIFY2(builtUrl.startsWith(QStringLiteral("https://github.com/ggml-org/llama.cpp/releases/download/")),
-             qPrintable(builtUrl));
-    QCOMPARE(configuration.value(QStringLiteral("release")).toString(),
-             QString(QStringLiteral("b13104")));
+    QVERIFY(configuration.value(QStringLiteral("downloadUrl")).toString().isEmpty());
+    QVERIFY(configuration.value(QStringLiteral("release")).toString().isEmpty());
 
     // The explicit release tag and backend of the configuration are
     // carried into the built URL (the llama.cpp release asset scheme).
@@ -640,6 +643,143 @@ void LlamaCppTest::autoModeInstallAndExtract() {
     QVERIFY(!connect.error.contains(QStringLiteral("can not be extracted")));
     QVERIFY(!connect.error.contains(QStringLiteral("The extraction of")));
     QVERIFY(!connect.error.contains(QStringLiteral("The llama-server binary is not available")));
+    QVERIFY(!protocol->isConnected());
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::autoModeLatestReleaseResolution() {
+    clearLlamaSettings();
+
+    // The plugin does not hardcode the llama.cpp version: without a
+    // pinned release (no llamaCppDownloadUrl, no llamaCppRelease) the
+    // install resolves the latest stable llama.cpp release dynamically
+    // through the latest release API request. The local fake service
+    // serves the API answer of the tests, so the whole resolution +
+    // install path is verified hermetically.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"),
+                    QDir(m_temp->path()).filePath(QStringLiteral("latest-resolve")));
+    setLlamaSetting(QStringLiteral("llamaCppLatestReleaseUrl"),
+                    QStringLiteral("http://127.0.0.1:%1/releases/latest").arg(fakeService->port()));
+
+    // An unresolvable latest release (the fake service answers the
+    // release API path with the HTTP 404) is a structured error.
+    MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(connect.error.contains(QStringLiteral("latest llama.cpp release")));
+
+    // The API answer of the tests: a releases list with the newest
+    // release first. The numeric tags are normalized to the "b<build>"
+    // form of the llama.cpp release tags and the asset of the current
+    // platform of the resolved release carries the local download URL
+    // of the fixture archive.
+#ifdef Q_OS_WIN
+    const QString fixtureName = QStringLiteral("llama-server-test.zip");
+    const QString binaryName = QStringLiteral("llama-server.exe");
+#else
+    const QString fixtureName = QStringLiteral("llama-server-test.tar.gz");
+    const QString binaryName = QStringLiteral("llama-server");
+#endif
+
+    // The name of the release asset of the current platform (the same
+    // scheme as the releaseAssetName() of the plugin).
+    QString platform;
+#if defined(Q_OS_WIN)
+    platform = QStringLiteral("win");
+#elif defined(Q_OS_MACOS)
+    platform = QStringLiteral("macos");
+#else
+    platform = QStringLiteral("ubuntu");
+#endif
+    QString arch;
+#if defined(Q_PROCESSOR_X86_64) || defined(Q_PROCESSOR_AMD64)
+    arch = QStringLiteral("x64");
+#else
+    arch = QStringLiteral("arm64");
+#endif
+    QString backendPart;
+    if (platform == QLatin1String("win")) {
+        backendPart = QStringLiteral("-cpu");
+    }
+
+    const QString extension = platform == QLatin1String("win")
+                                      ? QStringLiteral("zip")
+                                      : QStringLiteral("tar.gz");
+    const QString asset = QStringLiteral("llama-b777777-bin-%1%2-%3.%4")
+                                  .arg(platform, backendPart, arch, extension);
+
+    QFile fixtureFile(QStringLiteral(LLAMACPP_TEST_FIXTURES_DIR) + QLatin1Char('/') + fixtureName);
+    QVERIFY2(fixtureFile.open(QIODevice::ReadOnly),
+             qPrintable(QStringLiteral("The fixture archive '%1' can not be opened")
+                                .arg(fixtureName)));
+    fakeService->setArchive(fixtureFile.readAll());
+    fixtureFile.close();
+
+    QJsonObject assetObject;
+    assetObject.insert(QStringLiteral("name"), asset);
+    assetObject.insert(QStringLiteral("browser_download_url"),
+                       QStringLiteral("http://127.0.0.1:%1/%2")
+                               .arg(fakeService->port())
+                               .arg(fixtureName));
+    QJsonArray assets;
+    assets.append(assetObject);
+    QJsonObject releaseObject;
+    releaseObject.insert(QStringLiteral("tag_name"), QStringLiteral("777777"));
+    releaseObject.insert(QStringLiteral("assets"), assets);
+
+    // The newer release of the list without the asset of the current
+    // platform (the resolver must skip it and pick the next one).
+    QJsonObject newerAssetObject;
+    newerAssetObject.insert(QStringLiteral("name"),
+                            QStringLiteral("llama-b888888-bin-other-x64.tar.gz"));
+    newerAssetObject.insert(QStringLiteral("browser_download_url"),
+                            QStringLiteral("http://127.0.0.1:1/other.tar.gz"));
+    QJsonArray newerAssets;
+    newerAssets.append(newerAssetObject);
+    QJsonObject newerReleaseObject;
+    newerReleaseObject.insert(QStringLiteral("tag_name"), QStringLiteral("888888"));
+    newerReleaseObject.insert(QStringLiteral("assets"), newerAssets);
+
+    QJsonArray releases;
+    releases.append(newerReleaseObject);
+    releases.append(releaseObject);
+    fakeService->setReleaseInfo(QJsonDocument(releases).toJson(QJsonDocument::Compact));
+
+    // The install is resolved dynamically: the plugin downloads the
+    // fixture archive from the asset URL of the API answer and extracts
+    // it into the install directory.
+    connect = protocol->connect();
+
+    bool binaryFound = false;
+    QDirIterator binaryIterator(QDir(m_temp->path()).filePath(QStringLiteral("latest-resolve")),
+                                QStringList{binaryName},
+                                QDir::Files, QDirIterator::Subdirectories);
+    while (binaryIterator.hasNext()) {
+        binaryIterator.next();
+        binaryFound = true;
+    }
+
+    QVERIFY2(binaryFound,
+             qPrintable(QStringLiteral("The llama-server binary was not installed by the "
+                                       "dynamically resolved latest release (connect error: %1)")
+                                .arg(connect.error)));
+
+    // The start of the extracted fake binary fails with a structured
+    // error (it is not a real llama-server), never with a resolution,
+    // download or extraction error.
+    QVERIFY(!connect.isSuccessful());
+    QVERIFY(!connect.error.contains(QStringLiteral("latest llama.cpp release")));
+    QVERIFY(!connect.error.contains(QStringLiteral("The download of")));
+    QVERIFY(!connect.error.contains(QStringLiteral("can not be extracted")));
+    QVERIFY(!connect.error.contains(QStringLiteral("The extraction of")));
     QVERIFY(!protocol->isConnected());
 
     clearLlamaSettings();

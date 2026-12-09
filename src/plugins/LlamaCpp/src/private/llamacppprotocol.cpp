@@ -42,6 +42,7 @@ const QHash<QString, QString> &settingKeyMap() {
         {QStringLiteral("installDir"), QStringLiteral("llamaCppInstallDir")},
         {QStringLiteral("downloadUrl"), QStringLiteral("llamaCppDownloadUrl")},
         {QStringLiteral("release"), QStringLiteral("llamaCppRelease")},
+        {QStringLiteral("latestReleaseUrl"), QStringLiteral("llamaCppLatestReleaseUrl")},
         {QStringLiteral("backend"), QStringLiteral("llamaCppBackend")},
         {QStringLiteral("cudaVersion"), QStringLiteral("llamaCppCudaVersion")},
         {QStringLiteral("model"), QStringLiteral("llamaCppModel")},
@@ -117,6 +118,7 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("binaryPath"), config.binaryPath);
     json.insert(QStringLiteral("downloadUrl"), m_service->buildDownloadUrl());
     json.insert(QStringLiteral("release"), config.release);
+    json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
 

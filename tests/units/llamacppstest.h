@@ -60,6 +60,7 @@ private:
     void manualModeAgainstFakeService();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
+    void autoModeLatestReleaseResolution();
     void configModeRecommendation();
     void configModeErrors();
 

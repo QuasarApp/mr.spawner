@@ -73,7 +73,8 @@ class NetworkManager;
  * | llamaCppBinaryPath     | auto         | explicit path of the llama-server binary
  * | llamaCppInstallDir     | auto         | install directory (default ~/.mrspawner/llamacpp)
  * | llamaCppDownloadUrl    | auto         | explicit release archive URL override
- * | llamaCppRelease        | auto         | llama.cpp release tag of the download (default b13104)
+ * | llamaCppRelease        | auto         | pinned llama.cpp release tag of the download (empty: the latest stable release is resolved dynamically)
+ * | llamaCppLatestReleaseUrl | auto        | URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp)
  * | llamaCppBackend        | auto         | backend of the release archive (auto, cpu, cuda, vulkan, ...)
  * | llamaCppCudaVersion    | auto         | CUDA version of the cuda backend archive
  * | llamaCppModel          | auto, config | path of the .gguf model file
@@ -82,16 +83,33 @@ class NetworkManager;
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
  *
  * The release download URL of the auto mode: when llamaCppDownloadUrl is
- * set it is used as is; otherwise the URL of the llama.cpp GitHub release
- * archive of the current platform is built from the configuration (see
- * buildDownloadUrl() and releaseAssetName()): the asset name follows the
- * llama.cpp release scheme
- * "llama-<release>-bin-<platform>[-<backend>]-<arch>.<ext>" (the platform
- * is ubuntu/macos/win, the arch is x64/arm64, the extension is zip on
- * Windows and tar.gz elsewhere, the backend segment is built from
+ * set it is used as is; when llamaCppRelease pins a release tag the URL
+ * of the llama.cpp GitHub release archive of the current platform is
+ * built from the configuration (see buildDownloadUrl() and
+ * releaseAssetName()): the asset name follows the llama.cpp release
+ * scheme "llama-<release>-bin-<platform>[-<backend>]-<arch>.<ext>" (the
+ * platform is ubuntu/macos/win, the arch is x64/arm64, the extension is
+ * zip on Windows and tar.gz elsewhere, the backend segment is built from
  * llamaCppBackend/llamaCppCudaVersion) and the final URL is the GitHub
  * release download link
  * "https://github.com/ggml-org/llama.cpp/releases/download/<release>/<asset>".
+ *
+ * When neither llamaCppDownloadUrl nor llamaCppRelease is set the plugin
+ * does NOT hardcode the llama.cpp version: the latest published llama.cpp
+ * release that provides the release archive of the current platform is
+ * resolved dynamically at the install time (see resolveLatestRelease()).
+ * The binary releases of the llama.cpp project (the "b<build>" tags with
+ * the release archives of every platform) are marked as pre-releases by
+ * GitHub and the stable tagged releases carry no binary archives, so the
+ * resolver queries the releases list API endpoint of the llama.cpp
+ * project (the endpoint of llamaCppLatestReleaseUrl, default
+ * https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20;
+ * a single release object answer is accepted as well) and scans the
+ * answer from the newest release: the "tag_name" field of the first
+ * non draft release whose "assets" array carries the release asset of
+ * the current platform (the asset name scheme of releaseAssetName()) is
+ * the resolved release tag and its "browser_download_url" is the
+ * download URL of the archive.
  *
  * The model recommendation configuration file (llamaCppConfigPath) is a
  * JSON object with the fields: "name" (optional display name), "model"
@@ -135,7 +153,8 @@ public:
         QString binaryPath;             //!< explicit llama-server binary (auto)
         QString installDir;             //!< install directory (auto)
         QString downloadUrl;            //!< explicit release archive URL (auto install)
-        QString release;                //!< the release tag of the download (auto install)
+        QString release;                //!< pinned release tag of the download (auto install)
+        QString latestReleaseUrl;       //!< URL of the latest release API (auto install)
         QString backend;                //!< the backend of the release archive (auto install)
         QString cudaVersion;            //!< the CUDA version of the cuda archive (auto install)
         QString model;                  //!< .gguf model file (auto, config)
@@ -217,13 +236,15 @@ public:
      * @brief releaseAssetName the file name of the llama.cpp release archive
      *
      * Builds the name of the release archive of the current platform
-     * from the configuration (llamaCppRelease, llamaCppBackend and
-     * llamaCppCudaVersion): "llama-<release>-bin-<platform>[-<backend>]-
-     * <arch>.<ext>" following the llama.cpp release scheme (the
-     * platforms are ubuntu, macos and win, the architectures are x64 and
-     * arm64, the extension is zip on Windows and tar.gz elsewhere).
+     * from the effective release tag (the pinned llamaCppRelease or the
+     * dynamically resolved latest stable release) and the configuration
+     * (llamaCppBackend and llamaCppCudaVersion): "llama-<release>-bin-
+     * <platform>[-<backend>]-<arch>.<ext>" following the llama.cpp
+     * release scheme (the platforms are ubuntu, macos and win, the
+     * architectures are x64 and arm64, the extension is zip on Windows
+     * and tar.gz elsewhere).
      * @return the asset name, empty for an unsupported platform or
-     *         architecture
+     *         architecture or when no release tag is known yet
      */
     QString releaseAssetName() const;
 
@@ -234,8 +255,10 @@ public:
      * GitHub release download link of the release archive of the current
      * platform (see releaseAssetName()):
      * "https://github.com/ggml-org/llama.cpp/releases/download/<release>/<asset>".
-     * @return the download URL, empty when no archive can be built for
-     *         the current platform
+     * @return the download URL, empty when no release tag is known yet
+     *         (the latest stable release is resolved dynamically at the
+     *         install time) or when no archive can be built for the
+     *         current platform
      */
     QString buildDownloadUrl() const;
 
@@ -251,12 +274,17 @@ public:
      *
      * Asynchronous operation of the service thread: when the binary is
      * already available it reports the installed() signal immediately.
-     * Otherwise it downloads the release archive of buildDownloadUrl()
-     * into the install directory with the NetworkManager of the plugin
-     * and extracts it with libarchive (the tar/tar.gz and zip archives
-     * of the llama.cpp releases), making the extracted llama-server
-     * binary executable. The result is reported through installed() or
-     * installFailed().
+     * Otherwise it determines the download URL of the release archive of
+     * the current platform: the explicit llamaCppDownloadUrl, the built
+     * GitHub release link of the pinned llamaCppRelease, or - when no
+     * release tag is pinned - the latest stable llama.cpp release
+     * resolved dynamically through the latest release API request
+     * (see resolveLatestRelease()). It then downloads the release
+     * archive into the install directory with the NetworkManager of the
+     * plugin and extracts it with libarchive (the tar/tar.gz and zip
+     * archives of the llama.cpp releases), making the extracted
+     * llama-server binary executable. The result is reported through
+     * installed() or installFailed().
      */
     void ensureInstalled();
 
@@ -392,6 +420,8 @@ private:
     QString findExtractedBinary(const QString &dir) const;
     QString archivePathForUrl(const QString &url) const;
     QString effectiveRelease() const;
+    QString releaseAssetNameFor(const QString &release) const;
+    static QString releaseDownloadUrl(const QString &release, const QString &asset);
 
     void beginOperation(PendingOperation operation);
     void endOperation();
@@ -399,6 +429,9 @@ private:
     void beginHealthPolling();
     void pollServerHealth();
     void terminateManagedProcess();
+    void resolveLatestRelease();
+    void handleReleaseResponse(int httpStatus, const QByteArray &body);
+    void startInstallDownload(const QString &url);
     void handleInstallResponse(int httpStatus, const QByteArray &body);
     void handleCompletionResponse(int httpStatus, const QByteArray &body);
 
@@ -411,11 +444,15 @@ private:
     QMetaObject::Connection m_healthSuccessConnection; //!< the health probe connections
     QMetaObject::Connection m_healthFailureConnection;
     QMetaObject::Connection m_healthAuthConnection;
+    QMetaObject::Connection m_resolveResponseConnection; //!< the latest release API connections
+    QMetaObject::Connection m_resolveFailureConnection;
+    QMetaObject::Connection m_resolveAuthConnection;
     QSharedPointer<QTimer> m_healthPollTimer; //!< the health polling timer of the server start
     QSharedPointer<QTimer> m_stopTimer; //!< the kill fallback timer of the managed process
     QElapsedTimer m_startElapsed; //!< the start timeout clock
     QString m_archivePath; //!< the download target of the running install
     QString m_archiveUrl; //!< the download URL of the running install
+    QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
 };
 
 }
