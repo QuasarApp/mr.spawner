@@ -47,7 +47,12 @@ file(GLOB TEST_SOURCE_CPP
 
 add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
 target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core Qt${QT_VERSION_MAJOR}::Network)
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core Qt${QT_VERSION_MAJOR}::Network QuasarApp)
+# The QuasarAppLib configuration system (the QuasarApp target) is linked
+# into the test executable: the PromptBasedSkills and the LlamaCpp unit
+# tests provide the "skillsPath"/"llamaCpp*" settings of the plugins
+# through a QuasarAppUtils::Config registered as the QuasarAppUtils::ISettings
+# service (the same shared library instance that the plugins use).
 
 # Register the test executable with the QuasarApp CI test targets. The
 # test argument makes QtTest write the test_report.txt report.
@@ -70,14 +75,10 @@ add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
 # compile definition and the test executable depends on the plugin
 # target, so the plugin is always built before the test runs.
 target_compile_definitions(${TEST_EXEC} PRIVATE
-    BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>")
-add_dependencies(${TEST_EXEC} BaseTools)
-add_dependencies(deployTest${PROJECT_NAME} BaseTools)
-
-# The llama.cpp plugin unit test provides the llamaCpp* settings through
-# the shared QuasarApp configuration service, so the test executable
-# links the QuasarApp target as well.
-target_link_libraries(${TEST_EXEC} PRIVATE QuasarApp)
+    BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>"
+    PROMPTBASEDSKILLS_PLUGIN_PATH="$<TARGET_FILE:PromptBasedSkills>")
+add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills)
+add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills)
 
 # The LlamaCpp unit test loads the LlamaCpp plugin library from the build
 # tree: the path of the built plugin library is passed to the test as a

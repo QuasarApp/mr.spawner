@@ -37,7 +37,7 @@ Folder layout:
 | `submodules/QuasarAppLib/` | Git submodule (QuasarApp/QuasarAppLib). The QuasarApp static library (Params, Settings/Config, Locales, Global modules) and the QuasarApp CMake helpers (internal to the library at `CMake/`) that provide the `test`, `doc`, `deploy` and `release` CI targets and the deploy/version helpers used by `initAll()`. |
 | `submodules/libarchive/` | Git submodule (libarchive/libarchive, pinned to v3.8.11). The archive library of the LlamaCpp plugin: the llama.cpp release archives (tar/tar.gz on Linux/macOS, zip on Windows) are extracted with libarchive instead of the system `tar` tool (issue #38 review). Built as a static library (`archive_static`) and linked into the plugin; its gzip/deflate support comes from the bundled zlib submodule. |
 | `submodules/zlib/` | Git submodule (madler/zlib, pinned to v1.3.1). The compression library of libarchive: the static `zlibstatic` target provides the gzip/deflate support of the libarchive build on every platform (the Windows CI runners have no system zlib). |
-| `.github/workflows/` | `pr.yml` — PR build + test matrix (Windows, Linux, macOS with Qt 6.10.3). `cmake-multi-platform-build.yml` — release builds and distribution uploads on `v*` tags. |
+| `.github/workflows/` | `pr.yml` — PR build + test matrix (Windows, Linux, macOS with Qt 6.12.1). `cmake-multi-platform-build.yml` — release builds and distribution uploads on `v*` tags. |
 | `doxygen.conf.in` | Doxygen configuration template used by the `doc` target. |
 
 Design rules:

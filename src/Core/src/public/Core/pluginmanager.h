@@ -21,6 +21,7 @@ namespace MrSpawner {
 
 class IToolManager;
 class INetworkProtocolManager;
+class IToolSkillManager;
 
 /**
  * @brief The PluginManager class
@@ -98,19 +99,40 @@ public:
      */
     INetworkProtocolManager *networkProtocolManager() const;
 
+    /**
+     * @brief setSkillManager connects the skill manager to the plugin manager
+     *
+     * The skills of the loaded plugins that implement the ISkillProvider
+     * interface are registered with the connected skill manager, and the
+     * skills of the unloaded plugins are unregistered from it. Pass a
+     * null pointer to disconnect the skill manager.
+     * @param skillManager the skill manager that receives the plugin skills
+     */
+    void setSkillManager(IToolSkillManager *skillManager);
+
+    /**
+     * @brief skillManager the connected skill manager
+     * @return the skill manager or nullptr when no skill manager is connected
+     */
+    IToolSkillManager *skillManager() const;
+
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginTools(const QString &pluginName);
     void registerPluginProtocols(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginProtocols(const QString &pluginName);
+    void registerPluginSkills(const QSharedPointer<IPlugin> &plugin);
+    void unregisterPluginSkills(const QString &pluginName);
 
     QHash<QString, QSharedPointer<IPlugin>> m_plugins;
     QHash<QString, QSharedPointer<QPluginLoader>> m_loaders;
     QHash<QString, QString> m_errors;
     QHash<QString, QStringList> m_pluginTools;
     QHash<QString, QStringList> m_pluginProtocols;
+    QHash<QString, QStringList> m_pluginSkills;
     IToolManager *m_toolManager{nullptr};
     INetworkProtocolManager *m_protocolManager{nullptr};
+    IToolSkillManager *m_skillManager{nullptr};
 };
 
 }

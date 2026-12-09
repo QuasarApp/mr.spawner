@@ -19,18 +19,26 @@ jobs:
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'Windows'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'win64_mingw'
         cache: true
         tools: 'tools_mingw1310'
-        aqtversion: ==3.2.*
+        # Qt 6.11+ changed the folder structure of the Qt repository for
+        # Windows x64 (there is no nested qt6_6121/qt6_6121 folder anymore,
+        # each compiler variant has its own Updates.xml). The released
+        # aqtinstall (<= 3.3.0) still looks for the old nested path and the
+        # install fails with "Failed to locate XML data for Qt version
+        # '6.12.1'" (miurahr/aqtinstall#959, fixed by #1000 but not released
+        # yet). Source aqtinstall from its master branch until a release
+        # contains the fix (issue #37).
+        aqtsource: git+https://github.com/miurahr/aqtinstall.git
 
     - name: Install Qt (Linux)
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'Linux'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'linux_gcc_64'
         cache: true
@@ -40,7 +48,7 @@ jobs:
       uses: jurplel/install-qt-action@v4.3.0
       if: runner.os == 'macOS'
       with:
-        version: '6.10.3'
+        version: '6.12.1'
         target: 'desktop'
         arch: 'clang_64'
         cache: true

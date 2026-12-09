@@ -9,7 +9,10 @@
 
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
+#include "Core/toolskillmanager.h"
 #include "Interfaces/IPlugin.h"
+#include "Interfaces/ISkillProvider.h"
+#include "Interfaces/Skill.h"
 #include "Interfaces/ITool.h"
 #include "Interfaces/IToolProvider.h"
 #include "Interfaces/ToolRequest.h"
@@ -139,6 +142,72 @@ private:
     mutable QList<QSharedPointer<MrSpawner::ITool>> m_tools;
 };
 
+/**
+ * @brief The EchoSkill class
+ *
+ * A minimal Skill implementation provided by the dummy skill provider
+ * plugin.
+ */
+class EchoSkill : public MrSpawner::Skill {
+public:
+    QString name() const override {
+        return QStringLiteral("dummy_skill");
+    }
+
+    QString description() const override {
+        return QStringLiteral("The dummy skill of the test");
+    }
+
+    QString contextDescription() const override {
+        return QStringLiteral("{\"type\":\"object\"}");
+    }
+
+    MrSpawner::ToolResult activate(const MrSpawner::ToolRequest &request) override {
+        MrSpawner::ToolResult result;
+        result.output = QStringLiteral("skill:") + request.parameters.value(QStringLiteral("input")).toString();
+        return result;
+    }
+};
+
+/**
+ * @brief The DummySkillProviderPlugin class
+ *
+ * An IPlugin + ISkillProvider implementation for the skill registration
+ * tests: the plugin provides one skill.
+ */
+class DummySkillProviderPlugin : public MrSpawner::IPlugin, public MrSpawner::ISkillProvider {
+    Q_OBJECT
+    Q_INTERFACES(MrSpawner::IPlugin MrSpawner::ISkillProvider)
+public:
+    QString name() const override {
+        return QStringLiteral("dummy-skill-provider");
+    }
+
+    QString description() const override {
+        return QStringLiteral("The dummy skill provider plugin of the test");
+    }
+
+    QString version() const override {
+        return QStringLiteral("1.0.0");
+    }
+
+    bool initialize() override {
+        setInitialized(true);
+        return true;
+    }
+
+    QList<QSharedPointer<MrSpawner::Skill>> skills() const override {
+        if (m_skills.isEmpty()) {
+            m_skills.append(QSharedPointer<MrSpawner::Skill>(new EchoSkill));
+        }
+
+        return m_skills;
+    }
+
+private:
+    mutable QList<QSharedPointer<MrSpawner::Skill>> m_skills;
+};
+
 }
 
 void PluginManagerTest::test() {
@@ -150,6 +219,7 @@ void PluginManagerTest::test() {
     loadInvalidPlugin();
     unloadUnknownPlugin();
     toolManagerConnection();
+    skillManagerConnection();
 }
 
 void PluginManagerTest::registerAndUnregister() {
@@ -248,6 +318,21 @@ void PluginManagerTest::toolManagerConnection() {
     // Disconnecting the tool manager is safe.
     manager.setToolManager(nullptr);
     QVERIFY(manager.toolManager() == nullptr);
+}
+
+void PluginManagerTest::skillManagerConnection() {
+    MrSpawner::PluginManager manager;
+    MrSpawner::ToolSkillManager skillManager;
+    manager.setSkillManager(&skillManager);
+    QVERIFY(manager.skillManager() == &skillManager);
+
+    // The loading of a missing plugin fails and registers no skill.
+    QVERIFY(!manager.loadPlugin(QStringLiteral("/nonexistent/plugin.so")));
+    QVERIFY(skillManager.skills().isEmpty());
+
+    // Disconnecting the skill manager is safe.
+    manager.setSkillManager(nullptr);
+    QVERIFY(manager.skillManager() == nullptr);
 }
 
 #include "pluginmanagertest.moc"
