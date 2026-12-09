@@ -238,8 +238,28 @@ private:
     bool runExtraction(const QString &archivePath, QString *error);
     QString findExtractedBinary(const QString &dir) const;
     QString downloadArchive(const QString &targetPath, QString *error);
+    /**
+     * @brief sendRequest runs a single HTTP request of the service
+     *
+     * Runs the request of the method against the URL with the JSON body
+     * (empty for the GET requests) and the Bearer token when one is
+     * configured, waiting for the answer in a nested event loop with the
+     * given timeout. The health check of the local endpoint uses the
+     * short healthRequestTimeoutMs so an unreachable service fails fast
+     * on every platform (on the Apple platforms a connect to a closed
+     * port can hang until the timeout expires instead of being refused
+     * at once).
+     * @param method "GET" or "POST"
+     * @param url the URL of the request
+     * @param body the JSON body of the request
+     * @param httpStatus the out parameter for the HTTP status of the answer
+     * @param error the out parameter for the failure message, empty on success
+     * @param timeoutMs the timeout of the request in milliseconds
+     * @return the response body, empty on failure
+     */
     QString sendRequest(const QString &method, const QString &url,
-                        const QJsonObject &body, int *httpStatus, QString *error);
+                        const QJsonObject &body, int *httpStatus, QString *error,
+                        int timeoutMs);
 
     Config m_config; //!< the resolved configuration
     QNetworkAccessManager *m_network = nullptr; //!< the HTTP client

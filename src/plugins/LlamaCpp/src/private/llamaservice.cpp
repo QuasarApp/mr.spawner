@@ -36,6 +36,17 @@ namespace {
 constexpr int requestTimeoutMs = 120000;
 
 /**
+ * @brief healthRequestTimeoutMs the timeout of a health check request
+ *
+ * The health check probes a local endpoint and must fail fast: on the
+ * Apple platforms a connect to a closed port can drop the SYN and hang
+ * until the timeout expires (unlike Linux and Windows, where the
+ * connection is refused at once), so the health check must not inherit
+ * the long request timeout of the downloads and the completions.
+ */
+constexpr int healthRequestTimeoutMs = 10000;
+
+/**
  * @brief healthPollIntervalMs the delay between the health check polls of the server start
  */
 constexpr int healthPollIntervalMs = 500;
@@ -701,7 +712,8 @@ QString LlamaService::healthCheck(QString *error) {
     int httpStatus = 0;
     const QString body = sendRequest(QStringLiteral("GET"),
                                      effectiveUrl() + QStringLiteral("/health"),
-                                     QJsonObject(), &httpStatus, error);
+                                     QJsonObject(), &httpStatus, error,
+                                     healthRequestTimeoutMs);
     if (error != nullptr && !error->isEmpty()) {
         return QString();
     }
@@ -725,7 +737,7 @@ QString LlamaService::completion(const QString &prompt, QString *error) {
     int httpStatus = 0;
     const QString response = sendRequest(QStringLiteral("POST"),
                                          effectiveUrl() + QStringLiteral("/completion"),
-                                         body, &httpStatus, error);
+                                         body, &httpStatus, error, requestTimeoutMs);
     if (error != nullptr && !error->isEmpty()) {
         return QString();
     }
@@ -814,7 +826,8 @@ void LlamaService::abort() {
 }
 
 QString LlamaService::sendRequest(const QString &method, const QString &url,
-                                  const QJsonObject &body, int *httpStatus, QString *error) {
+                                  const QJsonObject &body, int *httpStatus, QString *error,
+                                  int timeoutMs) {
     if (httpStatus != nullptr) {
         *httpStatus = 0;
     }
@@ -842,7 +855,7 @@ QString LlamaService::sendRequest(const QString &method, const QString &url,
     timeout.setSingleShot(true);
     connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
-    timeout.start(requestTimeoutMs);
+    timeout.start(timeoutMs);
     loop.exec();
 
     const bool timedOut = !timeout.isActive();
