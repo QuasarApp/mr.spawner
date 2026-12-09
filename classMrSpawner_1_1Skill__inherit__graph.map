@@ -1,5 +1,7 @@
 <map id="MrSpawner::Skill" name="MrSpawner::Skill">
-<area shape="rect" id="Node000001" title="The Skill interface." alt="" coords="5,126,165,444"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="54,5,117,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="86,90,88,126,83,126,85,95"/>
+<area shape="rect" id="Node000001" title="The Skill interface." alt="" coords="19,126,179,444"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1MarkdownSkill.html" title="The MarkdownSkill class." alt="" coords="5,492,193,720"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="100,456,102,492,97,491,99,461"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="68,5,130,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,90,102,126,97,126,99,95"/>
 </map>

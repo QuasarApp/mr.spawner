@@ -1,0 +1,7 @@
+<map id="MrSpawner::ToolSkillManager" name="MrSpawner::ToolSkillManager">
+<area shape="rect" id="Node000001" title="The ToolSkillManager class." alt="" coords="7,402,210,609"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IToolSkillManager.html" title="The IToolSkillManager interface." alt="" coords="5,126,212,354"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="109,367,111,403,106,402,108,372"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="77,5,140,78"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="109,90,111,126,106,126,108,95"/>
+</map>

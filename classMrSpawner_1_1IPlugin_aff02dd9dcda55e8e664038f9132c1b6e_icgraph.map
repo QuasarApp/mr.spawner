@@ -1,7 +1,11 @@
 <map id="MrSpawner::IPlugin::setInitialized" name="MrSpawner::IPlugin::setInitialized">
-<area shape="rect" id="Node000001" title="setInitialized sets the initialized state of the plugin" alt="" coords="261,40,407,85"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5" title="initialize initializes the plugin" alt="" coords="5,5,213,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="243,49,213,46,213,41,248,48"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="5,75,213,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="243,76,214,84,213,78,248,75"/>
+<area shape="rect" id="Node000001" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,109,424,154"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5" title="initialize initializes the plugin" alt="" coords="14,5,221,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="300,102,229,65,200,53,199,48,231,60,305,100"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,75,230,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="260,119,231,116,230,111,265,118"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,144,221,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="259,146,222,153,221,148,265,144"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,213,230,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="305,162,231,203,200,215,199,210,229,199,300,163"/>
 </map>

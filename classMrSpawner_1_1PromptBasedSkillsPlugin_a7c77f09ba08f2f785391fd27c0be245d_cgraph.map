@@ -1,0 +1,7 @@
+<map id="MrSpawner::PromptBasedSkillsPlugin::initialize" name="MrSpawner::PromptBasedSkillsPlugin::initialize">
+<area shape="rect" id="Node000001" title="initialize initializes the plugin" alt="" coords="5,40,230,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#aed9e9345c5305914f445c0c7544d7571" title="progress reports a progress message of an in&#45;flight plugin task" alt="" coords="278,5,424,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,43,265,40,260,41,231,48"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IPlugin.html#aff02dd9dcda55e8e664038f9132c1b6e" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,75,424,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="230,76,265,84,260,84,230,82"/>
+</map>

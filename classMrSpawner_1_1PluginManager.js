@@ -8,7 +8,9 @@ var classMrSpawner_1_1PluginManager =
     [ "pluginError", "classMrSpawner_1_1PluginManager.html#aa44a8070ce02d66d2c6150e361d35b83", null ],
     [ "plugins", "classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf", null ],
     [ "registerPlugin", "classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57", null ],
+    [ "setSkillManager", "classMrSpawner_1_1PluginManager.html#adac68a039aea32e72f1b112c06f52327", null ],
     [ "setToolManager", "classMrSpawner_1_1PluginManager.html#aae3c299608f3923d6ef0932fe983dc9b", null ],
+    [ "skillManager", "classMrSpawner_1_1PluginManager.html#ac7c993269825453860c3885ef40070d6", null ],
     [ "toolManager", "classMrSpawner_1_1PluginManager.html#a8a3d4722eccb55095bb9bd85849aaa98", null ],
     [ "unloadPlugin", "classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a", null ],
     [ "unregisterPlugin", "classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36", null ]

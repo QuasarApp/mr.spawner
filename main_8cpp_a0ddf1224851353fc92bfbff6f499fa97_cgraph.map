@@ -1,33 +1,39 @@
 <map id="main" name="main">
-<area shape="rect" id="Node000001" title=" " alt="" coords="11,193,66,221"/>
-<area shape="poly" id="edge11_Node000001_Node000001" title=" " alt="" coords="8,194,3,185,7,175,19,169,38,167,59,169,72,177,67,179,58,174,38,172,20,174,11,179,8,184,13,192"/>
-<area shape="rect" id="Node000002" href="$namespaceMrSpawner.html#ad427c4d3bdc65ba5a2f93bba0b8fa705" title="init main initialize method of The Core library" alt="" coords="152,29,275,57"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="41,192,63,131,84,96,112,66,138,53,135,58,115,71,88,99,68,134,46,194"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,81,313,126"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="49,192,76,163,112,136,124,131,121,135,115,140,80,167,54,195"/>
-<area shape="rect" id="Node000010" href="$classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf" title="plugins the names of all registered plugins" alt="" coords="114,150,313,195"/>
-<area shape="poly" id="edge12_Node000001_Node000010" title=" " alt="" coords="64,200,100,193,96,197,67,204"/>
-<area shape="rect" id="Node000011" href="$classMrSpawner_1_1PluginManager.html#aae3c299608f3923d6ef0932fe983dc9b" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="114,220,313,264"/>
-<area shape="poly" id="edge13_Node000001_Node000011" title=" " alt="" coords="65,210,100,217,96,220,67,215"/>
-<area shape="rect" id="Node000013" href="$classMrSpawner_1_1ToolManager.html#a287be3a58a2937a14ab1743e8e39dd86" title="tools the names of all registered tools" alt="" coords="121,289,306,334"/>
-<area shape="poly" id="edge15_Node000001_Node000013" title=" " alt="" coords="51,219,80,247,115,274,125,281,120,282,112,279,76,251,52,224"/>
-<area shape="rect" id="Node000014" href="$namespaceMrSpawner.html#aff88a9468f22211d0c774cf0d62e5ad8" title="version This method return string value of a library version" alt="" coords="138,381,288,409"/>
-<area shape="poly" id="edge16_Node000001_Node000014" title=" " alt="" coords="45,219,70,279,90,313,115,344,135,360,159,374,153,374,132,364,112,348,86,316,66,281,43,224"/>
-<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="182,29,178,20,182,11,194,5,213,3,234,5,247,13,241,15,232,10,213,8,195,10,186,15,183,20,188,29"/>
-<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,81,560,126"/>
-<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="312,101,348,102,343,104,314,106"/>
-<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="858,14,1057,59"/>
-<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="549,78,608,66,728,50,845,42,840,44,729,55,609,71,551,83"/>
-<area shape="rect" id="Node000006" href="$classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="608,81,808,126"/>
-<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="560,101,595,102,590,104,561,106"/>
-<area shape="rect" id="Node000008" href="$classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="608,150,808,195"/>
-<area shape="poly" id="edge9_Node000004_Node000008" title=" " alt="" coords="543,123,614,145,608,146,543,129"/>
-<area shape="poly" id="edge7_Node000006_Node000005" title=" " alt="" coords="793,78,859,63,854,64,795,83"/>
-<area shape="rect" id="Node000007" href="$classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="856,84,1059,128"/>
-<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="808,102,842,104,837,105,809,107"/>
-<area shape="rect" id="Node000009" href="$classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="856,153,1059,198"/>
-<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="808,171,842,174,837,174,808,176"/>
-<area shape="rect" id="Node000012" href="$classMrSpawner_1_1PluginManager.html#a8a3d4722eccb55095bb9bd85849aaa98" title="toolManager the connected tool manager" alt="" coords="361,220,560,264"/>
-<area shape="poly" id="edge14_Node000011_Node000012" title=" " alt="" coords="313,239,348,241,343,243,314,244"/>
-<area shape="poly" id="edge17_Node000014_Node000014" title=" " alt="" coords="183,380,178,372,182,363,194,357,213,355,234,357,247,366,241,366,232,362,213,360,195,362,186,367,183,372,187,382"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="13,263,67,290"/>
+<area shape="poly" id="edge11_Node000001_Node000001" title=" " alt="" coords="10,265,3,255,6,245,19,238,40,236,64,239,76,248,71,251,62,244,40,241,21,243,11,248,9,254,15,263"/>
+<area shape="rect" id="Node000002" href="$namespaceMrSpawner.html#ad427c4d3bdc65ba5a2f93bba0b8fa705" title="init main initialize method of The Core library" alt="" coords="160,29,283,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="39,262,43,223,55,170,77,115,93,89,113,66,147,49,144,54,117,71,97,92,81,117,60,172,49,224,44,263"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="122,81,321,126"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="42,261,65,201,86,166,113,136,121,132,118,136,117,140,90,169,70,203,48,263"/>
+<area shape="rect" id="Node000010" href="$classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf" title="plugins the names of all registered plugins" alt="" coords="122,150,321,195"/>
+<area shape="poly" id="edge12_Node000001_Node000010" title=" " alt="" coords="51,261,78,233,114,205,127,200,123,204,116,209,81,237,55,264"/>
+<area shape="rect" id="Node000011" href="$classMrSpawner_1_1PluginManager.html#adac68a039aea32e72f1b112c06f52327" title="setSkillManager connects the skill manager to the plugin manager" alt="" coords="122,220,321,264"/>
+<area shape="poly" id="edge13_Node000001_Node000011" title=" " alt="" coords="66,269,109,262,105,266,69,273"/>
+<area shape="rect" id="Node000013" href="$classMrSpawner_1_1PluginManager.html#aae3c299608f3923d6ef0932fe983dc9b" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="122,289,321,334"/>
+<area shape="poly" id="edge15_Node000001_Node000013" title=" " alt="" coords="67,279,109,288,105,291,69,284"/>
+<area shape="rect" id="Node000015" href="$classMrSpawner_1_1ToolSkillManager.html#a445f77c932c04d5eb3d4406103d2f0ac" title="skills the names of all registered skills" alt="" coords="115,358,328,403"/>
+<area shape="poly" id="edge17_Node000001_Node000015" title=" " alt="" coords="52,288,81,316,116,344,128,351,123,352,114,348,78,320,53,293"/>
+<area shape="rect" id="Node000016" href="$classMrSpawner_1_1ToolManager.html#a287be3a58a2937a14ab1743e8e39dd86" title="tools the names of all registered tools" alt="" coords="129,428,314,472"/>
+<area shape="poly" id="edge18_Node000001_Node000016" title=" " alt="" coords="45,288,70,350,90,384,117,413,122,418,117,419,113,417,86,387,65,352,45,294"/>
+<area shape="rect" id="Node000017" href="$namespaceMrSpawner.html#aff88a9468f22211d0c774cf0d62e5ad8" title="version This method return string value of a library version" alt="" coords="147,520,297,548"/>
+<area shape="poly" id="edge19_Node000001_Node000017" title=" " alt="" coords="43,288,51,327,63,378,84,434,99,459,117,483,136,499,159,513,153,513,132,503,113,486,95,462,79,436,58,380,45,328,42,293"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="190,29,185,20,189,11,202,5,222,3,243,5,256,13,251,15,242,10,222,8,203,10,193,15,190,20,195,29"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="376,81,576,126"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="321,101,363,102,358,104,323,106"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="873,14,1072,59"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="564,78,623,66,744,50,860,42,855,44,744,55,624,71,566,83"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="624,81,823,126"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="575,101,611,102,606,104,577,106"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="624,150,823,195"/>
+<area shape="poly" id="edge9_Node000004_Node000008" title=" " alt="" coords="558,124,629,145,624,146,559,129"/>
+<area shape="poly" id="edge7_Node000006_Node000005" title=" " alt="" coords="809,78,874,62,869,65,811,83"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="871,84,1074,128"/>
+<area shape="poly" id="edge8_Node000006_Node000007" title=" " alt="" coords="823,102,858,104,852,105,824,107"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="871,153,1074,198"/>
+<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="823,171,858,173,852,174,824,176"/>
+<area shape="rect" id="Node000012" href="$classMrSpawner_1_1PluginManager.html#ac7c993269825453860c3885ef40070d6" title="skillManager the connected skill manager" alt="" coords="376,220,576,264"/>
+<area shape="poly" id="edge14_Node000011_Node000012" title=" " alt="" coords="321,239,363,241,358,243,323,244"/>
+<area shape="rect" id="Node000014" href="$classMrSpawner_1_1PluginManager.html#a8a3d4722eccb55095bb9bd85849aaa98" title="toolManager the connected tool manager" alt="" coords="376,289,576,334"/>
+<area shape="poly" id="edge16_Node000013_Node000014" title=" " alt="" coords="321,309,363,310,358,312,322,314"/>
+<area shape="poly" id="edge20_Node000017_Node000017" title=" " alt="" coords="190,518,185,511,189,502,202,495,222,493,243,496,256,505,251,504,242,501,222,499,203,501,193,505,190,511,195,521"/>
 </map>

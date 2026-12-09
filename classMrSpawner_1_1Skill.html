@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.71.8c54027</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.83.81df4e4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,9 +128,11 @@ Inheritance diagram for MrSpawner::Skill:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1Skill__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1Skill_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1Skill_inherit__map" id="aMrSpawner_1_1Skill_inherit__map">
-<area shape="rect" title="The Skill interface." alt="" coords="5,126,165,444"/>
-<area shape="rect" title=" " alt="" coords="54,5,117,78"/>
-<area shape="poly" title=" " alt="" coords="86,90,88,126,83,126,85,95"/>
+<area shape="rect" title="The Skill interface." alt="" coords="19,126,179,444"/>
+<area shape="rect" href="classMrSpawner_1_1MarkdownSkill.html" title="The MarkdownSkill class." alt="" coords="5,492,193,720"/>
+<area shape="poly" title=" " alt="" coords="100,456,102,492,97,491,99,461"/>
+<area shape="rect" title=" " alt="" coords="68,5,130,78"/>
+<area shape="poly" title=" " alt="" coords="99,90,102,126,97,126,99,95"/>
 </map>
 </div>
 <div class="dynheader">
@@ -298,6 +300,8 @@ Protected Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the activation result with any context information </dd></dl>
 
+<p>Implemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#a1e95709aeab2be0b79e2902cb1376293">MrSpawner::MarkdownSkill</a>.</p>
+
 </div>
 </div>
 <a id="a104df494743ef41c2250038adfd38719" name="a104df494743ef41c2250038adfd38719"></a>
@@ -325,6 +329,8 @@ Protected Member Functions</h2></td></tr>
 
 <p>category the category of the skill capability </p>
 <dl class="section return"><dt>Returns</dt><dd>the skill category, defaults to <a class="el" href="namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a88183b946cc5f0e8c96b2e66e1c74a7e" title="The skill does not fit into a specific category.">SkillCategory::Unknown</a> </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#a8aa5ef09cbac4b630ce6fb87dc34b364">MrSpawner::MarkdownSkill</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="Skill_8h_source.html#l00084">84</a> of file <a class="el" href="Skill_8h_source.html">Skill.h</a>.</p>
 
@@ -356,6 +362,8 @@ Protected Member Functions</h2></td></tr>
 <p>contextDescription the JSON description of the context/skills this skill provides </p>
 <dl class="section return"><dt>Returns</dt><dd>the JSON schema of the context </dd></dl>
 
+<p>Implemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#a8204ffba74ad1eaa38d33405de83b84c">MrSpawner::MarkdownSkill</a>.</p>
+
 </div>
 </div>
 <a id="a5a346856ef8361208e1dc43788539512" name="a5a346856ef8361208e1dc43788539512"></a>
@@ -383,6 +391,8 @@ Protected Member Functions</h2></td></tr>
 
 <p>deactivate deactivates the skill </p>
 <dl class="section return"><dt>Returns</dt><dd>the deactivation result </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#a142128249a34a7f6d24cb32a3952dcaa">MrSpawner::MarkdownSkill</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="Skill_8h_source.html#l00107">107</a> of file <a class="el" href="Skill_8h_source.html">Skill.h</a>.</p>
 
@@ -413,6 +423,8 @@ Protected Member Functions</h2></td></tr>
 
 <p>description the description of the skill that is shown to the AI model </p>
 <dl class="section return"><dt>Returns</dt><dd>the skill description </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#a332fb8a3dbab39340569c412a1ee10b9">MrSpawner::MarkdownSkill</a>.</p>
 
 </div>
 </div>
@@ -482,6 +494,8 @@ Here is the call graph for this function:</div>
 <p>isActive true if the skill is currently active </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the skill is active </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#a4453a0b204f257a8593ceee29fd51d22">MrSpawner::MarkdownSkill</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="Skill_8h_source.html#l00115">115</a> of file <a class="el" href="Skill_8h_source.html">Skill.h</a>.</p>
 
 </div>
@@ -511,6 +525,8 @@ Here is the call graph for this function:</div>
 
 <p>name the unique name of the skill in the skill protocol </p>
 <dl class="section return"><dt>Returns</dt><dd>the skill name, e.g. "code_analysis" </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1MarkdownSkill.html#aaa3c3af9c53e22fdcc5676c159896387">MrSpawner::MarkdownSkill</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -554,6 +570,16 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1Skill_a201e2621c844903eb9709e92aabe5b87_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1Skill_a201e2621c844903eb9709e92aabe5b87_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1Skill_a201e2621c844903eb9709e92aabe5b87_icgraph" id="aclassMrSpawner_1_1Skill_a201e2621c844903eb9709e92aabe5b87_icgraph">
+<area shape="rect" title="progress reports a progress message of an in&#45;flight activation" alt="" coords="252,14,446,42"/>
+<area shape="rect" href="classMrSpawner_1_1MarkdownSkill.html#a1e95709aeab2be0b79e2902cb1376293" title="activate activates the skill for use by the agent" alt="" coords="5,5,204,50"/>
+<area shape="poly" title=" " alt="" coords="234,28,204,30,204,25,239,27"/>
+</map>
+</div>
 
 </div>
 </div>

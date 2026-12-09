@@ -1,5 +1,26 @@
 <map id="src/Interfaces/src/public/Interfaces/Skill.h" name="src/Interfaces/src/public/Interfaces/Skill.h">
-<area shape="rect" id="Node000001" title=" " alt="" coords="14,5,192,50"/>
-<area shape="rect" id="Node000002" href="$IToolSkillManager_8h.html" title=" " alt="" coords="5,98,201,160"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,63,106,98,100,97,101,68"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="333,5,511,50"/>
+<area shape="rect" id="Node000002" href="$ISkillProvider_8h.html" title=" " alt="" coords="228,106,462,151"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="398,61,363,108,360,104,394,64"/>
+<area shape="rect" id="Node000004" href="$promptbasedskillsplugin_8h.html" title=" " alt="" coords="389,208,610,252"/>
+<area shape="poly" id="edge13_Node000001_Node000004" title=" " alt="" coords="453,60,476,97,494,156,501,209,496,206,489,157,472,99,451,65"/>
+<area shape="rect" id="Node000006" href="$IToolSkillManager_8h.html" title=" " alt="" coords="8,98,204,160"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="336,57,204,100,202,95,340,53"/>
+<area shape="rect" id="Node000010" href="$markdownskill_8h.html" title=" " alt="" coords="539,106,756,151"/>
+<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="485,54,601,105,595,106,485,59"/>
+<area shape="rect" id="Node000003" href="$pluginmanager_8cpp.html" title=" " alt="" coords="215,208,365,252"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="327,163,304,209,300,206,323,167"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="392,157,468,207,463,207,391,162"/>
+<area shape="rect" id="Node000005" href="$promptbasedskillsplugin_8cpp.html" title=" " alt="" coords="463,300,698,345"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="530,261,564,301,559,299,528,266"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="176,165,252,206,247,208,175,170"/>
+<area shape="rect" id="Node000007" href="$toolskillmanager_8h.html" title=" " alt="" coords="10,208,191,252"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="105,173,104,208,99,207,103,178"/>
+<area shape="rect" id="Node000008" href="$toolskillmanager_8cpp.html" title=" " alt="" coords="5,300,167,345"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="97,266,92,301,87,299,93,269"/>
+<area shape="rect" id="Node000009" href="$main_8cpp.html" title=" " alt="" coords="191,309,373,336"/>
+<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="158,257,258,307,253,309,157,262"/>
+<area shape="poly" id="edge12_Node000010_Node000005" title=" " alt="" coords="645,165,638,209,624,253,598,302,594,298,620,251,633,208,641,168"/>
+<area shape="rect" id="Node000011" href="$markdownskill_8cpp.html" title=" " alt="" coords="685,208,906,252"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="693,157,766,207,760,207,691,162"/>
 </map>

@@ -2,6 +2,9 @@ var hierarchy =
 [
     [ "MrSpawner::ContextMessage", "structMrSpawner_1_1ContextMessage.html", null ],
     [ "MrSpawner::IAgent", "classMrSpawner_1_1IAgent.html", null ],
+    [ "MrSpawner::ISkillProvider", "classMrSpawner_1_1ISkillProvider.html", [
+      [ "MrSpawner::PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", null ]
+    ] ],
     [ "MrSpawner::IToolProvider", "classMrSpawner_1_1IToolProvider.html", [
       [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ]
     ] ],
@@ -14,7 +17,8 @@ var hierarchy =
       [ "MrSpawner::INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", null ],
       [ "MrSpawner::INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", null ],
       [ "MrSpawner::IPlugin", "classMrSpawner_1_1IPlugin.html", [
-        [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ]
+        [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ],
+        [ "MrSpawner::PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", null ]
       ] ],
       [ "MrSpawner::IPluginManager", "classMrSpawner_1_1IPluginManager.html", [
         [ "MrSpawner::PluginManager", "classMrSpawner_1_1PluginManager.html", null ]
@@ -35,9 +39,13 @@ var hierarchy =
       [ "MrSpawner::IToolManager", "classMrSpawner_1_1IToolManager.html", [
         [ "MrSpawner::ToolManager", "classMrSpawner_1_1ToolManager.html", null ]
       ] ],
-      [ "MrSpawner::IToolSkillManager", "classMrSpawner_1_1IToolSkillManager.html", null ],
+      [ "MrSpawner::IToolSkillManager", "classMrSpawner_1_1IToolSkillManager.html", [
+        [ "MrSpawner::ToolSkillManager", "classMrSpawner_1_1ToolSkillManager.html", null ]
+      ] ],
       [ "MrSpawner::MCPServer", "classMrSpawner_1_1MCPServer.html", null ],
-      [ "MrSpawner::Skill", "classMrSpawner_1_1Skill.html", null ]
+      [ "MrSpawner::Skill", "classMrSpawner_1_1Skill.html", [
+        [ "MrSpawner::MarkdownSkill", "classMrSpawner_1_1MarkdownSkill.html", null ]
+      ] ]
     ] ],
     [ "MrSpawner::ToolRequest", "structMrSpawner_1_1ToolRequest.html", null ],
     [ "MrSpawner::ToolResult", "structMrSpawner_1_1ToolResult.html", null ]

@@ -1,0 +1,5 @@
+<map id="MrSpawner::Skill::progress" name="MrSpawner::Skill::progress">
+<area shape="rect" id="Node000001" title="progress reports a progress message of an in&#45;flight activation" alt="" coords="252,14,446,42"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1MarkdownSkill.html#a1e95709aeab2be0b79e2902cb1376293" title="activate activates the skill for use by the agent" alt="" coords="5,5,204,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,28,204,30,204,25,239,27"/>
+</map>

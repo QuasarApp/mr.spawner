@@ -1,0 +1,5 @@
+<map id="MrSpawner::PluginManager::setSkillManager" name="MrSpawner::PluginManager::setSkillManager">
+<area shape="rect" id="Node000001" title="setSkillManager connects the skill manager to the plugin manager" alt="" coords="5,5,205,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#ac7c993269825453860c3885ef40070d6" title="skillManager the connected skill manager" alt="" coords="253,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="MrSpawner::IToolSkillManager::skillRegistered" name="MrSpawner::IToolSkillManager::skillRegistered">
+<area shape="rect" id="Node000001" title="skillRegistered a new skill was added to the registry" alt="" coords="267,5,484,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ToolSkillManager.html#ab36e39062f52b620c624116e5407df94" title="registerSkill adds a skill to the registry" alt="" coords="5,5,219,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="248,28,219,30,219,25,254,28"/>
+</map>

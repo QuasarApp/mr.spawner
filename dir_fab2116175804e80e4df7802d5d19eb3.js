@@ -9,6 +9,7 @@ var dir_fab2116175804e80e4df7802d5d19eb3 =
     [ "INetworkProtocolManager.h", "INetworkProtocolManager_8h.html", "INetworkProtocolManager_8h" ],
     [ "IPlugin.h", "IPlugin_8h.html", "IPlugin_8h" ],
     [ "IPluginManager.h", "IPluginManager_8h.html", "IPluginManager_8h" ],
+    [ "ISkillProvider.h", "ISkillProvider_8h.html", "ISkillProvider_8h" ],
     [ "ITool.h", "ITool_8h.html", "ITool_8h" ],
     [ "IToolManager.h", "IToolManager_8h.html", "IToolManager_8h" ],
     [ "IToolProvider.h", "IToolProvider_8h.html", "IToolProvider_8h" ],

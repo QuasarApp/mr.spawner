@@ -58,9 +58,9 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "ContextMessage_8h.html",
-"classMrSpawner_1_1IMcpServerManager.html#a8f87aa70843f2b3c2fbe65362392900b",
-"classMrSpawner_1_1MCPServer.html#a4b94444bed001b2d12c2c493d557bfdc",
-"grepsearchtool_8h_source.html"
+"classMrSpawner_1_1IMcpServerManager.html#a6ce14b2be7cbe828214e9c5f77f96017",
+"classMrSpawner_1_1MCPServer.html",
+"dir_9223124766159a26ec0d3a13ba5725fe.html"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

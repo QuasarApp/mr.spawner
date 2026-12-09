@@ -17,13 +17,16 @@ var annotated_dup =
       [ "INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", "classMrSpawner_1_1INetworkProtocolManager" ],
       [ "IPlugin", "classMrSpawner_1_1IPlugin.html", "classMrSpawner_1_1IPlugin" ],
       [ "IPluginManager", "classMrSpawner_1_1IPluginManager.html", "classMrSpawner_1_1IPluginManager" ],
+      [ "ISkillProvider", "classMrSpawner_1_1ISkillProvider.html", "classMrSpawner_1_1ISkillProvider" ],
       [ "ITool", "classMrSpawner_1_1ITool.html", "classMrSpawner_1_1ITool" ],
       [ "IToolManager", "classMrSpawner_1_1IToolManager.html", "classMrSpawner_1_1IToolManager" ],
       [ "IToolProvider", "classMrSpawner_1_1IToolProvider.html", "classMrSpawner_1_1IToolProvider" ],
       [ "IToolSkillManager", "classMrSpawner_1_1IToolSkillManager.html", "classMrSpawner_1_1IToolSkillManager" ],
       [ "ListDirTool", "classMrSpawner_1_1ListDirTool.html", "classMrSpawner_1_1ListDirTool" ],
+      [ "MarkdownSkill", "classMrSpawner_1_1MarkdownSkill.html", "classMrSpawner_1_1MarkdownSkill" ],
       [ "MCPServer", "classMrSpawner_1_1MCPServer.html", "classMrSpawner_1_1MCPServer" ],
       [ "PluginManager", "classMrSpawner_1_1PluginManager.html", "classMrSpawner_1_1PluginManager" ],
+      [ "PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", "classMrSpawner_1_1PromptBasedSkillsPlugin" ],
       [ "ReadFileTool", "classMrSpawner_1_1ReadFileTool.html", "classMrSpawner_1_1ReadFileTool" ],
       [ "RunCommandTool", "classMrSpawner_1_1RunCommandTool.html", "classMrSpawner_1_1RunCommandTool" ],
       [ "Skill", "classMrSpawner_1_1Skill.html", "classMrSpawner_1_1Skill" ],
@@ -31,6 +34,7 @@ var annotated_dup =
       [ "ToolManager", "classMrSpawner_1_1ToolManager.html", "classMrSpawner_1_1ToolManager" ],
       [ "ToolRequest", "structMrSpawner_1_1ToolRequest.html", "structMrSpawner_1_1ToolRequest" ],
       [ "ToolResult", "structMrSpawner_1_1ToolResult.html", "structMrSpawner_1_1ToolResult" ],
+      [ "ToolSkillManager", "classMrSpawner_1_1ToolSkillManager.html", "classMrSpawner_1_1ToolSkillManager" ],
       [ "WriteFileTool", "classMrSpawner_1_1WriteFileTool.html", "classMrSpawner_1_1WriteFileTool" ]
     ] ]
 ];
