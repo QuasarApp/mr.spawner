@@ -14,6 +14,7 @@
 #include "units/basetoolstest.h"
 #include "units/skillstest.h"
 #include "units/promptbasedskillstest.h"
+#include "units/binaryskillstest.h"
 #include "units/mcpservertest.h"
 #include "units/networkprotocoltest.h"
 #include "units/plugintest.h"
@@ -47,6 +48,7 @@ private slots:
     TestCase(baseToolsTest, BaseToolsTest);
     TestCase(skillsTest, SkillsTest);
     TestCase(promptBasedSkillsTest, PromptBasedSkillsTest);
+    TestCase(binarySkillsTest, BinarySkillsTest);
     TestCase(mcpServerTest, McpServerTest);
     TestCase(networkProtocolTest, NetworkProtocolTest);
     TestCase(pluginTest, PluginTest);
