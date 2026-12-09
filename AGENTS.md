@@ -35,7 +35,7 @@ Folder layout:
 | `src/mrspawner/` | The `mrspawner` CLI tool for running the agent. Depends on all modules except tests and on the `QuasarApp` target of QuasarAppLib; the `QuasarAppUtils::Config` class of QuasarAppLib is the main system of configuration of the console app. `deploy/mrspawner.json.in` configures the CQtDeployer distribution package. |
 | `tests/` | QtTest-based test suite following the QuasarAppLib test suite structure (`QuasarAppTests/tst_quasarapp.cpp`): the main test runner is `tests/tst_mrspawner.cpp` (the `testMrSpawner` QObject), and every test class is a unit test module in `tests/units/` deriving from the `Test` base class (`tests/units/test.h`), started by the runner through `initTest()`. It builds the single `MrSpawner-tests` executable. |
 | `submodules/QuasarAppLib/` | Git submodule (QuasarApp/QuasarAppLib). The QuasarApp static library (Params, Settings/Config, Locales, Global modules) and the QuasarApp CMake helpers (internal to the library at `CMake/`) that provide the `test`, `doc`, `deploy` and `release` CI targets and the deploy/version helpers used by `initAll()`. |
-| `.github/workflows/` | `pr.yml` — PR build + test matrix (Windows, Linux, macOS with Qt 6.10.3). `cmake-multi-platform-build.yml` — release builds and distribution uploads on `v*` tags. |
+| `.github/workflows/` | `pr.yml` — PR build + test matrix (Windows, Linux, macOS with Qt 6.12.1). `cmake-multi-platform-build.yml` — release builds and distribution uploads on `v*` tags. |
 | `doxygen.conf.in` | Doxygen configuration template used by the `doc` target. |
 
 Design rules:

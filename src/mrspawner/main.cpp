@@ -8,6 +8,7 @@
 #include "Core/core.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
+#include "Core/toolskillmanager.h"
 
 #include "Params/params.h"
 #include "Settings/config.h"
@@ -20,6 +21,7 @@
 #include <QList>
 #include <QStringList>
 #include <iostream>
+#include <memory>
 
 using namespace QuasarAppUtils;
 
@@ -40,6 +42,8 @@ QList<QCommandLineOption> agentOptions() {
     return {
         QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
         QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption("skillsPath", "The directory with the additional agent skills "
+                                         "(the md files of the PromptBasedSkills plugin).", "path"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -100,9 +104,17 @@ int main(int argc, char *argv[]) {
 
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
-    // Params class) and resolves the value of a setting with the
+    // Params class) once and resolves the value of a setting with the
     // priority: command line > config file > default value.
-    Config config(argc, const_cast<const char**>(argv), agentOptions());
+    //
+    // The config is registered as the global QuasarAppUtils::ISettings
+    // service (the agent initializes the service once, before the plugins
+    // are loaded), so that the plugins read their settings from the same
+    // parsed config instead of creating their own settings object: the
+    // PromptBasedSkills plugin reads the "skillsPath" setting from this
+    // config. The service takes the ownership of the config object.
+    auto *config = new Config(argc, const_cast<const char **>(argv), agentOptions());
+    QuasarAppUtils::ISettings::initService(std::unique_ptr<QuasarAppUtils::ISettings>(config));
 
     // The QALogger installs the Qt message handler that writes the
     // messages to the log file (when the -fileLog option is set) and
@@ -116,8 +128,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    const QString agent = config.getStrValue("agent");
-    const QString model = config.getStrValue("model");
+    const QString agent = config->getStrValue("agent");
+    const QString model = config->getStrValue("model");
 
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
 
@@ -125,10 +137,14 @@ int main(int argc, char *argv[]) {
     // the executor of the agent tools, the plugin manager loads the
     // plugin libraries (the base tools of the agent are provided by the
     // BaseTools plugin) and registers the tools of the loaded plugins
-    // with the tool manager automatically.
+    // with the tool manager automatically. The skill manager is the
+    // registry and the executor of the agent skills (the minimal text
+    // (md) skills are provided by the PromptBasedSkills plugin).
     MrSpawner::ToolManager toolManager;
+    MrSpawner::ToolSkillManager skillManager;
     MrSpawner::PluginManager pluginManager;
     pluginManager.setToolManager(&toolManager);
+    pluginManager.setSkillManager(&skillManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -142,7 +158,9 @@ int main(int argc, char *argv[]) {
 
     qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
             << "the tool manager registered" << toolManager.tools().size() << "tool(s):"
-            << toolManager.tools();
+            << toolManager.tools()
+            << "the skill manager registered" << skillManager.skills().size() << "skill(s):"
+            << skillManager.skills();
 
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "
