@@ -622,11 +622,18 @@ void LlamaCppTest::autoModeInstallAndExtract() {
 
     // The start of the extracted fake binary fails with a structured
     // error (it is not a real llama-server), never with a download or
-    // an extraction error.
+    // an extraction error. The download and the extraction failures
+    // are matched by their exact message phrases: the start failure
+    // message quotes the path of the extracted binary, and a loose
+    // substring check would mistake the install directory path for an
+    // extraction error (the Windows CI failure of this test: the
+    // process start error of the fake binary carried the path of the
+    // install directory).
     QVERIFY(!connect.isSuccessful());
-    QVERIFY(!connect.error.contains(QStringLiteral("download")));
-    QVERIFY(!connect.error.contains(QStringLiteral("extract")));
-    QVERIFY(!connect.error.contains(QStringLiteral("not available")));
+    QVERIFY(!connect.error.contains(QStringLiteral("The download of")));
+    QVERIFY(!connect.error.contains(QStringLiteral("can not be extracted")));
+    QVERIFY(!connect.error.contains(QStringLiteral("The extraction of")));
+    QVERIFY(!connect.error.contains(QStringLiteral("The llama-server binary is not available")));
     QVERIFY(!protocol->isConnected());
 
     clearLlamaSettings();
