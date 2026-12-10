@@ -31,10 +31,8 @@ namespace MrSpawner {
  * through the protocol interface:
  *
  * - auto (default): connect() installs the llama.cpp runtime when it is
- *   not available (the pre-built release archive of the llama.cpp
- *   releases or - with the llamaCppInstallMethod "package" setting - the
- *   system package manager of the llama.cpp install documentation) and
- *   launches the server with the default arguments;
+ *   not available (the pre-built release archive of the official llama.cpp
+ *   GitHub releases) and launches the server with the default arguments;
  * - manual: the protocol connects to an existing llama.cpp service at
  *   the configured URL with the optional API token;
  * - from model recommendation config: connect() launches the server

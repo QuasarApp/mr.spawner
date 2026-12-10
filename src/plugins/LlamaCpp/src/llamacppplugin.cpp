@@ -8,22 +8,8 @@
 #include "llamacppplugin.h"
 
 #include "private/llamacppprotocol.h"
-#include "private/networkmanager.h"
 
-#include <QCoreApplication>
-#include <QEventLoop>
 #include <QJsonArray>
-#include <QTimer>
-
-namespace {
-
-/**
- * @brief serviceStopTimeoutMs the wait time of the managed server stop
- *  during the plugin shutdown
- */
-constexpr int serviceStopTimeoutMs = 10000;
-
-}
 
 namespace MrSpawner {
 
@@ -80,7 +66,7 @@ QJsonObject LlamaCppPlugin::data() const {
 
 bool LlamaCppPlugin::initialize() {
     if (m_protocols.isEmpty()) {
-        // The lifecycle service and its network manager run in the thread
+        // The lifecycle service and its HTTP requests run in the thread
         // of the agent: the plugin does not create a physical thread of
         // its own, the whole lifecycle is an asynchronous Qt signal/slot
         // machine (the server start with its health polling, the process
@@ -90,8 +76,7 @@ bool LlamaCppPlugin::initialize() {
         // the smart-pointer owned objects of the plugin); the protocol is
         // recreated on every initialization, so the plugin can be
         // initialized again after a shutdown.
-        m_networkManager = QSharedPointer<NetworkManager>::create();
-        m_service = QSharedPointer<LlamaService>::create(m_networkManager);
+        m_service = QSharedPointer<LlamaService>::create();
 
         // The protocol shares the service with the plugin through a
         // shared pointer; the registry entry shares the ownership of the
@@ -106,9 +91,12 @@ bool LlamaCppPlugin::initialize() {
     QString configError;
     m_service->loadConfig(&configError);
 
-    emit progress(QStringLiteral("The llama.cpp plugin is initialized (protocol: %1, mode: %2)")
-                          .arg(name())
-                          .arg(LlamaService::modeName(m_service->config().mode)));
+    // The initialization of the plugin is reported through the log of the
+    // plugin (qInfo) and not through a progress signal of its own: the
+    // progress signal of the protocol interface reports the progress of an
+    // in-flight model query, not the lifecycle messages of a plugin.
+    qInfo() << QStringLiteral("The llama.cpp plugin is initialized (protocol: %1, mode: %2)")
+                   .arg(name(), LlamaService::modeName(m_service->config().mode));
     return true;
 }
 
@@ -122,41 +110,18 @@ void LlamaCppPlugin::shutdown() {
 
 void LlamaCppPlugin::shutdownService() {
     if (!m_service.isNull()) {
-        // Stop the managed server of the lifecycle service (the stop is an
-        // asynchronous operation of the service: the terminate of the
-        // managed process and its kill fallback run on timers and the
-        // finished signal of the process reports the stop).
-        LlamaService *service = m_service.data();
-
-        if (QCoreApplication::instance() != nullptr) {
-            // The plugin manager calls shutdown() while the application
-            // runs: the result signal of the stop is waited for with a
-            // bounded event loop.
-            QEventLoop loop;
-            const QMetaObject::Connection stoppedConnection = QObject::connect(
-                    service, &LlamaService::serverStopped, &loop, &QEventLoop::quit);
-
-            service->stopServer();
-
-            QTimer watchdog;
-            watchdog.setSingleShot(true);
-            QObject::connect(&watchdog, &QTimer::timeout, &loop, &QEventLoop::quit);
-            watchdog.start(serviceStopTimeoutMs);
-            loop.exec();
-
-            QObject::disconnect(stoppedConnection);
-        } else {
-            // The process-exit finalization destroys the plugin object
-            // after the QCoreApplication is gone: a nested event loop can
-            // not run there (it would block the finalization forever), so
-            // the stop is dispatched best-effort; the service destructor
-            // kills a still running managed server.
-            service->stopServer();
-        }
+        // The stop of the managed server is dispatched to the lifecycle
+        // service (its asynchronous operation: the terminate of the managed
+        // process, its kill fallback timer and the finished signal of the
+        // process report the stop). The plugin does not wait for the result
+        // with an event loop or a wait loop of its own - the application
+        // runs a single main event loop and the plugin never creates a
+        // nested one - so the service is released right away and its
+        // destructor kills a managed server that is still running.
+        m_service->stopServer();
     }
 
     m_service.clear();
-    m_networkManager.clear();
 }
 
 QList<QSharedPointer<INetworkProtocol>> LlamaCppPlugin::protocols() const {

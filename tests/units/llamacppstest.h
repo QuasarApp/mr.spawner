@@ -62,7 +62,6 @@ private:
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();
     void autoModeLatestReleaseResolution();
-    void autoModePackageManagerInstall();
     void autoModeManagedServerLifecycle();
     void configureSchemaValidation();
     void configModeRecommendation();

@@ -9,19 +9,22 @@
 #define LLAMACPP_LLAMASERVICE_H
 
 #include <QElapsedTimer>
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QProcessEnvironment>
 #include <QSharedPointer>
 #include <QString>
 #include <QStringList>
 
+class QFile;
+class QNetworkAccessManager;
+class QNetworkReply;
 class QProcess;
 class QTimer;
 
 namespace MrSpawner {
-
-class NetworkManager;
 
 /**
  * @brief The LlamaService class
@@ -34,11 +37,9 @@ class NetworkManager;
  *
  * - Auto mode (default): the llama-server binary is located (explicit
  *   llamaCppBinaryPath, the install directory or the PATH); when it is
- *   missing the runtime is installed - with the pre-built release archive
- *   of the llama.cpp releases (llamaCppInstallMethod "auto", see below)
- *   or with the system package manager (llamaCppInstallMethod "package",
- *   the install patterns of the llama.cpp install documentation) - and
- *   the server is started with the default arguments.
+ *   missing the runtime is installed with the pre-built release archive
+ *   of the official llama.cpp GitHub releases (see below) and the server
+ *   is started with the default arguments.
  * - Manual mode: the plugin connects to an existing llama.cpp service at
  *   the user provided llamaCppUrl with the optional llamaCppToken API
  *   token (Authorization: Bearer header); nothing is installed or
@@ -55,15 +56,16 @@ class NetworkManager;
  * installed()/installFailed(), serverStarted()/serverStartFailed(),
  * healthChecked()/healthCheckFailed(), completionReady()/
  * completionFailed() and serverStopped() signals. All the HTTP requests
- * are processed by the NetworkManager of the plugin (the asynchronous
- * QNetworkAccessManager wrapper): every request carries its request ID
- * and the answer is matched to the operation that started it, so a slow
- * health probe can never be mistaken for the answer of a completion. The
- * managed llama-server process is watched through the QProcess signals
+ * run as asynchronous Qt requests of the QNetworkAccessManager of the
+ * service (the Qt classes are used directly, no wrapper class of them is
+ * created): the service keeps the reply of the request of the running
+ * operation and matches its answer to that reply, so a slow health probe
+ * can never be mistaken for the answer of a completion. The managed
+ * llama-server process is watched through the QProcess signals
  * (started, finished and errorOccurred) plus the health polling timer -
  * the service never runs a blocking wait loop and never blocks a thread
- * while the server starts, runs or stops. The whole plugin (service,
- * network manager and process watching) runs in the thread of the agent
+ * while the server starts, runs or stops. The whole plugin (service, HTTP
+ * requests and process watching) runs in the thread of the agent
  * as an asynchronous signal/slot machine: no extra physical thread of the
  * plugin is created and nothing blocks that thread.
  *
@@ -77,8 +79,6 @@ class NetworkManager;
  * | llamaCppToken          | all          | API token sent as the Bearer header (only to the llama.cpp service)
  * | llamaCppBinaryPath     | auto         | explicit path of the llama-server binary
  * | llamaCppInstallDir     | auto         | install directory (default ~/.mrspawner/llamacpp)
- * | llamaCppInstallMethod  | auto         | "auto" (default): the pre-built release archive, "package": the system package manager of the llama.cpp install documentation
- * | llamaCppPackageManager | auto         | the package manager of the "package" install (default: the first supported one that is available)
  * | llamaCppDownloadUrl    | auto         | explicit release archive URL override
  * | llamaCppRelease        | auto         | pinned llama.cpp release tag of the download (empty: the latest stable release is resolved dynamically)
  * | llamaCppLatestReleaseUrl | auto        | URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp)
@@ -91,31 +91,31 @@ class NetworkManager;
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
  * | llamaCppMaxTokens      | all          | the "n_predict" value of the completions (0: the server default)
  *
- * The install of the auto mode follows the install patterns of the
- * llama.cpp project (its install documentation, docs/install.md):
+ * The install of the auto mode takes the pre-built release archive of the
+ * official llama.cpp GitHub releases - the only install source of the
+ * plugin, no package manager install is run - and follows the install
+ * patterns of the official llama.cpp install script
+ * (https://llama.app/install.sh):
  *
- * - "auto" (default) installs the pre-built release archive of the llama.cpp
- *   releases ("Install pre-built version of llama.cpp"): the archive of the
- *   current platform is downloaded into llamaCppInstallDir and extracted
- *   there with libarchive (the git submodule of the project, see
- *   submodules/libarchive) - the tar and tar.gz archives of the
- *   Linux/macOS releases and the zip archives of the Windows releases, so
- *   the extraction does not depend on a tar tool being installed on the
- *   target system. The symbolic links of the archive (the shared libraries
- *   of the llama.cpp releases, for example libllama.so.1) are recreated as
- *   well and the managed server process is started with the library
- *   directories of the install tree in its library path, so the installed
- *   build loads its own libraries.
- * - "package" installs llama.cpp with the system package manager, using
- *   the very commands of the llama.cpp install documentation: Homebrew
- *   ("brew install llama.cpp", macOS and Linux), MacPorts ("port install
- *   llama.cpp", macOS), Nix ("nix profile install nixpkgs#llama-cpp",
- *   macOS and Linux), conda-forge ("conda install -c conda-forge
- *   llama.cpp", every platform), pixi ("pixi global install llama.cpp",
- *   every platform) and Winget ("winget install llama.cpp", Windows). The
- *   supported managers of the current platform are reported by
- *   packageInstalls()/selectedPackageInstall(); the llamaCppPackageManager
- *   setting selects one of them explicitly.
+ * - the runtime is not downloaded when it is already installed (the
+ *   "already up to date" check of the official script): the llama-server
+ *   of the install directory or of the system PATH is used as is;
+ * - the archive of the current platform is downloaded into
+ *   llamaCppInstallDir as a temporary file (the <archive>.tmp target of
+ *   the official script) and is moved into its final name only after the
+ *   whole answer arrived and its checksum was verified, so an interrupted
+ *   or a rejected download never leaves a half installed runtime behind;
+ * - the archive is extracted with libarchive (the git submodule of the
+ *   project, see submodules/libarchive) - the tar and tar.gz archives of
+ *   the Linux/macOS releases and the zip archives of the Windows
+ *   releases, so the extraction does not depend on a tar tool being
+ *   installed on the target system;
+ * - the extracted llama-server binary is made executable for the current
+ *   user (the chmod of the official script), the symbolic links of the
+ *   archive (the shared libraries of the llama.cpp releases, for example
+ *   libllama.so.1) are recreated as well and the managed server process
+ *   is started with the library directories of the install tree in its
+ *   library path, so the installed build loads its own libraries.
  *
  * The release download URL of the archive install: when
  * llamaCppDownloadUrl is set it is used as is; when llamaCppRelease pins a
@@ -177,23 +177,6 @@ public:
     Q_ENUM(Mode)
 
     /**
-     * @brief The PackageInstall struct one package manager install of the
-     *  llama.cpp install documentation
-     */
-    struct PackageInstall {
-        QString name;         //!< the name of the package manager ("homebrew", "winget", ...)
-        QString program;      //!< the executable of the package manager
-        QStringList arguments; //!< the install arguments of the documented command
-        QString source;       //!< the install documentation the command comes from
-
-        /**
-         * @brief command the display form of the documented install command
-         * @return for example "brew install llama.cpp"
-         */
-        QString command() const;
-    };
-
-    /**
      * @brief The Config struct the resolved plugin configuration
      */
     struct Config {
@@ -202,8 +185,6 @@ public:
         QString token;                  //!< the API token (optional)
         QString binaryPath;             //!< explicit llama-server binary (auto)
         QString installDir;             //!< install directory (auto)
-        QString installMethod;          //!< "auto" or "package" (auto)
-        QString packageManager;         //!< the selected package manager (auto, "package")
         QString downloadUrl;            //!< explicit release archive URL (auto install)
         QString release;                //!< pinned release tag of the download (auto install)
         QString latestReleaseUrl;       //!< URL of the latest release API (auto install)
@@ -229,10 +210,8 @@ public:
      * QSharedPointer and runs it in the thread of the agent (the Qt parent
      * system is not used for the smart-pointer owned objects of the
      * plugin).
-     * @param networkManager the shared HTTP client of the plugin that
-     *        processes all requests of the service
      */
-    explicit LlamaService(const QSharedPointer<NetworkManager> &networkManager);
+    explicit LlamaService(QObject *parent = nullptr);
     ~LlamaService() override;
 
     /**
@@ -269,8 +248,7 @@ public:
      *
      * Resolution order: the explicit llamaCppBinaryPath, the
      * llama-server inside the install directory, the llama-server found
-     * in the PATH of the system (the package manager installs of the
-     * "package" install method put it there).
+     * in the PATH of the system (an already installed llama.cpp runtime).
      * @return the binary path, empty when the binary is not available
      */
     QString effectiveBinary() const;
@@ -318,33 +296,6 @@ public:
     QString buildDownloadUrl() const;
 
     /**
-     * @brief packageInstalls the package manager installs of the llama.cpp
-     *  install documentation for the current platform
-     *
-     * The documented install commands of the llama.cpp project (its
-     * install documentation), in the order they are tried: Homebrew, Nix,
-     * conda-forge and pixi (conda-forge and pixi are documented for every
-     * platform), plus MacPorts on macOS and Winget on Windows. The list
-     * is the documented set of the platform and does not depend on the
-     * packages that are installed on the system.
-     * @return the documented package manager installs of the platform
-     */
-    QList<PackageInstall> packageInstalls() const;
-
-    /**
-     * @brief selectedPackageInstall the package manager install used by the
-     *  "package" install method on this system
-     *
-     * The llamaCppPackageManager setting selects one of the documented
-     * installs of the platform by its name (or by the path of its
-     * executable); without the setting the first documented install whose
-     * executable is available on the system wins.
-     * @return the selected install, with an empty name when no supported
-     *         package manager is available
-     */
-    PackageInstall selectedPackageInstall() const;
-
-    /**
      * @brief modeName the display name of the mode
      * @param mode the mode
      * @return "auto", "manual" or "config"
@@ -355,20 +306,19 @@ public:
      * @brief ensureInstalled ensures the llama-server binary is available (auto mode)
      *
      * Asynchronous operation of the service: when the binary is already
-     * available it reports the installed() signal immediately. Otherwise
-     * it installs the runtime with the configured install method: the
-     * explicit llamaCppDownloadUrl or the "package" method (the system
-     * package manager, see packageInstalls()), or - by default - the
-     * pre-built release archive of the current platform: the explicit
+     * available it reports the installed() signal immediately (the runtime
+     * is not downloaded again). Otherwise it installs the runtime from the
+     * official llama.cpp GitHub releases: the explicit
      * llamaCppDownloadUrl, the built GitHub release link of the pinned
      * llamaCppRelease, or - when no release tag is pinned - the latest
      * stable llama.cpp release resolved dynamically through the latest
      * release API request (see resolveLatestRelease()). The archive is
-     * streamed into the install directory and extracted with libarchive
-     * (the symbolic links of the archive are recreated, the optional
-     * llamaCppChecksum is verified), making the extracted llama-server
-     * binary executable. The result is reported through installed() or
-     * installFailed().
+     * streamed into a temporary file of the install directory, moved into
+     * its final name after the checksum verification and extracted with
+     * libarchive (the symbolic links of the archive are recreated, the
+     * optional llamaCppChecksum is verified), making the extracted
+     * llama-server binary executable. The result is reported through
+     * installed() or installFailed().
      */
     void ensureInstalled();
 
@@ -502,7 +452,6 @@ private:
         None,            //!< no operation is running
         Install,         //!< ensureInstalled() is running (the archive download)
         ResolveRelease,  //!< the latest release API probe of the install
-        InstallPackage,  //!< the package manager install of the install
         Start,           //!< startServer() is running
         Health,          //!< healthCheck() is running
         Completion,      //!< completion() is running
@@ -522,7 +471,7 @@ private:
     QStringList libraryDirectories(const QString &binary) const;
     bool extractArchive(const QString &archivePath, QString *error);
     bool createArchiveLink(const ArchiveLink &link, const QString &installDirectory, QString *error);
-    bool verifyChecksum(QString *error);
+    bool verifyChecksum(const QString &archivePath, QString *error);
     QString findExtractedBinary(const QString &dir) const;
     QString archivePathForUrl(const QString &url) const;
     QString effectiveRelease() const;
@@ -539,59 +488,119 @@ private:
     void terminateManagedProcess();
     void resolveLatestRelease();
     void handleReleaseResponse(int httpStatus, const QByteArray &body);
-    void installWithPackageManager();
     void startInstallDownload(const QString &url);
     void handleInstallDownload(int httpStatus);
     void handleCompletionResponse(int httpStatus, const QByteArray &body);
 
-    const QSharedPointer<NetworkManager> m_networkManager; //!< the HTTP client of the plugin
+    /**
+     * @brief sendRequest starts one asynchronous HTTP request of the plugin
+     * @param method "GET" or "POST"
+     * @param url the URL of the request
+     * @param body the JSON body of a POST request (ignored by a GET)
+     * @param token the API token sent as the Bearer header (optional; it
+     *        must stay empty for the requests that do not go to the
+     *        llama.cpp service itself)
+     * @param idleTimeoutMs the transfer (inactivity) timeout of the request
+     * @param totalTimeoutMs the total timeout of the request (0: no bound)
+     * @param downloadPath the file the answer is streamed into (empty: the
+     *        answer is read into memory by the answer handler)
+     * @return true when the request was started
+     *
+     * The request runs as a QNetworkReply of the QNetworkAccessManager of
+     * the service: the service keeps the reply as the in-flight request of
+     * the running operation and its answer handlers are matched to that
+     * reply, so the answer of a cancelled or of a previous request can not
+     * reach the operation that runs now.
+     */
+    bool sendRequest(const QString &method, const QString &url, const QJsonObject &body,
+                     const QString &token, int idleTimeoutMs, int totalTimeoutMs,
+                     const QString &downloadPath);
+
+    /**
+     * @brief cancelActiveRequest drops the in-flight request of the operation
+     *
+     * The reply is aborted and its late answer is not reported any more
+     * (the request is given up on, for example at the end of the operation
+     * or at the abort() of an in-flight query).
+     */
+    void cancelActiveRequest();
+
+    /**
+     * @brief isRequestRunning true when the in-flight request is still running
+     * @return true when the reply of the running request has not finished
+     */
+    bool isRequestRunning() const;
+
     Config m_config; //!< the resolved configuration
     QSharedPointer<QProcess> m_process; //!< the managed llama-server process (no Qt parent)
-    QSharedPointer<QProcess> m_packageProcess; //!< the running package manager install (no Qt parent)
     QList<QSharedPointer<QProcess>> m_retiredProcesses; //!< the processes of the abandoned starts that are still exiting
     bool m_processStartedByPlugin = false; //!< true when the plugin launched it
     bool m_startWaitsForExistingService = false; //!< true when the start only health checks a service
     PendingOperation m_pendingOperation = PendingOperation::None; //!< the running operation
-    quint64 m_activeRequestId = 0; //!< the request ID of the in-flight request of the operation
+    QSharedPointer<QNetworkAccessManager> m_network; //!< the HTTP client of the plugin (no Qt parent)
+    QPointer<QNetworkReply> m_activeReply; //!< the in-flight reply of the running operation
+    QSharedPointer<QFile> m_downloadFile; //!< the streamed download target of the running install
+    QString m_activeUrl; //!< the URL of the in-flight request (the error messages)
+    QSharedPointer<QTimer> m_requestTimeout; //!< the total timeout timer of the in-flight request
+    int m_requestTimeoutMs = 0; //!< the total timeout of the in-flight request (0: no total bound)
     QSharedPointer<QTimer> m_healthPollTimer; //!< the health polling timer of the server start
     QSharedPointer<QTimer> m_stopTimer; //!< the kill fallback timer of the managed process
     QElapsedTimer m_startElapsed; //!< the start timeout clock
-    QString m_archivePath; //!< the download target of the running install
+    QString m_archivePath; //!< the final path of the downloaded release archive
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
 
 private slots:
     /**
+     * @brief onReplyFinished the in-flight request of the operation finished
+     *
+     * The handler of the QNetworkReply::finished() signal of the request of
+     * the running operation: the answer is matched to the operation through
+     * the in-flight reply (the sender() of the signal identifies it) and is
+     * routed to the handler of the operation that started the request.
+     */
+    void onReplyFinished();
+
+    /**
+     * @brief onReplyReadyRead the streamed download received more bytes
+     *
+     * The handler of the QNetworkReply::readyRead() signal of the download
+     * request: the answer bytes are written into the download target file
+     * as they arrive (a release archive is never held in memory).
+     */
+    void onReplyReadyRead();
+
+    /**
+     * @brief onRequestTimeout the total timeout of the in-flight request expired
+     */
+    void onRequestTimeout();
+
+    /**
      * @brief onNetworkResponse the answer of the request of the running operation
-     * @param requestId the ID of the request the answer belongs to
      * @param httpStatus the HTTP status of the answer
      * @param body the response body
      *
-     * The answer of a request that does not belong to the running
-     * operation (a late answer of a cancelled or of a previous request)
-     * is dropped, so the health probes can never answer a completion.
+     * The answer is routed to the handler of the operation that started the
+     * request (the release resolution, the health probe or the completion).
      */
-    void onNetworkResponse(quint64 requestId, int httpStatus, const QByteArray &body);
+    void onNetworkResponse(int httpStatus, const QByteArray &body);
 
     /**
      * @brief onNetworkDownloadFinished the streamed release archive download completed
-     * @param requestId the ID of the request the answer belongs to
      * @param httpStatus the HTTP status of the answer
      */
-    void onNetworkDownloadFinished(quint64 requestId, int httpStatus);
+    void onNetworkDownloadFinished(int httpStatus);
 
     /**
      * @brief onNetworkFailed the request of the running operation failed
-     * @param requestId the ID of the request that failed
      * @param error the failure message
      */
-    void onNetworkFailed(quint64 requestId, const QString &error);
+    void onNetworkFailed(const QString &error);
 
     /**
      * @brief onNetworkAuthenticationRequired the service challenged the API token
-     * @param requestId the ID of the request that was challenged
      */
-    void onNetworkAuthenticationRequired(quint64 requestId);
+    void onNetworkAuthenticationRequired();
 
     /**
      * @brief onServerProcessStarted the managed llama-server process started
@@ -610,19 +619,6 @@ private slots:
      * @param exitStatus the exit status of the process
      */
     void onServerProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
-
-    /**
-     * @brief onPackageProcessError the package manager install failed to start
-     * @param error the QProcess error
-     */
-    void onPackageProcessError(QProcess::ProcessError error);
-
-    /**
-     * @brief onPackageProcessFinished the package manager install exited
-     * @param exitCode the exit code of the process
-     * @param exitStatus the exit status of the process
-     */
-    void onPackageProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
 
     /**
      * @brief onHealthPollTimeout the health polling timer ticked

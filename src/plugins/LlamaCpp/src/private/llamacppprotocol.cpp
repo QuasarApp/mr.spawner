@@ -12,7 +12,6 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QHash>
-#include <QJsonArray>
 #include <QTimer>
 
 #include <cmath>
@@ -54,8 +53,6 @@ const QHash<QString, QString> &settingKeyMap() {
         {QStringLiteral("token"), QStringLiteral("llamaCppToken")},
         {QStringLiteral("binaryPath"), QStringLiteral("llamaCppBinaryPath")},
         {QStringLiteral("installDir"), QStringLiteral("llamaCppInstallDir")},
-        {QStringLiteral("installMethod"), QStringLiteral("llamaCppInstallMethod")},
-        {QStringLiteral("packageManager"), QStringLiteral("llamaCppPackageManager")},
         {QStringLiteral("downloadUrl"), QStringLiteral("llamaCppDownloadUrl")},
         {QStringLiteral("release"), QStringLiteral("llamaCppRelease")},
         {QStringLiteral("latestReleaseUrl"), QStringLiteral("llamaCppLatestReleaseUrl")},
@@ -120,25 +117,27 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
     // cancelled operation can not finish the operation that is running now.
     //
     // NOTE: QObject::connect() is qualified explicitly: the connect()
-    // method of the protocol interface hides the QObject member.
+    // method of the protocol interface hides the QObject member. The
+    // service object is reached with the -> operator of the shared pointer
+    // (the .data() method of the shared pointers is not used).
     if (!m_service.isNull()) {
-        QObject::connect(m_service.data(), &LlamaService::installed,
+        QObject::connect(m_service.operator->(), &LlamaService::installed,
                          this, &LlamaCppProtocol::onInstallSucceeded);
-        QObject::connect(m_service.data(), &LlamaService::installFailed,
+        QObject::connect(m_service.operator->(), &LlamaService::installFailed,
                          this, &LlamaCppProtocol::onInstallFailed);
-        QObject::connect(m_service.data(), &LlamaService::serverStarted,
+        QObject::connect(m_service.operator->(), &LlamaService::serverStarted,
                          this, &LlamaCppProtocol::onStartSucceeded);
-        QObject::connect(m_service.data(), &LlamaService::serverStartFailed,
+        QObject::connect(m_service.operator->(), &LlamaService::serverStartFailed,
                          this, &LlamaCppProtocol::onStartFailed);
-        QObject::connect(m_service.data(), &LlamaService::healthChecked,
+        QObject::connect(m_service.operator->(), &LlamaService::healthChecked,
                          this, &LlamaCppProtocol::onHealthSucceeded);
-        QObject::connect(m_service.data(), &LlamaService::healthCheckFailed,
+        QObject::connect(m_service.operator->(), &LlamaService::healthCheckFailed,
                          this, &LlamaCppProtocol::onHealthFailed);
-        QObject::connect(m_service.data(), &LlamaService::completionReady,
+        QObject::connect(m_service.operator->(), &LlamaService::completionReady,
                          this, &LlamaCppProtocol::onCompletionSucceeded);
-        QObject::connect(m_service.data(), &LlamaService::completionFailed,
+        QObject::connect(m_service.operator->(), &LlamaService::completionFailed,
                          this, &LlamaCppProtocol::onCompletionFailed);
-        QObject::connect(m_service.data(), &LlamaService::serverStopped,
+        QObject::connect(m_service.operator->(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
     }
 }
@@ -158,8 +157,7 @@ QString LlamaCppProtocol::displayName() const {
 QString LlamaCppProtocol::description() const {
     return QStringLiteral("The llama.cpp local model server protocol: installs and "
                           "launches the llama.cpp server (auto mode, with the pre-built "
-                          "release archive of the llama.cpp releases or with the system "
-                          "package manager of the llama.cpp install documentation), "
+                          "release archive of the official llama.cpp GitHub releases), "
                           "connects to an existing service at a user provided URL with "
                           "an optional API token (manual mode) or launches the server "
                           "from a model recommendation config with backend selection "
@@ -186,7 +184,6 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("port"), config.port);
     json.insert(QStringLiteral("configPath"), config.configPath);
     json.insert(QStringLiteral("binaryPath"), config.binaryPath);
-    json.insert(QStringLiteral("installMethod"), config.installMethod);
     json.insert(QStringLiteral("maxTokens"), config.maxTokens);
     json.insert(QStringLiteral("hasChecksum"), !config.checksum.isEmpty());
     json.insert(QStringLiteral("downloadUrl"), m_service->buildDownloadUrl());
@@ -194,23 +191,6 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
-
-    // The package manager installs of the llama.cpp install documentation
-    // (the "package" install method) of the current platform.
-    QJsonArray packageManagers;
-    for (const LlamaService::PackageInstall &install : m_service->packageInstalls()) {
-        QJsonObject entry;
-        entry.insert(QStringLiteral("name"), install.name);
-        entry.insert(QStringLiteral("command"), install.command());
-        entry.insert(QStringLiteral("source"), install.source);
-        packageManagers.append(entry);
-    }
-
-    json.insert(QStringLiteral("packageManagers"), packageManagers);
-
-    const LlamaService::PackageInstall selected = m_service->selectedPackageInstall();
-    json.insert(QStringLiteral("packageManager"), selected.name);
-    json.insert(QStringLiteral("packageInstallCommand"), selected.command());
 
     if (!valid) {
         json.insert(QStringLiteral("configurationError"), configError);
@@ -297,7 +277,11 @@ ToolResult LlamaCppProtocol::connect() {
     // The install and the start are asynchronous operations of the service
     // bridged with runServiceOperation().
     if (m_service->config().mode == LlamaService::Mode::Auto) {
-        emit progress(QStringLiteral("Ensuring the llama-server binary is available"));
+        // The progress of the lifecycle is reported through the log of the
+        // plugin (qInfo) and not through the progress signal of the
+        // protocol interface: that signal reports the progress of an
+        // in-flight model query, not the steps of a connection.
+        qInfo() << QStringLiteral("Ensuring the llama-server binary is available");
 
         const ToolResult install = runServiceOperation(Operation::Install);
         if (install.status == ToolStatus::Error) {
@@ -306,7 +290,7 @@ ToolResult LlamaCppProtocol::connect() {
         }
     }
 
-    emit progress(QStringLiteral("Connecting to the llama.cpp service"));
+    qInfo() << QStringLiteral("Connecting to the llama.cpp service");
 
     const ToolResult start = runServiceOperation(Operation::Start);
     if (start.status == ToolStatus::Error) {
@@ -389,7 +373,7 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
     m_operationValue.clear();
     m_operationError.clear();
 
-    LlamaService *service = m_service.data();
+    LlamaService &service = *m_service;
 
     // The operation is started on the service: it is an asynchronous
     // operation of the plugin (the Qt signal/slot machine of the plugin
@@ -398,19 +382,19 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
     // started below.
     switch (operation) {
     case Operation::Install:
-        service->ensureInstalled();
+        service.ensureInstalled();
         break;
     case Operation::Start:
-        service->startServer();
+        service.startServer();
         break;
     case Operation::Health:
-        service->healthCheck();
+        service.healthCheck();
         break;
     case Operation::Stop:
-        service->stopServer();
+        service.stopServer();
         break;
     case Operation::Completion:
-        service->completion(m_pendingPrompt);
+        service.completion(m_pendingPrompt);
         break;
     case Operation::None:
         break;
@@ -460,7 +444,7 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         // The service did not answer: the in-flight work of the operation
         // is cancelled (the request of a completion) and the structured
         // timeout error is returned.
-        service->abort();
+        service.abort();
         return errorResult(QStringLiteral("The llama.cpp service operation timed out"));
     }
 

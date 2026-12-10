@@ -266,8 +266,6 @@ const QStringList llamaSettingKeys = {
     QStringLiteral("llamaCppToken"),
     QStringLiteral("llamaCppBinaryPath"),
     QStringLiteral("llamaCppInstallDir"),
-    QStringLiteral("llamaCppInstallMethod"),
-    QStringLiteral("llamaCppPackageManager"),
     QStringLiteral("llamaCppDownloadUrl"),
     QStringLiteral("llamaCppRelease"),
     QStringLiteral("llamaCppLatestReleaseUrl"),
@@ -294,7 +292,6 @@ void LlamaCppTest::test() {
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
     autoModeLatestReleaseResolution();
-    autoModePackageManagerInstall();
     autoModeManagedServerLifecycle();
     configureSchemaValidation();
     configModeRecommendation();
@@ -1026,84 +1023,6 @@ void LlamaCppTest::autoModeSymlinkArchiveExtraction() {
              qPrintable(QStringLiteral("The symbolic link '%1' of the release archive was not "
                                        "extracted (connect error: %2)")
                                 .arg(linkName, installed.error)));
-
-    clearLlamaSettings();
-}
-
-void LlamaCppTest::autoModePackageManagerInstall() {
-    clearLlamaSettings();
-
-    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
-
-    // The configuration schema reports the install method (the default is
-    // the pre-built release archive of the llama.cpp releases) and the
-    // package manager installs of the llama.cpp install documentation of
-    // the current platform (the documented commands, for example
-    // "conda install -c conda-forge llama.cpp").
-    const QJsonObject configuration = protocol->configuration();
-    QCOMPARE(configuration.value(QStringLiteral("installMethod")).toString(),
-             QString(QStringLiteral("auto")));
-
-    const QJsonArray packageManagers = configuration.value(QStringLiteral("packageManagers")).toArray();
-    QVERIFY(!packageManagers.isEmpty());
-
-    bool condaFound = false;
-    for (const QJsonValue &value : packageManagers) {
-        const QJsonObject entry = value.toObject();
-        if (entry.value(QStringLiteral("name")).toString() != QLatin1String("conda-forge")) {
-            continue;
-        }
-
-        QCOMPARE(entry.value(QStringLiteral("command")).toString(),
-                 QString(QStringLiteral("conda install -c conda-forge llama.cpp")));
-        condaFound = true;
-    }
-
-    QVERIFY2(condaFound,
-             qPrintable(QStringLiteral("The conda-forge install of the llama.cpp install "
-                                       "documentation is missing")));
-
-    // The package manager selected on this system is one of the documented
-    // installs (empty when no documented package manager is available).
-    const QString selectedCommand =
-            configuration.value(QStringLiteral("packageInstallCommand")).toString();
-    if (!selectedCommand.isEmpty()) {
-        bool documented = false;
-        for (const QJsonValue &value : packageManagers) {
-            if (value.toObject().value(QStringLiteral("command")).toString() == selectedCommand) {
-                documented = true;
-            }
-        }
-
-        QVERIFY2(documented, qPrintable(selectedCommand));
-    }
-
-    // An unknown install method is a structured configuration error.
-    setLlamaSetting(QStringLiteral("llamaCppInstallMethod"), QStringLiteral("turbo"));
-    QVERIFY(protocol->configuration().contains(QStringLiteral("configurationError")));
-
-    MrSpawner::ToolResult connect = protocol->connect();
-    QVERIFY(!connect.isSuccessful());
-    QVERIFY(connect.error.contains(QStringLiteral("llamaCppInstallMethod")));
-
-    // The "package" install method runs the documented command of the
-    // selected package manager: a package manager that is not available on
-    // the system is reported as a structured start failure (the install
-    // never runs a command that is not documented).
-    setLlamaSetting(QStringLiteral("llamaCppInstallMethod"), QStringLiteral("package"));
-    setLlamaSetting(QStringLiteral("llamaCppPackageManager"),
-                    QStringLiteral("mrspawner-missing-package-manager"));
-    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
-    setLlamaSetting(QStringLiteral("llamaCppBinaryPath"),
-                    QDir(m_temp->path()).filePath(QStringLiteral("missing/llama-server")));
-    setLlamaSetting(QStringLiteral("llamaCppInstallDir"),
-                    QDir(m_temp->path()).filePath(QStringLiteral("package-install")));
-
-    connect = protocol->connect();
-    QVERIFY(!connect.isSuccessful());
-    QVERIFY2(connect.error.contains(QStringLiteral("mrspawner-missing-package-manager")),
-             qPrintable(connect.error));
-    QVERIFY(!protocol->isConnected());
 
     clearLlamaSettings();
 }

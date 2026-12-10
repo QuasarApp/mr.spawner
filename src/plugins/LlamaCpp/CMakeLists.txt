@@ -22,9 +22,16 @@ find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
 # The tar archive support of the plugin: the llama.cpp release archives
 # (.tar.gz on Linux/macOS, .zip on Windows) are extracted with the
 # libarchive library instead of the system tar tool, which is not
-# guaranteed to be installed on the target system. libarchive and its
-# gzip/deflate dependency zlib are git submodules of the project and are
-# built as static libraries that are linked into the plugin module.
+# guaranteed to be installed on the target system.
+#
+# libarchive is the only dependency the plugin declares: its CMake does
+# not vendor the libraries of the optional formats it supports (it runs
+# find_package() for every one of them - see the ENABLE_ZLIB/LZ4/LZMA/...
+# options below), so the gzip/deflate support of the release archives is
+# provided by the zlib git submodule of the project through the own
+# FindZLIB run of libarchive (the ZLIB_INCLUDE_DIR/ZLIB_LIBRARY variables
+# below). The submodule targets are built as static libraries and are
+# linked into the plugin transitively through archive_static.
 #
 # The options below keep the libarchive build minimal (the library only,
 # no command line tools, no tests, no install rules, no optional
@@ -73,53 +80,56 @@ set(ENABLE_OPENSSL OFF)
 set(ENABLE_MD OFF)
 set(ENABLE_CNG OFF)
 
-# BUILD_SHARED_LIBS is scoped to the plugin subdirectory (a normal
-# variable): libarchive builds only its static archive_static target and
-# the Qt libraries of the project keep their explicit library types.
-set(BUILD_SHARED_LIBS OFF)
-
-# The zlib submodule is built as a static library (zlibstatic) and the
-# FindZLIB module of libarchive is pointed at it (the bundled zlib.h and
-# the built zlibstatic library), so libarchive gets the gzip support on
-# every platform (the Windows runners have no system zlib). The paths are
-# resolved against the repository root (not CMAKE_SOURCE_DIR) so the
-# module also works when the project is embedded in another project.
-#
-# The ZLIB_LIBRARY value is the zlibstatic target name (not a file path
-# and not the $<TARGET_FILE:zlibstatic> generator expression): the
-# libarchive CMake runs try_compile checks with ZLIB_LIBRARY at configure
-# time (the ZLIB_WINAPI/ZLIB_DLL checks on Windows) and a generator
-# expression there fails the check project generation ("No target
-# zlibstatic"); with the target name, target_link_libraries() of
-# libarchive links the zlibstatic target, so its PUBLIC include
-# directories (the source directory with zlib.h and the build directory
-# with the generated zconf.h) and the build order propagate to the
-# libarchive targets.
+# The submodules of the plugin are added with EXCLUDE_FROM_ALL: only the
+# static targets that are linked into the plugin (archive_static and its
+# zlibstatic dependency) are built, the shared variants of the two
+# libraries stay out of the default build. BUILD_SHARED_LIBS is not used
+# anywhere in the project: the target type of the plugin is set by the
+# qt_add_library() command below and the submodule targets are static by
+# their own definition.
 get_filename_component(MRSPAWNER_REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../.. ABSOLUTE)
 
-add_subdirectory(${MRSPAWNER_REPO_ROOT}/submodules/zlib ${CMAKE_BINARY_DIR}/submodules/zlib)
+add_subdirectory(${MRSPAWNER_REPO_ROOT}/submodules/zlib
+                 ${CMAKE_BINARY_DIR}/submodules/zlib EXCLUDE_FROM_ALL)
 
-set(ZLIB_INCLUDE_DIR "${MRSPAWNER_REPO_ROOT}/submodules/zlib"
-    CACHE FILEPATH "The bundled zlib headers of the Mr.Spawner build" FORCE)
-set(ZLIB_LIBRARY "zlibstatic"
-    CACHE FILEPATH "The bundled zlib target of the Mr.Spawner build" FORCE)
+# The zlib of the libarchive build: the FindZLIB module of libarchive is
+# pointed at the bundled zlib (the zlib.h of the submodule source tree and
+# the zlibstatic target that is built from it), so libarchive gets the
+# gzip/deflate support on every platform (the Windows runners have no
+# system zlib). Both values are NORMAL variables of this directory scope
+# (no cache entries are written and no global option of the project is
+# overwritten): the libarchive CMakeLists runs in the subdirectory scope
+# that inherits them, its find_package(ZLIB) sees the values and skips
+# its own search, and the ZLIB_LIBRARIES list of FindZLIB takes the
+# zlibstatic target name - target_link_libraries() of libarchive links
+# that target, so its PUBLIC include directories (the source directory
+# with zlib.h and the build directory with the generated zconf.h) and the
+# build order propagate to the libarchive targets and to the plugin.
+set(ZLIB_INCLUDE_DIR "${MRSPAWNER_REPO_ROOT}/submodules/zlib")
+set(ZLIB_LIBRARY "zlibstatic")
 
-add_subdirectory(${MRSPAWNER_REPO_ROOT}/submodules/libarchive ${CMAKE_BINARY_DIR}/submodules/libarchive)
+add_subdirectory(${MRSPAWNER_REPO_ROOT}/submodules/libarchive
+                 ${CMAKE_BINARY_DIR}/submodules/libarchive EXCLUDE_FROM_ALL)
 
 file(GLOB_RECURSE SOURCE_CPP
     "src/*.cpp"
     "src/*.h"
 )
 
-add_library(${CURRENT_PROJECT} MODULE ${SOURCE_CPP})
+# The plugin target is created with the qt_add_library() command of Qt: it
+# chooses the target type (the MODULE keyword of a plugin library) and it
+# runs the Qt target finalization (the AUTOMOC/AUTOUIC/AUTORCC handling of
+# the Qt headers and the plugin metadata) of the target.
+qt_add_library(${CURRENT_PROJECT} MODULE ${SOURCE_CPP})
 
 # The plugin is built against the public interfaces of the project, the
 # QuasarAppLib configuration system (the QuasarAppUtils::Settings service
 # provides the llamaCpp* settings of the plugin), the libarchive static
-# library with its bundled zlib (the release archive extraction) and Qt
-# Core and Qt Network.
+# library (the release archive extraction; its gzip/deflate support comes
+# with the bundled zlibstatic target that libarchive links) and Qt Core
+# and Qt Network.
 target_link_libraries(${CURRENT_PROJECT} PRIVATE
-    Interfaces QuasarApp archive_static zlibstatic
+    Interfaces QuasarApp archive_static
     Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Network)
 
 target_include_directories(${CURRENT_PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
