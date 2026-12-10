@@ -1,0 +1,10 @@
+{
+    "MrSpawner.PluginData": {
+        "name": "binary_skills",
+        "version": "@MRSPAWNER_VERSION@",
+        "vendor": "QuasarApp group",
+        "license": "GPL-3.0-or-later",
+        "description": "The binary skills of the Mr.Spawner agent: every skill is a directory that bundles executable tools along with Markdown documentation",
+        "skillExtension": "dir"
+    }
+}

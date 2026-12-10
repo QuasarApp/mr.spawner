@@ -5,7 +5,15 @@
         "plugins/mrspawner-basetools",
         "plugins/mrspawner-basetools.dll",
         "plugins/libmrspawner-basetools.so",
-        "plugins/libmrspawner-basetools.dylib"
+        "plugins/libmrspawner-basetools.dylib",
+        "plugins/mrspawner-promptbasedskills",
+        "plugins/mrspawner-promptbasedskills.dll",
+        "plugins/libmrspawner-promptbasedskills.so",
+        "plugins/libmrspawner-promptbasedskills.dylib",
+        "plugins/mrspawner-binaryskills",
+        "plugins/mrspawner-binaryskills.dll",
+        "plugins/libmrspawner-binaryskills.so",
+        "plugins/libmrspawner-binaryskills.dylib"
     ],
     "name": "mrspawner",
     "publisher": "QuasarApp group",
