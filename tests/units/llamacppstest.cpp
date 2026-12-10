@@ -542,11 +542,29 @@ void LlamaCppTest::autoModeInstallFailure() {
     // The explicit release tag and backend of the configuration are
     // carried into the built URL (the llama.cpp release asset scheme).
     setLlamaSetting(QStringLiteral("llamaCppRelease"), QStringLiteral("b99999"));
+
+    // The backend of the built URL is the archive backend of the current
+    // platform: the llama.cpp releases carry the Metal support in the
+    // base macOS archive and publish no CUDA archive for macOS, so the
+    // cuda backend builds no download URL on macOS (the install reports
+    // the structured "can not be built for the current platform" error
+    // there) and the Metal archive of the platform is the asserted one.
+#ifdef Q_OS_MACOS
     setLlamaSetting(QStringLiteral("llamaCppBackend"), QStringLiteral("cuda"));
+    QVERIFY(protocol->configuration().value(QStringLiteral("downloadUrl")).toString().isEmpty());
+    setLlamaSetting(QStringLiteral("llamaCppBackend"), QStringLiteral("metal"));
+#else
+    setLlamaSetting(QStringLiteral("llamaCppBackend"), QStringLiteral("cuda"));
+#endif
+
     const QString releaseUrl = protocol->configuration()
                                        .value(QStringLiteral("downloadUrl")).toString();
     QVERIFY2(releaseUrl.contains(QStringLiteral("/download/b99999/")), qPrintable(releaseUrl));
+#ifdef Q_OS_MACOS
+    QVERIFY2(releaseUrl.contains(QStringLiteral("-bin-macos-")), qPrintable(releaseUrl));
+#else
     QVERIFY2(releaseUrl.contains(QStringLiteral("cuda-")), qPrintable(releaseUrl));
+#endif
 
     // With an unreachable download URL the connect reports the failure
     // of the download as a structured error (the message carries the
