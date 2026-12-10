@@ -28,46 +28,50 @@ find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
 #
 # The options below keep the libarchive build minimal (the library only,
 # no command line tools, no tests, no install rules, no optional
-# compression/crypto backends); they are set as cache variables with
-# FORCE because the option() calls of the libarchive CMakeLists run with
-# the CMP0077 policy of their own cmake_minimum_required scope.
-set(ENABLE_TEST OFF CACHE BOOL "" FORCE)
-set(ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
-set(ENABLE_WERROR OFF CACHE BOOL "" FORCE)
-set(ENABLE_COVERAGE OFF CACHE BOOL "" FORCE)
-set(ENABLE_TAR OFF CACHE BOOL "" FORCE)
-set(ENABLE_TAR_SHARED OFF CACHE BOOL "" FORCE)
-set(ENABLE_CPIO OFF CACHE BOOL "" FORCE)
-set(ENABLE_CPIO_SHARED OFF CACHE BOOL "" FORCE)
-set(ENABLE_CAT OFF CACHE BOOL "" FORCE)
-set(ENABLE_CAT_SHARED OFF CACHE BOOL "" FORCE)
-set(ENABLE_UNZIP OFF CACHE BOOL "" FORCE)
-set(ENABLE_UNZIP_SHARED OFF CACHE BOOL "" FORCE)
-set(ENABLE_XATTR OFF CACHE BOOL "" FORCE)
-set(ENABLE_ACL OFF CACHE BOOL "" FORCE)
-set(ENABLE_ICONV OFF CACHE BOOL "" FORCE)
-set(ENABLE_LIBB2 OFF CACHE BOOL "" FORCE)
-set(ENABLE_LZ4 OFF CACHE BOOL "" FORCE)
-set(ENABLE_LZMA OFF CACHE BOOL "" FORCE)
-set(ENABLE_ZSTD OFF CACHE BOOL "" FORCE)
-set(ENABLE_LZO OFF CACHE BOOL "" FORCE)
-set(ENABLE_LIBXML2 OFF CACHE BOOL "" FORCE)
-set(ENABLE_BSDXML OFF CACHE BOOL "" FORCE)
-set(ENABLE_EXPAT OFF CACHE BOOL "" FORCE)
-set(ENABLE_PCREPOSIX OFF CACHE BOOL "" FORCE)
-set(ENABLE_PCRE2POSIX OFF CACHE BOOL "" FORCE)
+# compression/crypto backends). They are set as NORMAL variables of this
+# directory scope (not as global cache entries with FORCE): the libarchive
+# CMakeLists runs with the CMP0077 NEW policy of its own
+# cmake_minimum_required(VERSION 3.17), so its option() calls see the
+# normal variables of the enclosing scope and do NOT create or overwrite
+# the cache entries - the generic global options of the project (and of
+# the other subprojects) stay untouched.
+set(ENABLE_TEST OFF)
+set(ENABLE_INSTALL OFF)
+set(ENABLE_WERROR OFF)
+set(ENABLE_COVERAGE OFF)
+set(ENABLE_TAR OFF)
+set(ENABLE_TAR_SHARED OFF)
+set(ENABLE_CPIO OFF)
+set(ENABLE_CPIO_SHARED OFF)
+set(ENABLE_CAT OFF)
+set(ENABLE_CAT_SHARED OFF)
+set(ENABLE_UNZIP OFF)
+set(ENABLE_UNZIP_SHARED OFF)
+set(ENABLE_XATTR OFF)
+set(ENABLE_ACL OFF)
+set(ENABLE_ICONV OFF)
+set(ENABLE_LIBB2 OFF)
+set(ENABLE_LZ4 OFF)
+set(ENABLE_LZMA OFF)
+set(ENABLE_ZSTD OFF)
+set(ENABLE_LZO OFF)
+set(ENABLE_LIBXML2 OFF)
+set(ENABLE_BSDXML OFF)
+set(ENABLE_EXPAT OFF)
+set(ENABLE_PCREPOSIX OFF)
+set(ENABLE_PCRE2POSIX OFF)
 # ENABLE_LIBGCC stays ON: the libarchive CMakeLists raises a FATAL_ERROR
 # ("libgcc not found.") in the POSIX regex fallback branch when it is
 # OFF and the platform libc has no regcomp (the Windows cross builds).
 # The library itself does not use the POSIX regular expressions (only
 # the disabled tar command line tool does), so finding libgcc there is
 # harmless.
-set(ENABLE_LIBGCC ON CACHE BOOL "" FORCE)
-set(ENABLE_MBEDTLS OFF CACHE BOOL "" FORCE)
-set(ENABLE_NETTLE OFF CACHE BOOL "" FORCE)
-set(ENABLE_OPENSSL OFF CACHE BOOL "" FORCE)
-set(ENABLE_MD OFF CACHE BOOL "" FORCE)
-set(ENABLE_CNG OFF CACHE BOOL "" FORCE)
+set(ENABLE_LIBGCC ON)
+set(ENABLE_MBEDTLS OFF)
+set(ENABLE_NETTLE OFF)
+set(ENABLE_OPENSSL OFF)
+set(ENABLE_MD OFF)
+set(ENABLE_CNG OFF)
 
 # BUILD_SHARED_LIBS is scoped to the plugin subdirectory (a normal
 # variable): libarchive builds only its static archive_static target and

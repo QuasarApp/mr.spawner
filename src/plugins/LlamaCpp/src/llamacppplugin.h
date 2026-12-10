@@ -17,7 +17,6 @@
 #include <QSharedPointer>
 
 class QJsonObject;
-class QThread;
 
 namespace MrSpawner {
 
@@ -31,7 +30,10 @@ class NetworkManager;
  * operating modes:
  *
  * - auto (default): installs the llama.cpp runtime when it is not
- *   available and launches the server with the default arguments;
+ *   available (the pre-built release archive of the llama.cpp releases or,
+ *   with the llamaCppInstallMethod "package" setting, the system package
+ *   manager of the llama.cpp install documentation) and launches the
+ *   server with the default arguments;
  * - manual: connects to an existing llama.cpp service at a user
  *   provided URL with an optional API token;
  * - config: reads the model recommendation configuration file with the
@@ -49,11 +51,13 @@ class NetworkManager;
  *
  * The plugin owns one NetworkManager instance (the field m_networkManager)
  * that processes all HTTP requests of the plugin as asynchronous Qt
- * requests, and it runs the lifecycle service (LlamaService) on a
- * dedicated worker thread (the field m_serviceThread): the server start
- * with its health polling, the process watching and the network traffic
- * never block the main thread of the agent. All the plugin objects are
- * owned by QSharedPointers (the Qt parent system is not used for the
+ * requests, and it runs the lifecycle service (LlamaService) in the
+ * thread of the agent: the plugin does NOT create a physical thread of
+ * its own - the whole lifecycle (the server start with its health
+ * polling, the process watching and the network traffic) is an
+ * asynchronous signal/slot machine that is processed by the event loop
+ * of the thread, so nothing blocks that thread. All the plugin objects
+ * are owned by QSharedPointers (the Qt parent system is not used for the
  * smart-pointer owned objects of the plugin).
  */
 class LlamaCppPlugin : public IPlugin, public IProtocolProvider {
@@ -78,8 +82,8 @@ public:
 
 private:
     /**
-     * @brief shutdownService stops the managed server on the service
-     *  thread and stops the worker thread of the plugin
+     * @brief shutdownService stops the managed server of the lifecycle
+     *  service and releases the plugin objects
      *
      * Called by shutdown() before the protocol and the service are
      * released and by the destructor as the safety net for the case the
@@ -89,7 +93,6 @@ private:
 
     QSharedPointer<LlamaService> m_service; //!< the shared lifecycle service (no Qt parent)
     QSharedPointer<NetworkManager> m_networkManager; //!< the HTTP client of the plugin (no Qt parent)
-    QSharedPointer<QThread> m_serviceThread; //!< the worker thread that runs the service
     QList<QSharedPointer<INetworkProtocol>> m_protocols; //!< the protocols of the plugin
 };
 

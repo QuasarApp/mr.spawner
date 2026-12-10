@@ -60,13 +60,18 @@ private:
     void manualModeAgainstFakeService();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
+    void autoModeSymlinkArchiveExtraction();
     void autoModeLatestReleaseResolution();
+    void autoModePackageManagerInstall();
+    void autoModeManagedServerLifecycle();
+    void configureSchemaValidation();
     void configModeRecommendation();
     void configModeErrors();
 
     MrSpawner::ToolResult runQuery(const QString &prompt = QString());
     void setLlamaSetting(const QString &key, const QString &value);
     void clearLlamaSettings();
+    QString fakeServerProgram() const;
 
     MrSpawner::PluginManager *m_pluginManager = nullptr;
     MrSpawner::INetworkProtocolManager *m_protocolManager = nullptr;

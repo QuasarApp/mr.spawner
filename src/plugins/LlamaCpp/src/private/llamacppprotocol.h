@@ -15,7 +15,7 @@
 #include <QSharedPointer>
 #include <QStringList>
 
-#include <functional>
+class QEventLoop;
 
 namespace MrSpawner {
 
@@ -31,7 +31,10 @@ namespace MrSpawner {
  * through the protocol interface:
  *
  * - auto (default): connect() installs the llama.cpp runtime when it is
- *   not available and launches the server with the default arguments;
+ *   not available (the pre-built release archive of the llama.cpp
+ *   releases or - with the llamaCppInstallMethod "package" setting - the
+ *   system package manager of the llama.cpp install documentation) and
+ *   launches the server with the default arguments;
  * - manual: the protocol connects to an existing llama.cpp service at
  *   the configured URL with the optional API token;
  * - from model recommendation config: connect() launches the server
@@ -39,17 +42,24 @@ namespace MrSpawner {
  *   recommendation config file.
  *
  * The lifecycle operations of the service (install, start, health check,
- * completion, stop) are asynchronous Qt operations that run on the
- * service thread of the plugin (a worker thread, so the process watching
- * and the network traffic never block the main thread of the agent). The
- * synchronous protocol interface methods bridge them with
- * runServiceOperation(): the operation is dispatched to the service
- * thread as a queued invocation and its result signal is waited for with
- * a bounded event loop, so the protocol never runs a blocking wait loop
- * of its own.
+ * completion, stop) are asynchronous Qt operations and the whole plugin
+ * runs in the thread of the agent: no physical thread of its own is
+ * created and nothing blocks that thread (the server start with its
+ * health polling, the process watching and the network traffic are
+ * processed by the event loop of the thread). The synchronous protocol
+ * interface methods bridge them with runServiceOperation(): the operation
+ * is started on the service and its result is waited for with a bounded
+ * event loop, so the protocol never runs a blocking wait loop of its own.
+ *
+ * The result signals of the service are handled by the private slots of
+ * the protocol (no signal is passed as an argument of a method and no
+ * lambda is used as a handler): every slot checks the operation it
+ * belongs to, so the answer of a previous or of a cancelled operation can
+ * not finish the operation that is running now.
  *
  * configuration()/configure() expose and apply the llamaCpp* settings of
- * the QuasarApp configuration service as the JSON protocol configuration,
+ * the QuasarApp configuration service as the JSON protocol configuration
+ * (the API token is reported masked, it is never exposed in plain text),
  * models()/activeModel()/selectModel() expose the .gguf model of the
  * configuration, connect()/disconnect() run the lifecycle (install,
  * start, health check, stop/cleanup) and query() runs a text completion
@@ -89,12 +99,15 @@ public:
 
 private:
     /**
-     * @brief The ServiceOutcome enum of a bridged service operation
+     * @brief The Operation enum of the bridged service operation
      */
-    enum class ServiceOutcome {
-        Success, //!< the operation reported its success signal
-        Failure, //!< the operation reported its failure signal
-        Timeout  //!< the operation did not answer in time
+    enum class Operation {
+        None,       //!< no operation is running
+        Install,    //!< ensureInstalled() of the service
+        Start,      //!< startServer() of the service
+        Health,     //!< healthCheck() of the service
+        Stop,       //!< stopServer() of the service
+        Completion  //!< completion() of the service
     };
 
     /**
@@ -105,27 +118,103 @@ private:
     static ToolResult errorResult(const QString &message);
 
     /**
-     * @brief runServiceOperation bridges an asynchronous service operation
+     * @brief runServiceOperation starts an asynchronous service operation
+     *  and waits for its result
      *
-     * Dispatches the operation to the thread of the service as a queued
-     * invocation and waits for its result signal with a bounded event
-     * loop (the operationTimeoutMs watchdog is the safety net; the real
-     * bounds are the timeouts of the service and of its network
-     * requests). On the timeout the in-flight work of the service is
-     * aborted and the structured timeout error is returned.
-     * @param successSignal the success signal of the service operation
-     * @param failureSignal the failure signal of the service operation
-     *        (nullptr when the operation has no failure signal)
-     * @param operation the operation to run on the service thread
+     * The operation is started on the service (the asynchronous signal/slot
+     * machine of the plugin) and its result signal is waited for with a
+     * bounded event loop (the operation timeout of the operation is the
+     * safety net; the real bounds are the timeouts of the service and of
+     * its network requests). The result slots of the protocol report the
+     * outcome; on the timeout the in-flight work of the service is
+     * cancelled and the structured timeout error is returned.
+     * @param operation the service operation to run
      * @return the ToolResult of the operation
      */
-    ToolResult runServiceOperation(
-            void (LlamaService::*successSignal)(const QString &),
-            void (LlamaService::*failureSignal)(const QString &),
-            const std::function<void(LlamaService *)> &operation);
+    ToolResult runServiceOperation(Operation operation);
+
+    /**
+     * @brief finishOperation records the outcome of the running operation
+     *  and releases the waiting event loop
+     * @param value the value of the success signal of the operation
+     * @param error the failure message of the operation
+     * @param failed true when the operation reported its failure signal
+     * @param timedOut true when the operation did not answer in time
+     */
+    void finishOperation(const QString &value, const QString &error,
+                         bool failed, bool timedOut);
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
+
+    Operation m_pendingOperation = Operation::None; //!< the bridged operation of the moment
+    bool m_operationSettled = false; //!< true when the operation already reported its result
+    QString m_pendingPrompt; //!< the prompt of the bridged completion
+    bool m_operationFailed = false; //!< true when the operation reported a failure
+    bool m_operationTimedOut = false; //!< true when the operation did not answer in time
+    QString m_operationValue; //!< the value of the success signal of the operation
+    QString m_operationError; //!< the failure message of the operation
+    QEventLoop *m_waitLoop = nullptr; //!< the event loop waiting for the operation
+
+private slots:
+    /**
+     * @brief onInstallSucceeded the llama.cpp runtime is installed
+     * @param message the status message of the install
+     */
+    void onInstallSucceeded(const QString &message);
+
+    /**
+     * @brief onInstallFailed the install of the llama.cpp runtime failed
+     * @param error the failure message
+     */
+    void onInstallFailed(const QString &error);
+
+    /**
+     * @brief onStartSucceeded the llama.cpp server is running
+     * @param message the status message of the start
+     */
+    void onStartSucceeded(const QString &message);
+
+    /**
+     * @brief onStartFailed the llama.cpp server could not be started
+     * @param error the failure message
+     */
+    void onStartFailed(const QString &error);
+
+    /**
+     * @brief onHealthSucceeded the health endpoint answered
+     * @param body the health JSON body of the server
+     */
+    void onHealthSucceeded(const QString &body);
+
+    /**
+     * @brief onHealthFailed the health endpoint did not answer
+     * @param error the failure message
+     */
+    void onHealthFailed(const QString &error);
+
+    /**
+     * @brief onCompletionSucceeded the completion of the service arrived
+     * @param text the generated text
+     */
+    void onCompletionSucceeded(const QString &text);
+
+    /**
+     * @brief onCompletionFailed the completion of the service failed
+     * @param error the failure message
+     */
+    void onCompletionFailed(const QString &error);
+
+    /**
+     * @brief onStopSucceeded the server started by the plugin was stopped
+     * @param message the status message of the stop
+     */
+    void onStopSucceeded(const QString &message);
+
+    /**
+     * @brief onOperationTimedOut the running operation did not answer in time
+     */
+    void onOperationTimedOut();
 };
 
 }

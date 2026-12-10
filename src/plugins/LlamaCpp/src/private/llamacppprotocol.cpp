@@ -9,24 +9,38 @@
 
 #include "Settings/settings.h"
 
-#include <QHash>
+#include <QCoreApplication>
 #include <QEventLoop>
+#include <QHash>
+#include <QJsonArray>
 #include <QTimer>
+
+#include <cmath>
 
 namespace {
 
 /**
- * @brief operationTimeoutMs the watchdog timeout of a bridged service
- *  operation
+ * @brief lifecycleOperationTimeoutMs the watchdog timeout of a lifecycle
+ *  service operation (install, start, health check, stop)
  *
  * The safety net of the protocol bridge: the lifecycle operations of the
  * service are bounded by their own timeouts (the health request timeout,
  * the start timeout, the request timeout of the network manager and the
  * process stop timeout), so the watchdog only fires when the service
- * thread stops answering. The timeout stays below the 300s QTest
- * per-function watchdog of the test suite.
+ * stops answering. The timeout stays below the 300s QTest per-function
+ * watchdog of the test suite.
  */
-constexpr int operationTimeoutMs = 240000;
+constexpr int lifecycleOperationTimeoutMs = 240000;
+
+/**
+ * @brief queryOperationTimeoutMs the watchdog timeout of a completion
+ *
+ * A completion is a legitimate long running operation (a CPU server
+ * generates for as long as the model answers), so its watchdog is far
+ * longer than the one of the lifecycle operations; the real bound of the
+ * request is its idle (transfer) timeout of the service.
+ */
+constexpr int queryOperationTimeoutMs = 900000;
 
 /**
  * @brief settingKeyMap the mapping of the JSON configuration keys of the
@@ -40,15 +54,19 @@ const QHash<QString, QString> &settingKeyMap() {
         {QStringLiteral("token"), QStringLiteral("llamaCppToken")},
         {QStringLiteral("binaryPath"), QStringLiteral("llamaCppBinaryPath")},
         {QStringLiteral("installDir"), QStringLiteral("llamaCppInstallDir")},
+        {QStringLiteral("installMethod"), QStringLiteral("llamaCppInstallMethod")},
+        {QStringLiteral("packageManager"), QStringLiteral("llamaCppPackageManager")},
         {QStringLiteral("downloadUrl"), QStringLiteral("llamaCppDownloadUrl")},
         {QStringLiteral("release"), QStringLiteral("llamaCppRelease")},
         {QStringLiteral("latestReleaseUrl"), QStringLiteral("llamaCppLatestReleaseUrl")},
+        {QStringLiteral("checksum"), QStringLiteral("llamaCppChecksum")},
         {QStringLiteral("backend"), QStringLiteral("llamaCppBackend")},
         {QStringLiteral("cudaVersion"), QStringLiteral("llamaCppCudaVersion")},
         {QStringLiteral("model"), QStringLiteral("llamaCppModel")},
         {QStringLiteral("configPath"), QStringLiteral("llamaCppConfigPath")},
         {QStringLiteral("port"), QStringLiteral("llamaCppPort")},
         {QStringLiteral("startTimeoutMs"), QStringLiteral("llamaCppStartTimeoutMs")},
+        {QStringLiteral("maxTokens"), QStringLiteral("llamaCppMaxTokens")},
     };
 
     return map;
@@ -56,16 +74,33 @@ const QHash<QString, QString> &settingKeyMap() {
 
 /**
  * @brief jsonToString converts a JSON configuration value to the string
- *  form that the QuasarApp configuration service stores (the numbers are
- *  converted to their decimal text form)
+ *  form that the QuasarApp configuration service stores
+ *
+ * The numbers are converted in their fixed ('f') decimal text form: the
+ * default QString::number(double) form is the %g form, so a large value
+ * (for example {"startTimeoutMs": 1000000}) would be stored as "1e+06"
+ * and the integer settings of the plugin could not parse it back (the bad
+ * value would stay saved). An integer value is stored as an integer, a
+ * fractional one in the fixed form without an exponent.
  */
 QString jsonToString(const QJsonValue &value) {
     if (value.isString()) {
         return value.toString();
     }
 
+    if (value.isBool()) {
+        return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
+    }
+
     if (value.isDouble()) {
-        return QString::number(value.toDouble());
+        const double number = value.toDouble();
+
+        if (std::isfinite(number) && number == std::floor(number) &&
+                std::fabs(number) <= 9e18) {
+            return QString::number(static_cast<qlonglong>(number));
+        }
+
+        return QString::number(number, 'f', 6);
     }
 
     return QString();
@@ -78,6 +113,34 @@ namespace MrSpawner {
 LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                                    QObject *parent)
     : INetworkProtocol(parent), m_service(service) {
+    // The result signals of the service are connected ONCE to the private
+    // slots of the protocol (no signal is passed as an argument of a
+    // method and no lambda is used as a handler). Every slot checks the
+    // operation it belongs to, so the answer of a previous or of a
+    // cancelled operation can not finish the operation that is running now.
+    //
+    // NOTE: QObject::connect() is qualified explicitly: the connect()
+    // method of the protocol interface hides the QObject member.
+    if (!m_service.isNull()) {
+        QObject::connect(m_service.data(), &LlamaService::installed,
+                         this, &LlamaCppProtocol::onInstallSucceeded);
+        QObject::connect(m_service.data(), &LlamaService::installFailed,
+                         this, &LlamaCppProtocol::onInstallFailed);
+        QObject::connect(m_service.data(), &LlamaService::serverStarted,
+                         this, &LlamaCppProtocol::onStartSucceeded);
+        QObject::connect(m_service.data(), &LlamaService::serverStartFailed,
+                         this, &LlamaCppProtocol::onStartFailed);
+        QObject::connect(m_service.data(), &LlamaService::healthChecked,
+                         this, &LlamaCppProtocol::onHealthSucceeded);
+        QObject::connect(m_service.data(), &LlamaService::healthCheckFailed,
+                         this, &LlamaCppProtocol::onHealthFailed);
+        QObject::connect(m_service.data(), &LlamaService::completionReady,
+                         this, &LlamaCppProtocol::onCompletionSucceeded);
+        QObject::connect(m_service.data(), &LlamaService::completionFailed,
+                         this, &LlamaCppProtocol::onCompletionFailed);
+        QObject::connect(m_service.data(), &LlamaService::serverStopped,
+                         this, &LlamaCppProtocol::onStopSucceeded);
+    }
 }
 
 ProtocolType LlamaCppProtocol::type() const {
@@ -94,10 +157,12 @@ QString LlamaCppProtocol::displayName() const {
 
 QString LlamaCppProtocol::description() const {
     return QStringLiteral("The llama.cpp local model server protocol: installs and "
-                          "launches the llama.cpp server (auto mode), connects to an "
-                          "existing service at a user provided URL with an optional "
-                          "API token (manual mode) or launches the server from a "
-                          "model recommendation config with backend selection "
+                          "launches the llama.cpp server (auto mode, with the pre-built "
+                          "release archive of the llama.cpp releases or with the system "
+                          "package manager of the llama.cpp install documentation), "
+                          "connects to an existing service at a user provided URL with "
+                          "an optional API token (manual mode) or launches the server "
+                          "from a model recommendation config with backend selection "
                           "(config mode), and runs text completions against the "
                           "/completion endpoint of the service.");
 }
@@ -111,16 +176,41 @@ QJsonObject LlamaCppProtocol::configuration() const {
 
     json.insert(QStringLiteral("mode"), LlamaService::modeName(config.mode));
     json.insert(QStringLiteral("url"), m_service->effectiveUrl());
-    json.insert(QStringLiteral("token"), config.token);
+
+    // The API token is never reported in plain text (the configuration is
+    // shown to the agent and may be logged): its presence is reported and
+    // the value stays in the configuration service.
+    json.insert(QStringLiteral("hasToken"), !config.token.isEmpty());
+
     json.insert(QStringLiteral("model"), config.model);
     json.insert(QStringLiteral("port"), config.port);
     json.insert(QStringLiteral("configPath"), config.configPath);
     json.insert(QStringLiteral("binaryPath"), config.binaryPath);
+    json.insert(QStringLiteral("installMethod"), config.installMethod);
+    json.insert(QStringLiteral("maxTokens"), config.maxTokens);
+    json.insert(QStringLiteral("hasChecksum"), !config.checksum.isEmpty());
     json.insert(QStringLiteral("downloadUrl"), m_service->buildDownloadUrl());
     json.insert(QStringLiteral("release"), config.release);
     json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
+
+    // The package manager installs of the llama.cpp install documentation
+    // (the "package" install method) of the current platform.
+    QJsonArray packageManagers;
+    for (const LlamaService::PackageInstall &install : m_service->packageInstalls()) {
+        QJsonObject entry;
+        entry.insert(QStringLiteral("name"), install.name);
+        entry.insert(QStringLiteral("command"), install.command());
+        entry.insert(QStringLiteral("source"), install.source);
+        packageManagers.append(entry);
+    }
+
+    json.insert(QStringLiteral("packageManagers"), packageManagers);
+
+    const LlamaService::PackageInstall selected = m_service->selectedPackageInstall();
+    json.insert(QStringLiteral("packageManager"), selected.name);
+    json.insert(QStringLiteral("packageInstallCommand"), selected.command());
 
     if (!valid) {
         json.insert(QStringLiteral("configurationError"), configError);
@@ -204,14 +294,12 @@ ToolResult LlamaCppProtocol::connect() {
 
     // The auto mode installs the llama.cpp runtime when the binary is
     // not available, the other modes only connect to existing services.
-    // The install and the start are asynchronous operations of the
-    // service thread bridged with runServiceOperation().
+    // The install and the start are asynchronous operations of the service
+    // bridged with runServiceOperation().
     if (m_service->config().mode == LlamaService::Mode::Auto) {
         emit progress(QStringLiteral("Ensuring the llama-server binary is available"));
 
-        const ToolResult install = runServiceOperation(
-                &LlamaService::installed, &LlamaService::installFailed,
-                [](LlamaService *service) { service->ensureInstalled(); });
+        const ToolResult install = runServiceOperation(Operation::Install);
         if (install.status == ToolStatus::Error) {
             emit connectionError(install.error);
             return install;
@@ -220,9 +308,7 @@ ToolResult LlamaCppProtocol::connect() {
 
     emit progress(QStringLiteral("Connecting to the llama.cpp service"));
 
-    const ToolResult start = runServiceOperation(
-            &LlamaService::serverStarted, &LlamaService::serverStartFailed,
-            [](LlamaService *service) { service->startServer(); });
+    const ToolResult start = runServiceOperation(Operation::Start);
     if (start.status == ToolStatus::Error) {
         emit connectionError(start.error);
         return start;
@@ -235,9 +321,7 @@ ToolResult LlamaCppProtocol::connect() {
 ToolResult LlamaCppProtocol::disconnect() {
     m_connected = false;
 
-    const ToolResult stop = runServiceOperation(
-            &LlamaService::serverStopped, nullptr,
-            [](LlamaService *service) { service->stopServer(); });
+    const ToolResult stop = runServiceOperation(Operation::Stop);
     if (stop.status == ToolStatus::Error) {
         emit connectionError(stop.error);
         return stop;
@@ -268,9 +352,7 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
 
     // Fail fast with a structured error when the service is not
     // reachable instead of waiting for the completion request timeout.
-    const ToolResult health = runServiceOperation(
-            &LlamaService::healthChecked, &LlamaService::healthCheckFailed,
-            [](LlamaService *service) { service->healthCheck(); });
+    const ToolResult health = runServiceOperation(Operation::Health);
     if (health.status == ToolStatus::Error) {
         return errorResult(QStringLiteral("The llama.cpp service at %1 is not available: "
                                           "%2. Connect the protocol or check the service "
@@ -278,10 +360,8 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
                                    .arg(m_service->effectiveUrl(), health.error));
     }
 
-    const QString completionPrompt = prompt;
-    return runServiceOperation(
-            &LlamaService::completionReady, &LlamaService::completionFailed,
-            [completionPrompt](LlamaService *service) { service->completion(completionPrompt); });
+    m_pendingPrompt = prompt;
+    return runServiceOperation(Operation::Completion);
 }
 
 void LlamaCppProtocol::abort() {
@@ -289,79 +369,199 @@ void LlamaCppProtocol::abort() {
         return;
     }
 
-    // The abort is dispatched to the service thread (the service state
-    // machine and the network manager live on that thread).
-    LlamaService *service = m_service.data();
-    QMetaObject::invokeMethod(service,
-            [service]() { service->abort(); }, Qt::QueuedConnection);
+    // The abort of INetworkProtocol stops an in-flight model query: the
+    // service cancels the request of the running query and keeps the
+    // managed llama-server process alive (the loaded model is not thrown
+    // away). The whole plugin runs in the thread of the agent, so the
+    // abort is a direct call of the service.
+    m_service->abort();
 }
 
-ToolResult LlamaCppProtocol::runServiceOperation(
-        void (LlamaService::*successSignal)(const QString &),
-        void (LlamaService::*failureSignal)(const QString &),
-        const std::function<void(LlamaService *)> &operation) {
-    QEventLoop loop;
-    ServiceOutcome outcome = ServiceOutcome::Timeout;
-    QString value;
-    QString failureText;
-
-    // NOTE: QObject::connect()/QObject::disconnect() are qualified
-    // explicitly: the protocol interface methods connect() and
-    // disconnect() of this class hide the QObject members.
-    const QMetaObject::Connection successConnection = QObject::connect(
-            m_service.data(), successSignal, this,
-            [&loop, &outcome, &value](const QString &result) {
-                outcome = ServiceOutcome::Success;
-                value = result;
-                loop.quit();
-            });
-
-    QMetaObject::Connection failureConnection;
-    if (failureSignal != nullptr) {
-        failureConnection = QObject::connect(
-                m_service.data(), failureSignal, this,
-                [&loop, &outcome, &failureText](const QString &error) {
-                    outcome = ServiceOutcome::Failure;
-                    failureText = error;
-                    loop.quit();
-                });
+ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
+    if (m_service.isNull()) {
+        return errorResult(QStringLiteral("The llama.cpp service of the plugin is not available"));
     }
 
-    // The operation runs on the thread of the service (the worker thread
-    // of the plugin): the lifecycle work (the server start with its
-    // health polling and the process watching, the network requests) is
-    // processed there asynchronously; the calling thread only waits for
-    // the result signal of the operation with a bounded event loop.
+    m_pendingOperation = operation;
+    m_operationSettled = false;
+    m_operationFailed = false;
+    m_operationTimedOut = false;
+    m_operationValue.clear();
+    m_operationError.clear();
+
     LlamaService *service = m_service.data();
-    QMetaObject::invokeMethod(service,
-            [operation, service]() { operation(service); }, Qt::QueuedConnection);
+
+    // The operation is started on the service: it is an asynchronous
+    // operation of the plugin (the Qt signal/slot machine of the plugin
+    // runs in the thread of the agent, no physical thread of its own and
+    // no blocking wait), so it may already report its result while it is
+    // started below.
+    switch (operation) {
+    case Operation::Install:
+        service->ensureInstalled();
+        break;
+    case Operation::Start:
+        service->startServer();
+        break;
+    case Operation::Health:
+        service->healthCheck();
+        break;
+    case Operation::Stop:
+        service->stopServer();
+        break;
+    case Operation::Completion:
+        service->completion(m_pendingPrompt);
+        break;
+    case Operation::None:
+        break;
+    }
+
+    // An operation that already reported its result while it was started
+    // (a synchronous result of the service, for example an install that
+    // finds the binary or a stop without a managed server) is finished
+    // here: its event loop is not entered, so the protocol does not wait
+    // for a result that has already arrived.
+    if (m_operationSettled || QCoreApplication::instance() == nullptr) {
+        // The process-exit finalization destroys the plugin after the
+        // QCoreApplication is gone: a nested event loop can not run there
+        // (it would block the finalization forever), so the asynchronous
+        // result of the operation is not waited for either.
+        m_pendingOperation = Operation::None;
+
+        if (m_operationFailed) {
+            return errorResult(m_operationError);
+        }
+
+        ToolResult result;
+        result.output = m_operationValue;
+        return result;
+    }
+
+    // The result of the operation is waited for with a bounded event loop
+    // (the operation timeout is the safety net; the real bounds are the
+    // timeouts of the service and of its network requests): the event loop
+    // processes the asynchronous work of the service (the health polling of
+    // the server start, the process watching and the network traffic) until
+    // one of the result slots of the protocol reports the outcome.
+    QEventLoop loop;
+    m_waitLoop = &loop;
 
     QTimer watchdog;
     watchdog.setSingleShot(true);
-    QObject::connect(&watchdog, &QTimer::timeout, &loop, &QEventLoop::quit);
-    watchdog.start(operationTimeoutMs);
+    QObject::connect(&watchdog, &QTimer::timeout, this, &LlamaCppProtocol::onOperationTimedOut);
+    watchdog.start(operation == Operation::Completion ? queryOperationTimeoutMs
+                                                      : lifecycleOperationTimeoutMs);
     loop.exec();
 
-    QObject::disconnect(successConnection);
-    if (failureSignal != nullptr) {
-        QObject::disconnect(failureConnection);
-    }
+    m_waitLoop = nullptr;
+    m_pendingOperation = Operation::None;
 
-    if (outcome == ServiceOutcome::Timeout) {
-        // The service did not answer: abort the in-flight work and
-        // report the structured timeout error.
-        QMetaObject::invokeMethod(service,
-                [service]() { service->abort(); }, Qt::QueuedConnection);
+    if (m_operationTimedOut) {
+        // The service did not answer: the in-flight work of the operation
+        // is cancelled (the request of a completion) and the structured
+        // timeout error is returned.
+        service->abort();
         return errorResult(QStringLiteral("The llama.cpp service operation timed out"));
     }
 
-    if (outcome == ServiceOutcome::Failure) {
-        return errorResult(failureText);
+    if (m_operationFailed) {
+        return errorResult(m_operationError);
     }
 
     ToolResult result;
-    result.output = value;
+    result.output = m_operationValue;
     return result;
+}
+
+void LlamaCppProtocol::finishOperation(const QString &value, const QString &error,
+                                       bool failed, bool timedOut) {
+    m_operationSettled = true;
+    m_operationValue = value;
+    m_operationError = error;
+    m_operationFailed = failed;
+    m_operationTimedOut = timedOut;
+
+    if (m_waitLoop != nullptr) {
+        m_waitLoop->quit();
+    }
+}
+
+void LlamaCppProtocol::onInstallSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::Install) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onInstallFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Install) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onStartSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::Start) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onStartFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Start) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onHealthSucceeded(const QString &body) {
+    if (m_pendingOperation != Operation::Health) {
+        return;
+    }
+
+    finishOperation(body, QString(), false, false);
+}
+
+void LlamaCppProtocol::onHealthFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Health) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onCompletionSucceeded(const QString &text) {
+    if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    finishOperation(text, QString(), false, false);
+}
+
+void LlamaCppProtocol::onCompletionFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onStopSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::Stop) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onOperationTimedOut() {
+    finishOperation(QString(),
+                    QStringLiteral("The llama.cpp service operation timed out"),
+                    false, true);
 }
 
 ToolResult LlamaCppProtocol::errorResult(const QString &message) {

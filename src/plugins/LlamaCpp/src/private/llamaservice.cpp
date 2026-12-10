@@ -10,6 +10,7 @@
 #include "Settings/settings.h"
 #include "private/networkmanager.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -26,12 +27,24 @@
 #include <archive.h>
 #include <archive_entry.h>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
 namespace {
 
 /**
- * @brief requestTimeoutMs the timeout of a single HTTP request
+ * @brief requestIdleTimeoutMs the idle (transfer) timeout of a request
+ *
+ * The transfer timeout of QNetworkRequest::setTransferTimeout(): the
+ * request is aborted when NO byte is transferred within it. It is the
+ * right bound of the release archive downloads and of the completions -
+ * a slow but alive transfer (a large CUDA archive, a long answer of a CPU
+ * server) is not cut off by a fixed total time any more.
  */
-constexpr int requestTimeoutMs = 120000;
+constexpr int requestIdleTimeoutMs = 120000;
 
 /**
  * @brief healthRequestTimeoutMs the timeout of a health check request
@@ -39,8 +52,8 @@ constexpr int requestTimeoutMs = 120000;
  * The health check probes a local endpoint and must fail fast: on the
  * Apple platforms a connect to a closed port can drop the SYN and hang
  * until the timeout expires (unlike Linux and Windows, where the
- * connection is refused at once), so the health check must not inherit
- * the long request timeout of the downloads and the completions.
+ * connection is refused at once), so the health check runs with its own
+ * short total timeout in addition to the idle timeout.
  */
 constexpr int healthRequestTimeoutMs = 10000;
 
@@ -76,9 +89,15 @@ constexpr char latestReleaseApiUrl[] = "https://api.github.com/repos/ggml-org/ll
  * @brief releaseApiTimeoutMs the timeout of the latest release API request
  *
  * The latest release API request is a metadata probe: it must not
- * inherit the long request timeout of the release archive downloads.
+ * inherit the long idle timeout of the release archive downloads.
  */
 constexpr int releaseApiTimeoutMs = 30000;
+
+/**
+ * @brief llamaCppInstallDocumentation the install documentation of the
+ *  llama.cpp project the package install patterns come from
+ */
+constexpr char llamaCppInstallDocumentation[] = "https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md";
 
 /**
  * @brief llamaServerNames the file names of the llama-server binary
@@ -92,6 +111,20 @@ QStringList llamaServerNames() {
 }
 
 /**
+ * @brief sharedLibraryPatterns the file name patterns of the shared
+ *  libraries of the install tree
+ */
+QStringList sharedLibraryPatterns() {
+#ifdef Q_OS_WIN
+    return {QStringLiteral("*.dll")};
+#elif defined(Q_OS_MACOS)
+    return {QStringLiteral("*.dylib")};
+#else
+    return {QStringLiteral("*.so"), QStringLiteral("*.so.*")};
+#endif
+}
+
+/**
  * @brief isHttpUrl true when the value is a well formed http(s) URL
  */
 bool isHttpUrl(const QString &url) {
@@ -100,6 +133,24 @@ bool isHttpUrl(const QString &url) {
             (parsed.scheme() == QLatin1String("http") ||
              parsed.scheme() == QLatin1String("https")) &&
             !parsed.host().isEmpty();
+}
+
+/**
+ * @brief isLocalHostUrl true when the URL points to the loopback host
+ *
+ * The plain http scheme is accepted for the loopback host only (the local
+ * llama.cpp service and the local test fixtures): a release archive or a
+ * release API of a remote host must be fetched over https, so the
+ * download of the runtime can not be downgraded to a plain text channel.
+ */
+bool isLocalHostUrl(const QString &url) {
+    const QUrl parsed(url);
+    const QString host = parsed.host().toLower();
+
+    return host == QLatin1String("127.0.0.1") ||
+            host == QLatin1String("localhost") ||
+            host == QLatin1String("::1") ||
+            host == QLatin1String("[::1]");
 }
 
 /**
@@ -119,12 +170,99 @@ QStringList knownBackends() {
     return backends;
 }
 
+/**
+ * @brief isHexDigits true when the value consists of hex digits only
+ *  (the SHA-256 checksum form of the llamaCppChecksum setting)
+ */
+bool isHexDigits(const QString &value) {
+    if (value.isEmpty()) {
+        return false;
+    }
+
+    for (const QChar &ch : value) {
+        const int code = ch.unicode();
+        const bool digit = code >= '0' && code <= '9';
+        const bool lower = code >= 'a' && code <= 'f';
+        const bool upper = code >= 'A' && code <= 'F';
+
+        if (!digit && !lower && !upper) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * @brief isInsideDirectory true when the path is inside the directory
+ *  (the path separator boundary is checked, so /tmp/install2 is not
+ *  inside /tmp/install)
+ */
+bool isInsideDirectory(const QString &path, const QString &directory) {
+    const QString cleanPath = QDir::cleanPath(path);
+    const QString cleanDirectory = QDir::cleanPath(directory);
+
+    if (cleanPath == cleanDirectory) {
+        return false;
+    }
+
+    return cleanPath.startsWith(cleanDirectory + QLatin1Char('/'))
+            || cleanPath.startsWith(cleanDirectory + QLatin1Char('\\'));
+}
+
+/**
+ * @brief createSymbolicLinkFile creates a symbolic link of the target
+ * @return true when the link was created
+ *
+ * The release archives of the llama.cpp releases carry the symbolic links
+ * of their shared libraries (libllama.so.1 and the other .so.1 links of
+ * the Linux archives, the .dll links of the Windows archives): the
+ * installed build does not load its libraries when they are skipped.
+ */
+bool createSymbolicLinkFile(const QString &linkPath, const QString &target) {
+#ifdef Q_OS_WIN
+    return ::CreateSymbolicLinkW(reinterpret_cast<const wchar_t *>(linkPath.utf16()),
+                                 reinterpret_cast<const wchar_t *>(target.utf16()), 0) != 0;
+#else
+    return ::symlink(target.toLocal8Bit().constData(),
+                     linkPath.toLocal8Bit().constData()) == 0;
+#endif
+}
+
 }
 
 namespace MrSpawner {
 
 LlamaService::LlamaService(const QSharedPointer<NetworkManager> &networkManager)
     : m_networkManager(networkManager) {
+    // The health polling timer of the server start is created and
+    // connected ONCE (outside the per-operation connections): the timer
+    // object survives the operations, so a connection that is removed at
+    // the end of the first start would never be re-established and the
+    // second start would poll the health endpoint only once (the hang of
+    // a repeated connect() until the protocol watchdog).
+    m_healthPollTimer = QSharedPointer<QTimer>::create();
+    m_healthPollTimer->setInterval(healthPollIntervalMs);
+    connect(m_healthPollTimer.data(), &QTimer::timeout, this, &LlamaService::onHealthPollTimeout);
+
+    // The kill fallback timer of the managed process is created and
+    // connected once as well.
+    m_stopTimer = QSharedPointer<QTimer>::create();
+    m_stopTimer->setSingleShot(true);
+    m_stopTimer->setInterval(processStopTimeoutMs);
+    connect(m_stopTimer.data(), &QTimer::timeout, this, &LlamaService::onProcessKillTimeout);
+
+    // Every answer of the HTTP client of the plugin is routed to the
+    // operation that started the request by its request ID (the handlers
+    // are private slots, the answers of the other operations are dropped).
+    connect(m_networkManager.data(), &NetworkManager::responseReceived,
+            this, &LlamaService::onNetworkResponse);
+    connect(m_networkManager.data(), &NetworkManager::downloadFinished,
+            this, &LlamaService::onNetworkDownloadFinished);
+    connect(m_networkManager.data(), &NetworkManager::requestFailed,
+            this, &LlamaService::onNetworkFailed);
+    connect(m_networkManager.data(), &NetworkManager::authenticationRequired,
+            this, &LlamaService::onNetworkAuthenticationRequired);
 }
 
 LlamaService::~LlamaService() {
@@ -175,7 +313,8 @@ QString LlamaService::effectiveBinary() const {
         }
     }
 
-    // The llama-server of the system PATH.
+    // The llama-server of the system PATH (the package manager installs of
+    // the "package" install method put the binary there).
     const QString fromPath = QStandardPaths::findExecutable(QStringLiteral("llama-server"));
     if (!fromPath.isEmpty()) {
         return fromPath;
@@ -205,6 +344,23 @@ QString LlamaService::effectiveRelease() const {
 
 QString LlamaService::releaseAssetName() const {
     return releaseAssetNameFor(effectiveRelease());
+}
+
+QString LlamaService::normalizeReleaseTag(const QString &tag) {
+    QString release = tag.trimmed();
+    if (release.isEmpty() || release.startsWith(QLatin1Char('b'))) {
+        return release;
+    }
+
+    // The release tag is normalized to the "b<build>" form of the llama.cpp
+    // release tags.
+    bool releaseOk = false;
+    release.toLongLong(&releaseOk);
+    if (releaseOk) {
+        release.prepend(QLatin1Char('b'));
+    }
+
+    return release;
 }
 
 QString LlamaService::releaseAssetNameFor(const QString &release) const {
@@ -312,9 +468,96 @@ QString LlamaService::buildDownloadUrl() const {
     return releaseDownloadUrl(release, asset);
 }
 
+QString LlamaService::PackageInstall::command() const {
+    QStringList parts;
+    parts << program << arguments;
+    return parts.join(QLatin1Char(' '));
+}
+
+QList<LlamaService::PackageInstall> LlamaService::packageInstalls() const {
+    // The package manager installs of the llama.cpp install documentation
+    // (docs/install.md of the llama.cpp project), in the order they are
+    // tried on the platform. The commands are the documented ones.
+    QList<PackageInstall> installs;
+    const QString documentation = QString::fromLatin1(llamaCppInstallDocumentation);
+
+#if defined(Q_OS_MACOS)
+    installs << PackageInstall{QStringLiteral("homebrew"), QStringLiteral("brew"),
+                               {QStringLiteral("install"), QStringLiteral("llama.cpp")},
+                               documentation};
+    installs << PackageInstall{QStringLiteral("macports"), QStringLiteral("port"),
+                               {QStringLiteral("install"), QStringLiteral("llama.cpp")},
+                               documentation};
+    installs << PackageInstall{QStringLiteral("nix"), QStringLiteral("nix"),
+                               {QStringLiteral("profile"), QStringLiteral("install"),
+                                QStringLiteral("nixpkgs#llama-cpp")},
+                               documentation};
+#elif defined(Q_OS_WIN)
+    installs << PackageInstall{QStringLiteral("winget"), QStringLiteral("winget"),
+                               {QStringLiteral("install"), QStringLiteral("llama.cpp")},
+                               documentation};
+#else
+    installs << PackageInstall{QStringLiteral("homebrew"), QStringLiteral("brew"),
+                               {QStringLiteral("install"), QStringLiteral("llama.cpp")},
+                               documentation};
+    installs << PackageInstall{QStringLiteral("nix"), QStringLiteral("nix"),
+                               {QStringLiteral("profile"), QStringLiteral("install"),
+                                QStringLiteral("nixpkgs#llama-cpp")},
+                               documentation};
+#endif
+
+    // conda-forge and pixi are documented for every platform.
+    installs << PackageInstall{QStringLiteral("conda-forge"), QStringLiteral("conda"),
+                               {QStringLiteral("install"), QStringLiteral("-c"),
+                                QStringLiteral("conda-forge"), QStringLiteral("llama.cpp")},
+                               documentation};
+    installs << PackageInstall{QStringLiteral("pixi"), QStringLiteral("pixi"),
+                               {QStringLiteral("global"), QStringLiteral("install"),
+                                QStringLiteral("llama.cpp")},
+                               documentation};
+
+    return installs;
+}
+
+LlamaService::PackageInstall LlamaService::selectedPackageInstall() const {
+    const QList<PackageInstall> installs = packageInstalls();
+    const QString selection = m_config.packageManager.trimmed();
+
+    if (!selection.isEmpty()) {
+        for (const PackageInstall &install : installs) {
+            if (install.name.compare(selection, Qt::CaseInsensitive) == 0) {
+                return install;
+            }
+        }
+
+        // The selection may also be the path of the executable of the
+        // package manager (the documented command with another binary).
+        PackageInstall custom;
+        custom.name = selection;
+        custom.program = selection;
+        custom.arguments = {QStringLiteral("install"), QStringLiteral("llama.cpp")};
+        custom.source = QString::fromLatin1(llamaCppInstallDocumentation);
+        return custom;
+    }
+
+    for (const PackageInstall &install : installs) {
+        if (!QStandardPaths::findExecutable(install.program).isEmpty()) {
+            return install;
+        }
+    }
+
+    return PackageInstall();
+}
+
 void LlamaService::beginOperation(PendingOperation operation) {
     endOperation();
     m_pendingOperation = operation;
+
+    if (operation == PendingOperation::Start) {
+        m_startWaitsForExistingService =
+                m_config.mode == Mode::Manual ||
+                (m_config.mode == Mode::FromConfig && !m_config.url.isEmpty());
+    }
 }
 
 void LlamaService::endOperation() {
@@ -326,18 +569,13 @@ void LlamaService::endOperation() {
         m_stopTimer->stop();
     }
 
-    for (const QMetaObject::Connection &connection : m_operationConnections) {
-        disconnect(connection);
+    // The in-flight request of the ended operation is dropped silently:
+    // a late answer of it must not be reported to the next operation (the
+    // request IDs of the answers are matched in the network handlers).
+    if (m_activeRequestId != 0 && !m_networkManager.isNull()) {
+        m_networkManager->cancel(m_activeRequestId);
+        m_activeRequestId = 0;
     }
-    m_operationConnections.clear();
-
-    disconnect(m_healthSuccessConnection);
-    disconnect(m_healthFailureConnection);
-    disconnect(m_healthAuthConnection);
-
-    disconnect(m_resolveResponseConnection);
-    disconnect(m_resolveFailureConnection);
-    disconnect(m_resolveAuthConnection);
 
     m_pendingOperation = PendingOperation::None;
 }
@@ -350,8 +588,8 @@ bool LlamaService::loadConfig(QString *error) {
 
     const QString modeValue = settings->getStrValue(QStringLiteral("llamaCppMode"),
                                                      QStringLiteral("auto"))
-                                     .trimmed()
-                                     .toLower();
+                                      .trimmed()
+                                      .toLower();
     if (modeValue == QLatin1String("manual")) {
         m_config.mode = Mode::Manual;
     } else if (modeValue == QLatin1String("config")) {
@@ -380,32 +618,90 @@ bool LlamaService::loadConfig(QString *error) {
     m_config.model = settings->getStrValue(QStringLiteral("llamaCppModel")).trimmed();
     m_config.configPath = settings->getStrValue(QStringLiteral("llamaCppConfigPath")).trimmed();
 
+    // The install method of the auto mode: the pre-built release archive
+    // of the llama.cpp releases ("auto", the default) or the system
+    // package manager of the llama.cpp install documentation ("package").
+    const QString installMethod = settings->getStrValue(QStringLiteral("llamaCppInstallMethod"))
+                                          .trimmed()
+                                          .toLower();
+    if (installMethod.isEmpty() || installMethod == QLatin1String("auto")) {
+        m_config.installMethod = QStringLiteral("auto");
+    } else if (installMethod == QLatin1String("package")) {
+        m_config.installMethod = QStringLiteral("package");
+    } else {
+        if (error != nullptr) {
+            *error = QStringLiteral("Unknown llamaCppInstallMethod value '%1' "
+                                    "(expected 'auto' or 'package')")
+                             .arg(installMethod);
+        }
+
+        return false;
+    }
+
+    m_config.packageManager = settings->getStrValue(QStringLiteral("llamaCppPackageManager"))
+                                      .trimmed();
+
+    // The expected SHA-256 checksum of the release archive (optional):
+    // the download of the runtime is verified against it.
+    m_config.checksum = settings->getStrValue(QStringLiteral("llamaCppChecksum"))
+                                .trimmed()
+                                .toLower();
+    if (!m_config.checksum.isEmpty() &&
+            (m_config.checksum.size() != 64 || !isHexDigits(m_config.checksum))) {
+        if (error != nullptr) {
+            *error = QStringLiteral("The llamaCppChecksum value '%1' is not a valid "
+                                    "SHA-256 checksum").arg(m_config.checksum);
+        }
+
+        return false;
+    }
+
     // The release download settings of the auto mode: the pinned release
     // tag of the llama.cpp GitHub release (normalized to the "b<build>"
     // form of the llama.cpp release tags; empty when no tag is pinned
     // and the latest stable release is resolved dynamically at the
     // install time), the latest release API endpoint, the backend of the
     // release archive and the CUDA version of the cuda backend archives.
-    QString release = settings->getStrValue(QStringLiteral("llamaCppRelease")).trimmed();
-    if (!release.isEmpty() && !release.startsWith(QLatin1Char('b'))) {
-        bool releaseOk = false;
-        release.toLongLong(&releaseOk);
-        if (releaseOk) {
-            release.prepend(QLatin1Char('b'));
-        }
-    }
-    m_config.release = release;
+    m_config.release = normalizeReleaseTag(settings->getStrValue(QStringLiteral("llamaCppRelease")));
     m_config.latestReleaseUrl = settings->getStrValue(QStringLiteral("llamaCppLatestReleaseUrl")).trimmed();
     if (m_config.latestReleaseUrl.isEmpty()) {
         m_config.latestReleaseUrl = QString::fromLatin1(latestReleaseApiUrl);
     }
+
+    // The release API and the release archive are fetched over a secured
+    // channel: https is required for a remote host, the plain http scheme
+    // is accepted for the loopback host only (the local llama.cpp service
+    // and the local test fixtures).
+    if (!isHttpUrl(m_config.latestReleaseUrl) ||
+            (m_config.latestReleaseUrl.startsWith(QLatin1String("http://")) &&
+             !isLocalHostUrl(m_config.latestReleaseUrl))) {
+        if (error != nullptr) {
+            *error = QStringLiteral("The llamaCppLatestReleaseUrl value '%1' is not a valid "
+                                    "https URL of the release API").arg(m_config.latestReleaseUrl);
+        }
+
+        return false;
+    }
+
+    if (!m_config.downloadUrl.isEmpty() &&
+            (!isHttpUrl(m_config.downloadUrl) ||
+             (m_config.downloadUrl.startsWith(QLatin1String("http://")) &&
+              !isLocalHostUrl(m_config.downloadUrl)))) {
+        if (error != nullptr) {
+            *error = QStringLiteral("The llamaCppDownloadUrl value '%1' is not a valid https "
+                                    "URL of the llama.cpp release archive").arg(m_config.downloadUrl);
+        }
+
+        return false;
+    }
+
     m_config.backend = settings->getStrValue(QStringLiteral("llamaCppBackend")).trimmed().toLower();
     m_config.cudaVersion = settings->getStrValue(QStringLiteral("llamaCppCudaVersion")).trimmed();
 
     // The integer settings may be stored as strings or as empty values
     // (the test suite clears the settings with empty strings), so the
-    // values are parsed manually and fall back to the defaults (the
-    // default port is 9931, the default port of the llama.cpp server).
+    // values are parsed manually and fall back to the defaults (the port of
+    // the server managed by the plugin, the Mr.Spawner default is 9931).
     const QString portText = settings->getStrValue(QStringLiteral("llamaCppPort")).trimmed();
     int port = 9931;
     if (!portText.isEmpty()) {
@@ -448,6 +744,25 @@ bool LlamaService::loadConfig(QString *error) {
     }
 
     m_config.startTimeoutMs = startTimeoutMs;
+
+    // The "n_predict" value of the completions (0: the server default, no
+    // limit is sent in the request body).
+    const QString maxTokensText = settings->getStrValue(QStringLiteral("llamaCppMaxTokens")).trimmed();
+    int maxTokens = 0;
+    if (!maxTokensText.isEmpty()) {
+        bool maxTokensOk = false;
+        maxTokens = maxTokensText.toInt(&maxTokensOk);
+        if (!maxTokensOk || maxTokens < 0) {
+            if (error != nullptr) {
+                *error = QStringLiteral("The llamaCppMaxTokens value '%1' is not a valid "
+                                        "token limit").arg(maxTokensText);
+            }
+
+            return false;
+        }
+    }
+
+    m_config.maxTokens = maxTokens;
 
     switch (m_config.mode) {
     case Mode::Manual:
@@ -611,22 +926,6 @@ bool LlamaService::loadConfig(QString *error) {
     return true;
 }
 
-QString LlamaService::archivePathForUrl(const QString &url) const {
-    // The archive file name keeps the extension of the release URL so the
-    // extraction detects the archive type (tar.gz or zip).
-    QString suffix = QUrl(url).path().section(QLatin1Char('.'), -1);
-    if (suffix.toLower() == QLatin1String("gz")) {
-        suffix = QStringLiteral("tar.gz");
-    }
-
-    if (suffix.isEmpty()) {
-        suffix = QStringLiteral("tar.gz");
-    }
-
-    return QDir(m_config.installDir)
-            .filePath(QStringLiteral("llama-cpp-download.%1").arg(suffix));
-}
-
 void LlamaService::ensureInstalled() {
     beginOperation(PendingOperation::Install);
 
@@ -637,16 +936,17 @@ void LlamaService::ensureInstalled() {
         return;
     }
 
-    QDir().mkpath(m_config.installDir);
-    if (!QFileInfo(m_config.installDir).isDir()) {
-        endOperation();
-        emit installFailed(QStringLiteral("The install directory '%1' can not be created").arg(m_config.installDir));
+    // The explicit release archive URL is an archive install request.
+    if (!m_config.downloadUrl.isEmpty()) {
+        startInstallDownload(m_config.downloadUrl);
         return;
     }
 
-    // The explicit download URL is used as is.
-    if (!m_config.downloadUrl.isEmpty()) {
-        startInstallDownload(m_config.downloadUrl);
+    // The "package" install method installs llama.cpp with the system
+    // package manager, with the documented install commands of the
+    // llama.cpp install documentation.
+    if (m_config.installMethod == QLatin1String("package")) {
+        installWithPackageManager();
         return;
     }
 
@@ -672,75 +972,93 @@ void LlamaService::ensureInstalled() {
     resolveLatestRelease();
 }
 
-void LlamaService::startInstallDownload(const QString &url) {
-    m_archiveUrl = url;
-    m_archivePath = archivePathForUrl(url);
+void LlamaService::installWithPackageManager() {
+    const PackageInstall install = selectedPackageInstall();
+    if (install.name.isEmpty()) {
+        QStringList documented;
+        for (const PackageInstall &candidate : packageInstalls()) {
+            documented << candidate.name;
+        }
 
-    // The download runs as an asynchronous request of the NetworkManager
-    // of the plugin (the answer arrives through the signals, no blocking
-    // wait is made on the service thread).
-    m_operationConnections.append(connect(m_networkManager.data(), &NetworkManager::responseReceived,
-            this, [this](int httpStatus, const QByteArray &body) {
-                handleInstallResponse(httpStatus, body);
-            }));
-    m_operationConnections.append(connect(m_networkManager.data(), &NetworkManager::requestFailed,
-            this, [this](const QString &error) {
-                QFile::remove(m_archivePath);
-                endOperation();
-                emit installFailed(error);
-            }));
-    m_operationConnections.append(connect(m_networkManager.data(), &NetworkManager::authenticationRequired,
-            this, [this]() {
-                QFile::remove(m_archivePath);
-                endOperation();
-                emit installFailed(QStringLiteral("The llama.cpp service rejected the API token "
-                                                  "(HTTP 401): check the llamaCppToken setting"));
-            }));
+        endOperation();
+        emit installFailed(QStringLiteral("No supported package manager of the llama.cpp install "
+                                          "documentation is available on this system (the documented "
+                                          "installs are: %1). Install the pre-built release archive of "
+                                          "the llama.cpp releases with the llamaCppInstallMethod 'auto' "
+                                          "setting instead (see %2).")
+                                       .arg(documented.join(QLatin1String(", ")),
+                                            QString::fromLatin1(llamaCppInstallDocumentation)));
+        return;
+    }
 
-    m_networkManager->get(url, m_config.token, requestTimeoutMs);
+    m_pendingOperation = PendingOperation::InstallPackage;
+
+    // The package manager install runs as an asynchronous process (the
+    // QProcess signals report the result, never a blocking wait).
+    m_packageProcess = QSharedPointer<QProcess>::create();
+    connect(m_packageProcess.data(), &QProcess::errorOccurred,
+            this, &LlamaService::onPackageProcessError);
+    connect(m_packageProcess.data(), &QProcess::finished,
+            this, &LlamaService::onPackageProcessFinished);
+
+    m_packageProcess->start(install.program, install.arguments);
+}
+
+void LlamaService::onPackageProcessError(QProcess::ProcessError error) {
+    if (sender() != m_packageProcess.data() ||
+            m_pendingOperation != PendingOperation::InstallPackage ||
+            error != QProcess::FailedToStart) {
+        return;
+    }
+
+    const QString program = m_packageProcess->program();
+    endOperation();
+    emit installFailed(QStringLiteral("The package manager '%1' can not be started: %2")
+                               .arg(program, m_packageProcess->errorString()));
+}
+
+void LlamaService::onPackageProcessFinished(int exitCode, QProcess::ExitStatus exitStatus) {
+    if (sender() != m_packageProcess.data() ||
+            m_pendingOperation != PendingOperation::InstallPackage) {
+        return;
+    }
+
+    const QString command = selectedPackageInstall().command();
+    const QString failure = QString::fromUtf8(m_packageProcess->readAllStandardError()).trimmed();
+
+    endOperation();
+
+    if (exitStatus != QProcess::NormalExit || exitCode != 0) {
+        emit installFailed(QStringLiteral("The package manager command '%1' failed with the exit "
+                                          "code %2%3")
+                                       .arg(command)
+                                       .arg(exitCode)
+                                       .arg(failure.isEmpty() ? QString()
+                                                              : QStringLiteral(": %1").arg(failure)));
+        return;
+    }
+
+    emit installed(QStringLiteral("The llama.cpp package is installed with the package manager "
+                                  "command '%1'").arg(command));
 }
 
 void LlamaService::resolveLatestRelease() {
-    disconnect(m_resolveResponseConnection);
-    disconnect(m_resolveFailureConnection);
-    disconnect(m_resolveAuthConnection);
-
-    m_resolveResponseConnection = connect(m_networkManager.data(), &NetworkManager::responseReceived,
-            this, [this](int httpStatus, const QByteArray &body) {
-                disconnect(m_resolveResponseConnection);
-                disconnect(m_resolveFailureConnection);
-                disconnect(m_resolveAuthConnection);
-
-                handleReleaseResponse(httpStatus, body);
-            });
-    m_resolveFailureConnection = connect(m_networkManager.data(), &NetworkManager::requestFailed,
-            this, [this](const QString &error) {
-                disconnect(m_resolveResponseConnection);
-                disconnect(m_resolveFailureConnection);
-                disconnect(m_resolveAuthConnection);
-
-                endOperation();
-                emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
-                                                  "through the release API '%1': %2")
-                                               .arg(m_config.latestReleaseUrl, error));
-            });
-    m_resolveAuthConnection = connect(m_networkManager.data(), &NetworkManager::authenticationRequired,
-            this, [this]() {
-                disconnect(m_resolveResponseConnection);
-                disconnect(m_resolveFailureConnection);
-                disconnect(m_resolveAuthConnection);
-
-                endOperation();
-                emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
-                                                  "through the release API '%1': the service rejected "
-                                                  "the API token (HTTP 401)")
-                                               .arg(m_config.latestReleaseUrl));
-            });
+    m_pendingOperation = PendingOperation::ResolveRelease;
 
     // The latest release request runs as an asynchronous request of the
-    // NetworkManager of the plugin with the short release API timeout
-    // (a metadata probe, not an archive download).
-    m_networkManager->get(m_config.latestReleaseUrl, QString(), releaseApiTimeoutMs);
+    // NetworkManager of the plugin with the short release API timeout (a
+    // metadata probe, not an archive download). The request carries NO API
+    // token: the token belongs to the llama.cpp service itself and is
+    // never sent to the release API or to its CDN.
+    const NetworkManager::RequestTimeouts timeouts{releaseApiTimeoutMs, releaseApiTimeoutMs};
+    m_activeRequestId = m_networkManager->get(m_config.latestReleaseUrl, QString(), timeouts);
+
+    if (m_activeRequestId == 0) {
+        endOperation();
+        emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
+                                          "through the release API '%1': the request can not be "
+                                          "started").arg(m_config.latestReleaseUrl));
+    }
 }
 
 void LlamaService::handleReleaseResponse(int httpStatus, const QByteArray &body) {
@@ -792,19 +1110,9 @@ void LlamaService::handleReleaseResponse(int httpStatus, const QByteArray &body)
             continue;
         }
 
-        QString release = releaseObject.value(QStringLiteral("tag_name")).toString().trimmed();
+        const QString release = normalizeReleaseTag(releaseObject.value(QStringLiteral("tag_name")).toString());
         if (release.isEmpty()) {
             continue;
-        }
-
-        // The release tag is normalized to the "b<build>" form of the
-        // llama.cpp release tags.
-        if (!release.startsWith(QLatin1Char('b'))) {
-            bool releaseOk = false;
-            release.toLongLong(&releaseOk);
-            if (releaseOk) {
-                release.prepend(QLatin1Char('b'));
-            }
         }
 
         const QString asset = releaseAssetNameFor(release);
@@ -848,27 +1156,52 @@ void LlamaService::handleReleaseResponse(int httpStatus, const QByteArray &body)
                                    .arg(m_config.latestReleaseUrl));
 }
 
-void LlamaService::handleInstallResponse(int httpStatus, const QByteArray &body) {
+void LlamaService::startInstallDownload(const QString &url) {
+    m_pendingOperation = PendingOperation::Install;
+    m_archiveUrl = url;
+    m_archivePath = archivePathForUrl(url);
+
+    QDir().mkpath(QFileInfo(m_archivePath).absolutePath());
+    if (!QFileInfo(QFileInfo(m_archivePath).absolutePath()).isDir()) {
+        endOperation();
+        emit installFailed(QStringLiteral("The install directory '%1' can not be created")
+                                   .arg(QFileInfo(m_archivePath).absolutePath()));
+        return;
+    }
+
+    // The release archive is streamed into the archive file as the bytes
+    // arrive (the release archives are hundreds of megabytes and are never
+    // held in memory as one block) and the request carries NO API token:
+    // the token is sent to the llama.cpp service only.
+    const NetworkManager::RequestTimeouts timeouts{requestIdleTimeoutMs, 0};
+    m_activeRequestId = m_networkManager->download(url, m_archivePath, QString(), timeouts);
+
+    if (m_activeRequestId == 0) {
+        endOperation();
+        emit installFailed(QStringLiteral("The download of '%1' can not be started").arg(url));
+    }
+}
+
+void LlamaService::handleInstallDownload(int httpStatus) {
     if (httpStatus != 200) {
         QFile::remove(m_archivePath);
         endOperation();
         emit installFailed(QStringLiteral("The download of '%1' failed: the service answered "
                                           "the HTTP status %2")
-                                   .arg(m_archiveUrl)
-                                   .arg(httpStatus));
+                                       .arg(m_archiveUrl)
+                                       .arg(httpStatus));
         return;
     }
 
-    QFile file(m_archivePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    // The downloaded release archive is verified against the expected
+    // SHA-256 checksum when the llamaCppChecksum setting is set.
+    QString checksumError;
+    if (!verifyChecksum(&checksumError)) {
+        QFile::remove(m_archivePath);
         endOperation();
-        emit installFailed(QStringLiteral("The archive file '%1' can not be opened: %2")
-                                   .arg(m_archivePath, file.errorString()));
+        emit installFailed(checksumError);
         return;
     }
-
-    file.write(body);
-    file.close();
 
     QString extractError;
     if (!extractArchive(m_archivePath, &extractError)) {
@@ -884,12 +1217,55 @@ void LlamaService::handleInstallResponse(int httpStatus, const QByteArray &body)
     if (extracted.isEmpty()) {
         endOperation();
         emit installFailed(QStringLiteral("The llama-server binary was not found in the "
-                                          "downloaded release archive '%1'").arg(m_archivePath));
+                                          "downloaded release archive '%1'").arg(m_archiveUrl));
         return;
     }
 
     endOperation();
     emit installed(QStringLiteral("The llama.cpp release is installed: %1").arg(extracted));
+}
+
+bool LlamaService::verifyChecksum(QString *error) {
+    if (m_config.checksum.isEmpty()) {
+        return true;
+    }
+
+    QFile file(m_archivePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (error != nullptr) {
+            *error = QStringLiteral("The downloaded release archive '%1' can not be opened: %2")
+                             .arg(m_archivePath, file.errorString());
+        }
+
+        return false;
+    }
+
+    // The checksum is computed over the streamed file in blocks (the
+    // release archives are hundreds of megabytes).
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    while (!file.atEnd()) {
+        const QByteArray block = file.read(1024 * 1024);
+        if (block.isEmpty()) {
+            break;
+        }
+
+        hash.addData(block);
+    }
+
+    file.close();
+
+    const QString digest = QString::fromLatin1(hash.result().toHex());
+    if (digest != m_config.checksum) {
+        if (error != nullptr) {
+            *error = QStringLiteral("The checksum of the downloaded release archive '%1' does not "
+                                    "match the llamaCppChecksum setting (expected %2, downloaded %3)")
+                                 .arg(m_archivePath, m_config.checksum, digest);
+        }
+
+        return false;
+    }
+
+    return true;
 }
 
 bool LlamaService::extractArchive(const QString &archivePath, QString *error) {
@@ -928,17 +1304,9 @@ bool LlamaService::extractArchive(const QString &archivePath, QString *error) {
     struct archive_entry *entry = nullptr;
     int result = ARCHIVE_OK;
     QString failure;
+    QList<ArchiveLink> links;
 
     while ((result = archive_read_next_header(reader, &entry)) == ARCHIVE_OK) {
-        // Only the regular files of the archive are extracted: the
-        // directories are created by the target paths and the symlinks,
-        // the hardlinks and the other special entries are skipped (the
-        // archives of the llama.cpp releases contain regular files only).
-        const __LA_MODE_T fileType = archive_entry_filetype(entry);
-        if ((fileType & AE_IFMT) != AE_IFREG) {
-            continue;
-        }
-
         const QString entryPath = QDir::fromNativeSeparators(QString::fromUtf8(archive_entry_pathname(entry)));
         const QStringList components = entryPath.split(QLatin1Char('/'), Qt::SkipEmptyParts);
         if (entryPath.isEmpty() || QDir::isAbsolutePath(entryPath)
@@ -950,6 +1318,33 @@ bool LlamaService::extractArchive(const QString &archivePath, QString *error) {
             failure = QStringLiteral("The release archive '%1' contains an unsafe entry path: %2")
                               .arg(archivePath, entryPath);
             break;
+        }
+
+        const __LA_MODE_T entryType = archive_entry_filetype(entry) & AE_IFMT;
+
+        if (entryType == AE_IFLNK) {
+            // The symbolic links of the release archives carry the shared
+            // libraries of the llama.cpp builds (libllama.so.1, libggml.so.1
+            // and the other .so.1 links of the Linux archives): they are
+            // recreated after the regular files are extracted, otherwise
+            // the installed llama-server does not load its libraries.
+            const QString target = QString::fromUtf8(archive_entry_symlink(entry));
+            if (target.trimmed().isEmpty()) {
+                failure = QStringLiteral("The release archive '%1' contains a symbolic link "
+                                          "without a target: %2")
+                                  .arg(archivePath, entryPath);
+                break;
+            }
+
+            links.append(ArchiveLink{installDirectory.filePath(entryPath), target});
+            continue;
+        }
+
+        if (entryType != AE_IFREG) {
+            // The directories are created by the target paths of the
+            // entries and the hard links and the other special entries are
+            // skipped.
+            continue;
         }
 
         const QFileInfo targetInfo(installDirectory.filePath(entryPath));
@@ -978,6 +1373,17 @@ bool LlamaService::extractArchive(const QString &archivePath, QString *error) {
             failure = QStringLiteral("The archive entry '%1' can not be extracted: %2")
                               .arg(targetInfo.filePath(), QString::fromLatin1(archive_error_string(reader)));
             break;
+        }
+    }
+
+    // The symbolic links are created after the regular files of the archive
+    // are written (the link target of an entry is a file of the same
+    // archive).
+    if (failure.isEmpty()) {
+        for (const ArchiveLink &link : links) {
+            if (!createArchiveLink(link, installDirectory.absolutePath(), &failure)) {
+                break;
+            }
         }
     }
 
@@ -1013,6 +1419,48 @@ bool LlamaService::extractArchive(const QString &archivePath, QString *error) {
     return true;
 }
 
+bool LlamaService::createArchiveLink(const ArchiveLink &link, const QString &installDirectory,
+                                     QString *error) {
+    // The target of a symbolic link of a release archive is relative to
+    // the directory of the link; the resolved target may not escape the
+    // install directory (the same protection as the entry paths, the
+    // ARCHIVE_EXTRACT_SECURE_SYMLINKS rule of libarchive).
+    const QFileInfo linkInfo(link.linkPath);
+    const QString resolvedTarget = QFileInfo(linkInfo.dir(), link.target).absoluteFilePath();
+    if (!isInsideDirectory(resolvedTarget, installDirectory)) {
+        if (error != nullptr) {
+            *error = QStringLiteral("The release archive contains an unsafe symbolic link: '%1' "
+                                    "points to '%2' outside of the install directory")
+                                 .arg(link.linkPath, link.target);
+        }
+
+        return false;
+    }
+
+    // A stale file or link at the path of the link is removed first (the
+    // release archive may be installed over an existing installation).
+    QFile::remove(link.linkPath);
+
+    if (createSymbolicLinkFile(link.linkPath, link.target)) {
+        return true;
+    }
+
+    // The fallback of the platforms that refuse symbolic links without an
+    // elevated privilege (Windows): a hard link of the target keeps the
+    // library of the installed build loadable.
+    if (QFile::exists(resolvedTarget) && QFile::link(resolvedTarget, link.linkPath)) {
+        return true;
+    }
+
+    if (error != nullptr) {
+        *error = QStringLiteral("The symbolic link '%1' of the release archive can not be "
+                                "created (target: %2)")
+                         .arg(link.linkPath, link.target);
+    }
+
+    return false;
+}
+
 QString LlamaService::findExtractedBinary(const QString &dir) const {
     QDirIterator candidateIterator(dir, llamaServerNames(),
                                    QDir::Files, QDirIterator::Subdirectories);
@@ -1022,6 +1470,22 @@ QString LlamaService::findExtractedBinary(const QString &dir) const {
     }
 
     return QString();
+}
+
+QString LlamaService::archivePathForUrl(const QString &url) const {
+    // The archive file name keeps the extension of the release URL so the
+    // extraction detects the archive type (tar.gz or zip).
+    QString suffix = QUrl(url).path().section(QLatin1Char('.'), -1);
+    if (suffix.toLower() == QLatin1String("gz")) {
+        suffix = QStringLiteral("tar.gz");
+    }
+
+    if (suffix.isEmpty()) {
+        suffix = QStringLiteral("tar.gz");
+    }
+
+    return QDir(m_config.installDir)
+            .filePath(QStringLiteral("llama-cpp-download.%1").arg(suffix));
 }
 
 QStringList LlamaService::serverArguments() const {
@@ -1049,25 +1513,84 @@ QStringList LlamaService::serverArguments() const {
     return arguments;
 }
 
+QStringList LlamaService::libraryDirectories(const QString &binary) const {
+    QStringList directories;
+
+    // The directory of the llama-server binary itself.
+    const QString binaryDirectory = QFileInfo(binary).absolutePath();
+    if (!binaryDirectory.isEmpty()) {
+        directories << binaryDirectory;
+    }
+
+    // Every directory of the install tree that carries a shared library of
+    // the release archive.
+    if (!m_config.installDir.isEmpty() && QFileInfo(m_config.installDir).isDir()) {
+        const QStringList patterns = sharedLibraryPatterns();
+        QDirIterator directoryIterator(m_config.installDir,
+                                       QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks,
+                                       QDirIterator::Subdirectories);
+
+        while (directoryIterator.hasNext()) {
+            directoryIterator.next();
+
+            const QString directory = directoryIterator.filePath();
+            if (directories.contains(directory)) {
+                continue;
+            }
+
+            for (const QString &pattern : patterns) {
+                if (!QDir(directory).entryList(QStringList{pattern},
+                                               QDir::Files | QDir::NoSymLinks).isEmpty()) {
+                    directories << directory;
+                    break;
+                }
+            }
+        }
+    }
+
+    return directories;
+}
+
+QProcessEnvironment LlamaService::serverEnvironment() const {
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+
+    const QStringList directories = libraryDirectories(effectiveBinary());
+    if (directories.isEmpty()) {
+        return environment;
+    }
+
+    // The library path of the installed runtime: the shared libraries of
+    // the release archive (libllama.so.1, libggml-base.so.1 and the other
+    // links of the Linux archives, the .dylib of the macOS ones, the .dll
+    // of the Windows ones) are found by the loader of the platform, exactly
+    // like the package manager installs of the llama.cpp install
+    // documentation do it.
+    const QString separator = QString(QDir::listSeparator());
+    const QString libraryPath = directories.join(separator);
+
+#if defined(Q_OS_WIN)
+    const QString existing = environment.value(QStringLiteral("PATH"));
+    environment.insert(QStringLiteral("PATH"),
+                       existing.isEmpty() ? libraryPath : libraryPath + separator + existing);
+#elif defined(Q_OS_MACOS)
+    const QString existing = environment.value(QStringLiteral("DYLD_LIBRARY_PATH"));
+    environment.insert(QStringLiteral("DYLD_LIBRARY_PATH"),
+                       existing.isEmpty() ? libraryPath : libraryPath + separator + existing);
+#else
+    const QString existing = environment.value(QStringLiteral("LD_LIBRARY_PATH"));
+    environment.insert(QStringLiteral("LD_LIBRARY_PATH"),
+                       existing.isEmpty() ? libraryPath : libraryPath + separator + existing);
+#endif
+
+    return environment;
+}
+
 void LlamaService::startServer() {
     beginOperation(PendingOperation::Start);
 
     // The config mode with the "url" field and the manual mode connect
     // to an existing service: only the health check is required.
-    if (m_config.mode == Mode::Manual ||
-            (m_config.mode == Mode::FromConfig && !m_config.url.isEmpty())) {
-        m_operationConnections.append(connect(this, &LlamaService::healthChecked, this,
-                [this](const QString &) {
-                    endOperation();
-                    emit serverStarted(QStringLiteral("Connected to the existing llama.cpp service at %1").arg(effectiveUrl()));
-                }));
-        m_operationConnections.append(connect(this, &LlamaService::healthCheckFailed, this,
-                [this](const QString &error) {
-                    endOperation();
-                    emit serverStartFailed(QStringLiteral("The llama.cpp service at %1 is not available: %2")
-                                                   .arg(effectiveUrl(), error));
-                }));
-
+    if (m_startWaitsForExistingService) {
         runHealthProbe();
         return;
     }
@@ -1088,80 +1611,111 @@ void LlamaService::startServer() {
         return;
     }
 
-    // The managed process is created on the service thread (the plugin
-    // runs the service on its worker thread) and is owned by a shared
-    // pointer (the Qt parent system is not used for the smart-pointer
-    // owned objects of the plugin).
+    // The process of an abandoned start (its start timeout expired) can
+    // still be exiting: it is retired instead of being replaced, because a
+    // running QProcess must not be destroyed (it is dropped from the
+    // retired list by its finished signal).
+    if (!m_process.isNull() && m_process->state() != QProcess::NotRunning) {
+        connect(m_process.data(), &QProcess::finished,
+                this, &LlamaService::onRetiredProcessFinished);
+        m_retiredProcesses.append(m_process);
+    }
+
+    // The managed process is owned by a shared pointer (the Qt parent
+    // system is not used for the smart-pointer owned objects of the
+    // plugin) and is watched through its QProcess signals (the start,
+    // the start failure and the exit), never with a blocking wait.
     m_process = QSharedPointer<QProcess>::create();
     m_processStartedByPlugin = false;
 
-    // The process is watched through the QProcess signals (the start
-    // failure, the unexpected exit and the start of the process), never
-    // with a blocking wait call.
-    m_operationConnections.append(connect(m_process.data(), &QProcess::errorOccurred, this,
-            [this, binary](QProcess::ProcessError error) {
-                if (m_pendingOperation != PendingOperation::Start ||
-                        error != QProcess::FailedToStart) {
-                    return;
-                }
+    connect(m_process.data(), &QProcess::started, this, &LlamaService::onServerProcessStarted);
+    connect(m_process.data(), &QProcess::errorOccurred, this, &LlamaService::onServerProcessError);
+    connect(m_process.data(), &QProcess::finished, this, &LlamaService::onServerProcessFinished);
 
-                m_processStartedByPlugin = false;
-                endOperation();
-                emit serverStartFailed(QStringLiteral("The llama-server process '%1' can not be started: %2")
-                                               .arg(binary, m_process->errorString()));
-            }));
-    m_operationConnections.append(connect(m_process.data(), &QProcess::finished, this,
-            [this](int exitCode, QProcess::ExitStatus) {
-                if (m_pendingOperation != PendingOperation::Start) {
-                    return;
-                }
-
-                const QString failure = QString::fromUtf8(m_process->readAllStandardError()).trimmed();
-                m_processStartedByPlugin = false;
-                endOperation();
-                emit serverStartFailed(QStringLiteral("The llama-server process exited unexpectedly: %1")
-                                               .arg(failure.isEmpty()
-                                                            ? QStringLiteral("exit code %1").arg(exitCode)
-                                                            : failure));
-            }));
-    m_operationConnections.append(connect(m_process.data(), &QProcess::started, this,
-            [this]() {
-                m_processStartedByPlugin = true;
-                beginHealthPolling();
-            }));
-
+    // The process is started with the library directories of the install
+    // tree in its library path.
+    m_process->setProcessEnvironment(serverEnvironment());
     m_process->start(binary, serverArguments());
+}
+
+void LlamaService::onServerProcessStarted() {
+    if (sender() != m_process.data() || m_pendingOperation != PendingOperation::Start) {
+        return;
+    }
+
+    m_processStartedByPlugin = true;
+    beginHealthPolling();
+}
+
+void LlamaService::onServerProcessError(QProcess::ProcessError error) {
+    if (sender() != m_process.data() ||
+            m_pendingOperation != PendingOperation::Start ||
+            error != QProcess::FailedToStart) {
+        return;
+    }
+
+    const QString binary = m_process->program();
+    const QString failure = m_process->errorString();
+    m_processStartedByPlugin = false;
+    endOperation();
+    emit serverStartFailed(QStringLiteral("The llama-server process '%1' can not be started: %2")
+                                   .arg(binary, failure));
+}
+
+void LlamaService::onServerProcessFinished(int exitCode, QProcess::ExitStatus exitStatus) {
+    if (sender() != m_process.data()) {
+        return;
+    }
+
+    if (m_pendingOperation == PendingOperation::Start) {
+        const QString failure = QString::fromUtf8(m_process->readAllStandardError()).trimmed();
+        const QString reason = exitStatus == QProcess::NormalExit
+                                       ? QStringLiteral("exit code %1").arg(exitCode)
+                                       : QStringLiteral("the process was terminated by a signal");
+
+        m_processStartedByPlugin = false;
+        endOperation();
+        emit serverStartFailed(QStringLiteral("The llama-server process exited unexpectedly: %1")
+                                       .arg(failure.isEmpty() ? reason : failure));
+        return;
+    }
+
+    if (m_pendingOperation == PendingOperation::Stop) {
+        m_processStartedByPlugin = false;
+        endOperation();
+        emit serverStopped(QStringLiteral("The llama.cpp server was stopped and cleaned up."));
+    }
+}
+
+void LlamaService::onRetiredProcessFinished() {
+    QProcess *finished = qobject_cast<QProcess *>(sender());
+
+    for (auto it = m_retiredProcesses.begin(); it != m_retiredProcesses.end(); ++it) {
+        if (it->data() == finished) {
+            m_retiredProcesses.erase(it);
+            return;
+        }
+    }
+}
+
+void LlamaService::onProcessKillTimeout() {
+    if (!m_process.isNull() && m_process->state() != QProcess::NotRunning) {
+        m_process->kill();
+    }
 }
 
 void LlamaService::beginHealthPolling() {
     m_startElapsed.start();
 
-    m_operationConnections.append(connect(this, &LlamaService::healthChecked, this,
-            [this](const QString &) {
-                if (m_pendingOperation != PendingOperation::Start) {
-                    return;
-                }
-
-                endOperation();
-                emit serverStarted(QStringLiteral("The llama.cpp server is running at %1 (PID %2)")
-                                           .arg(effectiveUrl())
-                                           .arg(m_process->processId()));
-            }));
-    m_operationConnections.append(connect(this, &LlamaService::healthCheckFailed, this,
-            [this](const QString &) {
-                // The probe failure is not final: the start timeout is
-                // checked at the next timer tick and an unexpectedly
-                // exited process is reported by the finished signal.
-            }));
-
-    if (m_healthPollTimer.isNull()) {
-        m_healthPollTimer = QSharedPointer<QTimer>::create();
-        m_healthPollTimer->setInterval(healthPollIntervalMs);
-        m_operationConnections.append(connect(m_healthPollTimer.data(), &QTimer::timeout,
-                this, &LlamaService::pollServerHealth));
-    }
-
+    // The health polling timer is created and connected once (see the
+    // constructor), so a repeated start of the managed server polls the
+    // health endpoint as well (a connection that is removed at the end of
+    // the first start would leave the second start polling once).
     m_healthPollTimer->start();
+    pollServerHealth();
+}
+
+void LlamaService::onHealthPollTimeout() {
     pollServerHealth();
 }
 
@@ -1171,7 +1725,12 @@ void LlamaService::pollServerHealth() {
     }
 
     if (m_startElapsed.elapsed() >= m_config.startTimeoutMs) {
+        // The start is abandoned: the managed process is terminated and is
+        // no longer reported as the server of the plugin, so a repeated
+        // start creates a new process instead of reporting the terminating
+        // one as "already running".
         terminateManagedProcess();
+        m_processStartedByPlugin = false;
         endOperation();
         emit serverStartFailed(QStringLiteral("The llama.cpp server did not become healthy at %1 "
                                               "within %2 ms")
@@ -1191,84 +1750,85 @@ void LlamaService::terminateManagedProcess() {
 
     m_process->terminate();
 
-    // The kill fallback: the managed process that does not exit after
-    // the terminate is killed by a timer (never with a blocking wait).
-    if (m_stopTimer.isNull()) {
-        m_stopTimer = QSharedPointer<QTimer>::create();
-        m_stopTimer->setSingleShot(true);
-        m_stopTimer->setInterval(processStopTimeoutMs);
-        connect(m_stopTimer.data(), &QTimer::timeout, this, [this]() {
-            if (!m_process.isNull() && m_process->state() != QProcess::NotRunning) {
-                m_process->kill();
-            }
-        });
-    }
-
+    // The kill fallback: the managed process that does not exit after the
+    // terminate is killed by the timer (never with a blocking wait).
     m_stopTimer->start();
 }
 
 void LlamaService::healthCheck() {
     beginOperation(PendingOperation::Health);
 
-    // End the operation when the probe answers; the probe signals are
-    // reported to the waiting caller as is.
-    m_operationConnections.append(connect(this, &LlamaService::healthChecked, this,
-            [this](const QString &) {
-                if (m_pendingOperation == PendingOperation::Health) {
-                    endOperation();
-                }
-            }));
-    m_operationConnections.append(connect(this, &LlamaService::healthCheckFailed, this,
-            [this](const QString &) {
-                if (m_pendingOperation == PendingOperation::Health) {
-                    endOperation();
-                }
-            }));
-
+    // The probe of the health endpoint: its answer is reported to the
+    // waiting caller through the healthChecked()/healthCheckFailed()
+    // signals by the health answer handler of the network slots.
     runHealthProbe();
 }
 
 void LlamaService::runHealthProbe() {
-    disconnect(m_healthSuccessConnection);
-    disconnect(m_healthFailureConnection);
-    disconnect(m_healthAuthConnection);
+    // No new probe is sent while the previous one is still in flight: the
+    // probes of the server start run every healthPollIntervalMs and a slow
+    // server can hold a probe longer than the interval, so the probes must
+    // not pile up (a piled up probe answers the next operation).
+    if (m_activeRequestId != 0 && !m_networkManager.isNull() &&
+            m_networkManager->isRunning(m_activeRequestId)) {
+        return;
+    }
 
-    m_healthSuccessConnection = connect(m_networkManager.data(), &NetworkManager::responseReceived,
-            this, [this](int httpStatus, const QByteArray &body) {
-                disconnect(m_healthSuccessConnection);
-                disconnect(m_healthFailureConnection);
-                disconnect(m_healthAuthConnection);
+    // The probe uses the short health request timeout (as its idle AND as
+    // its total timeout) so an unreachable service fails fast on every
+    // platform. The API token is sent to the llama.cpp service itself.
+    const NetworkManager::RequestTimeouts timeouts{healthRequestTimeoutMs, healthRequestTimeoutMs};
+    m_activeRequestId = m_networkManager->get(effectiveUrl() + QStringLiteral("/health"),
+                                              m_config.token, timeouts);
 
-                if (httpStatus != 200) {
-                    emit healthCheckFailed(QStringLiteral("The health endpoint returned the HTTP status %1").arg(httpStatus));
-                    return;
-                }
+    if (m_activeRequestId == 0) {
+        reportHealthProbe(false, QStringLiteral("The health request to %1 can not be started")
+                                         .arg(effectiveUrl()));
+    }
+}
 
-                emit healthChecked(QString::fromUtf8(body));
-            });
-    m_healthFailureConnection = connect(m_networkManager.data(), &NetworkManager::requestFailed,
-            this, [this](const QString &error) {
-                disconnect(m_healthSuccessConnection);
-                disconnect(m_healthFailureConnection);
-                disconnect(m_healthAuthConnection);
+void LlamaService::reportHealthProbe(bool healthy, const QString &text) {
+    if (m_pendingOperation == PendingOperation::Start && m_startWaitsForExistingService) {
+        // The start of the manual mode and of the config mode with the
+        // "url" field only verifies the existing service: its first health
+        // answer is the result of the start.
+        if (healthy) {
+            endOperation();
+            emit serverStarted(QStringLiteral("Connected to the existing llama.cpp service at %1")
+                                       .arg(effectiveUrl()));
+        } else {
+            endOperation();
+            emit serverStartFailed(QStringLiteral("The llama.cpp service at %1 is not available: %2")
+                                           .arg(effectiveUrl(), text));
+        }
 
-                emit healthCheckFailed(error);
-            });
-    // The API token challenge of the health endpoint is a failure as well.
-    m_healthAuthConnection = connect(m_networkManager.data(), &NetworkManager::authenticationRequired,
-            this, [this]() {
-                disconnect(m_healthSuccessConnection);
-                disconnect(m_healthFailureConnection);
-                disconnect(m_healthAuthConnection);
+        return;
+    }
 
-                emit healthCheckFailed(QStringLiteral("The llama.cpp service rejected the API token "
-                                                      "(HTTP 401): check the llamaCppToken setting"));
-            });
+    if (m_pendingOperation == PendingOperation::Start) {
+        // The managed server start: a healthy probe is the result of the
+        // start, an unhealthy one is not final (the model is still loading)
+        // and the start timeout is checked at the next timer tick, an
+        // unexpectedly exited process is reported by the finished signal.
+        if (healthy) {
+            endOperation();
+            emit serverStarted(QStringLiteral("The llama.cpp server is running at %1 (PID %2)")
+                                       .arg(effectiveUrl())
+                                       .arg(m_process->processId()));
+        }
 
-    // The probe uses the short health request timeout so an unreachable
-    // service fails fast on every platform.
-    m_networkManager->get(effectiveUrl() + QStringLiteral("/health"),
-                          m_config.token, healthRequestTimeoutMs);
+        return;
+    }
+
+    if (m_pendingOperation == PendingOperation::Health) {
+        if (healthy) {
+            endOperation();
+            emit healthChecked(text);
+        } else {
+            endOperation();
+            emit healthCheckFailed(text);
+        }
+    }
 }
 
 void LlamaService::completion(const QString &prompt) {
@@ -1278,27 +1838,27 @@ void LlamaService::completion(const QString &prompt) {
     body.insert(QStringLiteral("prompt"), prompt);
     body.insert(QStringLiteral("stream"), false);
 
-    // The completion runs as an asynchronous request of the NetworkManager
-    // of the plugin (the answer arrives through the signals, no blocking
-    // wait is made on the service thread).
-    m_operationConnections.append(connect(m_networkManager.data(), &NetworkManager::responseReceived,
-            this, [this](int httpStatus, const QByteArray &responseBody) {
-                handleCompletionResponse(httpStatus, responseBody);
-            }));
-    m_operationConnections.append(connect(m_networkManager.data(), &NetworkManager::authenticationRequired,
-            this, [this]() {
-                endOperation();
-                emit completionFailed(QStringLiteral("The llama.cpp service rejected the API token "
-                                                     "(HTTP 401): check the llamaCppToken setting"));
-            }));
-    m_operationConnections.append(connect(m_networkManager.data(), &NetworkManager::requestFailed,
-            this, [this](const QString &error) {
-                endOperation();
-                emit completionFailed(error);
-            }));
+    if (m_config.maxTokens > 0) {
+        // The "n_predict" value of the llamaCppMaxTokens setting: without
+        // it the server generates until the model stops or the context
+        // fills, which a CPU server may do for longer than any fixed total
+        // time of a request.
+        body.insert(QStringLiteral("n_predict"), m_config.maxTokens);
+    }
 
-    m_networkManager->post(effectiveUrl() + QStringLiteral("/completion"), body,
-                           m_config.token, requestTimeoutMs);
+    // The completion runs as an asynchronous request of the NetworkManager
+    // of the plugin, bounded by its idle (transfer) timeout instead of a
+    // fixed total time (the answer arrives through the signals, no blocking
+    // wait is made).
+    const NetworkManager::RequestTimeouts timeouts{requestIdleTimeoutMs, 0};
+    m_activeRequestId = m_networkManager->post(effectiveUrl() + QStringLiteral("/completion"),
+                                               body, m_config.token, timeouts);
+
+    if (m_activeRequestId == 0) {
+        endOperation();
+        emit completionFailed(QStringLiteral("The completion request to %1 can not be started")
+                                      .arg(effectiveUrl()));
+    }
 }
 
 void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &responseBody) {
@@ -1364,37 +1924,143 @@ void LlamaService::stopServer() {
         return;
     }
 
-    m_operationConnections.append(connect(m_process.data(), &QProcess::finished, this,
-            [this](int, QProcess::ExitStatus) {
-                m_processStartedByPlugin = false;
-                endOperation();
-                emit serverStopped(QStringLiteral("The llama.cpp server was stopped and cleaned up."));
-            }));
-
-    // The terminate and the kill fallback run on timers (the finished
-    // signal reports the stop), never with a blocking wait.
+    // The terminate and the kill fallback run on timers and the finished
+    // signal of the managed process reports the stop (the finished handler
+    // of the process reports the serverStopped signal), never with a
+    // blocking wait.
     terminateManagedProcess();
 }
 
 void LlamaService::abort() {
-    // The abort runs on the service thread (the plugin dispatches it as
-    // a queued invocation), so it can touch the state machine directly.
-    m_networkManager->abortAll();
-
-    if (m_pendingOperation == PendingOperation::Start) {
-        if (!m_healthPollTimer.isNull()) {
-            m_healthPollTimer->stop();
-        }
-
-        terminateManagedProcess();
-        endOperation();
-        emit serverStartFailed(QStringLiteral("The llama.cpp server start was aborted"));
+    // INetworkProtocol::abort() stops an in-flight model query: the
+    // request of the running query is cancelled and the query is ended.
+    // The managed llama-server process is NOT touched - aborting one query
+    // must not throw away the loaded model - and the method is safe to
+    // call before the query started, after it finished and multiple times.
+    if (m_pendingOperation != PendingOperation::Completion) {
         return;
     }
 
-    if (m_processStartedByPlugin && !m_process.isNull() &&
-            m_process->state() != QProcess::NotRunning) {
-        m_process->terminate();
+    endOperation();
+}
+
+void LlamaService::onNetworkResponse(quint64 requestId, int httpStatus, const QByteArray &body) {
+    // The answer of a request that does not belong to the running operation
+    // (a late answer of a cancelled request or of a previous operation) is
+    // dropped: a health probe can never answer a completion.
+    if (m_activeRequestId == 0 || requestId != m_activeRequestId) {
+        return;
+    }
+
+    switch (m_pendingOperation) {
+    case PendingOperation::ResolveRelease:
+        handleReleaseResponse(httpStatus, body);
+        break;
+
+    case PendingOperation::Start:
+    case PendingOperation::Health:
+        if (httpStatus != 200) {
+            reportHealthProbe(false,
+                              QStringLiteral("The health endpoint returned the HTTP status %1").arg(httpStatus));
+        } else {
+            reportHealthProbe(true, QString::fromUtf8(body));
+        }
+        break;
+
+    case PendingOperation::Completion:
+        handleCompletionResponse(httpStatus, body);
+        break;
+
+    case PendingOperation::None:
+    case PendingOperation::Install:
+    case PendingOperation::InstallPackage:
+    case PendingOperation::Stop:
+        break;
+    }
+}
+
+void LlamaService::onNetworkDownloadFinished(quint64 requestId, int httpStatus) {
+    if (m_activeRequestId == 0 || requestId != m_activeRequestId ||
+            m_pendingOperation != PendingOperation::Install) {
+        return;
+    }
+
+    handleInstallDownload(httpStatus);
+}
+
+void LlamaService::onNetworkFailed(quint64 requestId, const QString &error) {
+    if (m_activeRequestId == 0 || requestId != m_activeRequestId) {
+        return;
+    }
+
+    switch (m_pendingOperation) {
+    case PendingOperation::ResolveRelease:
+        endOperation();
+        emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
+                                          "through the release API '%1': %2")
+                                       .arg(m_config.latestReleaseUrl, error));
+        break;
+
+    case PendingOperation::Install:
+        QFile::remove(m_archivePath);
+        endOperation();
+        emit installFailed(error);
+        break;
+
+    case PendingOperation::Start:
+    case PendingOperation::Health:
+        reportHealthProbe(false, error);
+        break;
+
+    case PendingOperation::Completion:
+        endOperation();
+        emit completionFailed(error);
+        break;
+
+    case PendingOperation::None:
+    case PendingOperation::InstallPackage:
+    case PendingOperation::Stop:
+        break;
+    }
+}
+
+void LlamaService::onNetworkAuthenticationRequired(quint64 requestId) {
+    if (m_activeRequestId == 0 || requestId != m_activeRequestId) {
+        return;
+    }
+
+    const QString failure = QStringLiteral("The llama.cpp service rejected the API token "
+                                           "(HTTP 401): check the llamaCppToken setting");
+
+    switch (m_pendingOperation) {
+    case PendingOperation::ResolveRelease:
+        endOperation();
+        emit installFailed(QStringLiteral("The latest llama.cpp release could not be resolved "
+                                          "through the release API '%1': the service rejected "
+                                          "the API token (HTTP 401)")
+                                       .arg(m_config.latestReleaseUrl));
+        break;
+
+    case PendingOperation::Install:
+        QFile::remove(m_archivePath);
+        endOperation();
+        emit installFailed(failure);
+        break;
+
+    case PendingOperation::Start:
+    case PendingOperation::Health:
+        reportHealthProbe(false, failure);
+        break;
+
+    case PendingOperation::Completion:
+        endOperation();
+        emit completionFailed(failure);
+        break;
+
+    case PendingOperation::None:
+    case PendingOperation::InstallPackage:
+    case PendingOperation::Stop:
+        break;
     }
 }
 
