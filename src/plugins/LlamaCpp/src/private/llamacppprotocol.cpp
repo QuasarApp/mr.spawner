@@ -118,26 +118,28 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
     //
     // NOTE: QObject::connect() is qualified explicitly: the connect()
     // method of the protocol interface hides the QObject member. The
-    // service object is reached with the -> operator of the shared pointer
-    // (the .data() method of the shared pointers is not used).
+    // sender of a connection is the pointer of the service object
+    // (.get() of the shared pointer - QObject::connect() takes a QObject*
+    // and the .data() method of the shared pointers is not used), the
+    // service itself is reached with its -> operator.
     if (!m_service.isNull()) {
-        QObject::connect(m_service.operator->(), &LlamaService::installed,
+        QObject::connect(m_service.get(), &LlamaService::installed,
                          this, &LlamaCppProtocol::onInstallSucceeded);
-        QObject::connect(m_service.operator->(), &LlamaService::installFailed,
+        QObject::connect(m_service.get(), &LlamaService::installFailed,
                          this, &LlamaCppProtocol::onInstallFailed);
-        QObject::connect(m_service.operator->(), &LlamaService::serverStarted,
+        QObject::connect(m_service.get(), &LlamaService::serverStarted,
                          this, &LlamaCppProtocol::onStartSucceeded);
-        QObject::connect(m_service.operator->(), &LlamaService::serverStartFailed,
+        QObject::connect(m_service.get(), &LlamaService::serverStartFailed,
                          this, &LlamaCppProtocol::onStartFailed);
-        QObject::connect(m_service.operator->(), &LlamaService::healthChecked,
+        QObject::connect(m_service.get(), &LlamaService::healthChecked,
                          this, &LlamaCppProtocol::onHealthSucceeded);
-        QObject::connect(m_service.operator->(), &LlamaService::healthCheckFailed,
+        QObject::connect(m_service.get(), &LlamaService::healthCheckFailed,
                          this, &LlamaCppProtocol::onHealthFailed);
-        QObject::connect(m_service.operator->(), &LlamaService::completionReady,
+        QObject::connect(m_service.get(), &LlamaService::completionReady,
                          this, &LlamaCppProtocol::onCompletionSucceeded);
-        QObject::connect(m_service.operator->(), &LlamaService::completionFailed,
+        QObject::connect(m_service.get(), &LlamaService::completionFailed,
                          this, &LlamaCppProtocol::onCompletionFailed);
-        QObject::connect(m_service.operator->(), &LlamaService::serverStopped,
+        QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
     }
 }
@@ -373,28 +375,26 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
     m_operationValue.clear();
     m_operationError.clear();
 
-    LlamaService &service = *m_service;
-
-    // The operation is started on the service: it is an asynchronous
-    // operation of the plugin (the Qt signal/slot machine of the plugin
-    // runs in the thread of the agent, no physical thread of its own and
-    // no blocking wait), so it may already report its result while it is
-    // started below.
+    // The operation is started on the service (with the -> operator of its
+    // shared pointer): it is an asynchronous operation of the plugin (the
+    // Qt signal/slot machine of the plugin runs in the thread of the agent,
+    // no physical thread of its own and no blocking wait), so it may
+    // already report its result while it is started below.
     switch (operation) {
     case Operation::Install:
-        service.ensureInstalled();
+        m_service->ensureInstalled();
         break;
     case Operation::Start:
-        service.startServer();
+        m_service->startServer();
         break;
     case Operation::Health:
-        service.healthCheck();
+        m_service->healthCheck();
         break;
     case Operation::Stop:
-        service.stopServer();
+        m_service->stopServer();
         break;
     case Operation::Completion:
-        service.completion(m_pendingPrompt);
+        m_service->completion(m_pendingPrompt);
         break;
     case Operation::None:
         break;
@@ -444,7 +444,7 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         // The service did not answer: the in-flight work of the operation
         // is cancelled (the request of a completion) and the structured
         // timeout error is returned.
-        service.abort();
+        m_service->abort();
         return errorResult(QStringLiteral("The llama.cpp service operation timed out"));
     }
 

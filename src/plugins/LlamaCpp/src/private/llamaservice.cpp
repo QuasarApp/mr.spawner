@@ -250,7 +250,7 @@ LlamaService::LlamaService(QObject *parent) : QObject(parent) {
     // a repeated connect() until the protocol watchdog).
     m_healthPollTimer = QSharedPointer<QTimer>::create();
     m_healthPollTimer->setInterval(healthPollIntervalMs);
-    connect(m_healthPollTimer.operator->(), &QTimer::timeout,
+    connect(m_healthPollTimer.get(), &QTimer::timeout,
             this, &LlamaService::onHealthPollTimeout);
 
     // The kill fallback timer of the managed process is created and
@@ -258,7 +258,7 @@ LlamaService::LlamaService(QObject *parent) : QObject(parent) {
     m_stopTimer = QSharedPointer<QTimer>::create();
     m_stopTimer->setSingleShot(true);
     m_stopTimer->setInterval(processStopTimeoutMs);
-    connect(m_stopTimer.operator->(), &QTimer::timeout,
+    connect(m_stopTimer.get(), &QTimer::timeout,
             this, &LlamaService::onProcessKillTimeout);
 
     // The total timeout timer of the in-flight request is created and
@@ -266,7 +266,7 @@ LlamaService::LlamaService(QObject *parent) : QObject(parent) {
     // one request of the plugin is in flight at a time).
     m_requestTimeout = QSharedPointer<QTimer>::create();
     m_requestTimeout->setSingleShot(true);
-    connect(m_requestTimeout.operator->(), &QTimer::timeout,
+    connect(m_requestTimeout.get(), &QTimer::timeout,
             this, &LlamaService::onRequestTimeout);
 
     // The HTTP client of the plugin is the QNetworkAccessManager of the Qt
@@ -1468,7 +1468,7 @@ void LlamaService::startServer() {
     // running QProcess must not be destroyed (it is dropped from the
     // retired list by its finished signal).
     if (!m_process.isNull() && m_process->state() != QProcess::NotRunning) {
-        connect(m_process.operator->(), &QProcess::finished,
+        connect(m_process.get(), &QProcess::finished,
                 this, &LlamaService::onRetiredProcessFinished);
         m_retiredProcesses.append(m_process);
     }
@@ -1480,9 +1480,9 @@ void LlamaService::startServer() {
     m_process = QSharedPointer<QProcess>::create();
     m_processStartedByPlugin = false;
 
-    connect(m_process.operator->(), &QProcess::started, this, &LlamaService::onServerProcessStarted);
-    connect(m_process.operator->(), &QProcess::errorOccurred, this, &LlamaService::onServerProcessError);
-    connect(m_process.operator->(), &QProcess::finished, this, &LlamaService::onServerProcessFinished);
+    connect(m_process.get(), &QProcess::started, this, &LlamaService::onServerProcessStarted);
+    connect(m_process.get(), &QProcess::errorOccurred, this, &LlamaService::onServerProcessError);
+    connect(m_process.get(), &QProcess::finished, this, &LlamaService::onServerProcessFinished);
 
     // The process is started with the library directories of the install
     // tree in its library path.
@@ -1491,7 +1491,7 @@ void LlamaService::startServer() {
 }
 
 void LlamaService::onServerProcessStarted() {
-    if (sender() != m_process.operator->() || m_pendingOperation != PendingOperation::Start) {
+    if (sender() != m_process.get() || m_pendingOperation != PendingOperation::Start) {
         return;
     }
 
@@ -1500,7 +1500,7 @@ void LlamaService::onServerProcessStarted() {
 }
 
 void LlamaService::onServerProcessError(QProcess::ProcessError error) {
-    if (sender() != m_process.operator->() ||
+    if (sender() != m_process.get() ||
             m_pendingOperation != PendingOperation::Start ||
             error != QProcess::FailedToStart) {
         return;
@@ -1515,7 +1515,7 @@ void LlamaService::onServerProcessError(QProcess::ProcessError error) {
 }
 
 void LlamaService::onServerProcessFinished(int exitCode, QProcess::ExitStatus exitStatus) {
-    if (sender() != m_process.operator->()) {
+    if (sender() != m_process.get()) {
         return;
     }
 
@@ -1543,7 +1543,7 @@ void LlamaService::onRetiredProcessFinished() {
     QProcess *finished = qobject_cast<QProcess *>(sender());
 
     for (auto it = m_retiredProcesses.begin(); it != m_retiredProcesses.end(); ++it) {
-        if (it->operator->() == finished) {
+        if (it->get() == finished) {
             m_retiredProcesses.erase(it);
             return;
         }
