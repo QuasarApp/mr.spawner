@@ -1,0 +1,14 @@
+<map id="src/plugins/LlamaCpp/src/private/llamaservice.h" name="src/plugins/LlamaCpp/src/private/llamaservice.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="212,5,406,50"/>
+<area shape="rect" id="Node000002" href="$llamacppplugin_8h.html" title=" " alt="" coords="13,98,173,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="241,58,146,100,143,95,245,55"/>
+<area shape="rect" id="Node000004" href="$llamacppprotocol_8h.html" title=" " alt="" coords="197,98,421,143"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="311,63,311,99,307,97,307,68"/>
+<area shape="rect" id="Node000006" href="$llamaservice_8cpp.html" title=" " alt="" coords="444,98,654,143"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="381,53,494,97,489,98,380,59"/>
+<area shape="rect" id="Node000003" href="$llamacppplugin_8cpp.html" title=" " alt="" coords="5,191,181,235"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="95,156,96,191,90,190,91,160"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="246,148,146,193,144,188,241,150"/>
+<area shape="rect" id="Node000005" href="$llamacppprotocol_8cpp.html" title=" " alt="" coords="204,191,443,235"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="317,156,323,192,318,189,313,160"/>
+</map>

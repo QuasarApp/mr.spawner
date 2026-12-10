@@ -42,7 +42,8 @@ var NAVTREE =
       [ "Class Members", "functions.html", [
         [ "All", "functions.html", "functions_dup" ],
         [ "Functions", "functions_func.html", "functions_func" ],
-        [ "Variables", "functions_vars.html", null ]
+        [ "Variables", "functions_vars.html", null ],
+        [ "Enumerations", "functions_enum.html", null ]
       ] ]
     ] ],
     [ "Files", "files.html", [
@@ -58,10 +59,10 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "ContextMessage_8h.html",
-"classMrSpawner_1_1GrepSearchTool.html#a89143da71fb368f03b8ec9440ce131ec",
-"classMrSpawner_1_1IToolManager.html#a8fd18df0c46691a00139aa9bdd12369f",
-"classMrSpawner_1_1ToolSkillManager.html",
-"structMrSpawner_1_1ToolResult.html#af854c3d4f44bdb77ee511309ea01dc83"
+"classMrSpawner_1_1GrepSearchTool.html#a69463169781353533b532c6743c1bc30",
+"classMrSpawner_1_1IToolManager.html#a52b83b7b8d4a8119a67b5bc152fe29fa",
+"classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274",
+"functions_vars.html"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

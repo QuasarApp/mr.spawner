@@ -1,0 +1,9 @@
+<map id="MrSpawner::LlamaService::modeName" name="MrSpawner::LlamaService::modeName">
+<area shape="rect" id="Node000001" title="modeName the display name of the mode" alt="" coords="542,40,732,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,5,494,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="524,47,495,45,495,40,529,47"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f" title="initialize initializes the plugin" alt="" coords="280,75,488,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="529,77,488,85,488,80,524,78"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8" title="configure applies a new configuration to the protocol" alt="" coords="5,5,226,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="256,28,226,30,226,25,261,27"/>
+</map>

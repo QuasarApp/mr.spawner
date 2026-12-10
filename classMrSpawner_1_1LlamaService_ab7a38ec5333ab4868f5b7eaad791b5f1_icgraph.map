@@ -1,0 +1,5 @@
+<map id="MrSpawner::LlamaService::buildDownloadUrl" name="MrSpawner::LlamaService::buildDownloadUrl">
+<area shape="rect" id="Node000001" title="buildDownloadUrl the download URL of the llama.cpp release" alt="" coords="244,5,434,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#ad4ae0e56b4d3b1620ed216c68708686e" title="ensureInstalled ensures the llama&#45;server binary is available (auto mode)" alt="" coords="5,5,196,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="MrSpawner::LlamaCppPlugin::shutdown" name="MrSpawner::LlamaCppPlugin::shutdown">
+<area shape="rect" id="Node000001" title="shutdown shuts the plugin down" alt="" coords="5,5,213,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#aff02dd9dcda55e8e664038f9132c1b6e" title="setInitialized sets the initialized state of the plugin" alt="" coords="261,5,407,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,25,248,27,242,28,213,30"/>
+</map>

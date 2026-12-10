@@ -1,5 +1,7 @@
 <map id="src/Interfaces/src/public/Interfaces/INetworkProtocolManager.h" name="src/Interfaces/src/public/Interfaces/INetworkProtocolManager.h">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,5,202,67"/>
-<area shape="rect" id="Node000002" href="$Interfaces_8cpp.html" title=" " alt="" coords="37,115,170,160"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,81,106,115,101,114,102,85"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="64,5,261,67"/>
+<area shape="rect" id="Node000002" href="$pluginmanager_8cpp.html" title=" " alt="" coords="5,115,155,160"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="130,78,100,116,96,113,126,80"/>
+<area shape="rect" id="Node000003" href="$Interfaces_8cpp.html" title=" " alt="" coords="179,115,312,160"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="199,77,230,115,225,114,196,81"/>
 </map>

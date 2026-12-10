@@ -1,0 +1,8 @@
+<map id="MrSpawner::LlamaCppPlugin::name" name="MrSpawner::LlamaCppPlugin::name">
+<area shape="rect" id="Node000001" title="name the unique name of the plugin" alt="" coords="261,64,468,109"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppPlugin.html#abf22d02953ed4a292b4bab4c6ba94001" title="data the Mr.Spawner specific metadata of the plugin" alt="" coords="5,29,213,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="243,71,213,68,213,63,248,70"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f" title="initialize initializes the plugin" alt="" coords="5,99,213,143"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="243,103,213,110,213,104,248,102"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="149,15,135,10,109,8,85,10,70,15,64,21,66,29,60,28,59,19,67,10,84,5,109,3,137,5,154,13"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="MrSpawner::INetworkProtocol::connectionError" name="MrSpawner::INetworkProtocol::connectionError">
+<area shape="rect" id="Node000001" title="connectionError an error occurred during the protocol connection" alt="" coords="274,40,488,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppProtocol.html#a5d6dde055a430af26ce3197c52e8758f" title="connect connects the protocol to the model provider. The default implementation does nothing and repo..." alt="" coords="5,5,226,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="255,47,226,45,226,39,261,46"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaCppProtocol.html#a3551de1348934866f1d576351c46d0b1" title="disconnect disconnects the protocol from the model provider" alt="" coords="5,75,226,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="255,79,226,85,226,80,261,78"/>
+</map>

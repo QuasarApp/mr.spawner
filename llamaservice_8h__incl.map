@@ -1,0 +1,21 @@
+<map id="src/plugins/LlamaCpp/src/private/llamaservice.h" name="src/plugins/LlamaCpp/src/private/llamaservice.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="392,5,587,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,126,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="392,50,141,99,140,93,391,45"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="150,98,250,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="415,50,261,96,260,91,410,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="274,98,329,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="442,50,344,95,342,90,437,51"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="353,98,426,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="466,50,418,90,416,85,461,51"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="451,98,528,126"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="491,49,492,84,487,81,488,52"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="553,98,717,126"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="529,48,601,90,596,90,527,53"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="742,98,864,126"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="573,48,741,94,736,94,572,53"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="888,98,958,126"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="587,41,720,64,876,98,870,97,719,69,587,47"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="982,98,1074,126"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="587,38,760,62,969,98,964,98,760,67,587,44"/>
+</map>

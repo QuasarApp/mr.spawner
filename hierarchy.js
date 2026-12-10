@@ -1,7 +1,11 @@
 var hierarchy =
 [
+    [ "MrSpawner::LlamaService::Config", "structMrSpawner_1_1LlamaService_1_1Config.html", null ],
     [ "MrSpawner::ContextMessage", "structMrSpawner_1_1ContextMessage.html", null ],
     [ "MrSpawner::IAgent", "classMrSpawner_1_1IAgent.html", null ],
+    [ "MrSpawner::IProtocolProvider", "classMrSpawner_1_1IProtocolProvider.html", [
+      [ "MrSpawner::LlamaCppPlugin", "classMrSpawner_1_1LlamaCppPlugin.html", null ]
+    ] ],
     [ "MrSpawner::ISkillProvider", "classMrSpawner_1_1ISkillProvider.html", [
       [ "MrSpawner::BinarySkillsPlugin", "classMrSpawner_1_1BinarySkillsPlugin.html", null ],
       [ "MrSpawner::PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", null ]
@@ -15,11 +19,14 @@ var hierarchy =
         [ "MrSpawner::ContextStorage", "classMrSpawner_1_1ContextStorage.html", null ]
       ] ],
       [ "MrSpawner::IMcpServerManager", "classMrSpawner_1_1IMcpServerManager.html", null ],
-      [ "MrSpawner::INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", null ],
+      [ "MrSpawner::INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", [
+        [ "MrSpawner::LlamaCppProtocol", "classMrSpawner_1_1LlamaCppProtocol.html", null ]
+      ] ],
       [ "MrSpawner::INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", null ],
       [ "MrSpawner::IPlugin", "classMrSpawner_1_1IPlugin.html", [
         [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ],
         [ "MrSpawner::BinarySkillsPlugin", "classMrSpawner_1_1BinarySkillsPlugin.html", null ],
+        [ "MrSpawner::LlamaCppPlugin", "classMrSpawner_1_1LlamaCppPlugin.html", null ],
         [ "MrSpawner::PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", null ]
       ] ],
       [ "MrSpawner::IPluginManager", "classMrSpawner_1_1IPluginManager.html", [
@@ -44,6 +51,7 @@ var hierarchy =
       [ "MrSpawner::IToolSkillManager", "classMrSpawner_1_1IToolSkillManager.html", [
         [ "MrSpawner::ToolSkillManager", "classMrSpawner_1_1ToolSkillManager.html", null ]
       ] ],
+      [ "MrSpawner::LlamaService", "classMrSpawner_1_1LlamaService.html", null ],
       [ "MrSpawner::MCPServer", "classMrSpawner_1_1MCPServer.html", null ],
       [ "MrSpawner::Skill", "classMrSpawner_1_1Skill.html", [
         [ "MrSpawner::BinarySkill", "classMrSpawner_1_1BinarySkill.html", null ],

@@ -1,5 +1,7 @@
 <map id="MrSpawner::INetworkProtocol" name="MrSpawner::INetworkProtocol">
-<area shape="rect" id="Node000001" title="The INetworkProtocol interface." alt="" coords="5,126,209,444"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="76,5,138,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="108,90,110,126,105,126,107,95"/>
+<area shape="rect" id="Node000001" title="The INetworkProtocol interface." alt="" coords="8,126,212,444"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaCppProtocol.html" title="The LlamaCppProtocol class." alt="" coords="5,492,215,877"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="111,456,113,492,108,492,110,461"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="79,5,142,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,90,113,126,108,126,110,95"/>
 </map>

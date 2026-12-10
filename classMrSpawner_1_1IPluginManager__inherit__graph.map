@@ -1,7 +1,7 @@
 <map id="MrSpawner::IPluginManager" name="MrSpawner::IPluginManager">
 <area shape="rect" id="Node000001" title="The IPluginManager interface." alt="" coords="5,126,198,421"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html" title="The PluginManager class." alt="" coords="7,469,196,832"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="102,434,104,470,99,469,101,439"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html" title="The PluginManager class." alt="" coords="7,469,196,765"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="102,433,104,470,99,469,101,439"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="70,5,133,78"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="102,90,104,126,99,126,101,95"/>
 </map>

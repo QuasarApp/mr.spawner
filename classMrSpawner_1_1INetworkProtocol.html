@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.90.4e3ca6f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,9 +128,11 @@ Inheritance diagram for MrSpawner::INetworkProtocol:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1INetworkProtocol__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1INetworkProtocol_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1INetworkProtocol_inherit__map" id="aMrSpawner_1_1INetworkProtocol_inherit__map">
-<area shape="rect" title="The INetworkProtocol interface." alt="" coords="5,126,209,444"/>
-<area shape="rect" title=" " alt="" coords="76,5,138,78"/>
-<area shape="poly" title=" " alt="" coords="108,90,110,126,105,126,107,95"/>
+<area shape="rect" title="The INetworkProtocol interface." alt="" coords="8,126,212,444"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html" title="The LlamaCppProtocol class." alt="" coords="5,492,215,877"/>
+<area shape="poly" title=" " alt="" coords="111,456,113,492,108,492,110,461"/>
+<area shape="rect" title=" " alt="" coords="79,5,142,78"/>
+<area shape="poly" title=" " alt="" coords="110,90,113,126,108,126,110,95"/>
 </map>
 </div>
 <div class="dynheader">
@@ -250,6 +252,16 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00218">218</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1INetworkProtocol_aedc7caf22751932a8e66dca60b2272e0_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1INetworkProtocol_aedc7caf22751932a8e66dca60b2272e0_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1INetworkProtocol_aedc7caf22751932a8e66dca60b2272e0_icgraph" id="aclassMrSpawner_1_1INetworkProtocol_aedc7caf22751932a8e66dca60b2272e0_icgraph">
+<area shape="rect" title=" " alt="" coords="274,5,488,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a3c458c6fff8b56be48059a95b86aa6eb" title=" " alt="" coords="5,5,226,50"/>
+<area shape="poly" title=" " alt="" coords="255,28,226,30,226,25,261,28"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -278,6 +290,8 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>abort stops an in-flight model query. The default implementation does nothing; protocols that run network requests override it to stop the request. The method must be safe to call before the query started, after it finished and multiple times. </p>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a1dd1c292faedbba34b57cb88c894cd32">MrSpawner::LlamaCppProtocol</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00189">189</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
@@ -309,6 +323,8 @@ Protected Member Functions</h2></td></tr>
 <p>activeModel the model that is used for new queries </p>
 <dl class="section return"><dt>Returns</dt><dd>the active model name, empty when the protocol has no model selection </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#ac3b7f02f5e5c3c6beed115b4896d3e11">MrSpawner::LlamaCppProtocol</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00117">117</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
@@ -338,6 +354,8 @@ Protected Member Functions</h2></td></tr>
 
 <p>configuration the current configuration of the protocol </p>
 <dl class="section return"><dt>Returns</dt><dd>the JSON configuration of the protocol (endpoint, API key, model, ...) </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8">MrSpawner::LlamaCppProtocol</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00092">92</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 <div class="dynheader">
@@ -385,6 +403,8 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the configuration was accepted </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8">MrSpawner::LlamaCppProtocol</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00101">101</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
@@ -425,6 +445,8 @@ Here is the call graph for this function:</div>
 <p>connect connects the protocol to the model provider. The default implementation does nothing and reports success; protocols that open a network connection (e.g. the llama.cpp server) override it to establish the connection. </p>
 <dl class="section return"><dt>Returns</dt><dd>the connection result </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a5d6dde055a430af26ce3197c52e8758f">MrSpawner::LlamaCppProtocol</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00137">137</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
@@ -459,6 +481,18 @@ Here is the call graph for this function:</div>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1INetworkProtocol_a513986cb3baef41a23f517cd2131dbcb_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1INetworkProtocol_a513986cb3baef41a23f517cd2131dbcb_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1INetworkProtocol_a513986cb3baef41a23f517cd2131dbcb_icgraph" id="aclassMrSpawner_1_1INetworkProtocol_a513986cb3baef41a23f517cd2131dbcb_icgraph">
+<area shape="rect" title="connectionError an error occurred during the protocol connection" alt="" coords="274,40,488,85"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a5d6dde055a430af26ce3197c52e8758f" title="connect connects the protocol to the model provider. The default implementation does nothing and repo..." alt="" coords="5,5,226,50"/>
+<area shape="poly" title=" " alt="" coords="255,47,226,45,226,39,261,46"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a3551de1348934866f1d576351c46d0b1" title="disconnect disconnects the protocol from the model provider" alt="" coords="5,75,226,119"/>
+<area shape="poly" title=" " alt="" coords="255,79,226,85,226,80,261,78"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -488,6 +522,8 @@ Here is the call graph for this function:</div>
 <p>description the description of the protocol that is shown to the agent </p>
 <dl class="section return"><dt>Returns</dt><dd>the protocol description </dd></dl>
 
+<p>Implemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a9156b6c7d176081c79876513eec06ed4">MrSpawner::LlamaCppProtocol</a>.</p>
+
 </div>
 </div>
 <a id="a5d005eccf5663bca34f3981110ecc830" name="a5d005eccf5663bca34f3981110ecc830"></a>
@@ -515,6 +551,8 @@ Here is the call graph for this function:</div>
 
 <p>disconnect disconnects the protocol from the model provider </p>
 <dl class="section return"><dt>Returns</dt><dd>the disconnection result </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a3551de1348934866f1d576351c46d0b1">MrSpawner::LlamaCppProtocol</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00145">145</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
@@ -545,6 +583,8 @@ Here is the call graph for this function:</div>
 
 <p>displayName a short human readable name of the protocol </p>
 <dl class="section return"><dt>Returns</dt><dd>the display name, defaults to <a class="el" href="#afb1885cd6a70c9dff1897ea674ffe78c" title="name the unique name of the protocol in the protocol registry">name()</a> </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a4f3c5df7c9ebc5eac1811b7f307b5988">MrSpawner::LlamaCppProtocol</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00078">78</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 <div class="dynheader">
@@ -629,6 +669,8 @@ Here is the caller graph for this function:</div>
 <p>isConnected true if the protocol is currently connected to the model provider </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the protocol is connected </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#ad3ec76f57d2e5ce8943cd13fe85fadc6">MrSpawner::LlamaCppProtocol</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00153">153</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
@@ -659,6 +701,8 @@ Here is the caller graph for this function:</div>
 <p>models the models the protocol can query </p>
 <dl class="section return"><dt>Returns</dt><dd>the list of available model names </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a225baa38b41be30531e763d0f9948640">MrSpawner::LlamaCppProtocol</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00109">109</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
@@ -688,6 +732,8 @@ Here is the caller graph for this function:</div>
 
 <p>name the unique name of the protocol in the protocol registry </p>
 <dl class="section return"><dt>Returns</dt><dd>the protocol name, e.g. "llama_cpp" </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a3bb8d4ee3c6803313d837995c8ba9130">MrSpawner::LlamaCppProtocol</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -765,6 +811,8 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the query result; the output is the model answer handed back to the agent, the error carries a failure message when the status is not Success </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a0faf663f22de4c457bfa6349bdf0dfbc">MrSpawner::LlamaCppProtocol</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -843,6 +891,8 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the model is available and was selected </dd></dl>
 
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a08a7d038c5ffb403178ca0d8315bc46f">MrSpawner::LlamaCppProtocol</a>.</p>
+
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00126">126</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
@@ -920,6 +970,8 @@ Here is the call graph for this function:</div>
 
 <p>type the network protocol type of the protocol </p>
 <dl class="section return"><dt>Returns</dt><dd>the protocol type, one of the <a class="el" href="namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabba" title="The ProtocolType enum.">ProtocolType</a> values </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a7ae8c6a7c5735b0ac5b2c3e53a412218">MrSpawner::LlamaCppProtocol</a>.</p>
 
 </div>
 </div>

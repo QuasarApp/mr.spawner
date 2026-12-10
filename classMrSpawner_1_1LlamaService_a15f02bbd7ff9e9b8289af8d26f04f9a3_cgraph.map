@@ -1,0 +1,5 @@
+<map id="MrSpawner::LlamaService::serverPid" name="MrSpawner::LlamaService::serverPid">
+<area shape="rect" id="Node000001" title="serverPid the PID of the server process started by the plugin" alt="" coords="5,5,196,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#ae175dfdf58157096014d5e642d0b047d" title="isServerRunning true when the plugin started a server that is still running" alt="" coords="244,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,25,231,27,226,28,196,30"/>
+</map>
