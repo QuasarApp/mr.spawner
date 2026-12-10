@@ -17,6 +17,7 @@
 #include "Interfaces/ITool.h"
 #include "Interfaces/IToolManager.h"
 #include "Interfaces/IToolProvider.h"
+#include "Interfaces/IProtocolProvider.h"
 #include "Interfaces/INetworkProtocol.h"
 #include "Interfaces/INetworkProtocolManager.h"
 #include "Interfaces/ToolRequest.h"

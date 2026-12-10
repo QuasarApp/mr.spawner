@@ -20,6 +20,7 @@ class QPluginLoader;
 namespace MrSpawner {
 
 class IToolManager;
+class INetworkProtocolManager;
 class IToolSkillManager;
 
 /**
@@ -77,6 +78,28 @@ public:
     IToolManager *toolManager() const;
 
     /**
+     * @brief setNetworkProtocolManager connects the network protocol manager
+     *        to the plugin manager
+     *
+     * The protocols of the loaded plugins that implement the
+     * IProtocolProvider interface are registered with the connected
+     * protocol manager, and the protocols of the unloaded plugins are
+     * unregistered from it. This is how the llama.cpp inference protocol
+     * of the LlamaCpp plugin is loaded. Pass a null pointer to
+     * disconnect the protocol manager.
+     * @param protocolManager the protocol manager that receives the
+     *        plugin protocols
+     */
+    void setNetworkProtocolManager(INetworkProtocolManager *protocolManager);
+
+    /**
+     * @brief networkProtocolManager the connected network protocol manager
+     * @return the protocol manager or nullptr when no protocol manager is
+     *         connected
+     */
+    INetworkProtocolManager *networkProtocolManager() const;
+
+    /**
      * @brief setSkillManager connects the skill manager to the plugin manager
      *
      * The skills of the loaded plugins that implement the ISkillProvider
@@ -96,6 +119,8 @@ public:
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginTools(const QString &pluginName);
+    void registerPluginProtocols(const QSharedPointer<IPlugin> &plugin);
+    void unregisterPluginProtocols(const QString &pluginName);
     void registerPluginSkills(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginSkills(const QString &pluginName);
 
@@ -103,8 +128,10 @@ private:
     QHash<QString, QSharedPointer<QPluginLoader>> m_loaders;
     QHash<QString, QString> m_errors;
     QHash<QString, QStringList> m_pluginTools;
+    QHash<QString, QStringList> m_pluginProtocols;
     QHash<QString, QStringList> m_pluginSkills;
     IToolManager *m_toolManager{nullptr};
+    INetworkProtocolManager *m_protocolManager{nullptr};
     IToolSkillManager *m_skillManager{nullptr};
 };
 

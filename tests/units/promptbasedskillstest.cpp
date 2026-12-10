@@ -180,6 +180,18 @@ void PromptBasedSkillsTest::cleanupTestCase() {
         QDir().rmdir(m_standardSkillsDir);
     }
 
+    // Remove the "skillsPath" value of the configResolution() test from the
+    // user-scope config file: the suite must stay re-runnable - a leftover
+    // config value would make the default-value layer of the next run
+    // resolve the config file value of this run instead of the default.
+    {
+        QSettings configFile(QSettings::IniFormat, QSettings::UserScope,
+                             QCoreApplication::organizationName(),
+                             QCoreApplication::applicationName());
+        configFile.remove(QStringLiteral("skillsPath"));
+        configFile.sync();
+    }
+
     // The skills directory is deleted at the end of the
     // missingSkillsDirectory() test, which runs after the cleanup.
 }

@@ -80,6 +80,7 @@ add_subdirectory(src/Interfaces)
 add_subdirectory(src/Core)
 add_subdirectory(src/mrspawner)
 add_subdirectory(src/plugins/BaseTools)
+add_subdirectory(src/plugins/LlamaCpp)
 add_subdirectory(src/plugins/PromptBasedSkills)
 add_subdirectory(src/plugins/BinarySkills)
 

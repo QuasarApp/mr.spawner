@@ -12,6 +12,10 @@ cmake_minimum_required(VERSION 3.19)
 
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Test REQUIRED)
 
+# The llama.cpp plugin unit test runs a local fake llama.cpp HTTP service
+# (QTcpServer), so the Qt Network component is required for the tests.
+find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
+
 # The deployTest targets run cqtdeployer and create the deployment folders
 # inside the common ${DIR_FOR_TESTING} directory. If that parent directory
 # does not exist yet, the parallel cqtdeployer instances race on its
@@ -43,12 +47,12 @@ file(GLOB TEST_SOURCE_CPP
 
 add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
 target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core Qt${QT_VERSION_MAJOR}::Network QuasarApp)
 # The QuasarAppLib configuration system (the QuasarApp target) is linked
-# into the test executable: the PromptBasedSkills unit test provides the
-# "skillsPath" setting of the plugin through a QuasarAppUtils::Config
-# registered as the QuasarAppUtils::ISettings service (the same shared
-# library instance that the plugin uses).
-target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core QuasarApp)
+# into the test executable: the PromptBasedSkills and the LlamaCpp unit
+# tests provide the "skillsPath"/"llamaCpp*" settings of the plugins
+# through a QuasarAppUtils::Config registered as the QuasarAppUtils::ISettings
+# service (the same shared library instance that the plugins use).
 
 # Register the test executable with the QuasarApp CI test targets. The
 # test argument makes QtTest write the test_report.txt report.
@@ -76,3 +80,20 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
     BINARYSKILLS_PLUGIN_PATH="$<TARGET_FILE:BinarySkills>")
 add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills BinarySkills)
 add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills BinarySkills)
+
+# The LlamaCpp unit test loads the LlamaCpp plugin library from the build
+# tree: the path of the built plugin library is passed to the test as a
+# compile definition and the test executable depends on the plugin
+# target, so the plugin is always built before the test runs.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    LLAMACPP_PLUGIN_PATH="$<TARGET_FILE:LlamaCpp>")
+add_dependencies(${TEST_EXEC} LlamaCpp)
+add_dependencies(deployTest${PROJECT_NAME} LlamaCpp)
+
+# The llama.cpp plugin unit test verifies the release archive extraction
+# with the fixture archives of the tests/fixtures directory (the tar.gz
+# fixture of the Linux/macOS releases, the zip fixture of the Windows
+# releases): the path of the fixtures directory is passed to the test as
+# a compile definition.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    LLAMACPP_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

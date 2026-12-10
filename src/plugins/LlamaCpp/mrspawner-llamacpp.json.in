@@ -1,0 +1,12 @@
+{
+    "MrSpawner.PluginData": {
+        "name": "llama_cpp",
+        "version": "@MRSPAWNER_VERSION@",
+        "vendor": "QuasarApp group",
+        "license": "GPL-3.0-or-later",
+        "description": "The llama.cpp inference support of the Mr.Spawner agent",
+        "protocols": [
+            "llama_cpp"
+        ]
+    }
+}
