@@ -13,7 +13,11 @@
         "plugins/mrspawner-agentloop",
         "plugins/mrspawner-agentloop.dll",
         "plugins/libmrspawner-agentloop.so",
-        "plugins/libmrspawner-agentloop.dylib"
+        "plugins/libmrspawner-agentloop.dylib",
+        "plugins/mrspawner-binaryskills",
+        "plugins/mrspawner-binaryskills.dll",
+        "plugins/libmrspawner-binaryskills.so",
+        "plugins/libmrspawner-binaryskills.dylib"
     ],
     "name": "mrspawner",
     "publisher": "QuasarApp group",

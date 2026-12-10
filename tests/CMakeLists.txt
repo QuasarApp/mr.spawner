@@ -73,6 +73,7 @@ add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
 target_compile_definitions(${TEST_EXEC} PRIVATE
     BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>"
     PROMPTBASEDSKILLS_PLUGIN_PATH="$<TARGET_FILE:PromptBasedSkills>"
-    AGENTLOOP_PLUGIN_PATH="$<TARGET_FILE:AgentLoop>")
-add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills AgentLoop)
-add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills AgentLoop)
+    AGENTLOOP_PLUGIN_PATH="$<TARGET_FILE:AgentLoop>"
+    BINARYSKILLS_PLUGIN_PATH="$<TARGET_FILE:BinarySkills>")
+add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills AgentLoop BinarySkills)
+add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills AgentLoop BinarySkills)

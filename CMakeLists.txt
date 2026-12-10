@@ -82,6 +82,7 @@ add_subdirectory(src/mrspawner)
 add_subdirectory(src/plugins/BaseTools)
 add_subdirectory(src/plugins/PromptBasedSkills)
 add_subdirectory(src/plugins/AgentLoop)
+add_subdirectory(src/plugins/BinarySkills)
 
 if (MRSPAWNER_TESTS)
     add_subdirectory(tests)

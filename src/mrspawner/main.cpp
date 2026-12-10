@@ -43,7 +43,8 @@ QList<QCommandLineOption> agentOptions() {
         QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
         QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
         QCommandLineOption("skillsPath", "The directory with the additional agent skills "
-                                         "(the md files of the PromptBasedSkills plugin).", "path"),
+                                         "(the md files of the PromptBasedSkills plugin and "
+                                         "the binary skill directories of the BinarySkills plugin).", "path"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -111,8 +112,9 @@ int main(int argc, char *argv[]) {
     // service (the agent initializes the service once, before the plugins
     // are loaded), so that the plugins read their settings from the same
     // parsed config instead of creating their own settings object: the
-    // PromptBasedSkills plugin reads the "skillsPath" setting from this
-    // config. The service takes the ownership of the config object.
+    // PromptBasedSkills and the BinarySkills plugins read the "skillsPath"
+    // setting from this config. The service takes the ownership of the
+    // config object.
     auto *config = new Config(argc, const_cast<const char **>(argv), agentOptions());
     QuasarAppUtils::ISettings::initService(std::unique_ptr<QuasarAppUtils::ISettings>(config));
 
