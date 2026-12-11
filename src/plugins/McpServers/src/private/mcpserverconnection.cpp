@@ -1,0 +1,289 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#include "private/mcpserverconnection.h"
+
+#include "private/mcpconnection.h"
+#include "private/mcptool.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+
+namespace MrSpawner {
+
+McpServerConnection::McpServerConnection(const QSharedPointer<McpConnection> &connection, QObject *parent)
+    : MCPServer(parent), m_connection(connection) {
+    QObject::connect(m_connection.data(), &McpConnection::toolsChanged,
+                     this, &McpServerConnection::onConnectionToolsChanged);
+    QObject::connect(m_connection.data(), &McpConnection::resourcesChanged,
+                     this, &McpServerConnection::onConnectionResourcesChanged);
+    QObject::connect(m_connection.data(), &McpConnection::promptsChanged,
+                     this, &McpServerConnection::onConnectionPromptsChanged);
+    QObject::connect(m_connection.data(), &McpConnection::progress,
+                     this, &McpServerConnection::onConnectionProgress);
+}
+
+QString McpServerConnection::name() const {
+    return m_connection->config().name;
+}
+
+QString McpServerConnection::displayName() const {
+    return m_connection->config().displayName;
+}
+
+QString McpServerConnection::description() const {
+    const QString configured = m_connection->config().description;
+    if (!configured.isEmpty()) {
+        return configured;
+    }
+
+    return QStringLiteral("The MCP server '%1' (%2 transport).").arg(name(),
+                                                                     m_connection->config().transport);
+}
+
+QString McpServerConnection::capabilitiesDescription() const {
+    // The JSON description of the server that the agent puts into its
+    // context: the server info, the negotiated capabilities and the
+    // discovered primitives with their descriptions.
+    QJsonObject server;
+    server.insert(QLatin1String("name"), m_connection->config().name);
+    server.insert(QLatin1String("displayName"), m_connection->config().displayName);
+    server.insert(QLatin1String("purpose"), McpServerConfig::purposeName(m_connection->config().serverPurpose));
+    server.insert(QLatin1String("transport"), m_connection->config().transport);
+
+    QJsonObject capabilities;
+    capabilities.insert(QLatin1String("connected"), isConnected());
+    capabilities.insert(QLatin1String("protocolVersion"), m_connection->protocolVersion());
+    capabilities.insert(QLatin1String("names"), QJsonArray::fromStringList(availableCapabilities()));
+
+    if (!m_connection->serverInfo().isEmpty()) {
+        capabilities.insert(QLatin1String("serverInfo"), m_connection->serverInfo());
+    }
+
+    QJsonArray tools;
+    for (const auto &tool : m_connection->tools()) {
+        QJsonObject entry;
+        entry.insert(QLatin1String("name"), tool.value(QLatin1String("name")).toString());
+        entry.insert(QLatin1String("description"), tool.value(QLatin1String("description")).toString());
+        entry.insert(QLatin1String("agentName"), McpTool::busName(m_connection->config().name,
+                                                                  tool.value(QLatin1String("name")).toString()));
+        tools.append(entry);
+    }
+    capabilities.insert(QLatin1String("tools"), tools);
+
+    QJsonArray resources;
+    for (const auto &resource : m_connection->resources()) {
+        QJsonObject entry;
+        entry.insert(QLatin1String("uri"), resource.value(QLatin1String("uri")).toString());
+        entry.insert(QLatin1String("name"), resource.value(QLatin1String("name")).toString());
+        entry.insert(QLatin1String("mimeType"), resource.value(QLatin1String("mimeType")).toString());
+        resources.append(entry);
+    }
+    for (const auto &templateObject : m_connection->resourceTemplates()) {
+        QJsonObject entry;
+        entry.insert(QLatin1String("uriTemplate"),
+                     templateObject.value(QLatin1String("uriTemplate")).toString());
+        entry.insert(QLatin1String("name"), templateObject.value(QLatin1String("name")).toString());
+        resources.append(entry);
+    }
+    capabilities.insert(QLatin1String("resources"), resources);
+
+    QJsonArray prompts;
+    for (const auto &prompt : m_connection->prompts()) {
+        QJsonObject entry;
+        entry.insert(QLatin1String("name"), prompt.value(QLatin1String("name")).toString());
+        entry.insert(QLatin1String("description"), prompt.value(QLatin1String("description")).toString());
+        prompts.append(entry);
+    }
+    capabilities.insert(QLatin1String("prompts"), prompts);
+
+    QJsonObject description;
+    description.insert(QLatin1String("server"), server);
+    description.insert(QLatin1String("capabilities"), capabilities);
+
+    return QString::fromUtf8(QJsonDocument(description).toJson(QJsonDocument::Compact));
+}
+
+MCPPurpose McpServerConnection::purpose() const {
+    return m_connection->config().serverPurpose;
+}
+
+bool McpServerConnection::requiresApproval() const {
+    return m_connection->config().requiresApproval;
+}
+
+ToolResult McpServerConnection::connect(const ToolRequest &request) {
+    // The optional "roots" field of the connection request overrides the
+    // configured workspace roots of the server for this connection.
+    const QJsonValue rootsValue = request.parameters.value(QLatin1String("roots"));
+    if (rootsValue.isArray()) {
+        QStringList roots;
+        const QJsonArray rootsArray = rootsValue.toArray();
+        for (const QJsonValue &root : rootsArray) {
+            if (root.isString()) {
+                roots.append(root.toString());
+            } else if (root.isObject() && root.toObject().contains(QLatin1String("uri"))) {
+                roots.append(root.toObject().value(QLatin1String("uri")).toString());
+            }
+        }
+
+        if (!roots.isEmpty()) {
+            m_connection->setRoots(roots);
+        }
+    }
+
+    emit progress(QStringLiteral("Connecting to the MCP server '%1'...").arg(name()));
+
+    const ToolResult result = m_connection->connectToServer();
+    if (result.isSuccessful()) {
+        rebuildTools();
+        emit capabilitiesReady(availableCapabilities());
+    } else {
+        emit connectionError(result.error);
+    }
+
+    return result;
+}
+
+ToolResult McpServerConnection::disconnect() {
+    const ToolResult result = m_connection->disconnectFromServer();
+    if (result.isSuccessful()) {
+        m_tools.clear();
+        m_resourceUris.clear();
+        m_promptNames.clear();
+        emit toolsChanged(QStringList());
+        emit resourcesChanged(QStringList());
+        emit promptsChanged(QStringList());
+    } else {
+        emit connectionError(result.error);
+    }
+
+    return result;
+}
+
+bool McpServerConnection::isConnected() const {
+    return m_connection->isConnected();
+}
+
+QStringList McpServerConnection::availableCapabilities() const {
+    return m_connection->capabilities();
+}
+
+QList<QSharedPointer<ITool>> McpServerConnection::tools() const {
+    return m_tools;
+}
+
+QStringList McpServerConnection::resources() const {
+    return m_resourceUris;
+}
+
+QStringList McpServerConnection::prompts() const {
+    return m_promptNames;
+}
+
+void McpServerConnection::abort() {
+    m_connection->abort();
+}
+
+QSharedPointer<McpConnection> McpServerConnection::connection() const {
+    return m_connection;
+}
+
+ToolResult McpServerConnection::readResource(const QString &uri) {
+    return m_connection->readResource(uri);
+}
+
+ToolResult McpServerConnection::getPrompt(const QString &promptName, const QJsonObject &arguments) {
+    return m_connection->getPrompt(promptName, arguments);
+}
+
+void McpServerConnection::rebuildTools() {
+    m_tools.clear();
+
+    const QList<QJsonObject> serverTools = m_connection->tools();
+    for (const QJsonObject &tool : serverTools) {
+        const QString toolName = tool.value(QLatin1String("name")).toString();
+        if (toolName.isEmpty()) {
+            continue;
+        }
+
+        // The MCP tool is wrapped into an ITool shared pointer (the
+        // converting QSharedPointer constructor of the Qt smart pointer
+        // system), so the tool bus keeps the tool as an ITool.
+        m_tools.append(QSharedPointer<McpTool>::create(
+                m_connection, m_connection->config().name, tool));
+    }
+
+    QStringList toolNames;
+    for (const auto &tool : m_tools) {
+        toolNames.append(tool->name());
+    }
+
+    m_resourceUris.clear();
+    for (const QJsonObject &resource : m_connection->resources()) {
+        const QString uri = resource.value(QLatin1String("uri")).toString();
+        if (!uri.isEmpty()) {
+            m_resourceUris.append(uri);
+        }
+    }
+    for (const QJsonObject &templateObject : m_connection->resourceTemplates()) {
+        const QString uriTemplate = templateObject.value(QLatin1String("uriTemplate")).toString();
+        if (!uriTemplate.isEmpty()) {
+            m_resourceUris.append(uriTemplate);
+        }
+    }
+
+    m_promptNames.clear();
+    for (const QJsonObject &prompt : m_connection->prompts()) {
+        const QString promptName = prompt.value(QLatin1String("name")).toString();
+        if (!promptName.isEmpty()) {
+            m_promptNames.append(promptName);
+        }
+    }
+
+    emit toolsChanged(toolNames);
+}
+
+void McpServerConnection::onConnectionToolsChanged() {
+    rebuildTools();
+}
+
+void McpServerConnection::onConnectionResourcesChanged() {
+    m_resourceUris.clear();
+    for (const QJsonObject &resource : m_connection->resources()) {
+        const QString uri = resource.value(QLatin1String("uri")).toString();
+        if (!uri.isEmpty()) {
+            m_resourceUris.append(uri);
+        }
+    }
+    for (const QJsonObject &templateObject : m_connection->resourceTemplates()) {
+        const QString uriTemplate = templateObject.value(QLatin1String("uriTemplate")).toString();
+        if (!uriTemplate.isEmpty()) {
+            m_resourceUris.append(uriTemplate);
+        }
+    }
+
+    emit resourcesChanged(m_resourceUris);
+}
+
+void McpServerConnection::onConnectionPromptsChanged() {
+    m_promptNames.clear();
+    for (const QJsonObject &prompt : m_connection->prompts()) {
+        const QString promptName = prompt.value(QLatin1String("name")).toString();
+        if (!promptName.isEmpty()) {
+            m_promptNames.append(promptName);
+        }
+    }
+
+    emit promptsChanged(m_promptNames);
+}
+
+void McpServerConnection::onConnectionProgress(const QString &message) {
+    emit progress(message);
+}
+
+}

@@ -8,13 +8,16 @@
 #ifndef INTERFACES_MCP_SERVER_H
 #define INTERFACES_MCP_SERVER_H
 
+#include "Interfaces/ITool.h"
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QJsonObject>
 #include <QList>
+#include <QSharedPointer>
 
 namespace MrSpawner {
 
@@ -123,6 +126,44 @@ public:
     virtual QStringList availableCapabilities() const { return QStringList(); }
 
     /**
+     * @brief tools the tools that the connected server provides
+     *
+     * The MCP tools of the server (the tools/list result of the MCP
+     * protocol) are wrapped into ITool objects, so the agent calls them
+     * through the tool manager like its own tools. The list is empty
+     * until the server is connected and its tools are discovered.
+     * @return the discovered tools of the server
+     */
+    virtual QList<QSharedPointer<ITool>> tools() const {
+        return QList<QSharedPointer<ITool>>();
+    }
+
+    /**
+     * @brief resources the URIs of the resources (knowledge bases) of the server
+     *
+     * The resources/list and the resources/templates/list results of the
+     * MCP protocol: the URI of every readable resource of the connected
+     * server. The list is empty until the server is connected and its
+     * resources are discovered.
+     * @return the URIs of the discovered resources
+     */
+    virtual QStringList resources() const {
+        return QStringList();
+    }
+
+    /**
+     * @brief prompts the names of the prompt templates of the server
+     *
+     * The prompts/list result of the MCP protocol: the name of every
+     * prompt template of the connected server. The list is empty until
+     * the server is connected and its prompts are discovered.
+     * @return the names of the discovered prompts
+     */
+    virtual QStringList prompts() const {
+        return QStringList();
+    }
+
+    /**
      * @brief abort stops an in-flight connection or disconnection.
      * The default implementation does nothing; servers that establish
      * network connections override it to stop the connection process.
@@ -150,6 +191,38 @@ signals:
      * @param error the error message
      */
     void connectionError(const QString &error);
+
+    /**
+     * @brief toolsChanged signals that the tool list of the server changed
+     *
+     * The server announced the change of its tool list (the
+     * tools/list_changed notification of the MCP protocol) or the tool
+     * list was refreshed after a connection.
+     * @param toolNames the names of the wrapped MCP tools of the server
+     *                  (the tool names of the tool bus)
+     */
+    void toolsChanged(const QStringList &toolNames);
+
+    /**
+     * @brief resourcesChanged signals that the resource list of the server changed
+     *
+     * The server announced the change of its resource list (the
+     * resources/list_changed notification, a resources/updated
+     * notification or a resource subscription update of the MCP
+     * protocol) or the resource list was refreshed after a connection.
+     * @param resourceUris the URIs of the resources of the server
+     */
+    void resourcesChanged(const QStringList &resourceUris);
+
+    /**
+     * @brief promptsChanged signals that the prompt list of the server changed
+     *
+     * The server announced the change of its prompt list (the
+     * prompts/list_changed notification of the MCP protocol) or the
+     * prompt list was refreshed after a connection.
+     * @param promptNames the names of the prompts of the server
+     */
+    void promptsChanged(const QStringList &promptNames);
 
 protected:
     explicit MCPServer(QObject *parent = nullptr) : QObject(parent) {

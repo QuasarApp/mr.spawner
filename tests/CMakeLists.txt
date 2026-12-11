@@ -90,6 +90,15 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
 add_dependencies(${TEST_EXEC} LlamaCpp)
 add_dependencies(deployTest${PROJECT_NAME} LlamaCpp)
 
+# The McpServers unit test loads the MCP servers plugin library from the
+# build tree: the path of the built plugin library is passed to the test as
+# a compile definition and the test executable depends on the plugin
+# target, so the plugin is always built before the test runs.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    MCPSERVERS_PLUGIN_PATH="$<TARGET_FILE:McpServers>")
+add_dependencies(${TEST_EXEC} McpServers)
+add_dependencies(deployTest${PROJECT_NAME} McpServers)
+
 # The llama.cpp plugin unit test verifies the release archive extraction
 # with the fixture archives of the tests/fixtures directory (the tar.gz
 # fixture of the Linux/macOS releases, the zip fixture of the Windows

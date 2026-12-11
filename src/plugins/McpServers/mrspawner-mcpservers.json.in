@@ -1,0 +1,18 @@
+{
+    "MrSpawner.PluginData": {
+        "name": "mcp_servers",
+        "version": "@MRSPAWNER_VERSION@",
+        "vendor": "QuasarApp group",
+        "license": "GPL-3.0-or-later",
+        "description": "The Model Context Protocol (MCP) servers of the Mr.Spawner agent",
+        "transports": [
+            "stdio",
+            "http"
+        ],
+        "tools": [
+            "mcp_list_servers",
+            "mcp_read_resource",
+            "mcp_get_prompt"
+        ]
+    }
+}

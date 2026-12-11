@@ -83,6 +83,7 @@ add_subdirectory(src/plugins/BaseTools)
 add_subdirectory(src/plugins/LlamaCpp)
 add_subdirectory(src/plugins/PromptBasedSkills)
 add_subdirectory(src/plugins/BinarySkills)
+add_subdirectory(src/plugins/McpServers)
 
 if (MRSPAWNER_TESTS)
     add_subdirectory(tests)
