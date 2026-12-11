@@ -1,0 +1,211 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#include "mcpserversplugin.h"
+
+#include "private/mcpconnection.h"
+#include "private/mcpgatewaytools.h"
+#include "private/mcpserverconfig.h"
+#include "private/mcpserverconnection.h"
+
+#include "Settings/isettings.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QStandardPaths>
+
+namespace MrSpawner {
+
+McpServersPlugin::McpServersPlugin(QObject *parent) : IPlugin(parent) {
+}
+
+QString McpServersPlugin::name() const {
+    return QString::fromLatin1(PLUGIN_NAME);
+}
+
+QString McpServersPlugin::displayName() const {
+    return QStringLiteral("MCP servers");
+}
+
+QString McpServersPlugin::description() const {
+    return QStringLiteral("The Model Context Protocol (MCP) servers of the Mr.Spawner agent: "
+                          "the stdio and the Streamable HTTP MCP servers of the MCP "
+                          "configuration with their tools, resources and prompts.");
+}
+
+QString McpServersPlugin::version() const {
+    return QStringLiteral(MRSPAWNER_PLUGIN_VERSION);
+}
+
+QString McpServersPlugin::vendor() const {
+    return QStringLiteral("QuasarApp group");
+}
+
+QString McpServersPlugin::license() const {
+    return QStringLiteral("GPL-3.0-or-later");
+}
+
+QJsonObject McpServersPlugin::data() const {
+    QJsonArray servers;
+    for (const auto &server : m_servers) {
+        QJsonObject entry;
+        entry.insert(QLatin1String("name"), server->name());
+        entry.insert(QLatin1String("transport"), server->connection()->config().transport);
+        entry.insert(QLatin1String("purpose"),
+                     McpServerConfig::purposeName(server->connection()->config().serverPurpose));
+        entry.insert(QLatin1String("autoConnect"), server->connection()->config().autoConnect);
+        servers.append(entry);
+    }
+
+    QJsonArray gatewayTools;
+    for (const auto &tool : m_gatewayTools) {
+        gatewayTools.append(tool->name());
+    }
+
+    QJsonArray transports;
+    transports.append(QString::fromLatin1(McpServerConfig::TRANSPORT_STDIO));
+    transports.append(QString::fromLatin1(McpServerConfig::TRANSPORT_HTTP));
+
+    // The configuration errors of the scanned MCP configuration: the
+    // servers with an invalid definition are reported here (the plugin
+    // stays initialized: one broken server definition does not disable the
+    // other MCP servers of the configuration).
+    QJsonArray configurationErrors;
+    for (const QString &error : m_configurationErrors) {
+        configurationErrors.append(error);
+    }
+
+    QJsonObject data;
+    data.insert(QLatin1String("name"), name());
+    data.insert(QLatin1String("configurationErrors"), configurationErrors);
+    data.insert(QLatin1String("version"), version());
+    data.insert(QLatin1String("description"), description());
+    data.insert(QLatin1String("transports"), transports);
+    data.insert(QLatin1String("servers"), servers);
+    data.insert(QLatin1String("tools"), gatewayTools);
+    return data;
+}
+
+bool McpServersPlugin::initialize() {
+    // The MCP servers are recreated on every initialization, so the plugin
+    // can be initialized again after a shutdown.
+    m_servers.clear();
+    m_gatewayTools.clear();
+    m_configurationErrors.clear();
+
+    // The MCP configuration paths that the plugin scans (the first
+    // definition of a server name wins):
+    //  - the configured MCP configuration (the "mcpServersPath" setting),
+    //  - the standard agent MCP directory (~/.agents/mcp).
+    QStringList configurationPaths;
+
+    // The "mcpServersPath" setting is read from the QuasarAppUtils::Config
+    // that the host application created (parsing the command line once,
+    // with the priority: command line > config file > default value) and
+    // registered as the global QuasarAppUtils::ISettings service. If the
+    // host did not register a config, the plugin has no configured MCP
+    // configuration.
+    if (QuasarAppUtils::ISettings *config = QuasarAppUtils::ISettings::instance()) {
+        const QString configuredPath =
+                config->getStrValue(QString::fromLatin1(MCP_SERVERS_PATH_SETTING));
+        if (!configuredPath.isEmpty()) {
+            if (!QFileInfo::exists(configuredPath)) {
+                m_configurationErrors.append(QStringLiteral("The MCP configuration path does not exist: %1")
+                                                     .arg(configuredPath));
+            }
+            configurationPaths << configuredPath;
+        }
+    }
+
+    // The standard agent MCP directory is resolved with QStandardPaths (the
+    // Qt standard locations, the user home directory of the current user).
+    configurationPaths << QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+            + QLatin1Char('/') + QString::fromLatin1(STANDARD_MCP_SUBDIR);
+
+    const QList<McpServerConfig::Server> configuredServers =
+            McpServerConfig::load(configurationPaths, &m_configurationErrors);
+
+    for (const auto &serverConfig : configuredServers) {
+        // The MCP servers are owned by the plugin with QSharedPointer (the
+        // Qt parent system is not used for the smart-pointer owned objects
+        // of the plugin): the MCP server manager holds a reference of the
+        // registry and the server outlives its registration.
+        auto connection = QSharedPointer<McpConnection>::create(serverConfig);
+        m_servers.append(QSharedPointer<McpServerConnection>::create(connection));
+    }
+
+    for (const QString &error : m_configurationErrors) {
+        qWarning() << "The MCP configuration error:" << error;
+    }
+
+    // The gateway tools of the plugin: the read-only agent tools that give
+    // the agent access to the resources and the prompts of the MCP servers.
+    m_gatewayTools.append(QSharedPointer<McpListServersTool>::create(this));
+    m_gatewayTools.append(QSharedPointer<McpReadResourceTool>::create(this));
+    m_gatewayTools.append(QSharedPointer<McpGetPromptTool>::create(this));
+
+    // The servers that are configured with "autoConnect": true are
+    // connected at the initialization; a server that can not be connected
+    // is reported and does not block the plugin.
+    for (const auto &server : m_servers) {
+        if (!server->connection()->config().autoConnect) {
+            continue;
+        }
+
+        const ToolResult result = server->connect(ToolRequest());
+        if (!result.isSuccessful()) {
+            qWarning() << "The MCP server" << server->name() << "was not connected:" << result.error;
+        }
+    }
+
+    setInitialized(true);
+    emit progress(QStringLiteral("The MCP servers plugin is initialized (%1 MCP server(s), %2 configuration error(s))")
+                         .arg(m_servers.size())
+                         .arg(m_configurationErrors.size()));
+    return true;
+}
+
+void McpServersPlugin::shutdown() {
+    // Every connected MCP server is disconnected before the plugin is shut
+    // down: the server process of a stdio server does not outlive the
+    // plugin that started it.
+    for (const auto &server : m_servers) {
+        if (server->isConnected()) {
+            server->disconnect();
+        }
+    }
+
+    m_servers.clear();
+    m_gatewayTools.clear();
+    m_configurationErrors.clear();
+    setInitialized(false);
+}
+
+QList<QSharedPointer<MCPServer>> McpServersPlugin::servers() const {
+    QList<QSharedPointer<MCPServer>> servers;
+    for (const auto &server : m_servers) {
+        servers.append(QSharedPointer<MCPServer>(server.data(), [](MCPServer *) {}));
+    }
+    return servers;
+}
+
+QList<QSharedPointer<ITool>> McpServersPlugin::tools() const {
+    return m_gatewayTools;
+}
+
+QList<QSharedPointer<McpServerConnection>> McpServersPlugin::serverConnections() const {
+    return m_servers;
+}
+
+QStringList McpServersPlugin::configurationErrors() const {
+    return m_configurationErrors;
+}
+
+}

@@ -8,6 +8,8 @@
 #include "Core/pluginmanager.h"
 
 #include "Interfaces/IPlugin.h"
+#include "Interfaces/IMcpServerManager.h"
+#include "Interfaces/IMcpServerProvider.h"
 #include "Interfaces/INetworkProtocolManager.h"
 #include "Interfaces/IProtocolProvider.h"
 #include "Interfaces/ITool.h"
@@ -50,6 +52,14 @@ IToolSkillManager *PluginManager::skillManager() const {
     return m_skillManager;
 }
 
+void PluginManager::setMcpServerManager(IMcpServerManager *mcpServerManager) {
+    m_mcpServerManager = mcpServerManager;
+}
+
+IMcpServerManager *PluginManager::mcpServerManager() const {
+    return m_mcpServerManager;
+}
+
 bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
     if (plugin.isNull()) {
         return false;
@@ -74,6 +84,7 @@ bool PluginManager::unregisterPlugin(const QString &pluginName) {
     m_pluginTools.remove(pluginName);
     m_pluginProtocols.remove(pluginName);
     m_pluginSkills.remove(pluginName);
+    m_pluginServers.remove(pluginName);
     emit pluginUnregistered(pluginName);
     return true;
 }
@@ -154,6 +165,7 @@ bool PluginManager::loadPlugin(const QString &pluginPath) {
     registerPluginTools(pluginPtr);
     registerPluginProtocols(pluginPtr);
     registerPluginSkills(pluginPtr);
+    registerPluginServers(pluginPtr);
     return true;
 }
 
@@ -193,6 +205,7 @@ bool PluginManager::unloadPlugin(const QString &pluginName) {
     unregisterPluginTools(pluginName);
     unregisterPluginProtocols(pluginName);
     unregisterPluginSkills(pluginName);
+    unregisterPluginServers(pluginName);
 
     plugin->shutdown();
     unregisterPlugin(pluginName);
@@ -312,6 +325,44 @@ void PluginManager::unregisterPluginSkills(const QString &pluginName) {
     const QStringList skillNames = m_pluginSkills.take(pluginName);
     for (const QString &skillName : skillNames) {
         m_skillManager->unregisterSkill(skillName);
+    }
+}
+
+void PluginManager::registerPluginServers(const QSharedPointer<IPlugin> &plugin) {
+    if (m_mcpServerManager == nullptr) {
+        return;
+    }
+
+    auto *provider = qobject_cast<IMcpServerProvider *>(plugin.data());
+    if (provider == nullptr) {
+        return;
+    }
+
+    QStringList serverNames;
+    const QList<QSharedPointer<MCPServer>> servers = provider->servers();
+    for (const auto &server : servers) {
+        if (server.isNull()) {
+            continue;
+        }
+
+        if (m_mcpServerManager->registerServer(server)) {
+            serverNames.append(server->name());
+        }
+    }
+
+    if (!serverNames.isEmpty()) {
+        m_pluginServers.insert(plugin->name(), serverNames);
+    }
+}
+
+void PluginManager::unregisterPluginServers(const QString &pluginName) {
+    if (m_mcpServerManager == nullptr) {
+        return;
+    }
+
+    const QStringList serverNames = m_pluginServers.take(pluginName);
+    for (const QString &serverName : serverNames) {
+        m_mcpServerManager->unregisterServer(serverName);
     }
 }
 

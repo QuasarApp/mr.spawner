@@ -6,6 +6,7 @@
 //
 
 #include "Core/core.h"
+#include "Core/mcpservermanager.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 #include "Core/toolskillmanager.h"
@@ -45,6 +46,10 @@ QList<QCommandLineOption> agentOptions() {
         QCommandLineOption("skillsPath", "The directory with the additional agent skills "
                                          "(the md files of the PromptBasedSkills plugin and "
                                          "the binary skill directories of the BinarySkills plugin).", "path"),
+        QCommandLineOption("mcpServersPath", "The path of the Model Context Protocol (MCP) server "
+                                             "configuration of the McpServers plugin: a JSON file "
+                                             "with the server definitions or a directory with "
+                                             "*.json configuration files.", "path"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -145,8 +150,15 @@ int main(int argc, char *argv[]) {
     MrSpawner::ToolManager toolManager;
     MrSpawner::ToolSkillManager skillManager;
     MrSpawner::PluginManager pluginManager;
+    MrSpawner::McpServerManager mcpServerManager;
     pluginManager.setToolManager(&toolManager);
     pluginManager.setSkillManager(&skillManager);
+    // The MCP servers of the loaded plugins (the McpServers plugin reads
+    // them from the MCP configuration) are registered with the MCP server
+    // manager, and the tools that the connected MCP servers discovered are
+    // registered with the tool manager through it.
+    pluginManager.setMcpServerManager(&mcpServerManager);
+    mcpServerManager.setToolManager(&toolManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -162,7 +174,9 @@ int main(int argc, char *argv[]) {
             << "the tool manager registered" << toolManager.tools().size() << "tool(s):"
             << toolManager.tools()
             << "the skill manager registered" << skillManager.skills().size() << "skill(s):"
-            << skillManager.skills();
+            << skillManager.skills()
+            << "the MCP server manager registered" << mcpServerManager.servers().size() << "MCP server(s):"
+            << mcpServerManager.servers();
 
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "

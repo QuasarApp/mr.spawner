@@ -75,6 +75,7 @@ src/plugins/BaseTools/mrspawner-basetools.json
 src/plugins/LlamaCpp/mrspawner-llamacpp.json
 src/plugins/PromptBasedSkills/mrspawner-promptbasedskills.json
 src/plugins/BinarySkills/mrspawner-binaryskills.json
+src/plugins/McpServers/mrspawner-mcpservers.json
 doxygen.conf
 Distro
 build

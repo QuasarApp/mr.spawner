@@ -22,6 +22,7 @@ namespace MrSpawner {
 class IToolManager;
 class INetworkProtocolManager;
 class IToolSkillManager;
+class IMcpServerManager;
 
 /**
  * @brief The PluginManager class
@@ -116,6 +117,28 @@ public:
      */
     IToolSkillManager *skillManager() const;
 
+    /**
+     * @brief setMcpServerManager connects the MCP server manager to the plugin manager
+     *
+     * The MCP servers of the loaded plugins that implement the
+     * IMcpServerProvider interface are registered with the connected MCP
+     * server manager, and the servers of the unloaded plugins are
+     * unregistered from it. This is how the MCP servers of the McpServers
+     * plugin (the stdio and the Streamable HTTP servers of the MCP
+     * configuration) are loaded. Pass a null pointer to disconnect the
+     * MCP server manager.
+     * @param mcpServerManager the MCP server manager that receives the
+     *        plugin MCP servers
+     */
+    void setMcpServerManager(IMcpServerManager *mcpServerManager);
+
+    /**
+     * @brief mcpServerManager the connected MCP server manager
+     * @return the MCP server manager or nullptr when no MCP server manager
+     *         is connected
+     */
+    IMcpServerManager *mcpServerManager() const;
+
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginTools(const QString &pluginName);
@@ -123,6 +146,8 @@ private:
     void unregisterPluginProtocols(const QString &pluginName);
     void registerPluginSkills(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginSkills(const QString &pluginName);
+    void registerPluginServers(const QSharedPointer<IPlugin> &plugin);
+    void unregisterPluginServers(const QString &pluginName);
 
     QHash<QString, QSharedPointer<IPlugin>> m_plugins;
     QHash<QString, QSharedPointer<QPluginLoader>> m_loaders;
@@ -130,9 +155,11 @@ private:
     QHash<QString, QStringList> m_pluginTools;
     QHash<QString, QStringList> m_pluginProtocols;
     QHash<QString, QStringList> m_pluginSkills;
+    QHash<QString, QStringList> m_pluginServers;
     IToolManager *m_toolManager{nullptr};
     INetworkProtocolManager *m_protocolManager{nullptr};
     IToolSkillManager *m_skillManager{nullptr};
+    IMcpServerManager *m_mcpServerManager{nullptr};
 };
 
 }

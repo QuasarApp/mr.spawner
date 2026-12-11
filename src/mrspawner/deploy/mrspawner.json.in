@@ -13,7 +13,11 @@
         "plugins/mrspawner-binaryskills",
         "plugins/mrspawner-binaryskills.dll",
         "plugins/libmrspawner-binaryskills.so",
-        "plugins/libmrspawner-binaryskills.dylib"
+        "plugins/libmrspawner-binaryskills.dylib",
+        "plugins/mrspawner-mcpservers",
+        "plugins/mrspawner-mcpservers.dll",
+        "plugins/libmrspawner-mcpservers.so",
+        "plugins/libmrspawner-mcpservers.dylib"
     ],
     "name": "mrspawner",
     "publisher": "QuasarApp group",

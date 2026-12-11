@@ -16,10 +16,12 @@
 #include "units/promptbasedskillstest.h"
 #include "units/binaryskillstest.h"
 #include "units/mcpservertest.h"
+#include "units/mcpserverstest.h"
 #include "units/networkprotocoltest.h"
 #include "units/plugintest.h"
 #include "units/contextstoragetest.h"
 #include "units/llamacppstest.h"
+#include "units/mcpfixtureserver.h"
 
 #define TestCase(name, testClass) \
     void name() { \
@@ -51,6 +53,7 @@ private slots:
     TestCase(promptBasedSkillsTest, PromptBasedSkillsTest);
     TestCase(binarySkillsTest, BinarySkillsTest);
     TestCase(mcpServerTest, McpServerTest);
+    TestCase(mcpServersTest, McpServersTest);
     TestCase(networkProtocolTest, NetworkProtocolTest);
     TestCase(pluginTest, PluginTest);
     TestCase(contextStorageTest, ContextStorageTest);
@@ -101,6 +104,20 @@ void testMrSpawner::initTest(Test *test) {
     _app->exec();
 }
 
-QTEST_APPLESS_MAIN(testMrSpawner)
+int main(int argc, char *argv[]) {
+    // The MCP stdio fixture mode: the test executable acts as a minimal
+    // Model Context Protocol (MCP) server on its stdin/stdout when it is
+    // started with the --mcp-stdio-fixture argument (the McpServersTest
+    // starts the test executable itself with this argument to test the
+    // stdio transport of the MCP plugin: the fixture is the test
+    // executable, so no fixture script or shell is needed and the test
+    // runs on Windows, Linux and macOS the same way).
+    if (MrSpawnerTest::isStdioFixtureRequest(argc, argv)) {
+        return MrSpawnerTest::runMcpStdioFixture(argc, argv);
+    }
+
+    testMrSpawner testCase;
+    return QTest::qExec(&testCase, argc, argv);
+}
 
 #include "tst_mrspawner.moc"

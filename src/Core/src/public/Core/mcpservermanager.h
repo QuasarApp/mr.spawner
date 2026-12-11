@@ -1,0 +1,110 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#ifndef CORE_MCPSERVERMANAGER_H
+#define CORE_MCPSERVERMANAGER_H
+
+#include "Core/global.h"
+#include "Interfaces/IMcpServerManager.h"
+
+#include <QHash>
+#include <QSharedPointer>
+#include <QString>
+#include <QStringList>
+
+namespace MrSpawner {
+
+class IToolManager;
+
+/**
+ * @brief The McpServerManager class
+ *
+ * The implementation of the IMcpServerManager interface: the registry and
+ * the executor of the Model Context Protocol (MCP) servers of the agent.
+ * The MCP servers are provided by the plugins that implement the
+ * IMcpServerProvider interface (the McpServers plugin of the project
+ * provides the base MCP client implementation with the stdio and the
+ * Streamable HTTP transports); the plugin manager registers the servers
+ * of the loaded plugins with this manager (see
+ * PluginManager::setMcpServerManager()).
+ *
+ * The agent connects to an MCP server with connect(): the tool field of
+ * the request carries the name of the server and the parameters of the
+ * request are handed to the server as its connection parameters. The
+ * disconnect() method closes the connection of a server again.
+ *
+ * When the manager has a tool manager connected with setToolManager(),
+ * the tools that a registered MCP server discovered (see
+ * MCPServer::tools()) are registered with the tool manager, so the agent
+ * calls the MCP tools of the servers like its own tools, and they are
+ * unregistered again when the server is unregistered or when the server
+ * reports a changed tool list (the tools/list_changed notification of the
+ * MCP protocol, see MCPServer::toolsChanged()).
+ */
+class CORE_EXPORT McpServerManager : public IMcpServerManager {
+    Q_OBJECT
+public:
+    /**
+     * @brief McpServerManager creates an empty MCP server manager
+     * @param parent the parent object, defaults to nullptr
+     */
+    explicit McpServerManager(QObject *parent = nullptr);
+
+    bool registerServer(const QSharedPointer<MCPServer> &server) override;
+    bool unregisterServer(const QString &serverName) override;
+    bool hasServer(const QString &serverName) const override;
+    QSharedPointer<MCPServer> server(const QString &serverName) const override;
+    QStringList servers() const override;
+    ToolResult connect(const ToolRequest &request) override;
+    ToolResult disconnect(const QString &serverName) override;
+
+    /**
+     * @brief connectedServers the names of the registered MCP servers that are connected
+     * @return the names of the connected servers
+     */
+    QStringList connectedServers() const;
+
+    /**
+     * @brief setToolManager connects the tool manager to the MCP server manager
+     *
+     * The tools that the registered MCP servers discovered are registered
+     * with the connected tool manager, and the tools of the unregistered
+     * servers are unregistered from it. Pass a null pointer to disconnect
+     * the tool manager.
+     * @param toolManager the tool manager that receives the MCP server tools
+     */
+    void setToolManager(IToolManager *toolManager);
+
+    /**
+     * @brief toolManager the connected tool manager
+     * @return the tool manager or nullptr when no tool manager is connected
+     */
+    IToolManager *toolManager() const;
+
+private:
+    void publishServerTools(const QString &serverName);
+    void unregisterServerTools(const QString &serverName);
+
+    QHash<QString, QSharedPointer<MCPServer>> m_servers;
+    QHash<QString, QStringList> m_serverTools;
+    IToolManager *m_toolManager{nullptr};
+
+private slots:
+    /**
+     * @brief onServerToolsChanged the tool list of a registered server changed
+     *
+     * The handler of the MCPServer::toolsChanged() signal of a registered
+     * server: the tool list of the server is re-read and the tool bus is
+     * synchronized with it (the removed tools are unregistered and the
+     * new tools are registered).
+     */
+    void onServerToolsChanged();
+};
+
+}
+
+#endif // CORE_MCPSERVERMANAGER_H
