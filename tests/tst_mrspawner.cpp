@@ -20,6 +20,7 @@
 #include "units/plugintest.h"
 #include "units/contextstoragetest.h"
 #include "units/agenttest.h"
+#include "units/llamacppstest.h"
 
 #define TestCase(name, testClass) \
     void name() { \
@@ -55,6 +56,7 @@ private slots:
     TestCase(pluginTest, PluginTest);
     TestCase(contextStorageTest, ContextStorageTest);
     TestCase(agentTest, AgentTest);
+    TestCase(llamaCppTest, LlamaCppTest);
 
     // END TEST CASES
 

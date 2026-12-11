@@ -72,6 +72,7 @@ AndroidManifest.xml
 src/mrspawner/deploy/mrspawner.json
 src/Core/src/public/Core/global.h
 src/plugins/BaseTools/mrspawner-basetools.json
+src/plugins/LlamaCpp/mrspawner-llamacpp.json
 src/plugins/PromptBasedSkills/mrspawner-promptbasedskills.json
 src/plugins/AgentLoop/mrspawner-agentloop.json
 src/plugins/BinarySkills/mrspawner-binaryskills.json
