@@ -7,6 +7,8 @@
 
 #include "Core/pluginmanager.h"
 
+#include "Interfaces/IAgent.h"
+#include "Interfaces/IAgentProvider.h"
 #include "Interfaces/IPlugin.h"
 #include "Interfaces/INetworkProtocolManager.h"
 #include "Interfaces/IProtocolProvider.h"
@@ -50,6 +52,23 @@ IToolSkillManager *PluginManager::skillManager() const {
     return m_skillManager;
 }
 
+QSharedPointer<IAgent> PluginManager::agent() const {
+    const QList<QSharedPointer<IAgent>> providedAgents = agents();
+    return providedAgents.isEmpty() ? QSharedPointer<IAgent>() : providedAgents.first();
+}
+
+QList<QSharedPointer<IAgent>> PluginManager::agents() const {
+    QList<QSharedPointer<IAgent>> result;
+    const QList<QString> pluginNames = m_plugins.keys();
+    for (const QString &pluginName : pluginNames) {
+        const auto agent = m_pluginAgents.value(pluginName);
+        if (!agent.isNull()) {
+            result.append(agent);
+        }
+    }
+    return result;
+}
+
 bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
     if (plugin.isNull()) {
         return false;
@@ -74,6 +93,7 @@ bool PluginManager::unregisterPlugin(const QString &pluginName) {
     m_pluginTools.remove(pluginName);
     m_pluginProtocols.remove(pluginName);
     m_pluginSkills.remove(pluginName);
+    m_pluginAgents.remove(pluginName);
     emit pluginUnregistered(pluginName);
     return true;
 }
@@ -154,6 +174,7 @@ bool PluginManager::loadPlugin(const QString &pluginPath) {
     registerPluginTools(pluginPtr);
     registerPluginProtocols(pluginPtr);
     registerPluginSkills(pluginPtr);
+    registerPluginAgent(pluginPtr);
     return true;
 }
 
@@ -193,6 +214,7 @@ bool PluginManager::unloadPlugin(const QString &pluginName) {
     unregisterPluginTools(pluginName);
     unregisterPluginProtocols(pluginName);
     unregisterPluginSkills(pluginName);
+    unregisterPluginAgent(pluginName);
 
     plugin->shutdown();
     unregisterPlugin(pluginName);
@@ -313,6 +335,31 @@ void PluginManager::unregisterPluginSkills(const QString &pluginName) {
     for (const QString &skillName : skillNames) {
         m_skillManager->unregisterSkill(skillName);
     }
+}
+
+void PluginManager::registerPluginAgent(const QSharedPointer<IPlugin> &plugin) {
+    auto *provider = qobject_cast<IAgentProvider *>(plugin.data());
+    if (provider == nullptr) {
+        return;
+    }
+
+    const QSharedPointer<IAgent> agent = provider->agent();
+    if (agent.isNull()) {
+        return;
+    }
+
+    // The tool manager of the plugin manager is connected with the
+    // provided agent, so the agent executes the tool calls of the model
+    // decisions with the tools of the loaded plugins.
+    if (m_toolManager != nullptr) {
+        agent->setToolManager(m_toolManager);
+    }
+
+    m_pluginAgents.insert(plugin->name(), agent);
+}
+
+void PluginManager::unregisterPluginAgent(const QString &pluginName) {
+    m_pluginAgents.remove(pluginName);
 }
 
 }

@@ -30,8 +30,8 @@ Folder layout:
 | Path | Description |
 |------|-------------|
 | `CMakeLists.txt` | Root project. Defines the `MRSPAWNER_TESTS` option and the version string `0.<commit-count>.<commit-hash>` (generated from git history via `updateGitVarsWithHash`), includes the QuasarApp CMake helpers from the `submodules/QuasarAppLib` submodule (the cmake include is internal to the library) and calls `initAll()`. |
-| `src/Interfaces/` | Super lightweight static library with all public project interfaces (e.g. `Interfaces/IAgent.h`). Built against Qt Core, the base dependency of the project; no project dependencies. Public headers live in `src/public/`. |
-| `src/Core/` | Static library that implements all project functions. Built against Qt Core. Public API in `src/public/Core/` (`core.h`; `global.h` is generated from `global.h.in` at configure time), private code in `src/private/`. |
+| `src/Interfaces/` | Super lightweight static library with all public project interfaces (e.g. `Interfaces/IAgent.h`). Built against Qt Core, the base dependency of the project; no project dependencies. All module files (the headers and the `Interfaces.cpp` translation unit that compiles their moc files) live in `src/public/Interfaces/`. |
+| `src/Core/` | Static library that implements all project functions. Built against Qt Core. All module files live in one folder, `src/public/Core/` - the header and the implementation file of every class are in the same place (`core.h`, `agent.h`, `pluginmanager.h`, `toolmanager.h`, `contextstorage.h`, `toolskillmanager.h` with their `.cpp` files; `global.h` is generated from `global.h.in` at configure time). |
 | `src/mrspawner/` | The `mrspawner` CLI tool for running the agent. Depends on all modules except tests and on the `QuasarApp` target of QuasarAppLib; the `QuasarAppUtils::Config` class of QuasarAppLib is the main system of configuration of the console app. `deploy/mrspawner.json.in` configures the CQtDeployer distribution package. |
 | `tests/` | QtTest-based test suite following the QuasarAppLib test suite structure (`QuasarAppTests/tst_quasarapp.cpp`): the main test runner is `tests/tst_mrspawner.cpp` (the `testMrSpawner` QObject), and every test class is a unit test module in `tests/units/` deriving from the `Test` base class (`tests/units/test.h`), started by the runner through `initTest()`. It builds the single `MrSpawner-tests` executable. |
 | `submodules/QuasarAppLib/` | Git submodule (QuasarApp/QuasarAppLib). The QuasarApp static library (Params, Settings/Config, Locales, Global modules) and the QuasarApp CMake helpers (internal to the library at `CMake/`) that provide the `test`, `doc`, `deploy` and `release` CI targets and the deploy/version helpers used by `initAll()`. |
@@ -48,6 +48,11 @@ Design rules:
   equivalents.
 * `Interfaces` has no project dependencies (only Qt Core); `Core` depends on
   `Interfaces` and Qt Core.
+* The header and the implementation file of one class (and therefore of one
+  module) live in the same folder - a module keeps all of its `.h` and `.cpp`
+  files in one place (`src/public/Core/`, `src/public/Interfaces/`,
+  `src/plugins/<Name>/src/`); never split the files of one module across
+  folders.
 * Public headers belong to `src/public/`; anything private stays out of it.
 * Generated files (`Core/global.h`, `mrspawner.json`, `doxygen.conf`, the
   `build/`, `Testing/` and `Distro/` directories) are produced at

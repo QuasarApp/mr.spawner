@@ -8,18 +8,244 @@
 #ifndef INTERFACES_IAGENT_H
 #define INTERFACES_IAGENT_H
 
+#include "Interfaces/ContextMessage.h"
+#include "Interfaces/INetworkProtocol.h"
+#include "Interfaces/INetworkProtocolManager.h"
+#include "Interfaces/IToolManager.h"
+#include "Interfaces/ToolResult.h"
+
+#include <QList>
+#include <QObject>
+#include <QString>
+
 namespace MrSpawner {
 
 /**
- * @brief The IAgent interface is the main public interface of the AI agent.
+ * @brief The AgentState enum
  *
- * The Core module provides the implementation of this interface.
+ * The states of the agent loop (the state-decision API of the agent):
+ * the agent observes the current state of the task, decides the next
+ * step (a tool call or the final answer), calls the tool and observes
+ * the tool result, until the task is completed, failed or cancelled.
  */
-class IAgent {
+enum class AgentState {
+    Idle = 0,      //!< The agent loop is not running
+    Thinking,      //!< The agent waits for the decision of the AI model
+    Acting,        //!< The agent executes the tool call of the decision
+    Observing,     //!< The agent processes the observation of a tool result
+    Completed,     //!< The task is completed (the model answered without a tool call)
+    Failed,        //!< The task failed (the model or the iteration limit stopped the loop)
+    Cancelled      //!< The running loop was cancelled
+};
+
+/**
+ * @brief The IAgent interface is the main public contract of the AI agent.
+ *
+ * The agent drives the state -> decision -> tool call -> observation cycle
+ * until the task is completed: the agent sends the current context of the
+ * task to the AI model (see the INetworkProtocol interface), the model
+ * decides the next step (a tool call or the final answer), the agent
+ * executes the tool call with the tool manager (see the IToolManager
+ * interface) and hands the observation back to the model.
+ *
+ * The loop features:
+ *  - streaming output: the streamed chunks of the model answer are
+ *    announced through the response signal while the loop runs,
+ *  - cancellation: cancel() stops a running loop (the in-flight model
+ *    query and tool call are aborted and the loop ends with the
+ *    Cancelled state),
+ *  - retries and error recovery: a failed model call is retried
+ *    (setMaxRetries) and a failed tool call is reported to the model as
+ *    the observation, so the model can self-correct.
+ *
+ * The Core module provides the concrete implementation of this interface
+ * (the Agent class), and the AgentLoop plugin of the project provides the
+ * agent functionality as a plugin (see the IAgentProvider interface).
+ *
+ * IAgent is a QObject, the Qt base class of the project: the loop
+ * progress is announced through the stateChanged, decisionMade, response
+ * and finished signals.
+ */
+class IAgent : public QObject {
+    Q_OBJECT
 public:
     virtual ~IAgent() = default;
+
+    /**
+     * @brief state the current state of the agent loop
+     * @return the agent state, one of the AgentState values
+     */
+    virtual AgentState state() const = 0;
+
+    /**
+     * @brief task the task the agent is working on
+     * @return the task text, empty when no task was set
+     */
+    virtual QString task() const = 0;
+
+    /**
+     * @brief start runs the agent loop for the given task.
+     * The method drives the state -> decision -> tool call -> observation
+     * cycle synchronously until the task is completed, failed or
+     * cancelled, or until the iteration limit (setMaxIterations) is
+     * reached. The loop requires a model connection: a protocol
+     * (setProtocol) or a protocol manager (setProtocolManager).
+     * @param task the task description for the agent
+     * @return false when the loop could not be started (the agent is
+     *         already running or no model connection is set); true when
+     *         the loop ran (its outcome is reported with the finished
+     *         signal and the state)
+     */
+    virtual bool start(const QString &task) = 0;
+
+    /**
+     * @brief cancel stops a running agent loop.
+     * The method aborts the in-flight model query and tool call and the
+     * loop ends with the Cancelled state and an aborted finished result.
+     * It is safe to call the method before the loop started (the next
+     * start() is cancelled immediately), after the loop finished and
+     * multiple times.
+     */
+    virtual void cancel() = 0;
+
+    /**
+     * @brief setToolManager connects the tool manager to the agent
+     * @param toolManager the tool manager that executes the tool calls
+     *        of the model decisions, nullptr to disconnect
+     */
+    virtual void setToolManager(IToolManager *toolManager) = 0;
+
+    /**
+     * @brief toolManager the connected tool manager
+     * @return the tool manager or nullptr when no tool manager is connected
+     */
+    virtual IToolManager *toolManager() const = 0;
+
+    /**
+     * @brief setProtocol connects the network protocol to the agent
+     * @param protocol the protocol that answers the model queries,
+     *        nullptr to disconnect. The protocol has the highest
+     *        priority: when it is set, the protocol manager is not used.
+     */
+    virtual void setProtocol(INetworkProtocol *protocol) = 0;
+
+    /**
+     * @brief protocol the connected network protocol
+     * @return the protocol or nullptr when no protocol is connected
+     */
+    virtual INetworkProtocol *protocol() const = 0;
+
+    /**
+     * @brief setProtocolManager connects the protocol manager to the agent
+     * @param protocolManager the manager whose default protocol answers
+     *        the model queries (when no protocol is connected), nullptr
+     *        to disconnect
+     */
+    virtual void setProtocolManager(INetworkProtocolManager *protocolManager) = 0;
+
+    /**
+     * @brief protocolManager the connected protocol manager
+     * @return the protocol manager or nullptr when none is connected
+     */
+    virtual INetworkProtocolManager *protocolManager() const = 0;
+
+    /**
+     * @brief setMaxIterations sets the iteration limit of the agent loop
+     * @param maxIterations the maximum number of decision steps of one
+     *        start() run; a value below 1 is clamped to 1. The default
+     *        is 10.
+     */
+    virtual void setMaxIterations(int maxIterations) = 0;
+
+    /**
+     * @brief maxIterations the iteration limit of the agent loop
+     * @return the maximum number of decision steps of one run
+     */
+    virtual int maxIterations() const = 0;
+
+    /**
+     * @brief setMaxRetries sets the retry limit of a failed model call
+     * @param maxRetries the number of retries after the first failed
+     *        attempt of a model query; a value below 0 is clamped to 0.
+     *        The default is 3.
+     */
+    virtual void setMaxRetries(int maxRetries) = 0;
+
+    /**
+     * @brief maxRetries the retry limit of a failed model call
+     * @return the number of retries after the first failed attempt
+     */
+    virtual int maxRetries() const = 0;
+
+    /**
+     * @brief setSystemPrompt sets the system prompt of the agent
+     * @param systemPrompt the agent instructions that are prepended to
+     *        every model query; an empty prompt is ignored
+     */
+    virtual void setSystemPrompt(const QString &systemPrompt) = 0;
+
+    /**
+     * @brief systemPrompt the system prompt of the agent
+     * @return the agent instructions
+     */
+    virtual QString systemPrompt() const = 0;
+
+    /**
+     * @brief messages the message history of the current task run
+     *
+     * The history the agent hands to the AI model: the task (user
+     * message), the model decisions (assistant messages), the tool
+     * observations (tool messages) and the final answer (assistant
+     * message).
+     * @return the ordered message history of the current run
+     */
+    virtual QList<ContextMessage> messages() const = 0;
+
+    /**
+     * @brief messageCount the number of messages of the current run
+     * @return the message count
+     */
+    virtual int messageCount() const = 0;
+
+signals:
+    /**
+     * @brief stateChanged the state of the agent loop changed
+     * @param state the new agent state
+     */
+    void stateChanged(MrSpawner::AgentState state);
+
+    /**
+     * @brief decisionMade the AI model answered a decision step
+     * @param decision the raw model answer of the decision step; the
+     *        agent parses it as a tool call JSON object or as the final
+     *        answer text
+     */
+    void decisionMade(const QString &decision);
+
+    /**
+     * @brief response a streamed chunk of the model answer arrived
+     * @param chunk the streamed text chunk of the model answer
+     */
+    void response(const QString &chunk);
+
+    /**
+     * @brief finished the agent loop ended
+     * @param result the loop result: a successful result with the final
+     *        answer of the model (Completed), the failure message
+     *        (Failed) or the cancellation message (Cancelled)
+     */
+    void finished(const MrSpawner::ToolResult &result);
+
+protected:
+    explicit IAgent(QObject *parent = nullptr) : QObject(parent) {
+    }
 };
 
 }
+
+// The metatype registration is placed in the global scope and uses the
+// fully qualified type name, because Q_DECLARE_METATYPE expands inside the
+// Qt namespace where the unqualified name would not resolve.
+Q_DECLARE_METATYPE(MrSpawner::AgentState)
 
 #endif // INTERFACES_IAGENT_H

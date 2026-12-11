@@ -19,7 +19,6 @@ file(GLOB_RECURSE SOURCE_CPP
 )
 
 set(PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/public")
-set(PRIVATE_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/private")
 
 add_library(${CURRENT_PROJECT} STATIC ${SOURCE_CPP})
 
@@ -27,7 +26,9 @@ add_library(${CURRENT_PROJECT} STATIC ${SOURCE_CPP})
 # against Qt Core, the base dependency of the project.
 target_link_libraries(${CURRENT_PROJECT} PUBLIC Interfaces Qt${QT_VERSION_MAJOR}::Core)
 
+# The header and the implementation file of one Core class live in the
+# same folder (src/public/Core/), so the module has a single source
+# folder and a single include directory.
 target_include_directories(${CURRENT_PROJECT} PUBLIC ${PUBLIC_INCLUDE_DIR})
-target_include_directories(${CURRENT_PROJECT} PRIVATE ${PRIVATE_INCLUDE_DIR})
 
 configure_file_in(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/src/public/Core/global.h")

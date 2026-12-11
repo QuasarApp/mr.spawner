@@ -1,0 +1,9 @@
+{
+    "MrSpawner.PluginData": {
+        "name": "agent_loop",
+        "version": "@MRSPAWNER_VERSION@",
+        "vendor": "QuasarApp group",
+        "license": "GPL-3.0-or-later",
+        "description": "The agent loop of the Mr.Spawner agent: the state -> decision -> tool call -> observation cycle"
+    }
+}
