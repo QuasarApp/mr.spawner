@@ -23,6 +23,13 @@ constexpr const char kSessionHeader[] = "Mcp-Session-Id";
 // The name of the protocol version header of the Streamable HTTP transport.
 constexpr const char kProtocolVersionHeader[] = "MCP-Protocol-Version";
 
+// The content type of the Server Sent Events answers of the Streamable
+// HTTP transport of the MCP protocol (a JSON object answer of the server
+// has the "application/json" content type).
+bool isEventStream(const QString &contentType) {
+    return contentType.contains(QLatin1String("text/event-stream"), Qt::CaseInsensitive);
+}
+
 } // namespace
 
 McpHttpTransport::McpHttpTransport(const McpServerConfig::Server &config, QObject *parent)
@@ -74,17 +81,22 @@ void McpHttpTransport::stop() {
 
     m_started = false;
 
-    // The in-flight answers of the transport are given up on: their
-    // finished() signal is disconnected before the replies are deleted,
-    // so a late answer can not reach the connection that is shutting down.
-    const QList<QNetworkReply *> inFlight = m_buffers.keys();
+    // The in-flight answers of the transport are given up on: their signals
+    // are disconnected before the replies are deleted, so a late answer can
+    // not reach the connection that is shutting down. The collected answer
+    // bytes and the delivery queue of the transport are dropped with them.
+    const QList<QNetworkReply *> inFlight = m_inFlight.values();
+    m_inFlight.clear();
+    m_replyIds.clear();
+    m_requests.clear();
+    m_deliveryQueue.clear();
+
     for (QNetworkReply *reply : inFlight) {
         QObject::disconnect(reply, &QNetworkReply::readyRead, this, nullptr);
         QObject::disconnect(reply, &QNetworkReply::finished, this, nullptr);
         reply->abort();
         reply->deleteLater();
     }
-    m_buffers.clear();
 }
 
 QString McpHttpTransport::sessionId() const {
@@ -115,7 +127,19 @@ void McpHttpTransport::sendPost(const QJsonObject &message) {
     }
 
     QNetworkReply *reply = m_network->post(request, QJsonDocument(message).toJson(QJsonDocument::Compact));
-    m_buffers.insert(reply, QByteArray());
+    if (reply == nullptr) {
+        deliverError(QStringLiteral("The MCP http server '%1' did not accept the request.").arg(m_config.name));
+        return;
+    }
+
+    // The request of the transport is one entry of the request table and
+    // the reply is matched to the entry through its identifier: the reply
+    // pointers are not the keys of the answer data any more (a deleted
+    // reply can get a new reply at the same address).
+    const quint64 requestId = m_nextRequestId++;
+    m_inFlight.insert(reply);
+    m_replyIds.insert(reply, requestId);
+    m_requests.insert(requestId, RequestState());
 
     QObject::connect(reply, &QNetworkReply::readyRead, this, &McpHttpTransport::onReplyReadyRead);
     QObject::connect(reply, &QNetworkReply::finished, this, &McpHttpTransport::onReplyFinished);
@@ -123,12 +147,32 @@ void McpHttpTransport::sendPost(const QJsonObject &message) {
 
 void McpHttpTransport::onReplyReadyRead() {
     auto *reply = qobject_cast<QNetworkReply *>(sender());
-    if (reply == nullptr || !m_buffers.contains(reply)) {
+    if (reply == nullptr) {
         return;
     }
 
-    m_buffers[reply].append(reply->readAll());
-    parseBuffer(reply, m_buffers.take(reply));
+    const auto identifier = m_replyIds.constFind(reply);
+    if (identifier == m_replyIds.constEnd()) {
+        // The request of the reply was given up on (the transport was
+        // stopped): the answer bytes of it are not collected.
+        return;
+    }
+
+    const auto state = m_requests.find(identifier.value());
+    if (state == m_requests.end()) {
+        return;
+    }
+
+    // The answer bytes are collected in the state of the request; the
+    // messages of them are delivered by the queued delivery pass of the
+    // transport (see scheduleDelivery()), outside the signal emission of
+    // the reply.
+    state->buffer.append(reply->readAll());
+    if (state->contentType.isEmpty()) {
+        state->contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
+    }
+
+    enqueueDelivery(identifier.value());
 }
 
 void McpHttpTransport::onReplyFinished() {
@@ -137,68 +181,184 @@ void McpHttpTransport::onReplyFinished() {
         return;
     }
 
-    const QByteArray rest = m_buffers.take(reply);
-    if (!rest.isEmpty()) {
-        parseBuffer(reply, rest);
+    const quint64 requestId = m_replyIds.take(reply);
+    m_inFlight.remove(reply);
+
+    const auto state = m_requests.find(requestId);
+    if (state == m_requests.end()) {
+        // The request was given up on (the transport was stopped): the
+        // reply is deleted and the answer is not reported.
+        reply->deleteLater();
+        return;
     }
 
-    handleAnswer(reply);
+    // Everything that is read from the reply is read in this slot (the
+    // reply is alive here): the last answer bytes, the status, the error,
+    // the content type and the session header of the answer.
+    state->buffer.append(reply->readAll());
+    state->status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    state->error = static_cast<int>(reply->error());
+    state->errorString = reply->errorString();
+    if (state->contentType.isEmpty()) {
+        state->contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
+    }
+    state->session = headerValue(reply, QString::fromLatin1(kSessionHeader));
+    state->finished = true;
+
+    // The reply is given up on by the transport: it is deleted when the
+    // event loop runs the next time, which is outside the signal emission
+    // of the reply (the answer is delivered by the queued delivery pass).
     reply->deleteLater();
+
+    enqueueDelivery(requestId);
 }
 
-void McpHttpTransport::handleAnswer(QNetworkReply *reply) {
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+void McpHttpTransport::enqueueDelivery(quint64 requestId) {
+    const auto state = m_requests.find(requestId);
+    if (state == m_requests.end() || state->queued) {
+        return;
+    }
 
-    if (reply->error() != QNetworkReply::NoError) {
+    state->queued = true;
+    m_deliveryQueue.enqueue(requestId);
+    scheduleDelivery();
+}
+
+void McpHttpTransport::scheduleDelivery() {
+    if (m_deliveryScheduled) {
+        return;
+    }
+
+    m_deliveryScheduled = true;
+
+    // The delivery of the answer messages runs OUTSIDE the signal emission
+    // of the replies of the transport: a delivery runs a nested event loop
+    // of the connection (the answer of a server initiated request of the
+    // client primitives), in which the events and the deletion of the
+    // replies are processed - and a reply that is deleted while its own
+    // signals are emitted crashes the Qt network stack.
+    QMetaObject::invokeMethod(this, [this]() {
+        m_deliveryScheduled = false;
+        deliverPendingAnswers();
+    }, Qt::QueuedConnection);
+}
+
+void McpHttpTransport::deliverPendingAnswers() {
+    while (!m_deliveryQueue.isEmpty()) {
+        const quint64 requestId = m_deliveryQueue.dequeue();
+
+        const auto state = m_requests.find(requestId);
+        if (state == m_requests.end()) {
+            // The request was given up on (the transport was stopped): the
+            // collected answer bytes are dropped with it.
+            continue;
+        }
+
+        state->queued = false;
+
+        if (!state->session.isEmpty()) {
+            m_sessionId = state->session;
+        }
+
+        if (!state->finished) {
+            if (!isEventStream(state->contentType)) {
+                // A single JSON object answer: the body is delivered with
+                // the finished pass of the request (the body of the answer
+                // can arrive in several chunks).
+                continue;
+            }
+
+            // A chunk of the answer of a running request: the events of
+            // the stream are delivered as they arrive. The buffer is taken
+            // before the delivery (the delivery runs a nested event loop,
+            // in which the next chunk of the answer can arrive) and the
+            // bytes that arrive during the delivery stay behind the tail
+            // of the stream.
+            const QByteArray body = state->buffer;
+            state->buffer.clear();
+
+            const QByteArray tail = parseEvents(body);
+            if (!tail.isEmpty()) {
+                // The iterator of the request is looked up again: the
+                // delivery above ran a nested event loop, in which the
+                // request table of the transport can change (the transport
+                // can be stopped, the request can be given up on).
+                const auto again = m_requests.find(requestId);
+                if (again != m_requests.end() && !again->finished) {
+                    again->buffer.prepend(tail);
+                }
+            }
+            continue;
+        }
+
+        // The reply of the request finished: the whole answer of the
+        // request is delivered (the state is a copy, the entry of the
+        // request is removed before the delivery: the delivery runs a
+        // nested event loop, in which the request table changes).
+        const RequestState answer = *state;
+        m_requests.erase(state);
+        deliverAnswer(answer);
+    }
+}
+
+void McpHttpTransport::deliverAnswer(const RequestState &answer) {
+    if (answer.error != QNetworkReply::NoError) {
         // Qt reports an authentication challenge as its own error and
         // drops the body of the answer: the status and the error string of
         // the reply are reported instead.
         deliverError(QStringLiteral("The MCP http server '%1' answered with the error: %2 (status %3)")
-                             .arg(m_config.name, reply->errorString())
-                             .arg(status));
+                             .arg(m_config.name, answer.errorString)
+                             .arg(answer.status));
         return;
     }
 
-    if (status == 202 || status == 204 || status == 0) {
+    if (answer.status == 202 || answer.status == 204 || answer.status == 0) {
         // The accepted answers of the Streamable HTTP transport: a
         // notification or a response that the server does not answer with
         // a body (202 Accepted, 204 No Content).
         return;
     }
 
-    if (status < 200 || status >= 300) {
+    if (answer.status < 200 || answer.status >= 300) {
         deliverError(QStringLiteral("The MCP http server '%1' answered with the status %2: %3")
                              .arg(m_config.name)
-                             .arg(status)
-                             .arg(QString::fromUtf8(reply->readAll()).trimmed()));
+                             .arg(answer.status)
+                             .arg(QString::fromUtf8(answer.buffer).trimmed()));
         return;
     }
 
-    const QString session = headerValue(reply, QString::fromLatin1(kSessionHeader));
-    if (!session.isEmpty()) {
-        m_sessionId = session;
+    if (isEventStream(answer.contentType)) {
+        // The stream of the server is closed: the events that are complete
+        // are delivered, the incomplete tail of the stream is dropped with
+        // the answer of the request.
+        parseEvents(answer.buffer);
+        return;
     }
+
+    if (answer.buffer.isEmpty()) {
+        deliverError(QStringLiteral("The MCP http server '%1' answered with the status %2 and with an empty body.")
+                             .arg(m_config.name)
+                             .arg(answer.status));
+        return;
+    }
+
+    // A single JSON object answer: the whole body is one message.
+    deliverMessage(answer.buffer);
 }
 
-void McpHttpTransport::parseBuffer(QNetworkReply *reply, const QByteArray &body) {
-    const QString contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
+QByteArray McpHttpTransport::parseEvents(const QByteArray &body) {
+    // The Server Sent Events streams of the MCP servers use the LF, the
+    // CRLF or the CR line endings: the body is normalized to the LF form
+    // before the events are split, so every server flavor is parsed the
+    // same way.
+    QByteArray pending = QString::fromUtf8(body)
+                                 .replace(QStringLiteral("\r\n"), QStringLiteral("\n"))
+                                 .replace(QStringLiteral("\r"), QStringLiteral("\n"))
+                                 .toUtf8();
 
-    // The Server Sent Events streams of the MCP servers use the LF, the CRLF
-    // or the CR line endings: the buffer is normalized to the LF form before
-    // the events are split, so every server flavor is parsed the same way.
-    const QByteArray normalized = QString::fromUtf8(body).replace(QStringLiteral("\r\n"),
-                                                                  QStringLiteral("\n")).toUtf8();
-
-    if (!contentType.contains(QLatin1String("text/event-stream"), Qt::CaseInsensitive)) {
-        // A single JSON object answer: the whole body is one message.
-        deliverMessage(body);
-        return;
-    }
-
-    // The Server Sent Events stream: the events are separated by an empty
-    // line and every event carries its payload in its "data:" lines (the
-    // data lines of one event are joined with a newline).
-    QByteArray pending = normalized;
+    // The events of the stream are separated by an empty line and every
+    // event carries its payload in its "data:" lines (the data lines of
+    // one event are joined with a newline).
     int separator = pending.indexOf("\n\n");
     while (separator >= 0) {
         deliverEvent(pending.left(separator));
@@ -206,10 +366,8 @@ void McpHttpTransport::parseBuffer(QNetworkReply *reply, const QByteArray &body)
         separator = pending.indexOf("\n\n");
     }
 
-    if (!pending.isEmpty()) {
-        // The event is not complete yet: it is kept for the next chunk.
-        m_buffers.insert(reply, pending);
-    }
+    // The tail of the stream: the event that is not complete yet.
+    return pending;
 }
 
 void McpHttpTransport::deliverEvent(const QByteArray &event) {

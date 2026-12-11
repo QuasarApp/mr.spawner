@@ -14,6 +14,8 @@
 #include <QByteArray>
 #include <QHash>
 #include <QJsonObject>
+#include <QQueue>
+#include <QSet>
 #include <QSharedPointer>
 
 class QNetworkAccessManager;
@@ -43,6 +45,14 @@ namespace MrSpawner {
  * created): the transport never blocks the thread of the agent, every
  * answer is matched to its own reply through the sender() of the signal
  * and the network failures are reported with the transportError() signal.
+ *
+ * The delivery of the answer messages of a request runs OUTSIDE the signal
+ * emission of the replies of the transport (the answer bytes are collected
+ * in the request table and delivered by a queued pass of the transport):
+ * the delivery runs a nested event loop of the connection (the answer of a
+ * server initiated request of the client primitives), in which the events
+ * and the deletion of the replies are processed - a reply that is deleted
+ * while its own signals are emitted crashes the Qt network stack.
  */
 class McpHttpTransport : public McpTransport {
     Q_OBJECT
@@ -87,9 +97,32 @@ private slots:
     void onReplyFinished();
 
 private:
+    /**
+     * @brief The RequestState struct
+     *
+     * The state of one request of the transport: the answer bytes that are
+     * collected for it and the answer data that is read from its reply
+     * while the reply is still alive. The state is keyed with the identifier
+     * of the request (not with the reply pointer: a deleted reply can get a
+     * new reply at the same address).
+     */
+    struct RequestState {
+        QByteArray buffer; //!< the answer bytes that are collected for the request
+        QString contentType; //!< the content type header of the answer
+        int status = 0; //!< the HTTP status of the answer (0 before the answer)
+        int error = 0; //!< the network error of the answer (QNetworkReply::NoError)
+        QString errorString; //!< the error string of the answer
+        QString session; //!< the session identifier header of the answer
+        bool finished = false; //!< true when the reply of the request finished
+        bool queued = false; //!< true when the request is in the delivery queue
+    };
+
     void sendPost(const QJsonObject &message);
-    void handleAnswer(QNetworkReply *reply);
-    void parseBuffer(QNetworkReply *reply, const QByteArray &body);
+    void enqueueDelivery(quint64 requestId);
+    void scheduleDelivery();
+    void deliverPendingAnswers();
+    void deliverAnswer(const RequestState &answer);
+    QByteArray parseEvents(const QByteArray &body);
     void deliverEvent(const QByteArray &event);
     QString headerValue(QNetworkReply *reply, const QString &name) const;
 
@@ -97,8 +130,13 @@ private:
     QSharedPointer<QNetworkAccessManager> m_network; //!< the HTTP client of the transport
     QString m_sessionId; //!< the session identifier of the MCP server
     QString m_protocolVersion; //!< the negotiated MCP protocol version
-    QHash<QNetworkReply *, QByteArray> m_buffers; //!< the partial answer bytes of the in-flight replies
+    QSet<QNetworkReply *> m_inFlight; //!< the replies of the requests that are still running
+    QHash<QNetworkReply *, quint64> m_replyIds; //!< the request identifier of every in-flight reply
+    QHash<quint64, RequestState> m_requests; //!< the state of the requests of the transport
+    QQueue<quint64> m_deliveryQueue; //!< the requests whose answer bytes are ready to be delivered
+    bool m_deliveryScheduled = false; //!< true when the queued delivery pass is scheduled
     bool m_started = false; //!< true between start() and stop()
+    quint64 m_nextRequestId = 0; //!< the identifier of the next request of the transport
 };
 
 }
