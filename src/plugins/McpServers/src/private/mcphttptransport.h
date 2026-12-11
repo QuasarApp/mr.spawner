@@ -96,6 +96,17 @@ private slots:
      */
     void onReplyFinished();
 
+    /**
+     * @brief onDeliveryPass the queued delivery pass of the transport
+     *
+     * The pass is invoked with a queued connection (scheduleDelivery()):
+     * the answer messages are delivered outside the signal emission of the
+     * replies of the transport, because a delivery runs a nested event loop
+     * of the connection in which the events and the deletion of the replies
+     * are processed.
+     */
+    void onDeliveryPass();
+
 private:
     /**
      * @brief The RequestState struct

@@ -236,11 +236,15 @@ void McpHttpTransport::scheduleDelivery() {
     // of the connection (the answer of a server initiated request of the
     // client primitives), in which the events and the deletion of the
     // replies are processed - and a reply that is deleted while its own
-    // signals are emitted crashes the Qt network stack.
-    QMetaObject::invokeMethod(this, [this]() {
-        m_deliveryScheduled = false;
-        deliverPendingAnswers();
-    }, Qt::QueuedConnection);
+    // signals are emitted crashes the Qt network stack. The pass is a
+    // queued invocation of the delivery slot of the transport (no lambda
+    // handler of the plugin).
+    QMetaObject::invokeMethod(this, &McpHttpTransport::onDeliveryPass, Qt::QueuedConnection);
+}
+
+void McpHttpTransport::onDeliveryPass() {
+    m_deliveryScheduled = false;
+    deliverPendingAnswers();
 }
 
 void McpHttpTransport::deliverPendingAnswers() {
