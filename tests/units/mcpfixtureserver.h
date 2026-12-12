@@ -8,16 +8,15 @@
 #ifndef MCPFIXTURESERVER_H
 #define MCPFIXTURESERVER_H
 
-#include <QHash>
-#include <QHostAddress>
+#include <QHttpHeaders>
+#include <QHttpServer>
+#include <QHttpServerResponder>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QString>
-#include <QTcpServer>
-#include <QTcpSocket>
 
 namespace MrSpawnerTest {
 
@@ -96,12 +95,13 @@ private:
  * @brief The HttpMcpFixture class
  *
  * A minimal local Model Context Protocol (MCP) server that speaks the
- * Streamable HTTP transport for the tests: it listens on an ephemeral
- * port of the loopback interface, answers the JSON-RPC 2.0 messages of
- * the MCP protocol (a single JSON object answer or a Server Sent Events
- * stream answer) and records every message it receives, so the test can
- * verify the client side of the protocol (the client primitives: the
- * roots, the sampling and the elicitation answers).
+ * Streamable HTTP transport for the tests: a Qt HTTP server (QHttpServer of
+ * the Qt HttpServer module) that listens on an ephemeral port of the
+ * loopback interface, answers the JSON-RPC 2.0 messages of the MCP protocol
+ * (a single JSON object answer or a Server Sent Events stream answer) and
+ * records every message it receives, so the test can verify the client side
+ * of the protocol (the client primitives: the roots, the sampling and the
+ * elicitation answers).
  *
  * The fixture implements the server side of the protocol that the test
  * verifies: the initialize handshake with the session header, the
@@ -147,23 +147,21 @@ public:
     QString rootsRequestId() const;
 
 private slots:
-    void onNewConnection();
-
-    void onReadyRead();
+    void onMcpRequest(const QHttpServerRequest &request, QHttpServerResponder &writer);
 
 private:
-    static QByteArray headerValue(const QByteArray &headers, const QString &name);
+    void handleToolCall(QHttpServerResponder &writer, const QString &id, const QJsonObject &params);
 
-    void handleRequest(QTcpSocket *socket, const QByteArray &headers, const QByteArray &body);
+    void writeJsonAnswer(QHttpServerResponder &writer, const QJsonObject &message,
+                         const QHttpHeaders &headers = QHttpHeaders());
 
-    void handleToolCall(QTcpSocket *socket, const QString &id, const QJsonObject &params);
+    void writeEventStreamAnswer(QHttpServerResponder &writer, const QList<QJsonObject> &messages);
 
     static QJsonObject callResultWithText(const QString &text);
 
     QJsonObject toolListResult(int page) const;
 
-    QTcpServer m_server; //!< the listener of the fixture
-    QHash<QTcpSocket *, QByteArray> m_buffers; //!< the partial request bytes of the connections
+    QHttpServer m_server; //!< the Qt HTTP server of the fixture
     QList<QJsonObject> m_received; //!< the JSON-RPC messages the fixture received
     QString m_samplingRequestId; //!< the identifier of the sampling request of the fixture
     QString m_elicitationRequestId; //!< the identifier of the elicitation request of the fixture

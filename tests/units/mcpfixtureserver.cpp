@@ -8,8 +8,10 @@
 #include "mcpfixtureserver.h"
 
 #include <QCoreApplication>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QTcpServer>
 #include <iostream>
 #include <string>
 
@@ -97,27 +99,6 @@ QJsonObject jsonRpcRequest(const QString &id, const QString &method, const QJson
     message.insert(QLatin1String("method"), method);
     message.insert(QLatin1String("params"), params);
     return message;
-}
-
-/**
- * @brief httpReply builds one HTTP answer of the fixture
- * @param status the HTTP status of the answer
- * @param reason the reason phrase of the status
- * @param contentType the content type of the answer body
- * @param body the answer body
- * @param extraHeaders the extra headers of the answer (the session header)
- * @return the complete HTTP answer bytes
- */
-QByteArray httpReply(int status, const QString &reason, const QString &contentType,
-                     const QByteArray &body, const QByteArray &extraHeaders = QByteArray()) {
-    QByteArray response;
-    response += "HTTP/1.1 " + QByteArray::number(status) + " " + reason.toUtf8() + "\r\n";
-    response += "Content-Type: " + contentType.toUtf8() + "\r\n";
-    response += extraHeaders;
-    response += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-    response += "Connection: close\r\n\r\n";
-    response += body;
-    return response;
 }
 
 /**
@@ -370,25 +351,64 @@ QJsonObject McpFixtureServer::toolListResult(int page) const {
     return result;
 }
 
+
 // The implementations of the HttpMcpFixture class: the Streamable HTTP MCP
-// server fixture of the tests (the listener of the fixture, the request
-// handling of the protocol, the tool calls and the tool list of the
-// fixture).
+// server fixture of the tests (the Qt HTTP server of the fixture, the request
+// handling of the protocol, the tool calls and the tool list of the fixture).
+
+namespace {
+
+// The path of the Streamable HTTP endpoint of the fixture: the MCP client
+// posts every JSON-RPC message of the session to this endpoint.
+constexpr const char kFixtureEndpoint[] = "/mcp";
+
+// The session identifier of the fixture: the "Mcp-Session-Id" header of the
+// initialize answer and of the requests that follow it.
+constexpr const char kFixtureSession[] = "fixture-session";
+
+// The name of the session header of the Streamable HTTP transport.
+constexpr const char kSessionHeader[] = "Mcp-Session-Id";
+
+} // namespace
 
 HttpMcpFixture::HttpMcpFixture(QObject *parent) : QObject(parent) {
-    QObject::connect(&m_server, &QTcpServer::newConnection, this, &HttpMcpFixture::onNewConnection);
+    // The endpoint of the fixture: one route of the Qt HTTP server answers
+    // every JSON-RPC message of the MCP protocol (the Streamable HTTP
+    // transport posts one message per request).
+    m_server.route(QString::fromLatin1(kFixtureEndpoint), QHttpServerRequest::Method::Post, this,
+                   &HttpMcpFixture::onMcpRequest);
 }
 
 bool HttpMcpFixture::start() {
-    return m_server.listen(QHostAddress::LocalHost, 0);
+    // The listener of the fixture: an ephemeral port of the loopback
+    // interface. The Qt HTTP server takes the ownership of the listener when
+    // it is bound to it (the listener is parented to the HTTP server), so the
+    // listener is deleted here only when the bind fails.
+    auto *listener = new QTcpServer;
+    if (!listener->listen(QHostAddress::LocalHost, 0)) {
+        delete listener;
+        return false;
+    }
+
+    if (!m_server.bind(listener)) {
+        delete listener;
+        return false;
+    }
+
+    return true;
 }
 
 void HttpMcpFixture::stop() {
-    m_server.close();
+    // The listeners of the fixture are closed: no new connection is accepted
+    // and the open connections are closed with the HTTP server.
+    const QList<QTcpServer *> listeners = m_server.servers();
+    for (QTcpServer *listener : listeners) {
+        listener->close();
+    }
 }
 
 quint16 HttpMcpFixture::port() const {
-    return m_server.serverPort();
+    return m_server.serverPorts().value(0, 0);
 }
 
 QString HttpMcpFixture::url() const {
@@ -430,79 +450,24 @@ QString HttpMcpFixture::rootsRequestId() const {
     return QStringLiteral("fixture-roots-1");
 }
 
-void HttpMcpFixture::onNewConnection() {
-    while (m_server.hasPendingConnections()) {
-        QTcpSocket *socket = m_server.nextPendingConnection();
-        QObject::connect(socket, &QTcpSocket::readyRead, this, &HttpMcpFixture::onReadyRead);
-        QObject::connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-    }
-}
-
-void HttpMcpFixture::onReadyRead() {
-    auto *socket = qobject_cast<QTcpSocket *>(sender());
-    if (socket == nullptr) {
-        return;
-    }
-
-    m_buffers[socket].append(socket->read(socket->bytesAvailable()));
-
-    const int headerEnd = m_buffers[socket].indexOf("\r\n\r\n");
-    if (headerEnd < 0) {
-        return; // the headers are not complete yet
-    }
-
-    const QByteArray headers(m_buffers[socket].left(headerEnd));
-    const int contentLength = headerValue(headers, "Content-Length").toInt();
-    const int bodyStart = headerEnd + 4;
-    if (m_buffers[socket].size() < bodyStart + contentLength) {
-        return; // the body is not complete yet
-    }
-
-    const QByteArray body = m_buffers[socket].mid(bodyStart, contentLength);
-    m_buffers.remove(socket);
-
-    // Qt sends the 100-continue expectation with the POST requests;
-    // acknowledge it before the final response.
-    if (headers.contains(QByteArray("Expect: 100-continue"))) {
-        socket->write("HTTP/1.1 100 Continue\r\n\r\n");
-        socket->flush();
-    }
-
-    handleRequest(socket, headers, body);
-}
-
-QByteArray HttpMcpFixture::headerValue(const QByteArray &headers, const QString &name) {
-    const QList<QByteArray> lines = headers.split('\n');
-    for (const QByteArray &line : lines) {
-        const int separator = line.indexOf(':');
-        if (separator < 0) {
-            continue;
-        }
-
-        const QByteArray key = line.left(separator).trimmed();
-        if (key.compare(name.toUtf8(), Qt::CaseInsensitive) == 0) {
-            return line.mid(separator + 1).trimmed();
-        }
-    }
-
-    return QByteArray();
-}
-
-void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers, const QByteArray &body) {
-    const QJsonDocument document = QJsonDocument::fromJson(body);
+void HttpMcpFixture::onMcpRequest(const QHttpServerRequest &request, QHttpServerResponder &writer) {
+    const QJsonDocument document = QJsonDocument::fromJson(request.body());
     if (!document.isObject()) {
-        socket->write(httpReply(400, QStringLiteral("Bad Request"),
-                                QStringLiteral("application/json"),
-                                "{\"error\":\"the body is not a JSON object\"}"));
-        socket->flush();
-        socket->disconnectFromHost();
+        // The request is not a JSON object: the fixture answers it with the
+        // bad request status of the protocol (the JSON-RPC message is not
+        // parsed at all in this case).
+        QJsonObject error;
+        error.insert(QLatin1String("error"), QStringLiteral("the body is not a JSON object"));
+        writer.write(QJsonDocument(error), QHttpHeaders(),
+                     QHttpServerResponder::StatusCode::BadRequest);
         return;
     }
 
     const QJsonObject message = document.object();
     m_received.append(message);
 
-    if (headerValue(headers, "Mcp-Session-Id") == QByteArray("fixture-session")) {
+    if (QString::fromLatin1(request.headers().value(QLatin1String(kSessionHeader)))
+            == QLatin1String(kFixtureSession)) {
         m_sessionHeaderSeen = true;
     }
 
@@ -512,12 +477,9 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
     const QString id = idValue.isString() ? idValue.toString() : QString::number(idValue.toInt());
 
     if (!hasId) {
-        // A notification of the client: the MCP protocol accepts it
-        // with the 202 Accepted status and no body.
-        socket->write(httpReply(202, QStringLiteral("Accepted"),
-                                QStringLiteral("text/plain"), QByteArray()));
-        socket->flush();
-        socket->disconnectFromHost();
+        // A notification of the client: the MCP protocol accepts it with the
+        // 202 Accepted status and no body.
+        writer.write(QHttpHeaders(), QHttpServerResponder::StatusCode::Accepted);
         return;
     }
 
@@ -525,15 +487,11 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
         // The answer of the client to a request of the server (the
         // sampling answer, the elicitation answer or the roots answer):
         // it is recorded for the assertions of the test.
-        socket->write(httpReply(202, QStringLiteral("Accepted"),
-                                QStringLiteral("text/plain"), QByteArray()));
-        socket->flush();
-        socket->disconnectFromHost();
+        writer.write(QHttpHeaders(), QHttpServerResponder::StatusCode::Accepted);
         return;
     }
 
     const QJsonObject params = message.value(QLatin1String("params")).toObject();
-    const QByteArray sessionHeader = "Mcp-Session-Id: fixture-session\r\n";
 
     if (method == QLatin1String("initialize")) {
         QJsonObject toolsCapability;
@@ -563,13 +521,15 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
         result.insert(QLatin1String("capabilities"), capabilities);
         result.insert(QLatin1String("serverInfo"), serverInfo);
 
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, result)), sessionHeader));
+        // The session header of the initialize answer: the MCP client
+        // captures it and sends it with every request that follows it.
+        QHttpHeaders headers;
+        headers.append(QLatin1String(kSessionHeader), QLatin1String(kFixtureSession));
+        writeJsonAnswer(writer, jsonRpcResponse(id, result), headers);
     } else if (method == QLatin1String("tools/list")) {
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, toolListResult(++m_toolsListCalls)))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, toolListResult(++m_toolsListCalls)));
     } else if (method == QLatin1String("tools/call")) {
-        handleToolCall(socket, id, params);
+        handleToolCall(writer, id, params);
     } else if (method == QLatin1String("resources/list")) {
         QJsonObject resource;
         resource.insert(QLatin1String("uri"), QStringLiteral("file:///fixture/notes.txt"));
@@ -581,8 +541,7 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
 
         QJsonObject result;
         result.insert(QLatin1String("resources"), resources);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, result))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, result));
     } else if (method == QLatin1String("resources/read")) {
         QJsonObject content;
         content.insert(QLatin1String("uri"), params.value(QLatin1String("uri")).toString());
@@ -594,8 +553,7 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
 
         QJsonObject result;
         result.insert(QLatin1String("contents"), contents);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, result))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, result));
     } else if (method == QLatin1String("prompts/list")) {
         QJsonObject prompt;
         prompt.insert(QLatin1String("name"), QStringLiteral("greeting"));
@@ -606,8 +564,7 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
 
         QJsonObject result;
         result.insert(QLatin1String("prompts"), prompts);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, result))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, result));
     } else if (method == QLatin1String("prompts/get")) {
         const QJsonObject arguments = params.value(QLatin1String("arguments")).toObject();
 
@@ -623,8 +580,7 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
         QJsonObject result;
         result.insert(QLatin1String("description"), QStringLiteral("The greeting prompt."));
         result.insert(QLatin1String("messages"), messages);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, result))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, result));
     } else if (method == QLatin1String("completion/complete")) {
         QJsonArray values;
         values.append(QStringLiteral("alpha"));
@@ -636,12 +592,10 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
 
         QJsonObject result;
         result.insert(QLatin1String("completion"), completion);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, result))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, result));
     } else if (method == QLatin1String("ping") || method == QLatin1String("logging/setLevel")
             || method == QLatin1String("resources/subscribe")) {
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(jsonRpcResponse(id, QJsonObject()))));
+        writeJsonAnswer(writer, jsonRpcResponse(id, QJsonObject()));
     } else {
         QJsonObject error;
         error.insert(QLatin1String("code"), -32601);
@@ -651,15 +605,12 @@ void HttpMcpFixture::handleRequest(QTcpSocket *socket, const QByteArray &headers
         response.insert(QLatin1String("jsonrpc"), QStringLiteral("2.0"));
         response.insert(QLatin1String("id"), id);
         response.insert(QLatin1String("error"), error);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(response)));
+        writeJsonAnswer(writer, response);
     }
-
-    socket->flush();
-    socket->disconnectFromHost();
 }
 
-void HttpMcpFixture::handleToolCall(QTcpSocket *socket, const QString &id, const QJsonObject &params) {
+void HttpMcpFixture::handleToolCall(QHttpServerResponder &writer, const QString &id,
+                                    const QJsonObject &params) {
     const QString toolName = params.value(QLatin1String("name")).toString();
     const QJsonObject arguments = params.value(QLatin1String("arguments")).toObject();
 
@@ -687,8 +638,7 @@ void HttpMcpFixture::handleToolCall(QTcpSocket *socket, const QString &id, const
         response.insert(QLatin1String("jsonrpc"), QStringLiteral("2.0"));
         response.insert(QLatin1String("id"), id);
         response.insert(QLatin1String("error"), error);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(response)));
+        writeJsonAnswer(writer, response);
         return;
     } else if (toolName == QLatin1String("notify_tools")) {
         // The event stream answer with the notifications of the server
@@ -712,8 +662,7 @@ void HttpMcpFixture::handleToolCall(QTcpSocket *socket, const QString &id, const
                                           QJsonObject()));
         events.append(jsonRpcResponse(id, callResultWithText(QStringLiteral("the tool notified the change"))));
 
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("text/event-stream"),
-                                eventStreamBody(events)));
+        writeEventStreamAnswer(writer, events);
         return;
     } else if (toolName == QLatin1String("sampling_probe")) {
         // The server initiated sampling request of the MCP protocol in
@@ -743,8 +692,7 @@ void HttpMcpFixture::handleToolCall(QTcpSocket *socket, const QString &id, const
                                      samplingParams));
         events.append(jsonRpcResponse(id, callResultWithText(QStringLiteral("the sampling probe is done"))));
 
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("text/event-stream"),
-                                eventStreamBody(events)));
+        writeEventStreamAnswer(writer, events);
         return;
     } else if (toolName == QLatin1String("elicitation_probe")) {
         // The server initiated elicitation request of the MCP protocol
@@ -762,8 +710,7 @@ void HttpMcpFixture::handleToolCall(QTcpSocket *socket, const QString &id, const
                                      elicitationParams));
         events.append(jsonRpcResponse(id, callResultWithText(QStringLiteral("the elicitation probe is done"))));
 
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("text/event-stream"),
-                                eventStreamBody(events)));
+        writeEventStreamAnswer(writer, events);
         return;
     } else {
         QJsonObject error;
@@ -774,14 +721,28 @@ void HttpMcpFixture::handleToolCall(QTcpSocket *socket, const QString &id, const
         response.insert(QLatin1String("jsonrpc"), QStringLiteral("2.0"));
         response.insert(QLatin1String("id"), id);
         response.insert(QLatin1String("error"), error);
-        socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                                jsonText(response)));
+        writeJsonAnswer(writer, response);
         return;
     }
 
     callResult.insert(QLatin1String("content"), content);
-    socket->write(httpReply(200, QStringLiteral("OK"), QStringLiteral("application/json"),
-                            jsonText(jsonRpcResponse(id, callResult))));
+    writeJsonAnswer(writer, jsonRpcResponse(id, callResult));
+}
+
+void HttpMcpFixture::writeJsonAnswer(QHttpServerResponder &writer, const QJsonObject &message,
+                                     const QHttpHeaders &headers) {
+    // A single JSON object answer of the Streamable HTTP transport: the
+    // content type of it is set by the Qt HTTP server.
+    writer.write(QJsonDocument(message), headers, QHttpServerResponder::StatusCode::Ok);
+}
+
+void HttpMcpFixture::writeEventStreamAnswer(QHttpServerResponder &writer,
+                                            const QList<QJsonObject> &messages) {
+    // A Server Sent Events answer of the Streamable HTTP transport: the
+    // messages of the stream are sent in the body of one answer.
+    QHttpHeaders headers;
+    headers.append(QHttpHeaders::WellKnownHeader::ContentType, QLatin1String("text/event-stream"));
+    writer.write(eventStreamBody(messages), headers, QHttpServerResponder::StatusCode::Ok);
 }
 
 QJsonObject HttpMcpFixture::callResultWithText(const QString &text) {
@@ -844,7 +805,7 @@ QJsonObject HttpMcpFixture::toolListResult(int page) const {
     QJsonObject elicitationTool;
     elicitationTool.insert(QLatin1String("name"), QStringLiteral("elicitation_probe"));
     elicitationTool.insert(QLatin1String("description"),
-                        QStringLiteral("Sends an elicitation request of the server."));
+                           QStringLiteral("Sends an elicitation request of the server."));
 
     QJsonObject boomTool;
     boomTool.insert(QLatin1String("name"), QStringLiteral("boom"));

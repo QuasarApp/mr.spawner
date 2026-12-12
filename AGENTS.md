@@ -7,7 +7,9 @@ Working agreement for AI agents and human contributors in this repository.
 Mr.Spawner is a light and fast AI agent written in modern C++ (C++23). It is
 built with CMake (3.19+), Qt Core is the base dependency of the project, and
 the code is split into small, dependency-ordered modules. The `tests` module
-additionally needs the Qt6 Test component (QtTest). The project is licensed
+additionally needs the Qt6 Test component (QtTest), the Network component (the
+fake HTTP services of the tests) and the HttpServer component (QHttpServer,
+the Streamable HTTP MCP fixture server of the tests). The project is licensed
 under GPLv3, see the [LICENSE](LICENSE) file.
 
 ## Architecture and structure
@@ -78,7 +80,8 @@ Design rules:
 # 1. Get the QuasarAppLib submodule (done automatically on fresh clones with --recurse-submodules)
 git submodule update --init --recursive
 
-# 2. Configure (Qt6 required: the Core component for all modules, the Test component for the tests module)
+# 2. Configure (Qt6 required: the Core component for all modules, the Test,
+#    the Network and the HttpServer components for the tests module)
 cmake -B build -DCMAKE_PREFIX_PATH=<path-to-Qt6> -DCMAKE_BUILD_TYPE=Release
 
 # 3. Build
@@ -103,13 +106,13 @@ Custom targets created by the QuasarApp CMake helpers (`initAll()`):
 
 ## Testing instructions
 
-Prerequisites: Qt6 (`Core` and `Test` components), the `cqtdeployer`
-executable in `PATH`, and a reachable `qmake` of the Qt installation. The
-`test` targets deploy the test executables with CQtDeployer before running
-them; CQtDeployer receives the qmake path via the `QT_QMAKE_EXECUTABLE`
-variable, which the CI sets through the Qt installation action. With a
-system Qt (e.g. distro packages) pass it explicitly at configure time,
-e.g. `-DQT_QMAKE_EXECUTABLE=$(which qmake6)`.
+Prerequisites: Qt6 (`Core`, `Test`, `Network` and `HttpServer` components),
+the `cqtdeployer` executable in `PATH`, and a reachable `qmake` of the Qt
+installation. The `test` targets deploy the test executables with CQtDeployer
+before running them; CQtDeployer receives the qmake path via the
+`QT_QMAKE_EXECUTABLE` variable, which the CI sets through the Qt installation
+action. With a system Qt (e.g. distro packages) pass it explicitly at
+configure time, e.g. `-DQT_QMAKE_EXECUTABLE=$(which qmake6)`.
 
 ```sh
 # Configure with the tests enabled (default) and Qt
