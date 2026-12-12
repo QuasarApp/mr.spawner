@@ -122,8 +122,7 @@ void BinarySkillsTest::cleanupTestCase() {
 
     delete m_pluginManager;
     m_pluginManager = nullptr;
-    delete m_skillManager;
-    m_skillManager = nullptr;
+    m_skillManager.clear();
 
     // Remove the standard directory binary skill of the test and the
     // standard skills directory when the test created it.
@@ -157,7 +156,7 @@ void BinarySkillsTest::pluginLoadAndSkillRegistration() {
     // Load the BinarySkills plugin with the plugin manager: the plugin is
     // initialized and its skills are registered with the skill manager.
     m_pluginManager = new MrSpawner::PluginManager;
-    m_skillManager = new MrSpawner::ToolSkillManager;
+    m_skillManager = QSharedPointer<MrSpawner::ToolSkillManager>::create();
     m_pluginManager->setSkillManager(m_skillManager);
 
     QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(BINARYSKILLS_PLUGIN_PATH)),
@@ -273,12 +272,13 @@ void BinarySkillsTest::missingSkillsDirectory() {
     }
 
     MrSpawner::PluginManager pluginManager;
-    MrSpawner::ToolSkillManager skillManager;
-    pluginManager.setSkillManager(&skillManager);
+    const QSharedPointer<MrSpawner::ToolSkillManager> skillManager =
+            QSharedPointer<MrSpawner::ToolSkillManager>::create();
+    pluginManager.setSkillManager(skillManager);
 
     QVERIFY2(pluginManager.loadPlugin(QStringLiteral(BINARYSKILLS_PLUGIN_PATH)),
               qPrintable(QStringLiteral("The BinarySkills plugin failed to load without a skills directory")));
-    QCOMPARE(skillManager.skills().size(), standardSkillCount);
+    QCOMPARE(skillManager->skills().size(), standardSkillCount);
 
     QVERIFY(pluginManager.unloadPlugin(QStringLiteral("binary_skills")));
 

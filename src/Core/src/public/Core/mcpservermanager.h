@@ -73,17 +73,22 @@ public:
      *
      * The tools that the registered MCP servers discovered are registered
      * with the connected tool manager, and the tools of the unregistered
-     * servers are unregistered from it. Pass a null pointer to disconnect
-     * the tool manager.
+     * servers are unregistered from it. The tool manager is held with a
+     * QSharedPointer of its IToolManager base interface (the Qt parent
+     * system is not used together with the smart pointers of the project),
+     * so the manager shares the ownership of the tool manager and never
+     * holds a dangling tool manager pointer. Pass a null smart pointer to
+     * disconnect the tool manager.
      * @param toolManager the tool manager that receives the MCP server tools
      */
-    void setToolManager(IToolManager *toolManager);
+    void setToolManager(const QSharedPointer<IToolManager> &toolManager);
 
     /**
      * @brief toolManager the connected tool manager
-     * @return the tool manager or nullptr when no tool manager is connected
+     * @return the tool manager or a null smart pointer when no tool manager
+     * is connected
      */
-    IToolManager *toolManager() const;
+    QSharedPointer<IToolManager> toolManager() const;
 
 private:
     void publishServerTools(const QString &serverName);
@@ -91,7 +96,7 @@ private:
 
     QHash<QString, QSharedPointer<MCPServer>> m_servers;
     QHash<QString, QStringList> m_serverTools;
-    IToolManager *m_toolManager{nullptr};
+    QSharedPointer<IToolManager> m_toolManager; //!< the tool bus of the agent (the MCP tools are registered with it)
 
 private slots:
     /**

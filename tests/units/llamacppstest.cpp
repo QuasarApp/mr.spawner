@@ -316,9 +316,8 @@ void LlamaCppTest::initTestCase() {
     // initialized and its llama_cpp network protocol is registered with
     // the protocol manager of the test.
     m_pluginManager = new MrSpawner::PluginManager;
-    auto *protocolManager = new DummyProtocolManager;
-    m_protocolManager = protocolManager;
-    m_pluginManager->setNetworkProtocolManager(protocolManager);
+    m_protocolManager = QSharedPointer<DummyProtocolManager>::create();
+    m_pluginManager->setNetworkProtocolManager(m_protocolManager);
 
     QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(LLAMACPP_PLUGIN_PATH)),
              qPrintable(QStringLiteral("The LlamaCpp plugin failed to load")));
@@ -336,8 +335,7 @@ void LlamaCppTest::cleanupTestCase() {
         m_pluginManager = nullptr;
     }
 
-    delete m_protocolManager;
-    m_protocolManager = nullptr;
+    m_protocolManager.clear();
 
     delete m_temp;
     m_temp = nullptr;

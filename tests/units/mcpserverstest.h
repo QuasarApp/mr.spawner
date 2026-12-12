@@ -10,6 +10,7 @@
 
 #include "test.h"
 
+#include <QSharedPointer>
 #include <QtTest>
 
 class QTemporaryDir;
@@ -37,6 +38,7 @@ protected:
     void httpServerProtocol();
     void stdioServerTransport();
     void toolBusExposure();
+    void connectServerTool();
 
 private:
     void initTestCase();
@@ -45,8 +47,11 @@ private:
 
     QTemporaryDir *m_configDir{nullptr}; //!< the temporary MCP configuration directory
     MrSpawner::PluginManager *m_pluginManager{nullptr}; //!< the plugin manager that loads the MCP plugin
-    MrSpawner::ToolManager *m_toolManager{nullptr}; //!< the tool manager (the tool bus) of the agent
-    MrSpawner::McpServerManager *m_mcpServerManager{nullptr}; //!< the MCP server manager of the agent
+    // The agent systems of the test are owned by the smart pointers of the
+    // project: the plugin manager and the MCP server manager hold them with
+    // the QSharedPointer of their base interface.
+    QSharedPointer<MrSpawner::ToolManager> m_toolManager; //!< the tool manager (the tool bus) of the agent
+    QSharedPointer<MrSpawner::McpServerManager> m_mcpServerManager; //!< the MCP server manager of the agent
     MrSpawnerTest::HttpMcpFixture *m_httpFixture{nullptr}; //!< the Streamable HTTP fixture MCP server
     QString m_configPath; //!< the path of the MCP configuration file of the test
     QString m_httpServerUrl; //!< the URL of the Streamable HTTP fixture MCP server

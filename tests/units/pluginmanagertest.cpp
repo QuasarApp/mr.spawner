@@ -307,32 +307,36 @@ void PluginManagerTest::unloadUnknownPlugin() {
 
 void PluginManagerTest::toolManagerConnection() {
     MrSpawner::PluginManager manager;
-    MrSpawner::ToolManager toolManager;
-    manager.setToolManager(&toolManager);
-    QVERIFY(manager.toolManager() == &toolManager);
+    // The agent systems are held by the plugin manager with the smart
+    // pointers of their base interfaces (no raw pointer of the project).
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
+    manager.setToolManager(toolManager);
+    QVERIFY(!manager.toolManager().isNull());
 
     // The loading of a missing plugin fails and registers no tool.
     QVERIFY(!manager.loadPlugin(QStringLiteral("/nonexistent/plugin.so")));
-    QVERIFY(toolManager.tools().isEmpty());
+    QVERIFY(toolManager->tools().isEmpty());
 
     // Disconnecting the tool manager is safe.
-    manager.setToolManager(nullptr);
-    QVERIFY(manager.toolManager() == nullptr);
+    manager.setToolManager(QSharedPointer<MrSpawner::IToolManager>());
+    QVERIFY(manager.toolManager().isNull());
 }
 
 void PluginManagerTest::skillManagerConnection() {
     MrSpawner::PluginManager manager;
-    MrSpawner::ToolSkillManager skillManager;
-    manager.setSkillManager(&skillManager);
-    QVERIFY(manager.skillManager() == &skillManager);
+    const QSharedPointer<MrSpawner::ToolSkillManager> skillManager =
+            QSharedPointer<MrSpawner::ToolSkillManager>::create();
+    manager.setSkillManager(skillManager);
+    QVERIFY(!manager.skillManager().isNull());
 
     // The loading of a missing plugin fails and registers no skill.
     QVERIFY(!manager.loadPlugin(QStringLiteral("/nonexistent/plugin.so")));
-    QVERIFY(skillManager.skills().isEmpty());
+    QVERIFY(skillManager->skills().isEmpty());
 
     // Disconnecting the skill manager is safe.
-    manager.setSkillManager(nullptr);
-    QVERIFY(manager.skillManager() == nullptr);
+    manager.setSkillManager(QSharedPointer<MrSpawner::IToolSkillManager>());
+    QVERIFY(manager.skillManager().isNull());
 }
 
 #include "pluginmanagertest.moc"

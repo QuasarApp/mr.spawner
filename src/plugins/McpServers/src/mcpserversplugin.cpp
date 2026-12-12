@@ -20,6 +20,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QStandardPaths>
+#include <QTimer>
 
 namespace MrSpawner {
 
@@ -145,31 +146,50 @@ bool McpServersPlugin::initialize() {
         qWarning() << "The MCP configuration error:" << error;
     }
 
-    // The gateway tools of the plugin: the read-only agent tools that give
-    // the agent access to the resources and the prompts of the MCP servers.
+    // The gateway tools of the plugin: the agent tools that give the agent
+    // access to the MCP servers (the server list, the resources and the
+    // prompts of the servers) and that connect a configured server.
     m_gatewayTools.append(QSharedPointer<McpListServersTool>::create(this));
     m_gatewayTools.append(QSharedPointer<McpReadResourceTool>::create(this));
     m_gatewayTools.append(QSharedPointer<McpGetPromptTool>::create(this));
+    m_gatewayTools.append(QSharedPointer<McpConnectServerTool>::create(this));
+
+    qInfo() << "The MCP servers plugin is initialized:" << m_servers.size() << "MCP server(s) registered,"
+            << m_configurationErrors.size() << "configuration error(s).";
+
+    setInitialized(true);
 
     // The servers that are configured with "autoConnect": true are
-    // connected at the initialization; a server that can not be connected
-    // is reported and does not block the plugin.
+    // connected after the initialization with a queued invocation (see
+    // connectAutoConnectServers()): the plugin initialization does not run
+    // the MCP handshake of the servers, so an unreachable server does not
+    // stall the loading of the plugin and of the agent.
+    QTimer::singleShot(0, this, &McpServersPlugin::connectAutoConnectServers);
+
+    return true;
+}
+
+void McpServersPlugin::connectAutoConnectServers() {
+    if (!isInitialized()) {
+        // The plugin was shut down before the queued connection ran: the
+        // servers of the plugin are gone.
+        return;
+    }
+
     for (const auto &server : m_servers) {
-        if (!server->connection()->config().autoConnect) {
+        if (!server->connection()->config().autoConnect || server->isConnected()) {
             continue;
         }
 
+        // A server that can not be connected is reported and does not block
+        // the other servers of the configuration.
         const ToolResult result = server->connect(ToolRequest());
-        if (!result.isSuccessful()) {
+        if (result.isSuccessful()) {
+            qInfo() << "The MCP server" << server->name() << "was connected:" << result.output;
+        } else {
             qWarning() << "The MCP server" << server->name() << "was not connected:" << result.error;
         }
     }
-
-    setInitialized(true);
-    emit progress(QStringLiteral("The MCP servers plugin is initialized (%1 MCP server(s), %2 configuration error(s))")
-                         .arg(m_servers.size())
-                         .arg(m_configurationErrors.size()));
-    return true;
 }
 
 void McpServersPlugin::shutdown() {
@@ -191,7 +211,13 @@ void McpServersPlugin::shutdown() {
 QList<QSharedPointer<MCPServer>> McpServersPlugin::servers() const {
     QList<QSharedPointer<MCPServer>> servers;
     for (const auto &server : m_servers) {
-        servers.append(QSharedPointer<MCPServer>(server.data(), [](MCPServer *) {}));
+        // The smart pointer of the server is converted into the smart
+        // pointer of the MCPServer base interface: the returned server
+        // shares the ownership of the plugin (the MCP server manager holds
+        // a reference of the registry, so the server of the plugin is not a
+        // raw pointer with a no-op deleter that dangles after the
+        // shutdown() of the plugin).
+        servers.append(server);
     }
     return servers;
 }

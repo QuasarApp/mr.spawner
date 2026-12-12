@@ -8,8 +8,6 @@
 #ifndef INTERFACES_TOOLRESULT_H
 #define INTERFACES_TOOLRESULT_H
 
-#include "Interfaces/ToolRequest.h"
-
 // The QMetaType include is required by the Q_DECLARE_METATYPE() registration
 // at the end of this header: the metatype macros expand into the Qt
 // metaobject machinery, so a translation unit that includes this header

@@ -36,11 +36,23 @@ McpHttpTransport::McpHttpTransport(const McpServerConfig::Server &config, QObjec
     : McpTransport(parent), m_config(config) {
     // The HTTP client is created in the thread of the transport (the
     // thread of the agent): a QNetworkAccessManager that is created for
-    // another thread can not be moved to this one.
-    m_network = QSharedPointer<QNetworkAccessManager>::create(this);
+    // another thread can not be moved to this one. The client is owned by
+    // the smart pointer of the transport (the Qt parent system is not used
+    // together with the smart pointer of the client).
+    m_network = QSharedPointer<QNetworkAccessManager>::create();
+
+    // The replies of the client are deleted by the client when they finish
+    // (QNetworkAccessManager::setAutoDeleteReplies()): the transport does
+    // not delete the replies with its own deleteLater() calls.
+    m_network->setAutoDeleteReplies(true);
 }
 
-McpHttpTransport::~McpHttpTransport() = default;
+McpHttpTransport::~McpHttpTransport() {
+    // The in-flight requests of the transport are given up on before the
+    // HTTP client of the transport is destroyed: no reply of a destroyed
+    // client stays alive for the transport.
+    stop();
+}
 
 bool McpHttpTransport::start(QString *error) {
     if (m_started) {
@@ -94,8 +106,11 @@ void McpHttpTransport::stop() {
     for (QNetworkReply *reply : inFlight) {
         QObject::disconnect(reply, &QNetworkReply::readyRead, this, nullptr);
         QObject::disconnect(reply, &QNetworkReply::finished, this, nullptr);
+        // The abort of the reply finishes it and the HTTP client deletes
+        // the finished replies by itself (setAutoDeleteReplies() of the
+        // client), so the transport does not delete the reply with its own
+        // deleteLater() call.
         reply->abort();
-        reply->deleteLater();
     }
 }
 
@@ -172,7 +187,28 @@ void McpHttpTransport::onReplyReadyRead() {
         state->contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
     }
 
+    // The session identifier of the server is captured with the first answer
+    // bytes of the request (the response headers are complete when the body
+    // of the answer arrives): the "Mcp-Session-Id" header of the initialize
+    // answer is known before the answer message itself is delivered, so the
+    // requests that follow the handshake carry the session of the server.
+    captureSession(reply, &state.value());
+
     enqueueDelivery(identifier.value());
+}
+
+void McpHttpTransport::captureSession(QNetworkReply *reply, RequestState *state) {
+    if (reply == nullptr || state == nullptr || !state->session.isEmpty()) {
+        return;
+    }
+
+    const QString session = headerValue(reply, QString::fromLatin1(kSessionHeader));
+    if (session.isEmpty()) {
+        return;
+    }
+
+    state->session = session;
+    m_sessionId = session;
 }
 
 void McpHttpTransport::onReplyFinished() {
@@ -186,9 +222,9 @@ void McpHttpTransport::onReplyFinished() {
 
     const auto state = m_requests.find(requestId);
     if (state == m_requests.end()) {
-        // The request was given up on (the transport was stopped): the
-        // reply is deleted and the answer is not reported.
-        reply->deleteLater();
+        // The request was given up on (the transport was stopped): the HTTP
+        // client deletes the finished reply by itself and the answer is not
+        // reported.
         return;
     }
 
@@ -202,14 +238,13 @@ void McpHttpTransport::onReplyFinished() {
     if (state->contentType.isEmpty()) {
         state->contentType = reply->header(QNetworkRequest::ContentTypeHeader).toString();
     }
-    state->session = headerValue(reply, QString::fromLatin1(kSessionHeader));
+    captureSession(reply, &state.value());
     state->finished = true;
 
-    // The reply is given up on by the transport: it is deleted when the
-    // event loop runs the next time, which is outside the signal emission
-    // of the reply (the answer is delivered by the queued delivery pass).
-    reply->deleteLater();
-
+    // The reply is deleted by the HTTP client when it finishes
+    // (setAutoDeleteReplies() of the client): the transport does not delete
+    // it with its own deleteLater() call and the answer is delivered by the
+    // queued delivery pass (outside the signal emission of the reply).
     enqueueDelivery(requestId);
 }
 

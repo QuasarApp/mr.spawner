@@ -28,35 +28,35 @@ namespace MrSpawner {
 PluginManager::PluginManager(QObject *parent) : IPluginManager(parent) {
 }
 
-void PluginManager::setToolManager(IToolManager *toolManager) {
+void PluginManager::setToolManager(const QSharedPointer<IToolManager> &toolManager) {
     m_toolManager = toolManager;
 }
 
-IToolManager *PluginManager::toolManager() const {
+QSharedPointer<IToolManager> PluginManager::toolManager() const {
     return m_toolManager;
 }
 
-void PluginManager::setNetworkProtocolManager(INetworkProtocolManager *protocolManager) {
+void PluginManager::setNetworkProtocolManager(const QSharedPointer<INetworkProtocolManager> &protocolManager) {
     m_protocolManager = protocolManager;
 }
 
-INetworkProtocolManager *PluginManager::networkProtocolManager() const {
+QSharedPointer<INetworkProtocolManager> PluginManager::networkProtocolManager() const {
     return m_protocolManager;
 }
 
-void PluginManager::setSkillManager(IToolSkillManager *skillManager) {
+void PluginManager::setSkillManager(const QSharedPointer<IToolSkillManager> &skillManager) {
     m_skillManager = skillManager;
 }
 
-IToolSkillManager *PluginManager::skillManager() const {
+QSharedPointer<IToolSkillManager> PluginManager::skillManager() const {
     return m_skillManager;
 }
 
-void PluginManager::setMcpServerManager(IMcpServerManager *mcpServerManager) {
+void PluginManager::setMcpServerManager(const QSharedPointer<IMcpServerManager> &mcpServerManager) {
     m_mcpServerManager = mcpServerManager;
 }
 
-IMcpServerManager *PluginManager::mcpServerManager() const {
+QSharedPointer<IMcpServerManager> PluginManager::mcpServerManager() const {
     return m_mcpServerManager;
 }
 
@@ -223,12 +223,14 @@ QString PluginManager::pluginError(const QString &pluginName) const {
 }
 
 void PluginManager::registerPluginTools(const QSharedPointer<IPlugin> &plugin) {
-    if (m_toolManager == nullptr) {
+    if (m_toolManager.isNull()) {
         return;
     }
 
-    auto *provider = qobject_cast<IToolProvider *>(plugin.data());
-    if (provider == nullptr) {
+    // The tool provider interface of the plugin is taken with the object
+    // cast of the Qt smart pointer system (QSharedPointer::objectCast()).
+    const QSharedPointer<IToolProvider> provider = plugin.objectCast<IToolProvider>();
+    if (provider.isNull()) {
         return;
     }
 
@@ -246,7 +248,7 @@ void PluginManager::registerPluginTools(const QSharedPointer<IPlugin> &plugin) {
 }
 
 void PluginManager::unregisterPluginTools(const QString &pluginName) {
-    if (m_toolManager == nullptr) {
+    if (m_toolManager.isNull()) {
         return;
     }
 
@@ -257,12 +259,15 @@ void PluginManager::unregisterPluginTools(const QString &pluginName) {
 }
 
 void PluginManager::registerPluginProtocols(const QSharedPointer<IPlugin> &plugin) {
-    if (m_protocolManager == nullptr) {
+    if (m_protocolManager.isNull()) {
         return;
     }
 
-    auto *provider = qobject_cast<IProtocolProvider *>(plugin.data());
-    if (provider == nullptr) {
+    // The protocol provider interface of the plugin is taken with the
+    // object cast of the Qt smart pointer system
+    // (QSharedPointer::objectCast()).
+    const QSharedPointer<IProtocolProvider> provider = plugin.objectCast<IProtocolProvider>();
+    if (provider.isNull()) {
         return;
     }
 
@@ -284,7 +289,7 @@ void PluginManager::registerPluginProtocols(const QSharedPointer<IPlugin> &plugi
 }
 
 void PluginManager::unregisterPluginProtocols(const QString &pluginName) {
-    if (m_protocolManager == nullptr) {
+    if (m_protocolManager.isNull()) {
         return;
     }
 
@@ -295,12 +300,14 @@ void PluginManager::unregisterPluginProtocols(const QString &pluginName) {
 }
 
 void PluginManager::registerPluginSkills(const QSharedPointer<IPlugin> &plugin) {
-    if (m_skillManager == nullptr) {
+    if (m_skillManager.isNull()) {
         return;
     }
 
-    auto *provider = qobject_cast<ISkillProvider *>(plugin.data());
-    if (provider == nullptr) {
+    // The skill provider interface of the plugin is taken with the object
+    // cast of the Qt smart pointer system (QSharedPointer::objectCast()).
+    const QSharedPointer<ISkillProvider> provider = plugin.objectCast<ISkillProvider>();
+    if (provider.isNull()) {
         return;
     }
 
@@ -318,7 +325,7 @@ void PluginManager::registerPluginSkills(const QSharedPointer<IPlugin> &plugin) 
 }
 
 void PluginManager::unregisterPluginSkills(const QString &pluginName) {
-    if (m_skillManager == nullptr) {
+    if (m_skillManager.isNull()) {
         return;
     }
 
@@ -329,12 +336,15 @@ void PluginManager::unregisterPluginSkills(const QString &pluginName) {
 }
 
 void PluginManager::registerPluginServers(const QSharedPointer<IPlugin> &plugin) {
-    if (m_mcpServerManager == nullptr) {
+    if (m_mcpServerManager.isNull()) {
         return;
     }
 
-    auto *provider = qobject_cast<IMcpServerProvider *>(plugin.data());
-    if (provider == nullptr) {
+    // The MCP server provider interface of the plugin is taken with the
+    // object cast of the Qt smart pointer system
+    // (QSharedPointer::objectCast()).
+    const QSharedPointer<IMcpServerProvider> provider = plugin.objectCast<IMcpServerProvider>();
+    if (provider.isNull()) {
         return;
     }
 
@@ -356,7 +366,7 @@ void PluginManager::registerPluginServers(const QSharedPointer<IPlugin> &plugin)
 }
 
 void PluginManager::unregisterPluginServers(const QString &pluginName) {
-    if (m_mcpServerManager == nullptr) {
+    if (m_mcpServerManager.isNull()) {
         return;
     }
 

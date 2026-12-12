@@ -116,6 +116,27 @@ protected:
     ToolResult run(const ToolRequest &request) override;
 };
 
+/**
+ * @brief The McpConnectServerTool class
+ *
+ * The "mcp_connect_server" agent tool: runs the initialize handshake of one
+ * configured MCP server (the servers that are not configured with
+ * "autoConnect": true are connected with this tool) and registers the tools,
+ * the resources and the prompts of the server with the agent. The "name"
+ * parameter is required, the optional "roots" array carries the workspace
+ * URIs that the server sees.
+ */
+class McpConnectServerTool : public McpGatewayTool {
+    Q_OBJECT
+public:
+    explicit McpConnectServerTool(QPointer<McpServersPlugin> plugin);
+
+    ToolCategory category() const override;
+
+protected:
+    ToolResult run(const ToolRequest &request) override;
+};
+
 }
 
 #endif // MCPSERVERS_MCPGATEWAYTOOLS_H

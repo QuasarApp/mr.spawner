@@ -136,7 +136,8 @@ ToolResult McpServerConnection::connect(const ToolRequest &request) {
         }
     }
 
-    emit progress(QStringLiteral("Connecting to the MCP server '%1'...").arg(name()));
+    qInfo() << "Connecting to the MCP server" << name() << "- the initialize handshake, the capability"
+            << "negotiation and the discovery of the server primitives run now.";
 
     const ToolResult result = m_connection->connectToServer();
     if (result.isSuccessful()) {

@@ -20,11 +20,11 @@ namespace MrSpawner {
 McpServerManager::McpServerManager(QObject *parent) : IMcpServerManager(parent) {
 }
 
-void McpServerManager::setToolManager(IToolManager *toolManager) {
+void McpServerManager::setToolManager(const QSharedPointer<IToolManager> &toolManager) {
     m_toolManager = toolManager;
 }
 
-IToolManager *McpServerManager::toolManager() const {
+QSharedPointer<IToolManager> McpServerManager::toolManager() const {
     return m_toolManager;
 }
 
@@ -117,7 +117,7 @@ QStringList McpServerManager::connectedServers() const {
 }
 
 void McpServerManager::publishServerTools(const QString &serverName) {
-    if (m_toolManager == nullptr) {
+    if (m_toolManager.isNull()) {
         return;
     }
 
@@ -147,7 +147,7 @@ void McpServerManager::publishServerTools(const QString &serverName) {
 }
 
 void McpServerManager::unregisterServerTools(const QString &serverName) {
-    if (m_toolManager == nullptr) {
+    if (m_toolManager.isNull()) {
         return;
     }
 

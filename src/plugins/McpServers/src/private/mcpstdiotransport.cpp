@@ -83,10 +83,6 @@ bool McpStdioTransport::start(QString *error) {
     QObject::connect(m_process, &QProcess::finished,
                      this, &McpStdioTransport::onProcessFinished);
 
-    m_killTimer = new QTimer(this);
-    m_killTimer->setSingleShot(true);
-    QObject::connect(m_killTimer, &QTimer::timeout, this, &McpStdioTransport::onKillTimeout);
-
     m_started = true;
     m_process->start();
     return true;
@@ -148,10 +144,16 @@ void McpStdioTransport::stop() {
     // The MCP stdio shutdown: the client closes the stdin of the server
     // process (the end of the stream is the shutdown signal of the server)
     // and gives the process the kKillTimeoutMs time to exit before it is
-    // killed. No blocking wait is run here.
-    m_process->close();
+    // killed. The stdin of the process is closed with the
+    // QProcess::closeWriteChannel() method: the QProcess::close() method
+    // would close AND kill the process (and it waits for the process to
+    // finish), so the graceful shutdown of the server would never run and
+    // the thread of the agent would be blocked by it. The terminate() and
+    // the kill fallback of the static single shot timer never block the
+    // thread of the agent.
+    m_process->closeWriteChannel();
     m_process->terminate();
-    m_killTimer->start(kKillTimeoutMs);
+    QTimer::singleShot(kKillTimeoutMs, this, &McpStdioTransport::onKillTimeout);
 }
 
 void McpStdioTransport::onReadyReadStandardOutput() {

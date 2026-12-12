@@ -22,11 +22,20 @@ McpTool::McpTool(const QSharedPointer<McpConnection> &connection, const QString 
     m_inputSchema = tool.value(QLatin1String("inputSchema")).toObject();
     m_annotations = tool.value(QLatin1String("annotations")).toObject();
 
-    // The approval requirement of the tool: a destructive MCP tool (the
-    // destructiveHint annotation) or any tool of a server that is
-    // configured with "requiresApproval": true is approved by the user
-    // before it runs (the confirmation check of side effecting actions).
-    m_requiresApproval = m_annotations.value(QLatin1String("destructiveHint")).toBool(false)
+    // The approval requirement of the tool: the tool annotations of the MCP
+    // protocol default to a destructive tool (the "destructiveHint"
+    // annotation is true when the server does not send it, the
+    // "readOnlyHint" annotation is false), so a tool that the server did
+    // not declare as a read-only tool is approved by the user before it
+    // runs, and a tool of a server that is configured with
+    // "requiresApproval": true is approved as well (the confirmation check
+    // of the side effecting actions).
+    const bool readOnly = m_annotations.value(QLatin1String("readOnlyHint")).toBool(false);
+    const bool destructive = m_annotations.contains(QLatin1String("destructiveHint"))
+            ? m_annotations.value(QLatin1String("destructiveHint")).toBool(false)
+            : true;
+
+    m_requiresApproval = (!readOnly && destructive)
             || (m_connection != nullptr && m_connection->config().requiresApproval);
 }
 

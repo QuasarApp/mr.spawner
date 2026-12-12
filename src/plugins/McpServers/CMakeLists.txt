@@ -19,8 +19,12 @@ set(CURRENT_PROJECT "McpServers")
 
 # The plugin talks to the MCP servers over the Streamable HTTP transport, so
 # the Qt Network component (QNetworkAccessManager) is required in addition to
-# Qt Core, the base dependency of the project.
-find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
+# Qt Core, the base dependency of the project. The project is built against
+# Qt 6 only (the root project resolves the Qt major version with
+# find_package(QT NAMES Qt6 Qt5 ...)), so the Qt 6 components are named
+# directly instead of the ${QT_VERSION_MAJOR} spelling of the Qt 5
+# compatibility.
+find_package(Qt6 COMPONENTS Network REQUIRED)
 
 file(GLOB_RECURSE SOURCE_CPP
     "src/*.cpp"
@@ -37,7 +41,7 @@ add_library(${CURRENT_PROJECT} MODULE ${SOURCE_CPP})
 # protocol runs as an asynchronous QNetworkAccessManager request).
 target_link_libraries(${CURRENT_PROJECT} PRIVATE
     Interfaces QuasarApp
-    Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Network)
+    Qt6::Core Qt6::Network)
 
 target_include_directories(${CURRENT_PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

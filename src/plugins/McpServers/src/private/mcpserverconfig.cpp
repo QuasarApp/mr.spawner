@@ -36,6 +36,22 @@ bool boolValue(const QJsonObject &object, const QString &key) {
     return value.isBool() && value.toBool();
 }
 
+// The approval control fields of a server definition ("sampling" and
+// "elicitation"): the boolean form of the configuration ("sampling": true)
+// and the mode form of the other MCP clients ("sampling": "ask"/"allow")
+// are both accepted, the default is false (the client never runs a model
+// completion and never asks the user for a server request).
+bool approvalValue(const QJsonObject &object, const QString &key) {
+    const QJsonValue value = object.value(key);
+    if (value.isBool()) {
+        return value.toBool();
+    }
+
+    const QString mode = value.toString();
+    return mode.compare(QLatin1String("ask"), Qt::CaseInsensitive) == 0
+            || mode.compare(QLatin1String("allow"), Qt::CaseInsensitive) == 0;
+}
+
 // Reads a positive integer value of a JSON object member (the fallback
 // value when the member is missing, is not a number or is not positive).
 int intValue(const QJsonObject &object, const QString &key, int fallback) {
@@ -241,13 +257,8 @@ bool McpServerConfig::parseServer(const QString &name, const QJsonObject &defini
     server->autoConnect = boolValue(definition, QStringLiteral("autoConnect"));
     server->requiresApproval = boolValue(definition, QStringLiteral("requiresApproval"));
 
-    const QString approvalMode = stringValue(definition, QStringLiteral("sampling"));
-    server->askSampling = approvalMode.compare(QLatin1String("ask"), Qt::CaseInsensitive) == 0
-            || approvalMode.compare(QLatin1String("allow"), Qt::CaseInsensitive) == 0;
-
-    const QString elicitationMode = stringValue(definition, QStringLiteral("elicitation"));
-    server->askElicitation = elicitationMode.compare(QLatin1String("ask"), Qt::CaseInsensitive) == 0
-            || elicitationMode.compare(QLatin1String("allow"), Qt::CaseInsensitive) == 0;
+    server->askSampling = approvalValue(definition, QStringLiteral("sampling"));
+    server->askElicitation = approvalValue(definition, QStringLiteral("elicitation"));
 
     server->roots = listValue(definition, QStringLiteral("roots"));
     server->environment = objectValue(definition, QStringLiteral("env"));

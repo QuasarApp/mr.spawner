@@ -20,6 +20,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QList>
+#include <QSharedPointer>
 #include <QStringList>
 #include <iostream>
 #include <memory>
@@ -147,18 +148,28 @@ int main(int argc, char *argv[]) {
     // with the tool manager automatically. The skill manager is the
     // registry and the executor of the agent skills (the minimal text
     // (md) skills are provided by the PromptBasedSkills plugin).
-    MrSpawner::ToolManager toolManager;
-    MrSpawner::ToolSkillManager skillManager;
+    //
+    // The agent systems are owned by the smart pointers of the project (the
+    // Qt parent system is not used together with the smart pointers): the
+    // plugin manager and the MCP server manager hold the tool manager, the
+    // skill manager and the MCP server manager with the QSharedPointer of
+    // their base interface, so no raw pointer of an agent system stays
+    // behind after the owner of it.
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
+    const QSharedPointer<MrSpawner::ToolSkillManager> skillManager =
+            QSharedPointer<MrSpawner::ToolSkillManager>::create();
+    const QSharedPointer<MrSpawner::McpServerManager> mcpServerManager =
+            QSharedPointer<MrSpawner::McpServerManager>::create();
     MrSpawner::PluginManager pluginManager;
-    MrSpawner::McpServerManager mcpServerManager;
-    pluginManager.setToolManager(&toolManager);
-    pluginManager.setSkillManager(&skillManager);
+    pluginManager.setToolManager(toolManager);
+    pluginManager.setSkillManager(skillManager);
     // The MCP servers of the loaded plugins (the McpServers plugin reads
     // them from the MCP configuration) are registered with the MCP server
     // manager, and the tools that the connected MCP servers discovered are
     // registered with the tool manager through it.
-    pluginManager.setMcpServerManager(&mcpServerManager);
-    mcpServerManager.setToolManager(&toolManager);
+    pluginManager.setMcpServerManager(mcpServerManager);
+    mcpServerManager->setToolManager(toolManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -171,12 +182,12 @@ int main(int argc, char *argv[]) {
     }
 
     qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
-            << "the tool manager registered" << toolManager.tools().size() << "tool(s):"
-            << toolManager.tools()
-            << "the skill manager registered" << skillManager.skills().size() << "skill(s):"
-            << skillManager.skills()
-            << "the MCP server manager registered" << mcpServerManager.servers().size() << "MCP server(s):"
-            << mcpServerManager.servers();
+            << "the tool manager registered" << toolManager->tools().size() << "tool(s):"
+            << toolManager->tools()
+            << "the skill manager registered" << skillManager->skills().size() << "skill(s):"
+            << skillManager->skills()
+            << "the MCP server manager registered" << mcpServerManager->servers().size() << "MCP server(s):"
+            << mcpServerManager->servers();
 
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "

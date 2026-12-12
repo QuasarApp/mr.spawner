@@ -15,8 +15,6 @@
 #include <QList>
 #include <QProcess>
 
-class QTimer;
-
 namespace MrSpawner {
 
 /**
@@ -97,7 +95,6 @@ private slots:
 private:
     McpServerConfig::Server m_config; //!< the configuration of the server
     QProcess *m_process = nullptr; //!< the MCP server process (created in the thread of the transport)
-    QTimer *m_killTimer = nullptr; //!< the kill fallback timer of the stop()
     QByteArray m_readBuffer; //!< the partial message bytes of the stdout
     QList<QByteArray> m_writeQueue; //!< the messages that wait for the start of the server process
     QByteArray m_errorTail; //!< the tail of the stderr of the server process

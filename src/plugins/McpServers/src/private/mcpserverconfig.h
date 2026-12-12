@@ -53,8 +53,8 @@ namespace MrSpawner {
  * | roots             | both       | the workspace URIs exposed with the roots/list request
  * | autoConnect       | both       | true: the plugin connects at the initialization
  * | requiresApproval  | both       | true: the connection needs a user approval
- * | sampling          | both       | "deny" (default) or "ask" (the agent approves the sampling)
- * | elicitation       | both       | "deny" (default) or "ask" (the agent answers the elicitation)
+ * | sampling          | both       | true (or "ask"/"allow"): the agent approves the sampling requests
+ * | elicitation       | both       | true (or "ask"/"allow"): the agent answers the elicitation requests
  * | requestTimeoutMs  | both       | the timeout of one MCP request (default 30000)
  */
 class McpServerConfig {

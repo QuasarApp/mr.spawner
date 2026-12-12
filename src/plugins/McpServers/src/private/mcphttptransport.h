@@ -34,8 +34,11 @@ namespace MrSpawner {
  * protocol.
  *
  * The session of the server is kept between the requests: the
- * "Mcp-Session-Id" response header of the initialize answer is sent with
- * every later request and the negotiated protocol version travels in the
+ * "Mcp-Session-Id" response header of the initialize answer is captured
+ * with the first answer bytes of the request (the response headers are
+ * complete when the body arrives, so the session is known before the
+ * initialize answer message itself is delivered) and it is sent with every
+ * later request; the negotiated protocol version travels in the
  * "MCP-Protocol-Version" header. The extra HTTP headers of the server
  * configuration (the "headers" field, e.g. an Authorization header) are
  * sent with every request as well.
@@ -45,6 +48,9 @@ namespace MrSpawner {
  * created): the transport never blocks the thread of the agent, every
  * answer is matched to its own reply through the sender() of the signal
  * and the network failures are reported with the transportError() signal.
+ * The finished replies are deleted by the HTTP client itself
+ * (QNetworkAccessManager::setAutoDeleteReplies()), the transport does not
+ * delete them with its own deleteLater() calls.
  *
  * The delivery of the answer messages of a request runs OUTSIDE the signal
  * emission of the replies of the transport (the answer bytes are collected
@@ -129,6 +135,7 @@ private:
     };
 
     void sendPost(const QJsonObject &message);
+    void captureSession(QNetworkReply *reply, RequestState *state);
     void enqueueDelivery(quint64 requestId);
     void scheduleDelivery();
     void deliverPendingAnswers();

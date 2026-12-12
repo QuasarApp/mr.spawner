@@ -34,6 +34,13 @@ const char kGetPromptSchema[] = "{\"type\": \"object\", \"properties\": {"
                                 "\"arguments\": {\"type\": \"object\", \"description\": \"The arguments of the prompt\"}},"
                                 "\"required\": [\"name\"]}";
 
+// The JSON schema of the parameters of the "mcp_connect_server" tool.
+const char kConnectServerSchema[] = "{\"type\": \"object\", \"properties\": {"
+                                    "\"name\": {\"type\": \"string\", \"description\": \"The name of the MCP server\"},"
+                                    "\"roots\": {\"type\": \"array\", \"items\": {\"type\": \"string\"},"
+                                    "\"description\": \"The workspace URIs that the server sees\"}},"
+                                    "\"required\": [\"name\"]}";
+
 } // namespace
 
 McpGatewayTool::McpGatewayTool(const QString &toolName, const QString &description,
@@ -190,4 +197,70 @@ ToolResult McpGetPromptTool::run(const ToolRequest &request) {
     return selected->getPrompt(promptName, arguments);
 }
 
+McpConnectServerTool::McpConnectServerTool(QPointer<McpServersPlugin> plugin)
+    : McpGatewayTool(QStringLiteral("mcp_connect_server"),
+                     QStringLiteral("Connects one Model Context Protocol (MCP) server of the agent: the "
+                                    "initialize handshake of the server runs and the tools, the resources "
+                                    "and the prompts of the server are registered with the agent."),
+                     QString::fromLatin1(kConnectServerSchema), plugin) {
+}
+
+ToolCategory McpConnectServerTool::category() const {
+    // Connecting an MCP server is an agent level action: it is not a read
+    // only gateway operation (the connection starts the server process of a
+    // stdio server and registers the tools of the server with the tool bus).
+    return ToolCategory::Agent;
+}
+
+ToolResult McpConnectServerTool::run(const ToolRequest &request) {
+    const QString serverName = request.parameters.value(QLatin1String("name")).toString();
+    if (serverName.isEmpty()) {
+        ToolResult result;
+        result.status = ToolStatus::Error;
+        result.error = QStringLiteral("The mcp_connect_server tool needs the \"name\" parameter.");
+        return result;
+    }
+
+    const QList<QSharedPointer<McpServerConnection>> servers = m_plugin->serverConnections();
+
+    QSharedPointer<McpServerConnection> selected;
+    QStringList configured;
+    for (const auto &server : servers) {
+        configured.append(server->name());
+
+        if (server->name() == serverName) {
+            selected = server;
+        }
+    }
+
+    if (selected.isNull()) {
+        ToolResult result;
+        result.status = ToolStatus::Error;
+        result.error = QStringLiteral("No MCP server with the name %1 is configured. The configured MCP "
+                                      "servers are: %2")
+                                 .arg(serverName,
+                                      configured.isEmpty() ? QStringLiteral("none")
+                                                           : configured.join(QStringLiteral(", ")));
+        return result;
+    }
+
+    if (selected->isConnected()) {
+        ToolResult connected;
+        connected.output = QStringLiteral("The MCP server '%1' is already connected.").arg(serverName);
+        return connected;
+    }
+
+    // The connection request carries the name of the server (the request
+    // field of the connection operation of the MCP server manager) and the
+    // optional "roots" field of the tool call (the workspace URIs that the
+    // server sees). The tools that the server discovers are registered with
+    // the tool bus by the MCP server manager through the toolsChanged()
+    // signal of the server (the manager connects that signal when the server
+    // is registered with it).
+    ToolRequest connectionRequest;
+    connectionRequest.tool = serverName;
+    connectionRequest.parameters = request.parameters;
+
+    return selected->connect(connectionRequest);
+}
 }

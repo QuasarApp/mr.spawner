@@ -66,17 +66,23 @@ public:
      *
      * The tools of the loaded plugins that implement the IToolProvider
      * interface are registered with the connected tool manager, and the
-     * tools of the unloaded plugins are unregistered from it. Pass a
-     * null pointer to disconnect the tool manager.
+     * tools of the unloaded plugins are unregistered from it.
+     *
+     * The tool manager is held with a QSharedPointer of its IToolManager
+     * base interface (the Qt parent system is not used together with the
+     * smart pointers of the project), so the plugin manager shares the
+     * ownership of the tool manager and never holds a dangling tool manager
+     * pointer. Pass a null smart pointer to disconnect the tool manager.
      * @param toolManager the tool manager that receives the plugin tools
      */
-    void setToolManager(IToolManager *toolManager);
+    void setToolManager(const QSharedPointer<IToolManager> &toolManager);
 
     /**
      * @brief toolManager the connected tool manager
-     * @return the tool manager or nullptr when no tool manager is connected
+     * @return the tool manager or a null smart pointer when no tool manager
+     * is connected
      */
-    IToolManager *toolManager() const;
+    QSharedPointer<IToolManager> toolManager() const;
 
     /**
      * @brief setNetworkProtocolManager connects the network protocol manager
@@ -86,36 +92,41 @@ public:
      * IProtocolProvider interface are registered with the connected
      * protocol manager, and the protocols of the unloaded plugins are
      * unregistered from it. This is how the llama.cpp inference protocol
-     * of the LlamaCpp plugin is loaded. Pass a null pointer to
-     * disconnect the protocol manager.
+     * of the LlamaCpp plugin is loaded. The protocol manager is held with a
+     * QSharedPointer of its INetworkProtocolManager base interface (see
+     * setToolManager()); pass a null smart pointer to disconnect the
+     * protocol manager.
      * @param protocolManager the protocol manager that receives the
      *        plugin protocols
      */
-    void setNetworkProtocolManager(INetworkProtocolManager *protocolManager);
+    void setNetworkProtocolManager(const QSharedPointer<INetworkProtocolManager> &protocolManager);
 
     /**
      * @brief networkProtocolManager the connected network protocol manager
-     * @return the protocol manager or nullptr when no protocol manager is
-     *         connected
+     * @return the protocol manager or a null smart pointer when no protocol
+     * manager is connected
      */
-    INetworkProtocolManager *networkProtocolManager() const;
+    QSharedPointer<INetworkProtocolManager> networkProtocolManager() const;
 
     /**
      * @brief setSkillManager connects the skill manager to the plugin manager
      *
      * The skills of the loaded plugins that implement the ISkillProvider
      * interface are registered with the connected skill manager, and the
-     * skills of the unloaded plugins are unregistered from it. Pass a
-     * null pointer to disconnect the skill manager.
+     * skills of the unloaded plugins are unregistered from it. The skill
+     * manager is held with a QSharedPointer of its IToolSkillManager base
+     * interface (see setToolManager()); pass a null smart pointer to
+     * disconnect the skill manager.
      * @param skillManager the skill manager that receives the plugin skills
      */
-    void setSkillManager(IToolSkillManager *skillManager);
+    void setSkillManager(const QSharedPointer<IToolSkillManager> &skillManager);
 
     /**
      * @brief skillManager the connected skill manager
-     * @return the skill manager or nullptr when no skill manager is connected
+     * @return the skill manager or a null smart pointer when no skill
+     * manager is connected
      */
-    IToolSkillManager *skillManager() const;
+    QSharedPointer<IToolSkillManager> skillManager() const;
 
     /**
      * @brief setMcpServerManager connects the MCP server manager to the plugin manager
@@ -125,19 +136,21 @@ public:
      * server manager, and the servers of the unloaded plugins are
      * unregistered from it. This is how the MCP servers of the McpServers
      * plugin (the stdio and the Streamable HTTP servers of the MCP
-     * configuration) are loaded. Pass a null pointer to disconnect the
-     * MCP server manager.
+     * configuration) are loaded. The MCP server manager is held with a
+     * QSharedPointer of its IMcpServerManager base interface (see
+     * setToolManager()); pass a null smart pointer to disconnect the MCP
+     * server manager.
      * @param mcpServerManager the MCP server manager that receives the
      *        plugin MCP servers
      */
-    void setMcpServerManager(IMcpServerManager *mcpServerManager);
+    void setMcpServerManager(const QSharedPointer<IMcpServerManager> &mcpServerManager);
 
     /**
      * @brief mcpServerManager the connected MCP server manager
-     * @return the MCP server manager or nullptr when no MCP server manager
-     *         is connected
+     * @return the MCP server manager or a null smart pointer when no MCP
+     * server manager is connected
      */
-    IMcpServerManager *mcpServerManager() const;
+    QSharedPointer<IMcpServerManager> mcpServerManager() const;
 
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
@@ -156,10 +169,15 @@ private:
     QHash<QString, QStringList> m_pluginProtocols;
     QHash<QString, QStringList> m_pluginSkills;
     QHash<QString, QStringList> m_pluginServers;
-    IToolManager *m_toolManager{nullptr};
-    INetworkProtocolManager *m_protocolManager{nullptr};
-    IToolSkillManager *m_skillManager{nullptr};
-    IMcpServerManager *m_mcpServerManager{nullptr};
+    // The agent systems that receive the tools, the protocols, the skills
+    // and the MCP servers of the loaded plugins: they are held with the
+    // smart pointers of their base interfaces (the Qt parent system is not
+    // used together with the smart pointers of the project), so the plugin
+    // manager shares their ownership and never holds a dangling pointer.
+    QSharedPointer<IToolManager> m_toolManager;
+    QSharedPointer<INetworkProtocolManager> m_protocolManager;
+    QSharedPointer<IToolSkillManager> m_skillManager;
+    QSharedPointer<IMcpServerManager> m_mcpServerManager;
 };
 
 }

@@ -66,6 +66,7 @@ void McpServersTest::test() {
     httpServerProtocol();
     stdioServerTransport();
     toolBusExposure();
+    connectServerTool();
 
     cleanupTestCase();
 }
@@ -184,8 +185,8 @@ void McpServersTest::initTestCase() {
     // manager so the discovered MCP tools reach the tool bus) and the
     // plugin manager (it loads the MCP plugin and registers its MCP servers
     // and its gateway tools automatically).
-    m_toolManager = new MrSpawner::ToolManager;
-    m_mcpServerManager = new MrSpawner::McpServerManager;
+    m_toolManager = QSharedPointer<MrSpawner::ToolManager>::create();
+    m_mcpServerManager = QSharedPointer<MrSpawner::McpServerManager>::create();
     m_mcpServerManager->setToolManager(m_toolManager);
 
     m_pluginManager = new MrSpawner::PluginManager;
@@ -206,10 +207,8 @@ void McpServersTest::cleanupTestCase() {
 
     delete m_pluginManager;
     m_pluginManager = nullptr;
-    delete m_mcpServerManager;
-    m_mcpServerManager = nullptr;
-    delete m_toolManager;
-    m_toolManager = nullptr;
+    m_mcpServerManager.clear();
+    m_toolManager.clear();
 
     m_httpFixture->stop();
     delete m_httpFixture;
@@ -302,6 +301,10 @@ void McpServersTest::configurationLoading() {
     QVERIFY(m_toolManager->hasTool(QStringLiteral("mcp_list_servers")));
     QVERIFY(m_toolManager->hasTool(QStringLiteral("mcp_read_resource")));
     QVERIFY(m_toolManager->hasTool(QStringLiteral("mcp_get_prompt")));
+    // The connection gateway tool of the plugin: it connects a configured
+    // MCP server (a server that is not connected by the plugin
+    // initialization, see the connectServerTool() test).
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("mcp_connect_server")));
 
     // The MCP tools of the servers are in the tool bus only after the
     // connection discovered them.
@@ -377,6 +380,27 @@ void McpServersTest::httpServerProtocol() {
     QCOMPARE(capabilitiesSpy.count(), 1);
     QCOMPARE(capabilitiesSpy.at(0).at(0).toStringList(), server->availableCapabilities());
 
+    // The initialize request of the client: its parameters carry the
+    // "_meta.progressToken" field that attributes the progress notifications
+    // of the server to this request, and its capabilities declare the
+    // client primitives of the MCP protocol.
+    QJsonObject initializeRequest;
+    for (const QJsonObject &message : m_httpFixture->received()) {
+        if (message.value(QLatin1String("method")).toString() == QLatin1String("initialize")) {
+            initializeRequest = message;
+            break;
+        }
+    }
+
+    QVERIFY(!initializeRequest.isEmpty());
+    const QJsonObject initializeParams =
+            initializeRequest.value(QLatin1String("params")).toObject();
+    QVERIFY(!initializeParams.value(QLatin1String("_meta")).toObject()
+                     .value(QLatin1String("progressToken")).toString().isEmpty());
+    QVERIFY(initializeParams.value(QLatin1String("capabilities")).toObject()
+                    .contains(QLatin1String("roots")));
+    QVERIFY(!initializeParams.value(QLatin1String("clientInfo")).toObject().isEmpty());
+
     // The capability negotiation of the MCP protocol: the capabilities of
     // the initialize answer of the server.
     const QStringList capabilities = server->availableCapabilities();
@@ -400,6 +424,11 @@ void McpServersTest::httpServerProtocol() {
     QVERIFY(description.contains(QStringLiteral("http_fixture")));
     QVERIFY(description.contains(QStringLiteral("add")));
     QVERIFY(description.contains(QStringLiteral("greeting")));
+    // The "serverInfo" field of the initialize answer of the MCP protocol
+    // (the name and the version of the server) is reported with the
+    // capabilities description of the server.
+    QVERIFY(description.contains(QStringLiteral("serverInfo")));
+    QVERIFY(description.contains(QStringLiteral("1.0.0")));
 
     // The Streamable HTTP session: the requests after the initialize answer
     // carry the session identifier of the server.
@@ -631,4 +660,51 @@ void McpServersTest::toolBusExposure() {
     QVERIFY2(disconnected.isSuccessful(), qPrintable(disconnected.error));
     QVERIFY(!m_toolManager->hasTool(QStringLiteral("http_fixture_add")));
     QVERIFY(m_mcpServerManager->connectedServers().isEmpty());
+}
+void McpServersTest::connectServerTool() {
+    // The connection gateway tool of the plugin: it connects a configured
+    // MCP server that the plugin initialization did not connect (the
+    // servers with "autoConnect": false), so every configured MCP server of
+    // the agent is reachable for the agent.
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("mcp_connect_server");
+
+    // The tool without its required "name" parameter is an error result.
+    MrSpawner::ToolResult result = m_toolManager->execute(request);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY(result.error.contains(QStringLiteral("name")));
+
+    // The tool of an unknown MCP server is an error result that reports the
+    // configured MCP servers of the agent.
+    request.parameters = QJsonObject();
+    request.parameters.insert(QLatin1String("name"), QStringLiteral("no_such_server"));
+    result = m_toolManager->execute(request);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY(result.error.contains(QStringLiteral("http_fixture")));
+
+    // The tool connects a configured MCP server: the initialize handshake
+    // runs, the primitives of the server are discovered and the tools of the
+    // server reach the tool bus of the agent (the MCP server manager
+    // registers them with the toolsChanged() signal of the server).
+    request.parameters = QJsonObject();
+    request.parameters.insert(QLatin1String("name"), QStringLiteral("stdio_fixture"));
+    result = m_toolManager->execute(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+
+    const auto server = m_mcpServerManager->server(QStringLiteral("stdio_fixture"));
+    QVERIFY(!server.isNull());
+    QVERIFY(server->isConnected());
+    QVERIFY(m_mcpServerManager->connectedServers().contains(QStringLiteral("stdio_fixture")));
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
+
+    // The tool reports an MCP server that is already connected.
+    result = m_toolManager->execute(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(result.output.contains(QStringLiteral("already connected")));
+
+    // The connection of the tool is closed again (the cleanup of the test).
+    MrSpawner::ToolResult disconnected = m_mcpServerManager->disconnect(QStringLiteral("stdio_fixture"));
+    QVERIFY2(disconnected.isSuccessful(), qPrintable(disconnected.error));
+    QVERIFY(!server->isConnected());
+    QVERIFY(!m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
 }

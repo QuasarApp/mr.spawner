@@ -52,12 +52,15 @@ class McpServerConnection;
  * server) are supported, the servers are configured per server (the
  * "transport", "command", "args", "env", "cwd", "url" and "headers"
  * fields) and a server that is configured with "autoConnect": true is
- * connected at the plugin initialization. The tools that a connected
- * server discovered are registered with the tool manager of the agent by
- * the MCP server manager (the McpTool wrapper of every MCP tool), and the
- * resources and the prompts of the servers are reachable for the agent
- * through the gateway tools of the plugin (mcp_list_servers,
- * mcp_read_resource and mcp_get_prompt).
+ * connected after the plugin initialization (with a queued invocation, so
+ * an unreachable server does not stall the loading of the plugin). The
+ * tools that a connected server discovered are registered with the tool
+ * manager of the agent by the MCP server manager (the McpTool wrapper of
+ * every MCP tool), and the resources and the prompts of the servers are
+ * reachable for the agent through the gateway tools of the plugin
+ * (mcp_list_servers, mcp_read_resource, mcp_get_prompt and
+ * mcp_connect_server - the last one connects a server that is not
+ * configured with "autoConnect": true).
  */
 class McpServersPlugin : public IPlugin, public IMcpServerProvider, public IToolProvider {
     Q_OBJECT
@@ -110,6 +113,20 @@ public:
      * @return the load and parse errors of the scanned configuration paths
      */
     QStringList configurationErrors() const;
+
+private slots:
+    /**
+     * @brief connectAutoConnectServers connects the servers of the "autoConnect" configuration
+     *
+     * The slot runs as a queued invocation after the plugin initialization
+     * (see initialize()): the connection of one MCP server is a protocol
+     * operation with its own request timeout (30 s by default), so the
+     * servers are not connected inside the plugin initialization - an
+     * unreachable server would stall the loading of the plugin and of the
+     * agent for its whole timeout. The outcome of every connection is
+     * reported with the qInfo()/qWarning() logging of the plugin.
+     */
+    void connectAutoConnectServers();
 
 private:
     QList<QSharedPointer<McpServerConnection>> m_servers; //!< the MCP servers of the configuration

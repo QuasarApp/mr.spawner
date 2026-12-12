@@ -11,6 +11,7 @@
 #include "test.h"
 
 #include <QJsonObject>
+#include <QSharedPointer>
 #include <QtTest>
 
 #include "Interfaces/ToolResult.h"
@@ -65,7 +66,10 @@ private:
 
     QTemporaryDir *m_project{nullptr};
     MrSpawner::PluginManager *m_pluginManager{nullptr};
-    MrSpawner::ToolManager *m_toolManager{nullptr};
+    // The tool manager (the tool bus) of the test is owned by the smart
+    // pointer of the project: the plugin manager holds it with the
+    // QSharedPointer of its IToolManager base interface.
+    QSharedPointer<MrSpawner::ToolManager> m_toolManager;
 };
 
 #endif // BASETOOLSTEST_H
