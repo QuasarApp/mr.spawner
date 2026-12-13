@@ -41,6 +41,8 @@ protected:
     void agentToolErrorRecovery();
     void agentUnknownToolRecovery();
     void agentIterationLimit();
+    void agentRunsUntilTheTaskIsDone();
+    void agentStateMetatypeIsRegisteredAutomatically();
     void agentRequiresModelConnection();
     void agentProtocolManagerQueries();
     void agentPluginProvidesAgent();

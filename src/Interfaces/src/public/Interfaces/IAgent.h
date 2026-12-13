@@ -153,7 +153,8 @@ public:
      * @brief setMaxIterations sets the iteration limit of the agent loop
      * @param maxIterations the maximum number of decision steps of one
      *        start() run; a value below 1 is clamped to 1. The default
-     *        is 10.
+     *        is unlimited: the agent works on the task until the task is
+     *        completed, failed or cancelled.
      */
     virtual void setMaxIterations(int maxIterations) = 0;
 

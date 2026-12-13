@@ -12,14 +12,10 @@
 
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QMetaType>
 
 namespace MrSpawner {
 
 Agent::Agent(QObject *parent) : IAgent(parent) {
-    // The AgentState metatype is registered for the stateChanged signal
-    // (the Q_DECLARE_METATYPE declaration is in the IAgent.h header).
-    qRegisterMetaType<AgentState>("MrSpawner::AgentState");
 }
 
 AgentState Agent::state() const {

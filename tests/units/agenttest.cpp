@@ -17,6 +17,7 @@
 #include "Interfaces/ToolRequest.h"
 
 #include <QJsonObject>
+#include <QMetaType>
 #include <QSharedPointer>
 #include <QString>
 
@@ -287,6 +288,8 @@ void AgentTest::test() {
     agentToolErrorRecovery();
     agentUnknownToolRecovery();
     agentIterationLimit();
+    agentRunsUntilTheTaskIsDone();
+    agentStateMetatypeIsRegisteredAutomatically();
     agentRequiresModelConnection();
     agentProtocolManagerQueries();
     agentPluginProvidesAgent();
@@ -528,6 +531,80 @@ void AgentTest::agentIterationLimit() {
     const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("iteration limit")));
+}
+
+void AgentTest::agentRunsUntilTheTaskIsDone() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The model needs more decision steps than the old default limit of
+    // the agent loop (10): the agent works on the task until the task is
+    // done, because the default iteration limit is unlimited.
+    const QString decision = toolCallDecision(QStringLiteral("echo"), QStringLiteral("step"));
+    for (int i = 0; i < 25; ++i) {
+        protocol.queueStep({false, {}, decision});
+    }
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The default iteration limit of the agent loop is unlimited
+    // (Agent::DefaultMaxIterations = std::numeric_limits<int>::max()).
+    QCOMPARE(agent.maxIterations(), MrSpawner::Agent::DefaultMaxIterations);
+
+    QVERIFY(agent.start(QStringLiteral("long task")));
+
+    // The loop ran every decision step until the model answered with the
+    // final result: no iteration limit stopped it.
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(protocol.calls(), 26);
+    QCOMPARE(tool->executions(), 25);
+    QCOMPARE(agent.messageCount(), 1 + 25 * 2 + 1);
+}
+
+void AgentTest::agentStateMetatypeIsRegisteredAutomatically() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The AgentState metatype of the stateChanged signal is registered by
+    // Qt automatically (the Q_OBJECT macro of the IAgent interface and the
+    // Q_DECLARE_METATYPE declaration of the enum), so a queued connection
+    // can marshal the state arguments without any manual qRegisterMetaType
+    // call: the states are queued during the synchronous loop and the
+    // event loop delivers them to the receiver.
+    QList<MrSpawner::AgentState> queuedStates;
+    QObject::connect(&agent, &MrSpawner::IAgent::stateChanged, &agent,
+                     [&queuedStates](MrSpawner::AgentState state) {
+                         queuedStates.append(state);
+                     },
+                     Qt::QueuedConnection);
+
+    QVERIFY(agent.start(QStringLiteral("queued states")));
+
+    // The loop is synchronous: the queued state events are not delivered
+    // before the event loop runs.
+    QVERIFY(queuedStates.isEmpty());
+
+    QTest::qWait(50);
+
+    QVERIFY(!queuedStates.isEmpty());
+    QCOMPARE(queuedStates.first(), MrSpawner::AgentState::Thinking);
+    QCOMPARE(queuedStates.last(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(tool->executions(), 1);
 }
 
 void AgentTest::agentRequiresModelConnection() {

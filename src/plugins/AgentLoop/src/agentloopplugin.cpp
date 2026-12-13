@@ -42,7 +42,7 @@ QJsonObject AgentLoopPlugin::data() const {
     data.insert(QStringLiteral("name"), name());
     data.insert(QStringLiteral("version"), version());
     data.insert(QStringLiteral("description"), description());
-    data.insert(QStringLiteral("maxIterations"), m_agent.isNull() ? 10
+    data.insert(QStringLiteral("maxIterations"), m_agent.isNull() ? Agent::DefaultMaxIterations
                                                                   : m_agent->maxIterations());
     data.insert(QStringLiteral("maxRetries"), m_agent.isNull() ? 3
                                                                : m_agent->maxRetries());

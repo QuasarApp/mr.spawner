@@ -13,6 +13,8 @@
 
 #include <QList>
 
+#include <limits>
+
 namespace MrSpawner {
 
 /**
@@ -44,12 +46,25 @@ namespace MrSpawner {
  *  - error recovery: a failed tool call (including an unknown tool) is
  *     reported to the model as the observation, so the model can
  *     self-correct in the next decision step,
- *  - iteration limit: the loop stops with the Failed state when the
- *     model does not complete the task within maxIterations() steps.
+ *  - iteration limit: the loop runs until the task is done - the default
+ *     limit is unlimited (DefaultMaxIterations) and the loop stops with
+ *     the Failed state only when the caller set a concrete limit
+ *     (setMaxIterations) and the model does not complete the task within
+ *     those steps.
  */
 class CORE_EXPORT Agent : public IAgent {
     Q_OBJECT
 public:
+    /**
+     * @brief DefaultMaxIterations the default iteration limit of the
+     * agent loop: unlimited.
+     *
+     * The agent works on the task until the task is completed, failed or
+     * cancelled; setMaxIterations() sets a concrete limit for the callers
+     * that need one.
+     */
+    static constexpr int DefaultMaxIterations = std::numeric_limits<int>::max();
+
     /**
      * @brief Agent creates an agent without a model connection
      * @param parent the parent object, defaults to nullptr
@@ -100,7 +115,7 @@ private:
     IToolManager *m_toolManager{nullptr};
     INetworkProtocol *m_protocol{nullptr};
     INetworkProtocolManager *m_protocolManager{nullptr};
-    int m_maxIterations{10};
+    int m_maxIterations{DefaultMaxIterations};
     int m_maxRetries{3};
     bool m_running{false};
     bool m_cancelRequested{false};
