@@ -7,11 +7,14 @@
 
 #include "pluginmanagertest.h"
 
+#include "Core/mcpservermanager.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 #include "Core/toolskillmanager.h"
 #include "Interfaces/IPlugin.h"
+#include "Interfaces/IMcpServerManager.h"
 #include "Interfaces/ISkillProvider.h"
+#include "Interfaces/McpServer.h"
 #include "Interfaces/Skill.h"
 #include "Interfaces/ITool.h"
 #include "Interfaces/IToolProvider.h"
@@ -19,9 +22,11 @@
 #include "Interfaces/ToolResult.h"
 
 #include <QFile>
+#include <QList>
 #include <QSignalSpy>
 #include <QSharedPointer>
 #include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 
 namespace {
@@ -208,6 +213,105 @@ private:
     mutable QList<QSharedPointer<MrSpawner::Skill>> m_skills;
 };
 
+/**
+ * @brief The DummyMcpTool class
+ *
+ * A minimal ITool implementation: the tool of the dummy MCP server of the
+ * MCP server manager test.
+ */
+class DummyMcpTool : public MrSpawner::ITool {
+public:
+    explicit DummyMcpTool(const QString &toolName = QStringLiteral("dummy_mcp_tool"))
+        : m_toolName(toolName) {
+    }
+
+    QString name() const override {
+        return m_toolName;
+    }
+
+    QString description() const override {
+        return QStringLiteral("The dummy MCP tool of the test");
+    }
+
+    QString parametersDescription() const override {
+        return QStringLiteral("{\"type\":\"object\"}");
+    }
+
+    MrSpawner::ToolResult execute(const MrSpawner::ToolRequest &request) override {
+        MrSpawner::ToolResult result;
+        result.output = QStringLiteral("mcp:") + request.parameters.value(QStringLiteral("input")).toString();
+        return result;
+    }
+
+private:
+    QString m_toolName;
+};
+
+/**
+ * @brief The DummyMcpServer class
+ *
+ * A minimal MCPServer implementation for the MCP server manager test: the
+ * server provides one tool and its tool list can change during the test (the
+ * tools/list_changed notification of the MCP protocol is the toolsChanged()
+ * signal of the MCP server, the MCP server manager re-synchronizes the tool
+ * bus with the new tool list).
+ */
+class DummyMcpServer : public MrSpawner::MCPServer {
+public:
+    QString name() const override {
+        return QStringLiteral("dummy_mcp_server");
+    }
+
+    QString description() const override {
+        return QStringLiteral("The dummy MCP server of the test");
+    }
+
+    QString capabilitiesDescription() const override {
+        return QStringLiteral("{\"type\":\"object\"}");
+    }
+
+    MrSpawner::MCPPurpose purpose() const override {
+        return MrSpawner::MCPPurpose::Data;
+    }
+
+    QList<QSharedPointer<MrSpawner::ITool>> tools() const override {
+        return m_tools;
+    }
+
+    MrSpawner::ToolResult connect(const MrSpawner::ToolRequest &) override {
+        m_connected = true;
+        return MrSpawner::ToolResult();
+    }
+
+    MrSpawner::ToolResult disconnect() override {
+        m_connected = false;
+        return MrSpawner::ToolResult();
+    }
+
+    bool isConnected() const override {
+        return m_connected;
+    }
+
+    /**
+     * @brief setToolNames replaces the tool list of the server and announces
+     *        the change with the toolsChanged() signal
+     * @param toolNames the names of the tools of the new tool list
+     */
+    void setToolNames(const QStringList &toolNames) {
+        m_tools.clear();
+        for (const QString &toolName : toolNames) {
+            m_tools.append(QSharedPointer<MrSpawner::ITool>(new DummyMcpTool(toolName)));
+        }
+
+        emit toolsChanged(toolNames);
+    }
+
+private:
+    QList<QSharedPointer<MrSpawner::ITool>> m_tools{
+        QSharedPointer<MrSpawner::ITool>(new DummyMcpTool)};
+    bool m_connected{false};
+};
+
 }
 
 void PluginManagerTest::test() {
@@ -220,6 +324,7 @@ void PluginManagerTest::test() {
     unloadUnknownPlugin();
     toolManagerConnection();
     skillManagerConnection();
+    mcpServerManagerConnection();
 }
 
 void PluginManagerTest::registerAndUnregister() {
@@ -337,6 +442,74 @@ void PluginManagerTest::skillManagerConnection() {
     // Disconnecting the skill manager is safe.
     manager.setSkillManager(QSharedPointer<MrSpawner::IToolSkillManager>());
     QVERIFY(manager.skillManager().isNull());
+}
+
+void PluginManagerTest::mcpServerManagerConnection() {
+    MrSpawner::PluginManager manager;
+    // The agent systems are held by the plugin manager with the smart
+    // pointers of their base interfaces (no raw pointer of the project, no
+    // Qt parent of a smart pointer owned object).
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
+    const QSharedPointer<MrSpawner::McpServerManager> mcpServerManager =
+            QSharedPointer<MrSpawner::McpServerManager>::create();
+    // The MCP server manager publishes the tools of the MCP servers with the
+    // tool bus of the agent (the MCP tool bridge of the agent).
+    mcpServerManager->setToolManager(toolManager);
+
+    manager.setMcpServerManager(mcpServerManager);
+    QVERIFY(!manager.mcpServerManager().isNull());
+
+    // The loading of a missing plugin fails and registers no MCP server.
+    QVERIFY(!manager.loadPlugin(QStringLiteral("/nonexistent/plugin.so")));
+    QVERIFY(mcpServerManager->servers().isEmpty());
+    QVERIFY(toolManager->tools().isEmpty());
+
+    // The tools of a registered MCP server reach the tool bus and the
+    // connection of the server is reported by the MCP server manager.
+    const QSharedPointer<DummyMcpServer> server = QSharedPointer<DummyMcpServer>::create();
+    QVERIFY(mcpServerManager->registerServer(server));
+    QVERIFY(mcpServerManager->hasServer(QStringLiteral("dummy_mcp_server")));
+    QCOMPARE(mcpServerManager->servers().size(), 1);
+    QVERIFY(!mcpServerManager->server(QStringLiteral("dummy_mcp_server")).isNull());
+    QVERIFY(toolManager->hasTool(QStringLiteral("dummy_mcp_tool")));
+
+    MrSpawner::ToolRequest connection;
+    connection.tool = QStringLiteral("dummy_mcp_server");
+    QVERIFY(mcpServerManager->connect(connection).isSuccessful());
+    QVERIFY(mcpServerManager->connectedServers().contains(QStringLiteral("dummy_mcp_server")));
+
+    // An unknown MCP server is reported with a structured error result
+    // instead of failing the agent work.
+    MrSpawner::ToolRequest unknownServer;
+    unknownServer.tool = QStringLiteral("unknown_server");
+    const MrSpawner::ToolResult unknownResult = mcpServerManager->connect(unknownServer);
+    QCOMPARE(unknownResult.status, MrSpawner::ToolStatus::Error);
+    QVERIFY(unknownResult.error.startsWith(QStringLiteral("Unknown MCP server")));
+
+    // The tool list change of the server (the tools/list_changed
+    // notification of the MCP protocol) re-synchronizes the tool bus with
+    // the new tool list of the server.
+    server->setToolNames(QStringList() << QStringLiteral("dummy_mcp_tool_two"));
+    QVERIFY(!toolManager->hasTool(QStringLiteral("dummy_mcp_tool")));
+    QVERIFY(toolManager->hasTool(QStringLiteral("dummy_mcp_tool_two")));
+
+    // The unregistered server leaves the registry and its tools leave the
+    // tool bus (no stale MCP tool stays on the bus).
+    QVERIFY(mcpServerManager->unregisterServer(QStringLiteral("dummy_mcp_server")));
+    QVERIFY(!mcpServerManager->hasServer(QStringLiteral("dummy_mcp_server")));
+    QVERIFY(mcpServerManager->servers().isEmpty());
+    QVERIFY(!toolManager->hasTool(QStringLiteral("dummy_mcp_tool_two")));
+
+    // The disconnection of an unknown server is reported too.
+    const MrSpawner::ToolResult unknownDisconnection =
+            mcpServerManager->disconnect(QStringLiteral("unknown_server"));
+    QCOMPARE(unknownDisconnection.status, MrSpawner::ToolStatus::Error);
+    QVERIFY(unknownDisconnection.error.startsWith(QStringLiteral("Unknown MCP server")));
+
+    // Disconnecting the MCP server manager is safe.
+    manager.setMcpServerManager(QSharedPointer<MrSpawner::IMcpServerManager>());
+    QVERIFY(manager.mcpServerManager().isNull());
 }
 
 #include "pluginmanagertest.moc"
