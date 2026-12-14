@@ -350,6 +350,100 @@ void McpServersTest::waitFixtureAnswer(const QString &requestId) {
     }
 }
 
+MrSpawner::ToolResult McpServersTest::executeTool(const MrSpawner::ToolRequest &request) {
+    // The tools of the MCP plugin are ASYNCHRONOUS tools: their operation
+    // runs over the asynchronous transport of the MCP server (the stdio
+    // process or the Streamable HTTP requests), so the tool manager starts
+    // the execution with executeAsync() and reports the result with its
+    // toolExecuted() signal (no wait and no event loop inside the
+    // production code - the application has one event loop, the one of its
+    // main()). The test runs the event loop of the TEST until the tool
+    // reports its result, so the assertions of the test see the answer.
+    QSignalSpy spy(m_toolManager.data(), &MrSpawner::IToolManager::toolExecuted);
+    if (!spy.isValid()) {
+        MrSpawner::ToolResult invalid;
+        invalid.status = MrSpawner::ToolStatus::Error;
+        invalid.error = QStringLiteral("The toolExecuted() signal of the tool manager is not valid.");
+        return invalid;
+    }
+
+    m_toolManager->executeAsync(request);
+
+    // The event loop of the test runs until the tool reports the result of
+    // its operation (the same waiting pattern as the fixture answers of this
+    // test): the production code has no wait of its own.
+    QElapsedTimer elapsed;
+    elapsed.start();
+    while (spy.count() == 0 && elapsed.elapsed() < 15000) {
+        QTest::qWait(10);
+    }
+
+    if (spy.count() == 0) {
+        MrSpawner::ToolResult result;
+        result.status = MrSpawner::ToolStatus::Error;
+        result.error = QStringLiteral("The tool '%1' did not report its result in time.").arg(request.tool);
+        return result;
+    }
+
+    for (const QList<QVariant> &answer : spy) {
+        if (answer.at(0).toString() == request.tool) {
+            return answer.at(1).value<MrSpawner::ToolResult>();
+        }
+    }
+
+    MrSpawner::ToolResult result;
+    result.status = MrSpawner::ToolStatus::Error;
+    result.error = QStringLiteral("The tool '%1' reported no result of its own.").arg(request.tool);
+    return result;
+}
+
+MrSpawner::ToolResult McpServersTest::connectServer(const MrSpawner::ToolRequest &request) {
+    // The connection of an MCP server is asynchronous as well: the MCP server
+    // manager starts the connection with connectAsync() and reports its
+    // outcome with the serverConnectionFinished() signal (the relay of the
+    // connectionFinished() signal of the server). The test runs the event
+    // loop of the TEST until the server reports the outcome of its
+    // connection.
+    QSignalSpy spy(m_mcpServerManager.data(), &MrSpawner::IMcpServerManager::serverConnectionFinished);
+    if (!spy.isValid()) {
+        MrSpawner::ToolResult invalid;
+        invalid.status = MrSpawner::ToolStatus::Error;
+        invalid.error = QStringLiteral("The serverConnectionFinished() signal of the MCP server manager is "
+                                       "not valid.");
+        return invalid;
+    }
+
+    m_mcpServerManager->connectAsync(request);
+
+    // The event loop of the test runs until the server reports the outcome of
+    // its connection (the same waiting pattern as the fixture answers of this
+    // test): the production code has no wait of its own.
+    QElapsedTimer elapsed;
+    elapsed.start();
+    while (spy.count() == 0 && elapsed.elapsed() < 15000) {
+        QTest::qWait(10);
+    }
+
+    if (spy.count() == 0) {
+        MrSpawner::ToolResult result;
+        result.status = MrSpawner::ToolStatus::Error;
+        result.error = QStringLiteral("The MCP server '%1' did not report its connection in time.")
+                               .arg(request.tool);
+        return result;
+    }
+
+    for (const QList<QVariant> &answer : spy) {
+        if (answer.at(0).toString() == request.tool) {
+            return answer.at(1).value<MrSpawner::ToolResult>();
+        }
+    }
+
+    MrSpawner::ToolResult result;
+    result.status = MrSpawner::ToolStatus::Error;
+    result.error = QStringLiteral("The MCP server '%1' reported no connection result.").arg(request.tool);
+    return result;
+}
+
 void McpServersTest::httpServerProtocol() {
     const auto server = m_mcpServerManager->server(QStringLiteral("http_fixture"));
     QVERIFY(!server.isNull());
@@ -374,7 +468,7 @@ void McpServersTest::httpServerProtocol() {
     request.parameters.insert(QLatin1String("roots"), roots);
 
     m_httpFixture->clearReceived();
-    MrSpawner::ToolResult result = m_mcpServerManager->connect(request);
+    MrSpawner::ToolResult result = connectServer(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("http_fixture")));
     QVERIFY(server->isConnected());
@@ -461,7 +555,7 @@ void McpServersTest::httpServerProtocol() {
     call.tool = QStringLiteral("http_fixture_add");
     call.parameters.insert(QLatin1String("a"), 2);
     call.parameters.insert(QLatin1String("b"), 3);
-    MrSpawner::ToolResult executed = m_toolManager->execute(call);
+    MrSpawner::ToolResult executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
     QCOMPARE(executed.output, QString(QStringLiteral("5")));
 
@@ -469,18 +563,18 @@ void McpServersTest::httpServerProtocol() {
     // isError flag is an error result and the unknown tool of the server is
     // reported with the JSON-RPC error of the MCP protocol.
     call.tool = QStringLiteral("http_fixture_boom");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY(!executed.isSuccessful());
     QVERIFY(executed.error.contains(QStringLiteral("failed on purpose")));
 
     call.tool = QStringLiteral("http_fixture_rpc_error");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY(!executed.isSuccessful());
     QVERIFY(executed.error.contains(QStringLiteral("MCP error -32602")));
 
     // The unknown tool of the tool bus is reported by the tool manager.
     call.tool = QStringLiteral("http_fixture_nope");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY(!executed.isSuccessful());
     QVERIFY(executed.error.contains(QStringLiteral("Unknown tool")));
 
@@ -492,7 +586,7 @@ void McpServersTest::httpServerProtocol() {
     // is answered as usual (one failed POST does not tear the whole
     // connection down).
     call.tool = QStringLiteral("http_fixture_http_error");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY(!executed.isSuccessful());
     QVERIFY2(executed.error.contains(QStringLiteral("MCP error -32603")), qPrintable(executed.error));
     QVERIFY2(executed.error.contains(QStringLiteral("500")), qPrintable(executed.error));
@@ -503,7 +597,7 @@ void McpServersTest::httpServerProtocol() {
     call.parameters = QJsonObject();
     call.parameters.insert(QLatin1String("a"), 10);
     call.parameters.insert(QLatin1String("b"), 5);
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
     QCOMPARE(executed.output, QString(QStringLiteral("15")));
 
@@ -513,10 +607,24 @@ void McpServersTest::httpServerProtocol() {
     // tool list of the server and reports the progress to the agent.
     m_httpFixture->clearReceived();
     call.tool = QStringLiteral("http_fixture_notify_tools");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
     QVERIFY(executed.output.contains(QStringLiteral("notified the change")));
     QVERIFY(progressSpy.count() >= 1);
+
+    // The notifications/tools/list_changed notification of the MCP protocol is
+    // answered by the re-discovery of the tool list of the server, and that
+    // re-discovery is asynchronous as well (the tools/list requests of the
+    // client run over the asynchronous transport of the server): the test
+    // waits for the new tool list of the server (the toolsChanged() signal of
+    // the MCP server, the same waiting pattern as the fixture answers) instead
+    // of expecting the re-discovery inside the tool call.
+    QElapsedTimer reDiscovery;
+    reDiscovery.start();
+    while (server->tools().size() < 9 && reDiscovery.elapsed() < 15000) {
+        QTest::qWait(10);
+    }
+
     QCOMPARE(server->tools().size(), 9);
     QVERIFY(m_toolManager->hasTool(QStringLiteral("http_fixture_refreshed")));
 
@@ -531,7 +639,7 @@ void McpServersTest::httpServerProtocol() {
     // (the "sampling": "deny" configuration).
     m_httpFixture->clearReceived();
     call.tool = QStringLiteral("http_fixture_sampling_probe");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
 
     waitFixtureAnswer(m_httpFixture->rootsRequestId());
@@ -556,7 +664,7 @@ void McpServersTest::httpServerProtocol() {
     // the server is declined by the default configuration of the server.
     m_httpFixture->clearReceived();
     call.tool = QStringLiteral("http_fixture_elicitation_probe");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
 
     waitFixtureAnswer(m_httpFixture->elicitationRequestId());
@@ -582,7 +690,7 @@ void McpServersTest::httpServerProtocol() {
     const int initializeCount = m_httpFixture->initializeCount();
     MrSpawner::ToolRequest reconnect;
     reconnect.tool = QStringLiteral("http_fixture");
-    MrSpawner::ToolResult reconnected = m_mcpServerManager->connect(reconnect);
+    MrSpawner::ToolResult reconnected = connectServer(reconnect);
     QVERIFY2(reconnected.isSuccessful(), qPrintable(reconnected.error));
     QCOMPARE(m_httpFixture->initializeCount(), initializeCount + 1);
     QVERIFY(!m_httpFixture->lastInitializeCarriedSession());
@@ -600,7 +708,7 @@ void McpServersTest::stdioServerTransport() {
     // and runs the MCP lifecycle over its stdin/stdout message stream.
     MrSpawner::ToolRequest request;
     request.tool = QStringLiteral("stdio_fixture");
-    MrSpawner::ToolResult result = m_mcpServerManager->connect(request);
+    MrSpawner::ToolResult result = connectServer(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(server->isConnected());
 
@@ -616,14 +724,14 @@ void McpServersTest::stdioServerTransport() {
     call.tool = QStringLiteral("stdio_fixture_add");
     call.parameters.insert(QLatin1String("a"), 4);
     call.parameters.insert(QLatin1String("b"), 3);
-    MrSpawner::ToolResult executed = m_toolManager->execute(call);
+    MrSpawner::ToolResult executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
     QCOMPARE(executed.output, QString(QStringLiteral("7")));
 
     // The error case over the stdio transport: the unknown tool of the
     // fixture process is answered with the JSON-RPC error of the protocol.
     call.tool = QStringLiteral("stdio_fixture_rpc_error");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY(!executed.isSuccessful());
     QVERIFY(executed.error.contains(QStringLiteral("MCP error -32602")));
 
@@ -638,13 +746,13 @@ void McpServersTest::stdioServerTransport() {
     // The MCP operations of a disconnected server are reported as errors
     // (the deterministic error handling of the MCP protocol).
     call.tool = QStringLiteral("stdio_fixture_add");
-    executed = m_toolManager->execute(call);
+    executed = executeTool(call);
     QVERIFY(!executed.isSuccessful());
 
     // The connection of an unknown MCP server is an error result.
     MrSpawner::ToolRequest unknown;
     unknown.tool = QStringLiteral("no_such_server");
-    result = m_mcpServerManager->connect(unknown);
+    result = connectServer(unknown);
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("Unknown MCP server")));
 
@@ -668,7 +776,7 @@ void McpServersTest::stdioReconnectShutdownWindow() {
 
     MrSpawner::ToolRequest request;
     request.tool = QStringLiteral("stdio_fixture");
-    MrSpawner::ToolResult result = m_mcpServerManager->connect(request);
+    MrSpawner::ToolResult result = connectServer(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(server->isConnected());
     QVERIFY(m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
@@ -679,7 +787,7 @@ void McpServersTest::stdioReconnectShutdownWindow() {
 
     // The reconnect runs immediately: inside the shutdown window of the
     // server process of the first connection.
-    result = m_mcpServerManager->connect(request);
+    result = connectServer(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(server->isConnected());
     QVERIFY(m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
@@ -692,7 +800,7 @@ void McpServersTest::stdioReconnectShutdownWindow() {
     call.tool = QStringLiteral("stdio_fixture_add");
     call.parameters.insert(QLatin1String("a"), 5);
     call.parameters.insert(QLatin1String("b"), 6);
-    MrSpawner::ToolResult executed = m_toolManager->execute(call);
+    MrSpawner::ToolResult executed = executeTool(call);
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
     QCOMPARE(executed.output, QString(QStringLiteral("11")));
 
@@ -713,7 +821,7 @@ void McpServersTest::toolBusExposure() {
     // state and their primitives.
     MrSpawner::ToolRequest request;
     request.tool = QStringLiteral("mcp_list_servers");
-    MrSpawner::ToolResult result = m_toolManager->execute(request);
+    MrSpawner::ToolResult result = executeTool(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("http_fixture")));
     QVERIFY(result.output.contains(QStringLiteral("\"connected\":true")));
@@ -723,7 +831,7 @@ void McpServersTest::toolBusExposure() {
     // MCP server.
     request.tool = QStringLiteral("mcp_read_resource");
     request.parameters.insert(QLatin1String("uri"), QStringLiteral("file:///fixture/notes.txt"));
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("The fixture resource content.")));
 
@@ -735,7 +843,7 @@ void McpServersTest::toolBusExposure() {
     QJsonObject arguments;
     arguments.insert(QLatin1String("who"), QStringLiteral("agent"));
     request.parameters.insert(QLatin1String("arguments"), arguments);
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("Hello agent.")));
 
@@ -744,14 +852,14 @@ void McpServersTest::toolBusExposure() {
     request.tool = QStringLiteral("mcp_read_resource");
     request.parameters = QJsonObject();
     request.parameters.insert(QLatin1String("uri"), QStringLiteral("file:///fixture/missing.txt"));
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("No connected MCP server")));
 
     // The gateway tool without its required parameter is an error result.
     request.tool = QStringLiteral("mcp_get_prompt");
     request.parameters = QJsonObject();
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("name")));
 
@@ -780,7 +888,7 @@ void McpServersTest::connectServerTool() {
     QVERIFY(!connectTool->parametersDescription().contains(QStringLiteral("roots")));
 
     // The tool without its required "name" parameter is an error result.
-    MrSpawner::ToolResult result = m_toolManager->execute(request);
+    MrSpawner::ToolResult result = executeTool(request);
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("name")));
 
@@ -788,7 +896,7 @@ void McpServersTest::connectServerTool() {
     // configured MCP servers of the agent.
     request.parameters = QJsonObject();
     request.parameters.insert(QLatin1String("name"), QStringLiteral("no_such_server"));
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("http_fixture")));
 
@@ -798,7 +906,7 @@ void McpServersTest::connectServerTool() {
     // registers them with the toolsChanged() signal of the server).
     request.parameters = QJsonObject();
     request.parameters.insert(QLatin1String("name"), QStringLiteral("stdio_fixture"));
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
 
     const auto server = m_mcpServerManager->server(QStringLiteral("stdio_fixture"));
@@ -808,7 +916,7 @@ void McpServersTest::connectServerTool() {
     QVERIFY(m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
 
     // The tool reports an MCP server that is already connected.
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("already connected")));
 
@@ -829,7 +937,7 @@ void McpServersTest::connectServerTool() {
     QJsonArray modelRoots;
     modelRoots.append(QStringLiteral("file:///"));
     request.parameters.insert(QLatin1String("roots"), modelRoots);
-    result = m_toolManager->execute(request);
+    result = executeTool(request);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("is ignored")));
 

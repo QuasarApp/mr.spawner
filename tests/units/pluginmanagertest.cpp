@@ -326,9 +326,14 @@ public:
         return m_tools;
     }
 
-    MrSpawner::ToolResult connect(const MrSpawner::ToolRequest &) override {
+    void connectAsync(const MrSpawner::ToolRequest &) override {
+        // The connection of an MCP server is asynchronous (the MCP server
+        // speaks the protocol over an asynchronous transport): the dummy
+        // server reports the outcome of the connection with its
+        // connectionFinished() signal, exactly like the McpServerConnection
+        // of the McpServers plugin does.
         m_connected = true;
-        return MrSpawner::ToolResult();
+        emit connectionFinished(MrSpawner::ToolResult());
     }
 
     MrSpawner::ToolResult disconnect() override {
@@ -525,14 +530,30 @@ void PluginManagerTest::mcpServerManagerConnection() {
 
     MrSpawner::ToolRequest connection;
     connection.tool = QStringLiteral("dummy_mcp_server");
-    QVERIFY(mcpServerManager->connect(connection).isSuccessful());
+
+    // The connection of an MCP server is asynchronous: the MCP server manager
+    // starts it with connectAsync() (no wait of the agent thread, no event
+    // loop of its own) and reports its outcome with the
+    // serverConnectionFinished() signal, which relays the connectionFinished()
+    // signal of the registered server.
+    QSignalSpy connectionSpy(mcpServerManager.data(), &MrSpawner::IMcpServerManager::serverConnectionFinished);
+    QVERIFY(connectionSpy.isValid());
+
+    mcpServerManager->connectAsync(connection);
+    QCOMPARE(connectionSpy.count(), 1);
+    QCOMPARE(connectionSpy.at(0).at(0).toString(), QString(QStringLiteral("dummy_mcp_server")));
+    QVERIFY(connectionSpy.at(0).at(1).value<MrSpawner::ToolResult>().isSuccessful());
     QVERIFY(mcpServerManager->connectedServers().contains(QStringLiteral("dummy_mcp_server")));
 
     // An unknown MCP server is reported with a structured error result
-    // instead of failing the agent work.
+    // instead of failing the agent work (through the same
+    // serverConnectionFinished() signal: every connection attempt has
+    // exactly one answer).
     MrSpawner::ToolRequest unknownServer;
     unknownServer.tool = QStringLiteral("unknown_server");
-    const MrSpawner::ToolResult unknownResult = mcpServerManager->connect(unknownServer);
+    mcpServerManager->connectAsync(unknownServer);
+    QCOMPARE(connectionSpy.count(), 2);
+    const MrSpawner::ToolResult unknownResult = connectionSpy.at(1).at(1).value<MrSpawner::ToolResult>();
     QCOMPARE(unknownResult.status, MrSpawner::ToolStatus::Error);
     QVERIFY(unknownResult.error.startsWith(QStringLiteral("Unknown MCP server")));
 

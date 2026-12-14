@@ -32,10 +32,15 @@ class IToolManager;
  * of the loaded plugins with this manager (see
  * PluginManager::setMcpServerManager()).
  *
- * The agent connects to an MCP server with connect(): the tool field of
+ * The agent connects to an MCP server with connectAsync(): the tool field of
  * the request carries the name of the server and the parameters of the
  * request are handed to the server as its connection parameters. The
- * disconnect() method closes the connection of a server again.
+ * connection is NOT waited for inside the call (the MCP server answers over
+ * an asynchronous transport and the application has one event loop): the
+ * manager starts the connection of the server and reports its outcome with
+ * the serverConnectionFinished() signal, which relays the
+ * connectionFinished() signal of the server. The disconnect() method closes
+ * the connection of a server again.
  *
  * When the manager has a tool manager connected with setToolManager(),
  * the tools that a registered MCP server discovered (see
@@ -59,7 +64,7 @@ public:
     bool hasServer(const QString &serverName) const override;
     QSharedPointer<MCPServer> server(const QString &serverName) const override;
     QStringList servers() const override;
-    ToolResult connect(const ToolRequest &request) override;
+    void connectAsync(const ToolRequest &request) override;
     ToolResult disconnect(const QString &serverName) override;
 
     /**
@@ -108,6 +113,19 @@ private slots:
      * new tools are registered).
      */
     void onServerToolsChanged();
+
+    /**
+     * @brief onServerConnectionFinished the connection attempt of a registered
+     * server ended
+     * @param result the result of the connection attempt
+     *
+     * The handler of the MCPServer::connectionFinished() signal of a
+     * registered server: the outcome of its connectAsync() call is reported
+     * with the serverConnectionFinished() signal of the manager, so the
+     * agent continues in the handler of that signal instead of waiting for
+     * the MCP handshake.
+     */
+    void onServerConnectionFinished(const ToolResult &result);
 };
 
 }

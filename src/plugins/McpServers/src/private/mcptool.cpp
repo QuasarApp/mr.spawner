@@ -82,17 +82,73 @@ bool McpTool::requiresApproval() const {
 }
 
 ToolResult McpTool::execute(const ToolRequest &request) {
+    // The tool of an MCP server runs its operation over the asynchronous
+    // transport of the server (the tools/call request of the MCP protocol):
+    // the agent runs it with executeAsync() and receives its result with the
+    // toolExecuted() signal. A synchronous execution of it would need a wait
+    // of the thread of the agent, so the tool manager reports this call as a
+    // structured error result instead (see ToolManager::execute()).
+    Q_UNUSED(request);
+
+    ToolResult result;
+    result.status = ToolStatus::Error;
+    result.error = QStringLiteral("The MCP tool '%1' runs asynchronously: the agent executes it with "
+                                  "executeAsync() and receives its result with the toolExecuted() signal.")
+                               .arg(m_busName);
+    return result;
+}
+
+bool McpTool::isAsynchronous() const {
+    return true;
+}
+
+void McpTool::executeAsync(const ToolRequest &request) {
     if (m_connection.isNull()) {
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("The MCP connection of the tool '%1' is gone.").arg(m_busName);
-        return result;
+        emit toolExecuted(m_busName, result);
+        return;
     }
+
+    // The handler of the answer of the MCP server is connected BEFORE the
+    // request is written: the result of the call is reported with the
+    // toolExecuted() signal of the tool in that handler.
+    QObject::connect(m_connection.data(), &McpConnection::operationFinished,
+                     this, &McpTool::onOperationFinished, Qt::UniqueConnection);
 
     // The parameters of the agent tool request are the arguments of the
     // MCP tool call (the tool protocol of the agent and the arguments of
     // the inputSchema of the MCP tool are the same JSON object).
-    return m_connection->callTool(m_toolName, request.parameters);
+    QString error;
+    const QString operationId = m_connection->startToolCall(m_toolName, request.parameters, &error);
+    if (operationId.isEmpty()) {
+        // The MCP server is not connected (its transport is gone): the tool
+        // reports the failure instead of waiting for an answer that can not
+        // come.
+        ToolResult result;
+        result.status = ToolStatus::Error;
+        result.error = error;
+        emit toolExecuted(m_busName, result);
+        return;
+    }
+
+    // The tools/call request of the MCP protocol runs in the event loop of
+    // the application: executeAsync() returns here and the agent continues
+    // in the handler of the toolExecuted() signal.
+    m_pendingOperation = operationId;
+}
+
+void McpTool::onOperationFinished(const QString &operationId, const ToolResult &result) {
+    if (operationId != m_pendingOperation) {
+        // An MCP operation of another call of the tool (or an operation of
+        // the connection that is not a tool call): the tool reports the
+        // operation it started.
+        return;
+    }
+
+    m_pendingOperation.clear();
+    emit toolExecuted(m_busName, result);
 }
 
 QString McpTool::busName(const QString &serverName, const QString &toolName) {

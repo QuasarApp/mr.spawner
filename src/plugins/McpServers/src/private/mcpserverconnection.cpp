@@ -25,6 +25,8 @@ McpServerConnection::McpServerConnection(const QSharedPointer<McpConnection> &co
                      this, &McpServerConnection::onConnectionPromptsChanged);
     QObject::connect(m_connection.data(), &McpConnection::progress,
                      this, &McpServerConnection::onConnectionProgress);
+    QObject::connect(m_connection.data(), &McpConnection::operationFinished,
+                     this, &McpServerConnection::onConnectionOperationFinished);
 }
 
 QString McpServerConnection::name() const {
@@ -116,7 +118,7 @@ bool McpServerConnection::requiresApproval() const {
     return m_connection->config().requiresApproval;
 }
 
-ToolResult McpServerConnection::connect(const ToolRequest &request) {
+void McpServerConnection::connectAsync(const ToolRequest &request) {
     // The workspace roots of the server are the roots of its configuration
     // (the "roots" field of the server definition, see
     // McpConnection::setRoots()): a connection request can not change them.
@@ -130,21 +132,43 @@ ToolResult McpServerConnection::connect(const ToolRequest &request) {
                    << "the workspace roots of an MCP server are the ones of its configuration.";
     }
 
-    qInfo() << "Connecting to the MCP server" << name() << "- the initialize handshake, the capability"
-            << "negotiation and the discovery of the server primitives run now.";
-
-    const ToolResult result = m_connection->connectToServer();
-    if (result.isSuccessful()) {
-        rebuildTools();
-        emit capabilitiesReady(availableCapabilities());
-    } else {
-        emit connectionError(result.error);
+    if (isConnected()) {
+        // The server is connected already: the connection attempt is
+        // reported with its outcome (no MCP handshake runs for it).
+        ToolResult connected;
+        connected.output = QStringLiteral("The MCP server '%1' is already connected.").arg(name());
+        emit connectionFinished(connected);
+        return;
     }
 
-    return result;
+    qInfo() << "Connecting to the MCP server" << name() << "- the initialize handshake, the capability"
+            << "negotiation and the discovery of the server primitives run in the event loop of the"
+            << "application now.";
+
+    QString error;
+    const QString operationId = m_connection->startConnection(&error);
+    if (operationId.isEmpty()) {
+        // The connection of the server could not start (the server process of
+        // a stdio server, the address of an http server): the failure is
+        // reported with the connectionFinished() signal of the server.
+        ToolResult result;
+        result.status = ToolStatus::Error;
+        result.error = error;
+        emit connectionError(result.error);
+        emit connectionFinished(result);
+        return;
+    }
+
+    // The MCP lifecycle of the server runs in the event loop of the
+    // application: the outcome of the connection is reported with the
+    // connectionFinished() signal in the handler of the operationFinished()
+    // signal of the connection (onConnectionOperationFinished()).
+    m_connectionOperation = operationId;
 }
 
 ToolResult McpServerConnection::disconnect() {
+    m_connectionOperation.clear();
+
     const ToolResult result = m_connection->disconnectFromServer();
     if (result.isSuccessful()) {
         m_tools.clear();
@@ -188,12 +212,35 @@ QSharedPointer<McpConnection> McpServerConnection::connection() const {
     return m_connection;
 }
 
-ToolResult McpServerConnection::readResource(const QString &uri) {
-    return m_connection->readResource(uri);
+QString McpServerConnection::startResourceRead(const QString &uri, QString *error) {
+    return m_connection->startResourceRead(uri, error);
 }
 
-ToolResult McpServerConnection::getPrompt(const QString &promptName, const QJsonObject &arguments) {
-    return m_connection->getPrompt(promptName, arguments);
+QString McpServerConnection::startPrompt(const QString &promptName, const QJsonObject &arguments, QString *error) {
+    return m_connection->startPrompt(promptName, arguments, error);
+}
+
+void McpServerConnection::onConnectionOperationFinished(const QString &operationId, const ToolResult &result) {
+    if (operationId.isEmpty() || operationId != m_connectionOperation) {
+        // An operation of a tool of the server (a tools/call of the agent) or
+        // the operation of an older connection attempt: the server reports
+        // its own connection operation only.
+        return;
+    }
+
+    m_connectionOperation.clear();
+
+    if (result.isSuccessful()) {
+        // The primitives of the server are discovered: the tools of the
+        // server are rebuilt (the toolsChanged() signal reports them to the
+        // tool bus of the agent) and the negotiated capabilities are reported.
+        rebuildTools();
+        emit capabilitiesReady(availableCapabilities());
+    } else {
+        emit connectionError(result.error);
+    }
+
+    emit connectionFinished(result);
 }
 
 void McpServerConnection::rebuildTools() {

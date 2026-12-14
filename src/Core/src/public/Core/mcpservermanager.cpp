@@ -49,6 +49,14 @@ bool McpServerManager::registerServer(const QSharedPointer<MCPServer> &server) {
     // QObject::connect method of the base class.
     QObject::connect(server.data(), &MCPServer::toolsChanged, this, &McpServerManager::onServerToolsChanged);
 
+    // The connection result of the server is relayed with the
+    // serverConnectionFinished() signal of the manager (the handler of the
+    // signal of the server is below). The QObject::connect spelling is
+    // required here: the connectAsync() method of the MCP server manager
+    // does not hide the QObject::connect method of the base class any more,
+    // but the MCP server interface does not spell it either.
+    QObject::connect(server.data(), &MCPServer::connectionFinished, this, &McpServerManager::onServerConnectionFinished);
+
     publishServerTools(serverName);
     emit serverRegistered(serverName);
     return true;
@@ -77,20 +85,27 @@ QStringList McpServerManager::servers() const {
     return m_servers.keys();
 }
 
-ToolResult McpServerManager::connect(const ToolRequest &request) {
+void McpServerManager::connectAsync(const ToolRequest &request) {
     const auto selected = m_servers.value(request.tool);
     if (selected.isNull()) {
         // The deterministic error handling of the MCP protocol: an unknown
-        // server is reported as a structured error result instead of
-        // failing the agent work.
+        // server is reported as a structured error result (through the
+        // serverConnectionFinished() signal, the answer of a connection
+        // attempt) instead of failing the agent work.
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("Unknown MCP server: %1. The available servers are: %2")
                                .arg(request.tool, m_servers.keys().join(QStringLiteral(", ")));
-        return result;
+        emit serverConnectionFinished(request.tool, result);
+        return;
     }
 
-    return selected->connect(request);
+    // The connection of the server is started and RETURNS here: the MCP
+    // handshake, the capability negotiation and the discovery of its
+    // primitives run in the event loop of the application and the outcome is
+    // reported with the serverConnectionFinished() signal (the handler of
+    // the connectionFinished() signal of the server, below).
+    selected->connectAsync(request);
 }
 
 ToolResult McpServerManager::disconnect(const QString &serverName) {
@@ -167,6 +182,24 @@ void McpServerManager::onServerToolsChanged() {
         if (it.value().data() == changedServer) {
             unregisterServerTools(it.key());
             publishServerTools(it.key());
+            return;
+        }
+    }
+}
+
+void McpServerManager::onServerConnectionFinished(const ToolResult &result) {
+    // The connection attempt of a registered server ended: the outcome is
+    // reported with the serverConnectionFinished() signal of the manager, so
+    // the caller of connectAsync() continues in the handler of that signal
+    // (the server that reported it is the sender of the signal).
+    QObject *connectedServer = sender();
+    if (connectedServer == nullptr) {
+        return;
+    }
+
+    for (auto it = m_servers.cbegin(); it != m_servers.cend(); ++it) {
+        if (it.value().data() == connectedServer) {
+            emit serverConnectionFinished(it.key(), result);
             return;
         }
     }

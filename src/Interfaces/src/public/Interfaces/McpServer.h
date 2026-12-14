@@ -97,15 +97,33 @@ public:
     }
 
     /**
-     * @brief connect connects to the MCP server
+     * @brief connectAsync starts the connection of the MCP server
      * @param connection the connection parameters for connecting to the server
-     * @return the connection result with any capability information
+     *
+     * The method starts the MCP lifecycle of the server (the initialize
+     * handshake, the capability negotiation and the discovery of its
+     * primitives) and RETURNS IMMEDIATELY: the MCP server speaks the
+     * protocol over an asynchronous transport (the stdin/stdout stream of
+     * its process or the Streamable HTTP requests), so the connection is
+     * not waited for inside the call - the application has ONE event loop,
+     * the one of its main(), and the answer of the server arrives with a
+     * signal of that loop.
+     *
+     * The outcome of the connection attempt is reported with the
+     * connectionFinished() signal (a successful connection also reports its
+     * capabilities with the capabilitiesReady() signal and its discovered
+     * tools with the toolsChanged() signal).
      */
-    virtual ToolResult connect(const ToolRequest &connection) = 0;
+    virtual void connectAsync(const ToolRequest &connection) = 0;
 
     /**
      * @brief disconnect disconnects from the MCP server
      * @return the disconnection result
+     *
+     * The disconnection is a LOCAL operation of the client (the transport of
+     * the server is closed, its process is terminated and its discovered
+     * primitives are dropped), so it answers immediately and needs no
+     * connectionFinished() report.
      */
     virtual ToolResult disconnect() {
         return ToolResult();
@@ -191,6 +209,18 @@ signals:
      * @param error the error message
      */
     void connectionError(const QString &error);
+
+    /**
+     * @brief connectionFinished the connection attempt of the server ended
+     * @param result the result of the connection attempt
+     *
+     * The signal is the answer of a connectAsync() call of the server: the
+     * connection is reported here when the MCP lifecycle of the server is
+     * over (the initialize handshake, the capability negotiation and the
+     * discovery of its primitives) or when it failed, so the caller of the
+     * connection never waits for it.
+     */
+    void connectionFinished(const ToolResult &result);
 
     /**
      * @brief toolsChanged signals that the tool list of the server changed

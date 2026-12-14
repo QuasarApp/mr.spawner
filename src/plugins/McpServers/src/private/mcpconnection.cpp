@@ -11,8 +11,6 @@
 #include "private/mcpstdiotransport.h"
 #include "private/mcptransport.h"
 
-#include <QCoreApplication>
-#include <QEventLoop>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTimer>
@@ -45,12 +43,16 @@ constexpr const char kMethodRootsChanged[] = "notifications/roots/list_changed";
 // that answers the same cursor again and again can not spin the client.
 constexpr int kMaxPages = 100;
 
+// The interval of the request timeout check of the connection: the
+// deadlines of the in-flight requests are checked with this timer, so an
+// operation that does not answer is settled (and cancelled on the server)
+// without a wait and without an event loop of its own.
+constexpr int kTimeoutCheckIntervalMs = 100;
+
 } // namespace
 
 McpConnection::McpConnection(const McpServerConfig::Server &config, QObject *parent)
     : QObject(parent), m_config(config) {
-    QObject::connect(this, &McpConnection::requestSettled, this, &McpConnection::onRequestSettled);
-
     // The server initiated requests of the protocol (the sampling and the
     // elicitation requests) are answered by the agent in a later slot call:
     // the timer of the connection answers the requests that the agent did
@@ -59,13 +61,20 @@ McpConnection::McpConnection(const McpServerConfig::Server &config, QObject *par
     // message and never blocks the thread of the agent.
     m_serverRequestTimer.setSingleShot(true);
     QObject::connect(&m_serverRequestTimer, &QTimer::timeout, this, &McpConnection::onServerRequestTimeout);
+
+    // The requests of the client carry the deadline of their request timeout
+    // and this timer checks them (onRequestTimeouts()): a request that does
+    // not answer is cancelled on the server and its operation is reported
+    // with a failure, so no operation of the agent is left hanging.
+    m_requestTimer.setInterval(kTimeoutCheckIntervalMs);
+    QObject::connect(&m_requestTimer, &QTimer::timeout, this, &McpConnection::onRequestTimeouts);
 }
 
 McpConnection::~McpConnection() {
     // The connection is given up on when it is destroyed: the in-flight
-    // requests are failed (a waiting operation is not left hanging) and
-    // the transport is stopped (the server process of the stdio transport
-    // does not outlive the connection).
+    // requests are failed (an operation that is not answered is reported
+    // instead of hanging) and the transport is stopped (the server process
+    // of the stdio transport does not outlive the connection).
     failPendingRequests(QStringLiteral("The MCP connection was closed."));
     stopTransport();
 }
@@ -256,42 +265,30 @@ QString McpConnection::textFromContent(const QJsonArray &content) {
     return texts.join(QString::fromLatin1("\n"));
 }
 
-bool McpConnection::waitForAnswer(const QString &requestId, QList<WaitContext> &stack, int timeoutMs) {
-    if (QCoreApplication::instance() == nullptr) {
-        // No event loop can run (the application is shutting down): the
-        // wait is skipped and the caller reports the unanswered operation.
-        return false;
-    }
-
-    QEventLoop loop;
-    WaitContext context;
-    context.requestId = requestId;
-    context.loop = &loop;
-    stack.append(context);
-
-    QTimer timeout;
-    timeout.setSingleShot(true);
-    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
-    timeout.start(timeoutMs);
-
-    loop.exec();
-
-    timeout.stop();
-    stack.removeLast();
-    return true;
-}
-
-bool McpConnection::sendRequestObject(const QString &method, const QJsonObject &params, QJsonObject *result,
-                                      QString *error, int timeoutMs) {
+QString McpConnection::startRequest(const QString &method, const QJsonObject &params, const PendingRequest &state,
+                                    QString *error) {
     if (m_transport.isNull() || !m_transport->isRunning()) {
         if (error != nullptr) {
             *error = QStringLiteral("The MCP server '%1' is not connected.").arg(m_config.name);
         }
-        return false;
+        return QString();
     }
 
+    PendingRequest pending = state;
+    pending.method = method;
+    pending.progressToken = nextProgressToken();
+    pending.deadline.start();
+
     const QString requestId = nextRequestId();
-    const QString progressToken = nextProgressToken();
+
+    // The operation that the request starts is identified with the identifier
+    // of the request itself (the value that the start method of the operation
+    // returns), unless the caller gave the operation its own identifier (the
+    // pages of one list operation and the discoveries of one connection share
+    // the identifier of that operation).
+    if (pending.operationId.isEmpty()) {
+        pending.operationId = requestId;
+    }
 
     QJsonObject message;
     message.insert(QLatin1String("jsonrpc"), QStringLiteral("2.0"));
@@ -304,59 +301,97 @@ bool McpConnection::sendRequestObject(const QString &method, const QJsonObject &
     // token attributes that notification to this request.
     QJsonObject requestParams = params;
     QJsonObject meta;
-    meta.insert(QLatin1String("progressToken"), progressToken);
+    meta.insert(QLatin1String("progressToken"), pending.progressToken);
     requestParams.insert(QLatin1String("_meta"), meta);
     message.insert(QLatin1String("params"), requestParams);
 
-    Answer pending;
-    pending.progressToken = progressToken;
-    m_answers.insert(requestId, pending);
-    m_pendingMethods.insert(requestId, method);
-    m_progressTokens.insert(progressToken, requestId);
+    // The request is registered before the message is written: the answer of
+    // the server is matched to this record with its identifier (the answer
+    // arrives with the messageReceived() signal of the transport, in a later
+    // pass of the event loop of the application).
+    m_requests.insert(requestId, pending);
+    m_progressTokens.insert(pending.progressToken, requestId);
+    m_requestTimer.start();
 
-    // The message is written after the answer storage is prepared: a
-    // transport that answers synchronously (a loopback transport, a cached
-    // answer) settles the request before the event loop of the wait is
-    // entered, and the settled check below returns the answer instead of
-    // waiting for an answer that already arrived.
     m_transport->writeMessage(message);
+    return requestId;
+}
 
-    if (!m_answers.value(requestId).settled) {
-        // The answer did not arrive with the write of the message: the
-        // bounded event loop of the wait processes the traffic of the
-        // connection (the notifications and the server requests of a
-        // waiting operation are still handled) until the answer, the
-        // cancellation or the timeout of the request.
-        waitForAnswer(requestId, m_waitStack, timeoutMs);
+QString McpConnection::listItemsKey(OperationKind kind) {
+    switch (kind) {
+    case OperationKind::RefreshTools:
+        return QStringLiteral("tools");
+    case OperationKind::RefreshResources:
+        return QStringLiteral("resources");
+    case OperationKind::RefreshResourceTemplates:
+        return QStringLiteral("resourceTemplates");
+    case OperationKind::RefreshPrompts:
+        return QStringLiteral("prompts");
+    default:
+        return QString();
     }
+}
 
-    const Answer answer = m_answers.take(requestId);
-    m_pendingMethods.remove(requestId);
+QString McpConnection::startRefresh(OperationKind kind, const QString &operationId, bool connectPhase) {
+    QJsonObject params;
 
-    if (!answer.settled) {
-        // The request did not answer in time (or no event loop could run
-        // for it): the request is cancelled on the server and reported as
-        // a failure, so the agent can retry it instead of hanging.
-        QJsonObject cancel;
-        cancel.insert(QLatin1String("requestId"), requestId);
-        cancel.insert(QLatin1String("reason"), QStringLiteral("timeout"));
-        sendNotification(QString::fromLatin1(kMethodCancelled), cancel);
+    PendingRequest state;
+    state.operationId = operationId;
+    state.kind = kind;
+    state.connectPhase = connectPhase;
+    state.paging = true;
+    state.itemsKey = listItemsKey(kind);
 
-        if (error != nullptr) {
-            *error = QStringLiteral("The MCP request '%1' of the server '%2' did not answer in %3 ms and was cancelled.")
-                             .arg(method, m_config.name)
-                             .arg(timeoutMs);
+    switch (kind) {
+    case OperationKind::RefreshTools:
+        return startRequest(QString::fromLatin1(kMethodListTools), params, state, nullptr);
+    case OperationKind::RefreshResources:
+        return startRequest(QString::fromLatin1(kMethodListResources), params, state, nullptr);
+    case OperationKind::RefreshResourceTemplates:
+        return startRequest(QString::fromLatin1(kMethodListResourceTemplates), params, state, nullptr);
+    case OperationKind::RefreshPrompts:
+        return startRequest(QString::fromLatin1(kMethodListPrompts), params, state, nullptr);
+    default:
+        return QString();
+    }
+}
+
+void McpConnection::startDiscovery(const QString &operationId) {
+    // The discovery of the server primitives after the initialize handshake:
+    // only the primitives that the server declared in its capabilities are
+    // queried, and the connection is reported when the last one of them is
+    // answered (the discoveries run one after another in the event loop of
+    // the application, no wait of the connection).
+    m_connectRefreshes = 0;
+
+    if (m_serverCapabilities.contains(QLatin1String("tools"))) {
+        const QString toolsId = startRefresh(OperationKind::RefreshTools, operationId, true);
+        if (!toolsId.isEmpty()) {
+            ++m_connectRefreshes;
         }
-        return false;
     }
 
-    if (result != nullptr) {
-        *result = answer.result;
+    if (m_serverCapabilities.contains(QLatin1String("resources"))) {
+        const QString resourcesId = startRefresh(OperationKind::RefreshResources, operationId, true);
+        if (!resourcesId.isEmpty()) {
+            ++m_connectRefreshes;
+        }
+
+        // The URI templates of the resources are the resources/templates/list
+        // result of the MCP protocol (they are discovered with the resources
+        // of the server).
+        const QString templatesId = startRefresh(OperationKind::RefreshResourceTemplates, operationId, true);
+        if (!templatesId.isEmpty()) {
+            ++m_connectRefreshes;
+        }
     }
-    if (error != nullptr) {
-        *error = answer.error;
+
+    if (m_serverCapabilities.contains(QLatin1String("prompts"))) {
+        const QString promptsId = startRefresh(OperationKind::RefreshPrompts, operationId, true);
+        if (!promptsId.isEmpty()) {
+            ++m_connectRefreshes;
+        }
     }
-    return !answer.failed;
 }
 
 void McpConnection::sendNotification(const QString &method, const QJsonObject &params) {
@@ -409,32 +444,260 @@ void McpConnection::sendErrorResponse(const QJsonValue &id, int code, const QStr
 
 void McpConnection::settleRequest(const QString &requestId, const QJsonObject &result, bool failed,
                                   const QString &error) {
-    auto pending = m_answers.find(requestId);
-    if (pending == m_answers.end() || pending->settled) {
+    auto pending = m_requests.find(requestId);
+    if (pending == m_requests.end()) {
         // The answer of an unknown or of an already answered request: the
         // late answer of a cancelled request does not settle anything.
         return;
     }
 
-    pending->settled = true;
-    pending->failed = failed;
-    pending->result = result;
-    pending->error = error;
+    const PendingRequest state = pending.value();
+    m_requests.erase(pending);
 
     // The progress token of the answered request does not attribute any
     // progress notification any more.
-    if (!pending->progressToken.isEmpty()) {
-        m_progressTokens.remove(pending->progressToken);
+    if (!state.progressToken.isEmpty()) {
+        m_progressTokens.remove(state.progressToken);
     }
 
-    emit requestSettled(requestId);
+    if (m_requests.isEmpty()) {
+        m_requestTimer.stop();
+    }
+
+    // The answer of the request continues the operation it belongs to (the
+    // result of the operation, the next page of its pagination or the next
+    // step of the MCP lifecycle) - the caller of the operation is reported
+    // with the operationFinished() signal, it never waits for the answer.
+    finishRequest(state, result, failed, error);
 }
 
 void McpConnection::failPendingRequests(const QString &error) {
-    const QList<QString> requestIds = m_pendingMethods.keys();
+    const QList<QString> requestIds = m_requests.keys();
     for (const QString &requestId : requestIds) {
         settleRequest(requestId, QJsonObject(), true, error);
     }
+}
+
+void McpConnection::finishRequest(const PendingRequest &state, const QJsonObject &result, bool failed,
+                                  const QString &error) {
+    switch (state.kind) {
+    case OperationKind::Connect:
+        // The initialize request of the MCP lifecycle: the handshake
+        // continues with the notifications/initialized notification and with
+        // the discovery of the server primitives.
+        finishHandshake(state, result, failed, error);
+        return;
+    case OperationKind::RefreshTools:
+    case OperationKind::RefreshResources:
+    case OperationKind::RefreshResourceTemplates:
+    case OperationKind::RefreshPrompts:
+        // A paged list operation: its pagination and its follow-up steps run
+        // here.
+        finishRefresh(state, result, failed, error);
+        return;
+    default:
+        break;
+    }
+
+    if (failed) {
+        finishOperation(state.operationId, errorResult(error));
+        return;
+    }
+
+    switch (state.kind) {
+    case OperationKind::ToolCall:
+        finishOperation(state.operationId, toolCallResult(state, result));
+        break;
+    case OperationKind::ResourceRead:
+        finishOperation(state.operationId, resourceResult(result));
+        break;
+    case OperationKind::Prompt:
+        finishOperation(state.operationId, promptResult(result));
+        break;
+    case OperationKind::Completion:
+        finishOperation(state.operationId, completionResult(result));
+        break;
+    case OperationKind::LogLevel:
+        finishOperation(state.operationId, logLevelResult(state.subject));
+        break;
+    case OperationKind::Subscription:
+        finishOperation(state.operationId, subscriptionResult(state.subject));
+        break;
+    default:
+        finishOperation(state.operationId, errorResult(error));
+        break;
+    }
+}
+
+void McpConnection::finishHandshake(const PendingRequest &state, const QJsonObject &result, bool failed,
+                                    const QString &error) {
+    if (failed) {
+        // The initialize request of the server failed (the JSON-RPC error of
+        // the server, the transport failure or the request timeout): the
+        // transport is stopped (the server process of a stdio server does not
+        // stay for a connection that was never established) and the
+        // connection attempt is reported as a failure.
+        stopTransport();
+        finishOperation(state.operationId, errorResult(error));
+        return;
+    }
+
+    m_serverInfo = result.value(QLatin1String("serverInfo")).toObject();
+    m_serverCapabilities = result.value(QLatin1String("capabilities")).toObject();
+
+    // The protocol version negotiation of the MCP protocol: the client
+    // keeps the version of the server only when it speaks it, otherwise the
+    // negotiated version of the client stays and the mismatch is reported
+    // (the server that answers with an unknown version is not downgraded
+    // silently).
+    const QString serverVersion = result.value(QLatin1String("protocolVersion")).toString();
+    if (McpConnection::isSupportedProtocolVersion(serverVersion)) {
+        m_protocolVersion = serverVersion;
+    } else if (!serverVersion.isEmpty()) {
+        qWarning() << "The MCP server" << m_config.name << "answered the initialize request with the"
+                   << "unsupported protocol version" << serverVersion << "- the client keeps the protocol"
+                   << "version" << m_protocolVersion;
+    }
+
+    // The Streamable HTTP transport sends the negotiated protocol version
+    // with the "MCP-Protocol-Version" header of the requests that follow the
+    // handshake: the http transport is taken with the object cast of the Qt
+    // smart pointer system (QSharedPointer::objectCast(), no raw pointer of
+    // the connection is used).
+    const QSharedPointer<McpHttpTransport> httpTransport = m_transport.objectCast<McpHttpTransport>();
+    if (!httpTransport.isNull()) {
+        httpTransport->setProtocolVersion(m_protocolVersion);
+    }
+
+    // The notifications/initialized notification confirms the negotiation of
+    // the MCP protocol and the server is connected from here on.
+    sendNotification(QString::fromLatin1(kMethodInitialized), QJsonObject());
+    m_connected = true;
+
+    // The discovery of the server primitives runs in the event loop of the
+    // application: the connection is reported with the operationFinished()
+    // signal when the last discovery of the server is answered.
+    startDiscovery(state.operationId);
+
+    if (m_connectRefreshes == 0) {
+        // The server declared no primitive of the MCP protocol: the
+        // connection is over with the handshake.
+        finishOperation(state.operationId, connectionResult());
+    }
+}
+
+void McpConnection::finishRefresh(const PendingRequest &state, const QJsonObject &result, bool failed,
+                                  const QString &error) {
+    if (!failed) {
+        // The pages of the list operation are collected first and the items
+        // are taken from the collected pages only (the pagination of the MCP
+        // protocol: the server sends the cursor of the next page and the
+        // client sends it back with the next request until it stops the
+        // pagination).
+        QList<QJsonObject> items = state.items;
+        const QJsonArray pageItems = result.value(state.itemsKey).toArray();
+        for (const QJsonValue &item : pageItems) {
+            if (item.isObject()) {
+                items.append(item.toObject());
+            }
+        }
+
+        const QString cursor = result.value(QLatin1String("nextCursor")).toString();
+        if (!cursor.isEmpty() && !state.seenCursors.contains(cursor) && state.pages + 1 < kMaxPages) {
+            // The next page of the list operation: its request carries the
+            // collected items and the cursors that it answered already.
+            PendingRequest next = state;
+            next.pages = state.pages + 1;
+            next.items = items;
+            next.seenCursors = state.seenCursors;
+            next.seenCursors.insert(cursor);
+
+            QJsonObject params;
+            params.insert(QLatin1String("cursor"), cursor);
+            startRequest(state.method, params, next, nullptr);
+            return;
+        }
+
+        if (!cursor.isEmpty() && state.seenCursors.contains(cursor)) {
+            // The server sent a cursor that it already sent before: its
+            // pagination does not advance and the client stops the list
+            // operation instead of requesting the same information again and
+            // again.
+            qWarning() << "The MCP server" << m_config.name << "sent the pagination cursor" << cursor
+                       << "of the" << state.method << "request again - the list operation is stopped.";
+        }
+
+        applyList(state, items);
+    } else if (!state.connectPhase) {
+        qWarning() << "The MCP server" << m_config.name << "did not answer the" << state.method
+                   << "request of its list:" << error;
+    }
+
+    if (!state.connectPhase) {
+        // A list operation that the connection started for itself (the
+        // notifications/tools/list_changed notification of the server): the
+        // changed signals reported the new list to the tool bus.
+        return;
+    }
+
+    // A discovery of a connection in progress: the connection is reported
+    // when the last one of its discoveries is answered.
+    if (m_connectRefreshes > 0) {
+        --m_connectRefreshes;
+    }
+
+    if (m_connectRefreshes > 0) {
+        return;
+    }
+
+    if (!m_connected) {
+        // The transport of the server broke during the discovery of the
+        // server primitives: the connection is closed (the primitives of the
+        // server are dropped and the tool bus is informed about them), so
+        // the connection is reported as a failure instead of a connected
+        // server with an empty primitive list.
+        finishOperation(state.operationId,
+                        errorResult(QStringLiteral("The MCP server '%1' closed the connection during the "
+                                                   "discovery of its primitives.")
+                                                 .arg(m_config.name)));
+        return;
+    }
+
+    finishOperation(state.operationId, connectionResult());
+}
+
+void McpConnection::applyList(const PendingRequest &state, const QList<QJsonObject> &items) {
+    switch (state.kind) {
+    case OperationKind::RefreshTools:
+        m_tools = items;
+        emit toolsChanged();
+        break;
+    case OperationKind::RefreshResources:
+        m_resources = items;
+        emit resourcesChanged();
+        break;
+    case OperationKind::RefreshResourceTemplates:
+        m_resourceTemplates = items;
+        emit resourcesChanged();
+        break;
+    case OperationKind::RefreshPrompts:
+        m_prompts = items;
+        emit promptsChanged();
+        break;
+    default:
+        break;
+    }
+}
+
+void McpConnection::finishOperation(const QString &operationId, const ToolResult &result) {
+    if (operationId.isEmpty()) {
+        // An operation that the connection started for itself (the discovery
+        // of the primitives after a list change notification of the server):
+        // the changed signals report it and no caller waits for it.
+        return;
+    }
+
+    emit operationFinished(operationId, result);
 }
 
 void McpConnection::closeConnection(const QString &error) {
@@ -491,107 +754,36 @@ void McpConnection::stopTransport() {
     m_transport->stop();
 }
 
-QList<QJsonObject> McpConnection::fetchPaged(const QString &method, const QString &resultKey, QString *error) {
-    // The pages of the list operation are loaded first and collected in one
-    // result list: every page is requested once and the items are extracted
-    // from the collected pages only (the pagination loop never requests the
-    // same page twice, see the cursor check below).
-    QList<QJsonObject> items;
-    QSet<QString> seenCursors;
-    QString cursor;
-
-    for (int page = 0; page < kMaxPages; ++page) {
-        QJsonObject params;
-        if (!cursor.isEmpty()) {
-            params.insert(QLatin1String("cursor"), cursor);
-        }
-
-        QJsonObject result;
-        QString pageError;
-        if (!sendRequestObject(method, params, &result, &pageError, m_config.requestTimeoutMs)) {
-            if (error != nullptr) {
-                *error = pageError;
-            }
-            break;
-        }
-
-        const QJsonArray pageItems = result.value(resultKey).toArray();
-        for (const QJsonValue &item : pageItems) {
-            if (item.isObject()) {
-                items.append(item.toObject());
-            }
-        }
-
-        // The pagination of the MCP list operations: the server sends the
-        // cursor of the next page and the client sends it back with the
-        // next request until the server stops the pagination.
-        cursor = result.value(QLatin1String("nextCursor")).toString();
-        if (cursor.isEmpty()) {
-            break;
-        }
-
-        if (seenCursors.contains(cursor)) {
-            // The server sent a cursor that it already sent before: its
-            // pagination does not advance and the client stops the list
-            // operation instead of requesting the same information again
-            // and again.
-            qWarning() << "The MCP server" << m_config.name << "sent the pagination cursor" << cursor
-                       << "of the" << method << "request again - the list operation is stopped.";
-            break;
-        }
-
-        seenCursors.insert(cursor);
-    }
-
-    return items;
-}
-
 void McpConnection::refreshTools() {
-    QString error;
-    const QList<QJsonObject> tools = fetchPaged(QString::fromLatin1(kMethodListTools),
-                                                QStringLiteral("tools"), &error);
-    if (!error.isEmpty()) {
-        return;
-    }
-
-    m_tools = tools;
-    emit toolsChanged();
+    // The tool list of a notifications/tools/list_changed notification of the
+    // server: the paged list operation runs in the event loop of the
+    // application (the connection does not wait for its pages) and its new
+    // list is reported with the toolsChanged() signal, so the tool bus
+    // re-synchronizes the tools of the server.
+    startRefresh(OperationKind::RefreshTools, QString(), false);
 }
 
 void McpConnection::refreshResources() {
-    QString error;
-    const QList<QJsonObject> resources = fetchPaged(QString::fromLatin1(kMethodListResources),
-                                                    QStringLiteral("resources"), &error);
-    if (!error.isEmpty()) {
-        return;
-    }
-
-    m_resources = resources;
-
-    QString templateError;
-    m_resourceTemplates = fetchPaged(QString::fromLatin1(kMethodListResourceTemplates),
-                                     QStringLiteral("resourceTemplates"), &templateError);
-
-    emit resourcesChanged();
+    // The resources and the URI templates of a notifications/resources/
+    // list_changed (or a notifications/resources/updated) notification of the
+    // server: both list operations run in the event loop of the application
+    // and their lists are reported with the resourcesChanged() signal.
+    startRefresh(OperationKind::RefreshResources, QString(), false);
+    startRefresh(OperationKind::RefreshResourceTemplates, QString(), false);
 }
 
 void McpConnection::refreshPrompts() {
-    QString error;
-    const QList<QJsonObject> prompts = fetchPaged(QString::fromLatin1(kMethodListPrompts),
-                                                  QStringLiteral("prompts"), &error);
-    if (!error.isEmpty()) {
-        return;
-    }
-
-    m_prompts = prompts;
-    emit promptsChanged();
+    // The prompt list of a notifications/prompts/list_changed notification of
+    // the server.
+    startRefresh(OperationKind::RefreshPrompts, QString(), false);
 }
 
-ToolResult McpConnection::connectToServer() {
+QString McpConnection::startConnection(QString *error) {
     if (m_connected) {
-        ToolResult connected;
-        connected.output = QStringLiteral("The MCP server '%1' is already connected.").arg(m_config.name);
-        return connected;
+        if (error != nullptr) {
+            *error = QStringLiteral("The MCP server '%1' is already connected.").arg(m_config.name);
+        }
+        return QString();
     }
 
     if (m_transport.isNull()) {
@@ -610,15 +802,23 @@ ToolResult McpConnection::connectToServer() {
         m_roots = m_config.roots;
     }
 
-    QString error;
-    if (!m_transport->start(&error)) {
-        return errorResult(error);
+    QString startError;
+    if (!m_transport->start(&startError)) {
+        // The transport of the server could not start (the server process of
+        // a stdio server, the address of an http server): the connection
+        // attempt is reported to its caller instead of starting a handshake
+        // that can not run.
+        if (error != nullptr) {
+            *error = startError;
+        }
+        return QString();
     }
 
     // The MCP lifecycle: the initialize request negotiates the protocol
-    // version and the capabilities of both sides, the
-    // notifications/initialized notification confirms the negotiation and
-    // the server primitives are discovered after it.
+    // version and the capabilities of both sides. Its answer continues the
+    // lifecycle in the event loop of the application (the
+    // notifications/initialized notification and the discovery of the server
+    // primitives run there as well) - the connection is NOT waited for here.
     QJsonObject clientInfo;
     clientInfo.insert(QLatin1String("name"), QStringLiteral("mrspawner"));
     clientInfo.insert(QLatin1String("version"), QString::fromLatin1(MRSPAWNER_PLUGIN_VERSION));
@@ -628,66 +828,12 @@ ToolResult McpConnection::connectToServer() {
     params.insert(QLatin1String("capabilities"), clientCapabilities());
     params.insert(QLatin1String("clientInfo"), clientInfo);
 
-    QJsonObject result;
-    if (!sendRequestObject(QString::fromLatin1(kMethodInitialize), params, &result, &error,
-                           m_config.requestTimeoutMs)) {
-        stopTransport();
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::Connect;
+    return startRequest(QString::fromLatin1(kMethodInitialize), params, state, error);
+}
 
-    m_serverInfo = result.value(QLatin1String("serverInfo")).toObject();
-    m_serverCapabilities = result.value(QLatin1String("capabilities")).toObject();
-
-    // The protocol version negotiation of the MCP protocol: the client
-    // keeps the version of the server only when it speaks it, otherwise the
-    // negotiated version of the client stays and the mismatch is reported
-    // (the server that answers with an unknown version is not downgraded
-    // silently).
-    const QString serverVersion = result.value(QLatin1String("protocolVersion")).toString();
-    if (McpConnection::isSupportedProtocolVersion(serverVersion)) {
-        m_protocolVersion = serverVersion;
-    } else if (!serverVersion.isEmpty()) {
-        qWarning() << "The MCP server" << m_config.name << "answered the initialize request with the"
-                   << "unsupported protocol version" << serverVersion << "- the client keeps the protocol"
-                   << "version" << m_protocolVersion;
-    }
-
-    // The Streamable HTTP transport sends the negotiated protocol version
-    // with the "MCP-Protocol-Version" header of the requests that follow
-    // the handshake: the http transport is taken with the object cast of
-    // the Qt smart pointer system (QSharedPointer::objectCast(), no raw
-    // pointer of the connection is used).
-    const QSharedPointer<McpHttpTransport> httpTransport = m_transport.objectCast<McpHttpTransport>();
-    if (!httpTransport.isNull()) {
-        httpTransport->setProtocolVersion(m_protocolVersion);
-    }
-
-    sendNotification(QString::fromLatin1(kMethodInitialized), QJsonObject());
-    m_connected = true;
-
-    // The discovery of the server primitives: only the primitives that the
-    // server declared in its capabilities are queried.
-    if (m_serverCapabilities.contains(QLatin1String("tools"))) {
-        refreshTools();
-    }
-    if (m_serverCapabilities.contains(QLatin1String("resources"))) {
-        refreshResources();
-    }
-    if (m_serverCapabilities.contains(QLatin1String("prompts"))) {
-        refreshPrompts();
-    }
-
-    if (!m_connected) {
-        // The transport of the server broke during the discovery of the
-        // server primitives: the connection is closed (the primitives of
-        // the server are dropped and the tool bus is informed about them),
-        // so the connection is reported as a failure instead of a connected
-        // server with an empty primitive list.
-        return errorResult(QStringLiteral("The MCP server '%1' closed the connection during the discovery of "
-                                          "its primitives.")
-                                   .arg(m_config.name));
-    }
-
+ToolResult McpConnection::connectionResult() {
     ToolResult connected;
     connected.output = QStringLiteral("Connected to the MCP server '%1' with the protocol version %2.")
                                .arg(m_config.name, m_protocolVersion);
@@ -721,9 +867,9 @@ ToolResult McpConnection::disconnectFromServer() {
 
 void McpConnection::abort() {
     // The in-flight requests of the connection are cancelled on the server
-    // and failed here: an operation that waits for one of them is not left
-    // hanging.
-    const QList<QString> requestIds = m_pendingMethods.keys();
+    // and failed here: an operation that is not answered is reported to its
+    // caller instead of being left hanging.
+    const QList<QString> requestIds = m_requests.keys();
     for (const QString &requestId : requestIds) {
         QJsonObject cancel;
         cancel.insert(QLatin1String("requestId"), requestId);
@@ -737,18 +883,18 @@ void McpConnection::abort() {
     stopTransport();
 }
 
-ToolResult McpConnection::callTool(const QString &toolName, const QJsonObject &arguments) {
+QString McpConnection::startToolCall(const QString &toolName, const QJsonObject &arguments, QString *error) {
     QJsonObject params;
     params.insert(QLatin1String("name"), toolName);
     params.insert(QLatin1String("arguments"), arguments);
 
-    QJsonObject result;
-    QString error;
-    if (!sendRequestObject(QString::fromLatin1(kMethodCallTool), params, &result, &error,
-                           m_config.requestTimeoutMs)) {
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::ToolCall;
+    state.subject = toolName;
+    return startRequest(QString::fromLatin1(kMethodCallTool), params, state, error);
+}
 
+ToolResult McpConnection::toolCallResult(const PendingRequest &state, const QJsonObject &result) {
     const QString text = textFromContent(result.value(QLatin1String("content")).toArray());
 
     ToolResult callResult;
@@ -757,7 +903,7 @@ ToolResult McpConnection::callTool(const QString &toolName, const QJsonObject &a
         // server is the error message of the tool result.
         callResult.status = ToolStatus::Error;
         callResult.error = text.isEmpty()
-                ? QStringLiteral("The MCP tool '%1' reported an error.").arg(toolName)
+                ? QStringLiteral("The MCP tool '%1' reported an error.").arg(state.subject)
                 : text;
         return callResult;
     }
@@ -776,17 +922,17 @@ ToolResult McpConnection::callTool(const QString &toolName, const QJsonObject &a
     return callResult;
 }
 
-ToolResult McpConnection::readResource(const QString &uri) {
+QString McpConnection::startResourceRead(const QString &uri, QString *error) {
     QJsonObject params;
     params.insert(QLatin1String("uri"), uri);
 
-    QJsonObject result;
-    QString error;
-    if (!sendRequestObject(QString::fromLatin1(kMethodReadResource), params, &result, &error,
-                           m_config.requestTimeoutMs)) {
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::ResourceRead;
+    state.subject = uri;
+    return startRequest(QString::fromLatin1(kMethodReadResource), params, state, error);
+}
 
+ToolResult McpConnection::resourceResult(const QJsonObject &result) {
     const QJsonArray contents = result.value(QLatin1String("contents")).toArray();
     QStringList parts;
     for (const QJsonValue &item : contents) {
@@ -814,20 +960,20 @@ ToolResult McpConnection::readResource(const QString &uri) {
     return resource;
 }
 
-ToolResult McpConnection::getPrompt(const QString &promptName, const QJsonObject &arguments) {
+QString McpConnection::startPrompt(const QString &promptName, const QJsonObject &arguments, QString *error) {
     QJsonObject params;
     params.insert(QLatin1String("name"), promptName);
     if (!arguments.isEmpty()) {
         params.insert(QLatin1String("arguments"), arguments);
     }
 
-    QJsonObject result;
-    QString error;
-    if (!sendRequestObject(QString::fromLatin1(kMethodGetPrompt), params, &result, &error,
-                           m_config.requestTimeoutMs)) {
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::Prompt;
+    state.subject = promptName;
+    return startRequest(QString::fromLatin1(kMethodGetPrompt), params, state, error);
+}
 
+ToolResult McpConnection::promptResult(const QJsonObject &result) {
     QStringList parts;
     const QString description = result.value(QLatin1String("description")).toString();
     if (!description.isEmpty()) {
@@ -867,8 +1013,8 @@ ToolResult McpConnection::getPrompt(const QString &promptName, const QJsonObject
     return prompt;
 }
 
-ToolResult McpConnection::completeArgument(const QString &refType, const QString &refName,
-                                          const QString &argumentName, const QString &value) {
+QString McpConnection::startCompletion(const QString &refType, const QString &refName,
+                                       const QString &argumentName, const QString &value, QString *error) {
     QJsonObject reference;
     reference.insert(QLatin1String("type"), refType.isEmpty() ? QStringLiteral("ref/prompt") : refType);
     reference.insert(QLatin1String("name"), refName);
@@ -881,13 +1027,13 @@ ToolResult McpConnection::completeArgument(const QString &refType, const QString
     params.insert(QLatin1String("ref"), reference);
     params.insert(QLatin1String("argument"), argument);
 
-    QJsonObject result;
-    QString error;
-    if (!sendRequestObject(QString::fromLatin1(kMethodComplete), params, &result, &error,
-                           m_config.requestTimeoutMs)) {
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::Completion;
+    state.subject = refName;
+    return startRequest(QString::fromLatin1(kMethodComplete), params, state, error);
+}
 
+ToolResult McpConnection::completionResult(const QJsonObject &result) {
     const QJsonObject completion = result.value(QLatin1String("completion")).toObject();
     const QJsonArray values = completion.value(QLatin1String("values")).toArray();
 
@@ -906,32 +1052,34 @@ ToolResult McpConnection::completeArgument(const QString &refType, const QString
     return completeResult;
 }
 
-ToolResult McpConnection::setLogLevel(const QString &level) {
+QString McpConnection::startLogLevel(const QString &level, QString *error) {
     QJsonObject params;
     params.insert(QLatin1String("level"), level);
 
-    QString error;
-    if (!sendRequestObject(QString::fromLatin1(kMethodSetLevel), params, nullptr, &error,
-                           m_config.requestTimeoutMs)) {
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::LogLevel;
+    state.subject = level;
+    return startRequest(QString::fromLatin1(kMethodSetLevel), params, state, error);
+}
 
+ToolResult McpConnection::logLevelResult(const QString &level) {
     ToolResult logResult;
     logResult.output = QStringLiteral("The log level of the MCP server '%1' was set to %2.")
                                .arg(m_config.name, level);
     return logResult;
 }
 
-ToolResult McpConnection::subscribeResource(const QString &uri) {
+QString McpConnection::startSubscription(const QString &uri, QString *error) {
     QJsonObject params;
     params.insert(QLatin1String("uri"), uri);
 
-    QString error;
-    if (!sendRequestObject(QString::fromLatin1(kMethodSubscribeResource), params, nullptr, &error,
-                           m_config.requestTimeoutMs)) {
-        return errorResult(error);
-    }
+    PendingRequest state;
+    state.kind = OperationKind::Subscription;
+    state.subject = uri;
+    return startRequest(QString::fromLatin1(kMethodSubscribeResource), params, state, error);
+}
 
+ToolResult McpConnection::subscriptionResult(const QString &uri) {
     ToolResult subscription;
     subscription.output = QStringLiteral("The MCP server '%1' sends the updates of the resource %2.")
                                  .arg(m_config.name, uri);
@@ -1029,7 +1177,7 @@ void McpConnection::handleNotification(const QString &method, const QJsonObject 
                                        .value(QLatin1String("progressToken")));
         }
 
-        const QString requestMethod = m_pendingMethods.value(m_progressTokens.value(token));
+        const QString requestMethod = m_requests.value(m_progressTokens.value(token)).method;
         QString message = params.value(QLatin1String("message")).toString();
         if (message.isEmpty() && progressValue.isDouble()) {
             const QString progressText = totalValue.isDouble()
@@ -1250,12 +1398,50 @@ void McpConnection::onTransportClosed() {
     closeConnection(QStringLiteral("The MCP server closed the connection."));
 }
 
-void McpConnection::onRequestSettled(const QString &requestId) {
-    for (int index = m_waitStack.size() - 1; index >= 0; --index) {
-        if (m_waitStack.at(index).requestId == requestId) {
-            m_waitStack.at(index).loop->quit();
-            break;
+void McpConnection::onRequestTimeouts() {
+    // The request timeout check of the connection: every in-flight request
+    // carries the deadline of its request timeout and the requests that did
+    // not answer in time are settled here - they are cancelled on the server
+    // with the notifications/cancelled notification and their operation is
+    // reported with a failure (operationFinished()), so no operation of the
+    // agent is left hanging and the connection never waits for an answer
+    // that does not come.
+    const QList<QString> requestIds = m_requests.keys();
+    for (const QString &requestId : requestIds) {
+        auto pending = m_requests.find(requestId);
+        if (pending == m_requests.end() || !pending->deadline.hasExpired(m_config.requestTimeoutMs)) {
+            continue;
         }
+
+        const PendingRequest state = pending.value();
+        m_requests.erase(pending);
+
+        if (!state.progressToken.isEmpty()) {
+            m_progressTokens.remove(state.progressToken);
+        }
+
+        qWarning() << "The MCP server" << m_config.name << "did not answer the" << state.method << "request"
+                   << requestId << "in" << m_config.requestTimeoutMs << "ms - the request is cancelled.";
+
+        QJsonObject cancel;
+        cancel.insert(QLatin1String("requestId"), requestId);
+        cancel.insert(QLatin1String("reason"), QStringLiteral("timeout"));
+        sendNotification(QString::fromLatin1(kMethodCancelled), cancel);
+
+        finishRequest(state, QJsonObject(), true,
+                      QStringLiteral("The MCP request '%1' of the server '%2' did not answer in %3 ms and was "
+                                     "cancelled.")
+                              .arg(state.method, m_config.name)
+                              .arg(m_config.requestTimeoutMs));
+    }
+
+    // The timeout check runs while the connection has requests in flight
+    // (the operations that a settled request started are checked with it
+    // too).
+    if (m_requests.isEmpty()) {
+        m_requestTimer.stop();
+    } else {
+        m_requestTimer.start();
     }
 }
 

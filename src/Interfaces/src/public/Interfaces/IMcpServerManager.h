@@ -68,20 +68,39 @@ public:
     virtual QStringList servers() const = 0;
 
     /**
-     * @brief connect connects to the MCP server with the given request
-     * @param request the server connection request
-     * @return the connection result
+     * @brief connectAsync starts the connection of the MCP server with the given request
+     * @param request the server connection request (the tool field carries the server name)
+     *
+     * The method starts the connection of the server and RETURNS IMMEDIATELY
+     * (no MCP handshake is waited for inside the call and no event loop of
+     * its own is run - the application has one event loop, the one of its
+     * main()). The outcome of the connection is reported with the
+     * serverConnectionFinished() signal, which relays the
+     * connectionFinished() signal of the registered server; an unknown
+     * server name is reported with a structured Error result through the
+     * same signal, so every connection attempt has exactly one answer.
      */
-    virtual ToolResult connect(const ToolRequest &request) = 0;
+    virtual void connectAsync(const ToolRequest &request) = 0;
 
     /**
      * @brief disconnect disconnects from the MCP server
      * @param serverName the name of the server to disconnect
      * @return the disconnection result
+     *
+     * The disconnection is a local operation of the client (the transport of
+     * the server is closed), so it answers immediately.
      */
     virtual ToolResult disconnect(const QString &serverName) = 0;
 
 signals:
+    /**
+     * @brief serverConnectionFinished the connection attempt of an MCP server ended
+     * @param serverName the name of the server that was connected
+     * @param result the result of the connection attempt
+     *
+     * The signal is the answer of a connectAsync() call of the manager.
+     */
+    void serverConnectionFinished(const QString &serverName, const ToolResult &result);
     /**
      * @brief serverRegistered a new MCP server was added to the registry
      * @param serverName the name of the registered server

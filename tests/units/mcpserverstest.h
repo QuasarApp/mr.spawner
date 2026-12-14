@@ -10,6 +10,9 @@
 
 #include "test.h"
 
+#include "Interfaces/ToolRequest.h"
+#include "Interfaces/ToolResult.h"
+
 #include <QSharedPointer>
 #include <QtTest>
 
@@ -45,6 +48,8 @@ private:
     void initTestCase();
     void cleanupTestCase();
     void waitFixtureAnswer(const QString &requestId);
+    MrSpawner::ToolResult executeTool(const MrSpawner::ToolRequest &request);
+    MrSpawner::ToolResult connectServer(const MrSpawner::ToolRequest &request);
 
     QTemporaryDir *m_configDir{nullptr}; //!< the temporary MCP configuration directory
     MrSpawner::PluginManager *m_pluginManager{nullptr}; //!< the plugin manager that loads the MCP plugin

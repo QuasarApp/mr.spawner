@@ -42,12 +42,17 @@ class McpConnection;
  * needs an approval before it runs, a tool of a server that is configured
  * with "requiresApproval": true needs an approval as well).
  *
- * The execute() method runs the tools/call request of the MCP protocol with
- * the parameters of the tool request and reports the content of the answer
- * as the tool output; a tool call that the server answers with the
- * isError flag is reported as an error result (the deterministic error
- * handling of the tool protocol). The call is bounded by the request
- * timeout of the MCP connection.
+ * The executeAsync() method runs the tools/call request of the MCP protocol
+ * with the parameters of the tool request and reports the content of the
+ * answer with the toolExecuted() signal of the tool; a tool call that the
+ * server answers with the isError flag is reported as an error result (the
+ * deterministic error handling of the tool protocol). The tool is an
+ * ASYNCHRONOUS tool (isAsynchronous() is true): the tools/call request runs
+ * over the asynchronous transport of the MCP server, so executeAsync()
+ * starts the call and RETURNS - the answer of the server arrives with a
+ * signal of the event loop of the application and the tool reports its
+ * result from the handler of that signal (no wait, no event loop of its
+ * own). The call is bounded by the request timeout of the MCP connection.
  */
 class McpTool : public ITool {
     Q_OBJECT
@@ -68,6 +73,8 @@ public:
     ToolCategory category() const override;
     bool requiresApproval() const override;
     ToolResult execute(const ToolRequest &request) override;
+    bool isAsynchronous() const override;
+    void executeAsync(const ToolRequest &request) override;
 
     /**
      * @brief busName the name of the agent tool of an MCP tool
@@ -82,6 +89,19 @@ public:
      */
     static QString busName(const QString &serverName, const QString &toolName);
 
+private slots:
+    /**
+     * @brief onOperationFinished the MCP operation of the tool ended
+     * @param operationId the identifier of the MCP operation
+     * @param result the result of the MCP operation
+     *
+     * The handler of the operationFinished() signal of the MCP connection:
+     * the tools/call of the tool is reported with the toolExecuted() signal
+     * of the tool here, so the agent continues in the handler of that signal
+     * instead of waiting for the answer of the MCP server.
+     */
+    void onOperationFinished(const QString &operationId, const ToolResult &result);
+
 private:
     QSharedPointer<McpConnection> m_connection; //!< the MCP connection of the server
     QString m_serverName; //!< the name of the MCP server
@@ -90,6 +110,7 @@ private:
     QString m_description; //!< the description of the MCP tool
     QJsonObject m_inputSchema; //!< the input schema of the MCP tool
     QJsonObject m_annotations; //!< the annotations of the MCP tool
+    QString m_pendingOperation; //!< the identifier of the MCP operation of the tool in progress
     bool m_requiresApproval = false; //!< true when the tool call needs an approval
 };
 

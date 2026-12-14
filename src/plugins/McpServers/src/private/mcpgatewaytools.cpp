@@ -84,6 +84,50 @@ ToolResult McpGatewayTool::execute(const ToolRequest &request) {
     return run(request);
 }
 
+ToolResult McpGatewayTool::run(const ToolRequest &request) {
+    // The gateway tool that runs its MCP operation over the asynchronous
+    // transport of an MCP server does not answer inside the call (that would
+    // need a wait of the thread of the agent): the agent runs it with
+    // executeAsync() and receives its result with the toolExecuted() signal.
+    Q_UNUSED(request);
+
+    ToolResult result;
+    result.status = ToolStatus::Error;
+    result.error = QStringLiteral("The '%1' MCP gateway tool runs asynchronously: the agent executes it "
+                                  "with executeAsync() and receives its result with the toolExecuted() "
+                                  "signal.").arg(name());
+    return result;
+}
+
+void McpGatewayTool::reportResult(const ToolResult &result) {
+    emit toolExecuted(name(), result);
+}
+
+void McpGatewayTool::trackOperation(const QSharedPointer<McpConnection> &connection,
+                                    const QString &operationId) {
+    // The handler of the answer of the MCP server is connected with a UNIQUE
+    // connection (the repeated calls of the tool do not accumulate handlers)
+    // and the operation is reported with the toolExecuted() signal of the
+    // tool when it ends.
+    QObject::connect(connection.data(), &McpConnection::operationFinished,
+                     this, &McpGatewayTool::onOperationFinished, Qt::UniqueConnection);
+
+    m_pendingConnection = connection;
+    m_pendingOperation = operationId;
+}
+
+void McpGatewayTool::onOperationFinished(const QString &operationId, const ToolResult &result) {
+    if (operationId != m_pendingOperation) {
+        // An MCP operation of another call of the tool: the gateway tool
+        // reports the operation it started.
+        return;
+    }
+
+    m_pendingOperation.clear();
+    m_pendingConnection.clear();
+    emit toolExecuted(name(), result);
+}
+
 McpListServersTool::McpListServersTool(QPointer<McpServersPlugin> plugin)
     : McpGatewayTool(QStringLiteral("mcp_list_servers"),
                      QStringLiteral("Lists the Model Context Protocol (MCP) servers of the agent "
@@ -125,13 +169,18 @@ McpReadResourceTool::McpReadResourceTool(QPointer<McpServersPlugin> plugin)
                      QString::fromLatin1(kReadResourceSchema), plugin) {
 }
 
-ToolResult McpReadResourceTool::run(const ToolRequest &request) {
+bool McpReadResourceTool::isAsynchronous() const {
+    return true;
+}
+
+void McpReadResourceTool::executeAsync(const ToolRequest &request) {
     const QString uri = request.parameters.value(QLatin1String("uri")).toString();
     if (uri.isEmpty()) {
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("The mcp_read_resource tool needs the \"uri\" parameter.");
-        return result;
+        reportResult(result);
+        return;
     }
 
     const QString serverName = request.parameters.value(QLatin1String("server")).toString();
@@ -153,10 +202,25 @@ ToolResult McpReadResourceTool::run(const ToolRequest &request) {
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("No connected MCP server provides the resource %1.").arg(uri);
-        return result;
+        reportResult(result);
+        return;
     }
 
-    return selected->readResource(uri);
+    // The resources/read request of the MCP protocol is written to the
+    // transport of the server and the method RETURNS: the content of the
+    // resource is reported with the toolExecuted() signal of the tool in the
+    // handler of the operationFinished() signal of the connection.
+    QString error;
+    const QString operationId = selected->startResourceRead(uri, &error);
+    if (operationId.isEmpty()) {
+        ToolResult result;
+        result.status = ToolStatus::Error;
+        result.error = error;
+        reportResult(result);
+        return;
+    }
+
+    trackOperation(selected->connection(), operationId);
 }
 
 McpGetPromptTool::McpGetPromptTool(QPointer<McpServersPlugin> plugin)
@@ -166,13 +230,18 @@ McpGetPromptTool::McpGetPromptTool(QPointer<McpServersPlugin> plugin)
                      QString::fromLatin1(kGetPromptSchema), plugin) {
 }
 
-ToolResult McpGetPromptTool::run(const ToolRequest &request) {
+bool McpGetPromptTool::isAsynchronous() const {
+    return true;
+}
+
+void McpGetPromptTool::executeAsync(const ToolRequest &request) {
     const QString promptName = request.parameters.value(QLatin1String("name")).toString();
     if (promptName.isEmpty()) {
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("The mcp_get_prompt tool needs the \"name\" parameter.");
-        return result;
+        reportResult(result);
+        return;
     }
 
     const QString serverName = request.parameters.value(QLatin1String("server")).toString();
@@ -195,10 +264,25 @@ ToolResult McpGetPromptTool::run(const ToolRequest &request) {
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("No connected MCP server provides the prompt %1.").arg(promptName);
-        return result;
+        reportResult(result);
+        return;
     }
 
-    return selected->getPrompt(promptName, arguments);
+    // The prompts/get request of the MCP protocol is written to the transport
+    // of the server and the method RETURNS: the rendered prompt is reported
+    // with the toolExecuted() signal of the tool in the handler of the
+    // operationFinished() signal of the connection.
+    QString error;
+    const QString operationId = selected->startPrompt(promptName, arguments, &error);
+    if (operationId.isEmpty()) {
+        ToolResult result;
+        result.status = ToolStatus::Error;
+        result.error = error;
+        reportResult(result);
+        return;
+    }
+
+    trackOperation(selected->connection(), operationId);
 }
 
 McpConnectServerTool::McpConnectServerTool(QPointer<McpServersPlugin> plugin)
@@ -216,13 +300,18 @@ ToolCategory McpConnectServerTool::category() const {
     return ToolCategory::Agent;
 }
 
-ToolResult McpConnectServerTool::run(const ToolRequest &request) {
+bool McpConnectServerTool::isAsynchronous() const {
+    return true;
+}
+
+void McpConnectServerTool::executeAsync(const ToolRequest &request) {
     const QString serverName = request.parameters.value(QLatin1String("name")).toString();
     if (serverName.isEmpty()) {
         ToolResult result;
         result.status = ToolStatus::Error;
         result.error = QStringLiteral("The mcp_connect_server tool needs the \"name\" parameter.");
-        return result;
+        reportResult(result);
+        return;
     }
 
     const QList<QSharedPointer<McpServerConnection>> servers = m_plugin->serverConnections();
@@ -245,13 +334,8 @@ ToolResult McpConnectServerTool::run(const ToolRequest &request) {
                                  .arg(serverName,
                                       configured.isEmpty() ? QStringLiteral("none")
                                                            : configured.join(QStringLiteral(", ")));
-        return result;
-    }
-
-    if (selected->isConnected()) {
-        ToolResult connected;
-        connected.output = QStringLiteral("The MCP server '%1' is already connected.").arg(serverName);
-        return connected;
+        reportResult(result);
+        return;
     }
 
     // The connection request carries the name of the server (the request
@@ -267,7 +351,7 @@ ToolResult McpConnectServerTool::run(const ToolRequest &request) {
     // of the server (the manager connects that signal when the server is
     // registered with it).
     const QJsonValue rootsValue = request.parameters.value(QLatin1String("roots"));
-    const bool rootsRequested = !rootsValue.isNull() && !rootsValue.isUndefined();
+    m_rootsRequested = !rootsValue.isNull() && !rootsValue.isUndefined();
 
     ToolRequest connectionRequest;
     connectionRequest.tool = serverName;
@@ -276,16 +360,40 @@ ToolResult McpConnectServerTool::run(const ToolRequest &request) {
     parameters.remove(QLatin1String("roots"));
     connectionRequest.parameters = parameters;
 
-    ToolResult result = selected->connect(connectionRequest);
+    // The handler of the outcome of the connection is connected BEFORE the
+    // connection is started (a unique connection: the repeated calls of the
+    // tool do not accumulate handlers): the MCP lifecycle of the server runs
+    // in the event loop of the application and the tool reports the outcome
+    // of the connection with the toolExecuted() signal in that handler.
+    QObject::connect(selected.data(), &MCPServer::connectionFinished, this,
+                     &McpConnectServerTool::onServerConnectionFinished, Qt::UniqueConnection);
 
-    if (rootsRequested && result.isSuccessful()) {
-        qWarning() << "The mcp_connect_server tool call asked for the workspace roots of the MCP server"
-                   << serverName << "- the roots of a server are the ones of its configuration and the "
-                      "model can not change them.";
-        result.output += QStringLiteral(" The workspace roots of the server are the ones of its configuration "
-                                        "(the \"roots\" field of the tool call is ignored).");
+    m_pendingServer = selected;
+    selected->connectAsync(connectionRequest);
+}
+
+void McpConnectServerTool::onServerConnectionFinished(const ToolResult &result) {
+    // The server that reported the outcome of its connection is the sender of
+    // the signal: a connection attempt that the tool did not start (or the
+    // attempt of an older call of the tool) is not reported.
+    MCPServer *connectedServer = qobject_cast<MCPServer *>(sender());
+    if (m_pendingServer.isNull() || m_pendingServer.data() != connectedServer) {
+        return;
     }
 
-    return result;
+    ToolResult reported = result;
+
+    if (m_rootsRequested && reported.isSuccessful()) {
+        qWarning() << "The mcp_connect_server tool call asked for the workspace roots of the MCP server"
+                   << m_pendingServer->name() << "- the roots of a server are the ones of its configuration"
+                      "and the model can not change them.";
+        reported.output += QStringLiteral(" The workspace roots of the server are the ones of its "
+                                          "configuration (the \"roots\" field of the tool call is ignored).");
+    }
+
+    m_rootsRequested = false;
+    m_pendingServer.clear();
+
+    emit toolExecuted(name(), reported);
 }
 }

@@ -145,11 +145,26 @@ private slots:
      */
     void connectAutoConnectServers();
 
+    /**
+     * @brief onAutoConnectFinished the deferred connection of an MCP server ended
+     * @param result the result of the connection attempt
+     *
+     * The handler of the connectionFinished() signal of a server that the
+     * plugin connected with its deferred start up work: the outcome of the
+     * connection is logged here and the deferred work of the plugin is
+     * settled when the last one of its connections ended
+     * (settleDeferredWork()).
+     */
+    void onAutoConnectFinished(const ToolResult &result);
+
 private:
+    void settleDeferredWork();
+
     QList<QSharedPointer<McpServerConnection>> m_servers; //!< the MCP servers of the configuration
     QList<QSharedPointer<ITool>> m_gatewayTools; //!< the gateway tools of the plugin
     QStringList m_configurationErrors; //!< the errors of the MCP configuration
-    bool m_pendingAutoConnect = false; //!< true while the deferred "autoConnect" connections did not run
+    bool m_pendingAutoConnect = false; //!< true while the deferred "autoConnect" connections did not finish
+    int m_autoConnectRunning = 0; //!< the number of the deferred "autoConnect" connections in progress
 };
 
 }
