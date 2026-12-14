@@ -28,6 +28,31 @@ namespace MrSpawner {
 PluginManager::PluginManager(QObject *parent) : IPluginManager(parent) {
 }
 
+PluginManager::~PluginManager() {
+    // The plugins of the registry are shut down and unloaded here, while the
+    // host application is still alive: the destructor of the manager runs
+    // before the destructors of the agent systems of the host (the host
+    // creates the manager after them), so the unregistration of the plugin
+    // primitives below still reaches a living tool, skill, protocol and MCP
+    // server manager.
+    //
+    // This is the end of the plugin lifecycle of the host (IPlugin: a plugin
+    // is initialized after it is loaded and it is shut down before its
+    // library is unloaded). Without it the plugins of a host application are
+    // never shut down and their libraries are never unloaded while the
+    // application runs: the resources a plugin started for the agent (the
+    // server process of an MCP stdio server, ...) outlive the application
+    // and are destroyed after the event dispatcher of the host is gone - a
+    // timer of the plugin is started without an event dispatcher and the
+    // server process of the plugin is destroyed while it is still running
+    // (the Qt teardown kills it instead of the graceful shutdown of the
+    // plugin).
+    const QStringList pluginNames = m_plugins.keys();
+    for (const QString &pluginName : pluginNames) {
+        unloadPlugin(pluginName);
+    }
+}
+
 void PluginManager::setToolManager(const QSharedPointer<IToolManager> &toolManager) {
     m_toolManager = toolManager;
 }

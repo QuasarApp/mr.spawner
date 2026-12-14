@@ -47,6 +47,7 @@ protected:
     void skillManagerConnection();
     void mcpServerManagerConnection();
     void deferredInitializationWork();
+    void destructorShutsThePluginsDown();
 };
 
 #endif // PLUGINMANAGERTEST_H

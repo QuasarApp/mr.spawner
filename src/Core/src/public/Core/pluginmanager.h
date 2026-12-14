@@ -51,6 +51,31 @@ public:
      */
     explicit PluginManager(QObject *parent = nullptr);
 
+    /**
+     * @brief ~PluginManager shuts the loaded plugins down
+     *
+     * Every plugin of the registry is unloaded here with unloadPlugin(): its
+     * primitives leave the agent systems (the tools of the IToolProvider,
+     * the protocols of the IProtocolProvider, the skills of the
+     * ISkillProvider and the MCP servers of the IMcpServerProvider are
+     * unregistered first) and it answers IPlugin::shutdown() before it
+     * leaves the registry.
+     *
+     * The destructor is the end of the plugin lifecycle of the host
+     * application (IPlugin: a plugin is initialized after it is loaded and
+     * it is shut down before the plugin is gone) and it runs while the host
+     * is still alive - the agent systems of the host outlive the manager
+     * that uses them, so their unregistration reaches living managers.
+     * Without it the plugins of a host application are never shut down: the
+     * resources a plugin started for the agent (the server process of an MCP
+     * stdio server, the managed server of the LlamaCpp plugin, ...) outlive
+     * the application and are destroyed by the Qt teardown after the event
+     * dispatcher of the host is gone - a timer of the plugin is started
+     * without an event dispatcher and the server process of the plugin is
+     * destroyed while it is still running.
+     */
+    ~PluginManager() override;
+
     bool registerPlugin(const QSharedPointer<IPlugin> &plugin) override;
     bool unregisterPlugin(const QString &pluginName) override;
     bool hasPlugin(const QString &pluginName) const override;

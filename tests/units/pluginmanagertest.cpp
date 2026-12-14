@@ -379,6 +379,7 @@ void PluginManagerTest::test() {
     skillManagerConnection();
     mcpServerManagerConnection();
     deferredInitializationWork();
+    destructorShutsThePluginsDown();
 }
 
 void PluginManagerTest::registerAndUnregister() {
@@ -633,6 +634,59 @@ void PluginManagerTest::deferredInitializationWork() {
     // The registered plugins are the ones of the registry again.
     QVERIFY(!manager.hasPlugin(QStringLiteral("deferred-plugin")));
     QVERIFY(manager.hasPlugin(QStringLiteral("dummy-plugin")));
+}
+
+void PluginManagerTest::destructorShutsThePluginsDown() {
+    // The destructor of the plugin manager is the end of the plugin
+    // lifecycle of the host application (IPlugin: a plugin is initialized
+    // after it is loaded and it is shut down before its library is
+    // unloaded): every registered plugin answers IPlugin::shutdown() and
+    // its primitives leave the agent systems WHILE THE HOST IS STILL ALIVE.
+    //
+    // The shipped mrspawner CLI relies on it: the MCP servers of its
+    // configuration are disconnected by the shutdown of the McpServers
+    // plugin, so the server process of a stdio MCP server does not outlive
+    // the plugin that started it (without the shutdown the server process
+    // is destroyed by the Qt teardown after the event dispatcher of the
+    // application is gone).
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
+
+    const QSharedPointer<DummyPlugin> dummy = QSharedPointer<DummyPlugin>::create();
+    const QSharedPointer<DummyPlugin> second = QSharedPointer<DummyPlugin>::create(QStringLiteral("second-plugin"));
+
+    {
+        MrSpawner::PluginManager manager;
+        manager.setToolManager(toolManager);
+
+        QVERIFY(manager.registerPlugin(dummy));
+        QVERIFY(manager.registerPlugin(second));
+
+        // A real plugin library is loaded with the manager: its tools reach
+        // the tool bus of the agent (the plugin primitives of a directly
+        // registered plugin are not registered by registerPlugin(), only the
+        // loadPlugin() method registers them after the initialization).
+        QVERIFY2(manager.loadPlugin(QStringLiteral(BASETOOLS_PLUGIN_PATH)),
+                 qPrintable(QStringLiteral("The BaseTools plugin library could not be loaded by the test.")));
+        QVERIFY(toolManager->hasTool(QStringLiteral("read_file")));
+
+        // Nothing is shut down while the manager is alive.
+        QCOMPARE(dummy->shutdownCount(), 0);
+        QCOMPARE(second->shutdownCount(), 0);
+    }
+
+    // The destructor of the manager: EVERY plugin of the registry answered
+    // IPlugin::shutdown() (the shipped CLI relies on it - the McpServers
+    // plugin disconnects its MCP servers there, so the server process of a
+    // stdio MCP server does not outlive the plugin that started it).
+    QCOMPARE(dummy->shutdownCount(), 1);
+    QCOMPARE(second->shutdownCount(), 1);
+
+    // ... and the tools of the unloaded plugin library left the tool bus, so
+    // no stale tool of an unloaded plugin stays on it.
+    QVERIFY(!toolManager->hasTool(QStringLiteral("read_file")));
+    QVERIFY(!toolManager->hasTool(QStringLiteral("write_file")));
+    QVERIFY(toolManager->tools().isEmpty());
 }
 
 #include "pluginmanagertest.moc"
