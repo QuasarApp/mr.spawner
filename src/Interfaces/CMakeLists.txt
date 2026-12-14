@@ -13,6 +13,12 @@ cmake_minimum_required(VERSION 3.19)
 
 set(CURRENT_PROJECT "Interfaces")
 
+# The library build defines INTERFACES_LIBRARY, so the classes of the module
+# are exported from the shared library (see src/public/Interfaces/global.h);
+# the consumers of the library (the mrspawner executable, the plugins and the
+# tests) import them.
+add_definitions(-DINTERFACES_LIBRARY)
+
 file(GLOB_RECURSE SOURCE_CPP
     "src/*.cpp"
     "src/*.h"

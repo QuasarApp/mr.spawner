@@ -8,6 +8,8 @@
 #ifndef INTERFACES_IPLUGIN_H
 #define INTERFACES_IPLUGIN_H
 
+#include "Interfaces/global.h"
+
 #include <QObject>
 #include <QJsonObject>
 #include <QString>
@@ -55,7 +57,7 @@ namespace MrSpawner {
  * initialize() after a plugin has been loaded and shutdown() before the
  * plugin library is unloaded.
  */
-class IPlugin : public QObject {
+class INTERFACES_EXPORT IPlugin : public QObject {
     Q_OBJECT
 public:
     /**

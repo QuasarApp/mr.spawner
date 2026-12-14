@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ITOOLSKILLMANAGER_H
 #define INTERFACES_ITOOLSKILLMANAGER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/Skill.h"
 
 #include <QSharedPointer>
@@ -28,7 +30,7 @@ namespace MrSpawner {
  * skill changes are announced to the agent through the skillRegistered
  * and skillUnregistered signals.
  */
-class IToolSkillManager : public QObject {
+class INTERFACES_EXPORT IToolSkillManager : public QObject {
     Q_OBJECT
 public:
     virtual ~IToolSkillManager() = default;

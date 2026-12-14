@@ -8,6 +8,8 @@
 #ifndef INTERFACES_IPROTOCOLPROVIDER_H
 #define INTERFACES_IPROTOCOLPROVIDER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/INetworkProtocol.h"
 
 #include <QList>
@@ -47,7 +49,7 @@ namespace MrSpawner {
  * qobject_cast<MrSpawner::IProtocolProvider *>(), which works through the
  * Q_INTERFACES() registration of the Qt plugin system.
  */
-class IProtocolProvider {
+class INTERFACES_EXPORT IProtocolProvider {
 public:
     /**
      * @brief PROVIDER_IID the identifier of the protocol provider interface

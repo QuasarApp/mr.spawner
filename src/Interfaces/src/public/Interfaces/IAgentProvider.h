@@ -8,6 +8,8 @@
 #ifndef INTERFACES_IAGENTPROVIDER_H
 #define INTERFACES_IAGENTPROVIDER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/IAgent.h"
 
 #include <QSharedPointer>
@@ -46,7 +48,7 @@ namespace MrSpawner {
  * qobject_cast<MrSpawner::IAgentProvider *>(), which works through the
  * Q_INTERFACES() registration of the Qt plugin system.
  */
-class IAgentProvider {
+class INTERFACES_EXPORT IAgentProvider {
 public:
     /**
      * @brief PROVIDER_IID the identifier of the agent provider interface

@@ -8,6 +8,8 @@
 #ifndef INTERFACES_INETWORKPROTOCOL_H
 #define INTERFACES_INETWORKPROTOCOL_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
@@ -54,7 +56,7 @@ enum class ProtocolType {
  * progress signal, streamed response chunks are delivered through the
  * response signal and connection problems through the connectionError signal.
  */
-class INetworkProtocol : public QObject {
+class INTERFACES_EXPORT INetworkProtocol : public QObject {
     Q_OBJECT
 public:
     virtual ~INetworkProtocol() = default;

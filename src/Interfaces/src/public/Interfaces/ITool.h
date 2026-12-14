@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ITOOL_H
 #define INTERFACES_ITOOL_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
@@ -44,7 +46,7 @@ enum class ToolCategory {
  * ITool is a QObject, the Qt base class of the project: long-running
  * tools report their progress to the agent through the progress signal.
  */
-class ITool : public QObject {
+class INTERFACES_EXPORT ITool : public QObject {
     Q_OBJECT
 public:
     virtual ~ITool() = default;

@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ISKILLPROVIDER_H
 #define INTERFACES_ISKILLPROVIDER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/Skill.h"
 
 #include <QList>
@@ -46,7 +48,7 @@ namespace MrSpawner {
  * qobject_cast<MrSpawner::ISkillProvider *>(), which works through the
  * Q_INTERFACES() registration of the Qt plugin system.
  */
-class ISkillProvider {
+class INTERFACES_EXPORT ISkillProvider {
 public:
     /**
      * @brief PROVIDER_IID the identifier of the skill provider interface

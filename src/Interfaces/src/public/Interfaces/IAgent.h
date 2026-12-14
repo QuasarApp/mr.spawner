@@ -8,6 +8,8 @@
 #ifndef INTERFACES_IAGENT_H
 #define INTERFACES_IAGENT_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ContextMessage.h"
 #include "Interfaces/INetworkProtocol.h"
 #include "Interfaces/INetworkProtocolManager.h"
@@ -71,7 +73,7 @@ enum class AgentState {
  * progress is announced through the stateChanged, decisionMade, response
  * and finished signals.
  */
-class IAgent : public QObject {
+class INTERFACES_EXPORT IAgent : public QObject {
     Q_OBJECT
 public:
     virtual ~IAgent() = default;
