@@ -53,7 +53,9 @@ class McpServerConnection;
  * "transport", "command", "args", "env", "cwd", "url" and "headers"
  * fields) and a server that is configured with "autoConnect": true is
  * connected after the plugin initialization (with a queued invocation, so
- * an unreachable server does not stall the loading of the plugin). The
+ * an unreachable server does not stall the loading of the plugin - the host
+ * application runs its event loop for the deferred connections, see
+ * hasPendingInitialization()). The
  * tools that a connected server discovered are registered with the tool
  * manager of the agent by the MCP server manager (the McpTool wrapper of
  * every MCP tool), and the resources and the prompts of the servers are
@@ -98,6 +100,21 @@ public:
     bool initialize() override;
     void shutdown() override;
 
+    /**
+     * @brief hasPendingInitialization true while the "autoConnect" servers of the plugin are not connected
+     * @return true between the plugin initialization and the end of the deferred connections
+     *
+     * The plugin connects the servers of its "autoConnect" configuration
+     * with a queued invocation after the initialization (see
+     * connectAutoConnectServers()), so the loading of the plugin does not
+     * run the MCP handshake of an unreachable server. The connection needs
+     * the event loop of the host application, so the host runs it while
+     * this method reports true (the plugin manager tracks the plugins with
+     * deferred work and reports its end with its deferredWorkFinished()
+     * signal).
+     */
+    bool hasPendingInitialization() const override;
+
     QList<QSharedPointer<MCPServer>> servers() const override;
     QList<QSharedPointer<ITool>> tools() const override;
 
@@ -132,6 +149,7 @@ private:
     QList<QSharedPointer<McpServerConnection>> m_servers; //!< the MCP servers of the configuration
     QList<QSharedPointer<ITool>> m_gatewayTools; //!< the gateway tools of the plugin
     QStringList m_configurationErrors; //!< the errors of the MCP configuration
+    bool m_pendingAutoConnect = false; //!< true while the deferred "autoConnect" connections did not run
 };
 
 }

@@ -132,6 +132,17 @@ public:
 
     bool sessionHeaderSeen() const;
 
+    // The number of the initialize requests that the fixture answered (the
+    // fixture answers every session of the client with an initialize answer).
+    int initializeCount() const;
+
+    // True when the LAST initialize request of the client carried the
+    // session identifier of a previous session: a reconnect of the MCP
+    // client must start a NEW session, so its initialize request carries no
+    // session header (the MCP servers refuse an initialize request with the
+    // session id of a session that is gone).
+    bool lastInitializeCarriedSession() const;
+
     void clearReceived();
 
     // The identifier of the sampling request of the "sampling_probe" tool
@@ -166,6 +177,8 @@ private:
     QString m_samplingRequestId; //!< the identifier of the sampling request of the fixture
     QString m_elicitationRequestId; //!< the identifier of the elicitation request of the fixture
     bool m_sessionHeaderSeen{false}; //!< true when a request carried the session header
+    int m_initializeCount{0}; //!< the number of the initialize requests of the fixture
+    bool m_lastInitializeCarriedSession{false}; //!< true when the last initialize request carried the session header
     int m_toolsListCalls{0}; //!< the number of the tools/list requests of the session
 };
 

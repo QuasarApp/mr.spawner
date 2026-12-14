@@ -33,10 +33,15 @@ McpStdioTransport::McpStdioTransport(const McpServerConfig::Server &config, QObj
 
 McpStdioTransport::~McpStdioTransport() {
     // A running server process must not outlive its transport: the process
-    // is killed here (never with a blocking wait, the thread of the agent
-    // is not blocked by the destructor).
+    // of the connection and the process that is still in its shutdown
+    // window are killed here (never with a blocking wait, the thread of the
+    // agent is not blocked by the destructor).
     if (m_process != nullptr && m_process->state() != QProcess::NotRunning) {
         m_process->kill();
+    }
+
+    if (!m_stoppingProcess.isNull() && m_stoppingProcess->state() != QProcess::NotRunning) {
+        m_stoppingProcess->kill();
     }
 }
 
@@ -137,9 +142,48 @@ void McpStdioTransport::stop() {
     }
 
     m_started = false;
-    if (m_process == nullptr || m_process->state() == QProcess::NotRunning) {
+
+    QProcess *process = m_process;
+    if (process == nullptr) {
         return;
     }
+
+    // The process of the previous connection is RETIRED before it is shut
+    // down: it is disconnected from every slot of the transport, so a
+    // server that is started again inside the shutdown window (the
+    // disconnect + connect of the agent) can not be reached by the slots
+    // that use the process of the previous connection - its finished()
+    // would reset the start state and close the new connection, its
+    // readyRead() would read from the new process and the kill fallback of
+    // the shutdown window would kill the new server. The transport keeps
+    // the retired process only for that kill fallback (m_stoppingProcess).
+    m_process = nullptr;
+    m_readBuffer.clear();
+    m_writeQueue.clear();
+    QObject::disconnect(process, nullptr, this, nullptr);
+
+    if (process->state() == QProcess::NotRunning) {
+        // The server process is gone: nothing to shut down (the process
+        // object is deleted when the control returns to the event loop, so
+        // a repeated connect/disconnect cycle of the agent does not
+        // accumulate the processes of the previous connections).
+        m_stoppingProcess.clear();
+        process->deleteLater();
+        return;
+    }
+
+    // A process of an earlier shutdown that is still running ignored the
+    // graceful shutdown of its window: it is killed here, before the
+    // shutdown window of this connection is opened.
+    if (!m_stoppingProcess.isNull() && m_stoppingProcess->state() != QProcess::NotRunning) {
+        m_stoppingProcess->kill();
+    }
+
+    m_stoppingProcess = process;
+    // The retired process deletes itself when it exits (the shutdown window
+    // of it is over), so a repeated connect/disconnect cycle of the agent
+    // does not accumulate the processes of the previous connections.
+    QObject::connect(process, &QProcess::finished, process, &QObject::deleteLater);
 
     // The MCP stdio shutdown: the client closes the stdin of the server
     // process (the end of the stream is the shutdown signal of the server)
@@ -151,8 +195,8 @@ void McpStdioTransport::stop() {
     // the thread of the agent would be blocked by it. The terminate() and
     // the kill fallback of the static single shot timer never block the
     // thread of the agent.
-    m_process->closeWriteChannel();
-    m_process->terminate();
+    process->closeWriteChannel();
+    process->terminate();
     QTimer::singleShot(kKillTimeoutMs, this, &McpStdioTransport::onKillTimeout);
 }
 
@@ -207,8 +251,12 @@ void McpStdioTransport::onProcessFinished(int exitCode, QProcess::ExitStatus exi
 }
 
 void McpStdioTransport::onKillTimeout() {
-    if (m_process != nullptr && m_process->state() != QProcess::NotRunning) {
-        m_process->kill();
+    // The kill fallback of the shutdown window: the RETIRED process of the
+    // stopped connection is killed here (the m_process member is null after
+    // the stop() of the transport), so the kill never touches a server that
+    // was started again inside the shutdown window.
+    if (!m_stoppingProcess.isNull() && m_stoppingProcess->state() != QProcess::NotRunning) {
+        m_stoppingProcess->kill();
     }
 }
 

@@ -189,6 +189,22 @@ int main(int argc, char *argv[]) {
             << "the MCP server manager registered" << mcpServerManager->servers().size() << "MCP server(s):"
             << mcpServerManager->servers();
 
+    // The plugins of the agent can defer the start up work that needs the
+    // event loop of the host application: the McpServers plugin connects the
+    // servers of its "autoConnect" configuration with a queued invocation
+    // after the plugin initialization (an MCP connection runs the initialize
+    // handshake of the protocol and must not stall the loading of the
+    // plugin). The agent runs its event loop here - the single event loop of
+    // the application - while a loaded plugin has deferred work, and the
+    // plugin manager ends it with the deferredWorkFinished() signal when
+    // every deferred plugin work settled (the connections of the MCP servers
+    // are bounded by the request timeouts of their configuration).
+    if (pluginManager.hasPendingInitialization()) {
+        QObject::connect(&pluginManager, &MrSpawner::PluginManager::deferredWorkFinished, &app,
+                         &QCoreApplication::quit);
+        app.exec();
+    }
+
     if (agent.isEmpty()) {
         qWarning() << "The agent name was not provided (the -agent option). "
                      "The agent was not started.";

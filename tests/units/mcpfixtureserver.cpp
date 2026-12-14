@@ -434,6 +434,14 @@ bool HttpMcpFixture::sessionHeaderSeen() const {
     return m_sessionHeaderSeen;
 }
 
+int HttpMcpFixture::initializeCount() const {
+    return m_initializeCount;
+}
+
+bool HttpMcpFixture::lastInitializeCarriedSession() const {
+    return m_lastInitializeCarriedSession;
+}
+
 void HttpMcpFixture::clearReceived() {
     m_received.clear();
 }
@@ -466,12 +474,22 @@ void HttpMcpFixture::onMcpRequest(const QHttpServerRequest &request, QHttpServer
     const QJsonObject message = document.object();
     m_received.append(message);
 
-    if (QString::fromLatin1(request.headers().value(QLatin1String(kSessionHeader)))
-            == QLatin1String(kFixtureSession)) {
+    const bool sessionHeader = QString::fromLatin1(request.headers().value(QLatin1String(kSessionHeader)))
+            == QLatin1String(kFixtureSession);
+    if (sessionHeader) {
         m_sessionHeaderSeen = true;
     }
 
     const QString method = message.value(QLatin1String("method")).toString();
+
+    if (method == QLatin1String("initialize")) {
+        // The initialize request of one MCP session of the client: the test
+        // verifies that a reconnect of the client starts a NEW session (the
+        // initialize request of it carries no session identifier of the
+        // session that is gone).
+        ++m_initializeCount;
+        m_lastInitializeCarriedSession = sessionHeader;
+    }
     const QJsonValue idValue = message.value(QLatin1String("id"));
     const bool hasId = !idValue.isNull() && !idValue.isUndefined();
     const QString id = idValue.isString() ? idValue.toString() : QString::number(idValue.toInt());
@@ -712,6 +730,18 @@ void HttpMcpFixture::handleToolCall(QHttpServerResponder &writer, const QString 
 
         writeEventStreamAnswer(writer, events);
         return;
+    } else if (toolName == QLatin1String("http_error")) {
+        // The HTTP error answer of ONE request of the Streamable HTTP
+        // session: the server refuses this tool call with the 500 status of
+        // the transport. The MCP client answers the refused request with a
+        // JSON-RPC error of its transport and the connection of the agent
+        // stays alive (one failed POST does not tear the whole MCP
+        // connection down and does not unregister the tools of the server).
+        QJsonObject errorBody;
+        errorBody.insert(QLatin1String("error"), QStringLiteral("the fixture tool failed with the 500 status"));
+        writer.write(QJsonDocument(errorBody), QHttpHeaders(),
+                     QHttpServerResponder::StatusCode::InternalServerError);
+        return;
     } else {
         QJsonObject error;
         error.insert(QLatin1String("code"), -32602);
@@ -812,6 +842,14 @@ QJsonObject HttpMcpFixture::toolListResult(int page) const {
     boomTool.insert(QLatin1String("description"), QStringLiteral("Fails on purpose."));
     boomTool.insert(QLatin1String("annotations"), destructiveAnnotations);
 
+    // The tool that the server refuses with the HTTP error status of the
+    // Streamable HTTP transport: the MCP client answers that ONE request
+    // with a JSON-RPC error and keeps the connection of the server.
+    QJsonObject httpErrorTool;
+    httpErrorTool.insert(QLatin1String("name"), QStringLiteral("http_error"));
+    httpErrorTool.insert(QLatin1String("description"),
+                         QStringLiteral("Is refused with the HTTP error status of the server."));
+
     if (page <= 1) {
         tools.append(addTool);
         tools.append(echoTool);
@@ -821,6 +859,7 @@ QJsonObject HttpMcpFixture::toolListResult(int page) const {
         tools.append(elicitationTool);
     } else if (page == 2) {
         tools.append(boomTool);
+        tools.append(httpErrorTool);
     } else {
         QJsonObject refreshedTool;
         refreshedTool.insert(QLatin1String("name"), QStringLiteral("refreshed"));
@@ -833,6 +872,7 @@ QJsonObject HttpMcpFixture::toolListResult(int page) const {
         tools.append(samplingTool);
         tools.append(elicitationTool);
         tools.append(boomTool);
+        tools.append(httpErrorTool);
         tools.append(refreshedTool);
     }
 

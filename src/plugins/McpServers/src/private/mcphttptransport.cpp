@@ -30,6 +30,10 @@ bool isEventStream(const QString &contentType) {
     return contentType.contains(QLatin1String("text/event-stream"), Qt::CaseInsensitive);
 }
 
+// The JSON-RPC 2.0 error code of an internal error: the transport answers
+// the request that the server refused with an HTTP error status with it.
+constexpr int kJsonRpcInternalError = -32603;
+
 } // namespace
 
 McpHttpTransport::McpHttpTransport(const McpServerConfig::Server &config, QObject *parent)
@@ -69,6 +73,12 @@ bool McpHttpTransport::start(QString *error) {
         return false;
     }
 
+    // The session of the previous connection of the transport is dropped
+    // here: the transport of a server is reused between the connections of
+    // it, and the initialize request of a new connection must not carry the
+    // session identifier of the session that is gone (see resetSession()).
+    resetSession();
+
     m_started = true;
     return true;
 }
@@ -93,6 +103,14 @@ void McpHttpTransport::stop() {
 
     m_started = false;
 
+    // The session and the protocol version of the connection that is closed
+    // here are dropped with it: the transport of the server is reused when
+    // the server is connected again, and the initialize request of that new
+    // connection must start a NEW MCP session instead of carrying the
+    // session identifier of the session that is gone (the MCP servers refuse
+    // such an initialize request with the 400/404 status).
+    resetSession();
+
     // The in-flight answers of the transport are given up on: their signals
     // are disconnected before the replies are deleted, so a late answer can
     // not reach the connection that is shutting down. The collected answer
@@ -112,6 +130,16 @@ void McpHttpTransport::stop() {
         // deleteLater() call.
         reply->abort();
     }
+}
+
+void McpHttpTransport::resetSession() {
+    // The session identifier and the negotiated protocol version belong to
+    // ONE connection of the transport: they are dropped with the start() and
+    // the stop() of it, so a reconnect negotiates a new session (the
+    // initialize request of it carries no session header) and a new protocol
+    // version instead of sending the header data of the closed session.
+    m_sessionId.clear();
+    m_protocolVersion.clear();
 }
 
 QString McpHttpTransport::sessionId() const {
@@ -154,7 +182,14 @@ void McpHttpTransport::sendPost(const QJsonObject &message) {
     const quint64 requestId = m_nextRequestId++;
     m_inFlight.insert(reply);
     m_replyIds.insert(reply, requestId);
-    m_requests.insert(requestId, RequestState());
+
+    RequestState state;
+    // The JSON-RPC identifier of the written message is kept with the
+    // request: the HTTP error answer of the request is reported with a
+    // JSON-RPC error that echoes it (the identifier of a notification is
+    // undefined - the protocol does not answer a notification).
+    state.messageId = message.value(QLatin1String("id"));
+    m_requests.insert(requestId, state);
 
     QObject::connect(reply, &QNetworkReply::readyRead, this, &McpHttpTransport::onReplyReadyRead);
     QObject::connect(reply, &QNetworkReply::finished, this, &McpHttpTransport::onReplyFinished);
@@ -322,8 +357,17 @@ void McpHttpTransport::deliverPendingAnswers() {
                 // delivery above ran a nested event loop, in which the
                 // request table of the transport can change (the transport
                 // can be stopped, the request can be given up on).
+                //
+                // The tail stays in front of the bytes that arrived during
+                // the delivery whenever the request is still in the table -
+                // also when its reply finished inside the nested loop: the
+                // state of a finished request is erased only with the
+                // delivery of its whole answer, so the rest of the split
+                // Server Sent Events event (often the answer of the request
+                // itself) is parsed with its first half instead of being
+                // dropped (a dropped half makes the request time out).
                 const auto again = m_requests.find(requestId);
-                if (again != m_requests.end() && !again->finished) {
+                if (again != m_requests.end()) {
                     again->buffer.prepend(tail);
                 }
             }
@@ -341,28 +385,59 @@ void McpHttpTransport::deliverPendingAnswers() {
 }
 
 void McpHttpTransport::deliverAnswer(const RequestState &answer) {
-    if (answer.error != QNetworkReply::NoError) {
-        // Qt reports an authentication challenge as its own error and
-        // drops the body of the answer: the status and the error string of
-        // the reply are reported instead.
-        deliverError(QStringLiteral("The MCP http server '%1' answered with the error: %2 (status %3)")
-                             .arg(m_config.name, answer.errorString)
-                             .arg(answer.status));
+    const int status = answer.status;
+
+    if (status == 404 || status == 410) {
+        // The Streamable HTTP session of the server is gone: the server
+        // answers an invalid or an expired session identifier with the 404
+        // and the 410 status of the transport, and every later request of
+        // the session would fail as well. The connection of the agent is
+        // closed with a transport error (the tools of the server leave the
+        // tool bus) and the server is connected again with a new session.
+        deliverError(QStringLiteral("The MCP http server '%1' ended its session (status %2).")
+                             .arg(m_config.name)
+                             .arg(status));
         return;
     }
 
-    if (answer.status == 202 || answer.status == 204 || answer.status == 0) {
+    if (status >= 400) {
+        // The server refused ONE request of the connection (an HTTP 500 of
+        // a tool call, an HTTP 4xx of a request or of a notification): the
+        // failure belongs to that request only, the connection of the agent
+        // and the tools that the server discovered stay as they are (see
+        // deliverRequestFailure()).
+        //
+        // The status is checked BEFORE the network error of the answer: Qt
+        // reports an HTTP error status of the answer also as a network error
+        // of the reply ("server replied: Internal Server Error"), and that
+        // error would tear the whole connection of the agent down.
+        deliverRequestFailure(answer);
+        return;
+    }
+
+    if (answer.error != QNetworkReply::NoError) {
+        // The server did not answer the request (the connection to it broke,
+        // a timeout, a refused connection): a transport error that closes
+        // the connection of the agent. Qt reports an authentication
+        // challenge as its own error and drops the body of the answer: the
+        // status and the error string of the reply are reported instead.
+        deliverError(QStringLiteral("The MCP http server '%1' answered with the error: %2 (status %3)")
+                             .arg(m_config.name, answer.errorString)
+                             .arg(status));
+        return;
+    }
+
+    if (status == 202 || status == 204 || status == 0) {
         // The accepted answers of the Streamable HTTP transport: a
         // notification or a response that the server does not answer with
         // a body (202 Accepted, 204 No Content).
         return;
     }
 
-    if (answer.status < 200 || answer.status >= 300) {
-        deliverError(QStringLiteral("The MCP http server '%1' answered with the status %2: %3")
-                             .arg(m_config.name)
-                             .arg(answer.status)
-                             .arg(QString::fromUtf8(answer.buffer).trimmed()));
+    if (status < 200 || status >= 300) {
+        // An answer status that is not a success of the protocol: the
+        // failure belongs to this request only.
+        deliverRequestFailure(answer);
         return;
     }
 
@@ -383,6 +458,38 @@ void McpHttpTransport::deliverAnswer(const RequestState &answer) {
 
     // A single JSON object answer: the whole body is one message.
     deliverMessage(answer.buffer);
+}
+
+void McpHttpTransport::deliverRequestFailure(const RequestState &answer) {
+    const QString reason = QStringLiteral("The MCP http server '%1' answered the request with the status %2: %3")
+                                   .arg(m_config.name)
+                                   .arg(answer.status)
+                                   .arg(QString::fromUtf8(answer.buffer).trimmed());
+
+    const QJsonValue messageId = answer.messageId;
+    if (messageId.isUndefined() || messageId.isNull()) {
+        // The refused message is a notification of the client: the protocol
+        // does not answer a notification, so the failure is reported with
+        // the logging of the transport and no request of the connection is
+        // failed and no tool of the server is unregistered.
+        qWarning() << reason;
+        return;
+    }
+
+    // The refused request is answered with a JSON-RPC error that echoes the
+    // identifier of the request: the MCP operation that waits for the answer
+    // of the server is failed with the error of the server, while the other
+    // in-flight requests and the connection of the agent stay alive.
+    QJsonObject error;
+    error.insert(QLatin1String("code"), kJsonRpcInternalError);
+    error.insert(QLatin1String("message"), reason);
+
+    QJsonObject response;
+    response.insert(QLatin1String("jsonrpc"), QStringLiteral("2.0"));
+    response.insert(QLatin1String("id"), messageId);
+    response.insert(QLatin1String("error"), error);
+
+    deliverMessage(QJsonDocument(response).toJson(QJsonDocument::Compact));
 }
 
 QByteArray McpHttpTransport::parseEvents(const QByteArray &body) {

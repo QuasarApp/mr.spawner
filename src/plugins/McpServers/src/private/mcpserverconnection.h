@@ -32,9 +32,12 @@ class McpConnection;
  * (the initialize handshake, the capability negotiation and the discovery
  * of the server primitives) and reports the negotiated capabilities with
  * the capabilitiesReady() signal; the disconnect() method closes the
- * connection again. The optional "roots" field of the connection request
- * overrides the configured workspace roots of the server for this
- * connection.
+ * connection again. The workspace roots that the server sees are the roots
+ * of the server configuration ("roots" field of its definition): a
+ * connection request does not change them (a "roots" field of a request
+ * comes from the model and is reported and ignored - the roots of a server
+ * that honours them, like the filesystem servers of the MCP protocol, are
+ * the scope of the user, not of the model).
  *
  * The discovered primitives are exposed to the agent:
  *  - the tools of the tools/list result become McpTool objects (the

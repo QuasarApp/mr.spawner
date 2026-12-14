@@ -37,6 +37,7 @@ protected:
     void configurationLoading();
     void httpServerProtocol();
     void stdioServerTransport();
+    void stdioReconnectShutdownWindow();
     void toolBusExposure();
     void connectServerTool();
 

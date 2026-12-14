@@ -163,13 +163,28 @@ bool McpServersPlugin::initialize() {
     // connected after the initialization with a queued invocation (see
     // connectAutoConnectServers()): the plugin initialization does not run
     // the MCP handshake of the servers, so an unreachable server does not
-    // stall the loading of the plugin and of the agent.
-    QTimer::singleShot(0, this, &McpServersPlugin::connectAutoConnectServers);
+    // stall the loading of the plugin and of the agent. The connection runs
+    // in the event loop of the host application - the host knows about it
+    // with hasPendingInitialization() and the plugin manager.
+    bool autoConnectPending = false;
+    for (const auto &server : m_servers) {
+        if (server->connection()->config().autoConnect && !server->isConnected()) {
+            autoConnectPending = true;
+            break;
+        }
+    }
+
+    m_pendingAutoConnect = autoConnectPending;
+    if (autoConnectPending) {
+        QTimer::singleShot(0, this, &McpServersPlugin::connectAutoConnectServers);
+    }
 
     return true;
 }
 
 void McpServersPlugin::connectAutoConnectServers() {
+    m_pendingAutoConnect = false;
+
     if (!isInitialized()) {
         // The plugin was shut down before the queued connection ran: the
         // servers of the plugin are gone.
@@ -190,9 +205,22 @@ void McpServersPlugin::connectAutoConnectServers() {
             qWarning() << "The MCP server" << server->name() << "was not connected:" << result.error;
         }
     }
+
+    // The deferred start up work of the plugin is over: the host application
+    // that runs its event loop for it (see hasPendingInitialization()) can
+    // stop it now.
+    emit deferredWorkFinished();
+}
+
+bool McpServersPlugin::hasPendingInitialization() const {
+    return m_pendingAutoConnect;
 }
 
 void McpServersPlugin::shutdown() {
+    // The deferred "autoConnect" connections of a shut down plugin do not
+    // run any more (the servers of the plugin are gone with the shutdown).
+    m_pendingAutoConnect = false;
+
     // Every connected MCP server is disconnected before the plugin is shut
     // down: the server process of a stdio server does not outlive the
     // plugin that started it.

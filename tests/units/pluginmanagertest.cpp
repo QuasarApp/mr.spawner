@@ -83,6 +83,54 @@ private:
 };
 
 /**
+ * @brief The DummyDeferredPlugin class
+ *
+ * An IPlugin implementation that DEFERS its start up work: it reports the
+ * pending work with hasPendingInitialization() until the work is settled
+ * with the IPlugin::deferredWorkFinished() signal (the finishDeferredWork()
+ * method of the fixture), like the McpServers plugin does with the
+ * connections of the servers of its "autoConnect" configuration.
+ */
+class DummyDeferredPlugin : public MrSpawner::IPlugin {
+    Q_OBJECT
+    Q_INTERFACES(MrSpawner::IPlugin)
+public:
+    explicit DummyDeferredPlugin(QObject *parent = nullptr)
+        : MrSpawner::IPlugin(parent) {
+    }
+
+    QString name() const override {
+        return QStringLiteral("deferred-plugin");
+    }
+
+    QString description() const override {
+        return QStringLiteral("The deferred dummy plugin of the test");
+    }
+
+    QString version() const override {
+        return QStringLiteral("1.0.0");
+    }
+
+    bool initialize() override {
+        m_pending = true;
+        setInitialized(true);
+        return true;
+    }
+
+    bool hasPendingInitialization() const override {
+        return m_pending;
+    }
+
+    void finishDeferredWork() {
+        m_pending = false;
+        emit deferredWorkFinished();
+    }
+
+private:
+    bool m_pending{false};
+};
+
+/**
  * @brief The EchoTool class
  *
  * A minimal ITool implementation provided by the dummy plugin.
@@ -325,6 +373,7 @@ void PluginManagerTest::test() {
     toolManagerConnection();
     skillManagerConnection();
     mcpServerManagerConnection();
+    deferredInitializationWork();
 }
 
 void PluginManagerTest::registerAndUnregister() {
@@ -510,6 +559,58 @@ void PluginManagerTest::mcpServerManagerConnection() {
     // Disconnecting the MCP server manager is safe.
     manager.setMcpServerManager(QSharedPointer<MrSpawner::IMcpServerManager>());
     QVERIFY(manager.mcpServerManager().isNull());
+}
+
+void PluginManagerTest::deferredInitializationWork() {
+    // The deferred start up work of the plugins: the McpServers plugin
+    // connects the servers of its "autoConnect" configuration with a queued
+    // invocation after the plugin initialization (the connection needs the
+    // event loop of the host application), so the plugin reports the pending
+    // work with IPlugin::hasPendingInitialization() and settles it with the
+    // IPlugin::deferredWorkFinished() signal. The plugin manager reports the
+    // pending work of the registry and ends it with its own
+    // deferredWorkFinished() signal, so the host application (the mrspawner
+    // CLI) knows when its event loop can stop.
+    MrSpawner::PluginManager manager;
+    QSignalSpy spy(&manager, &MrSpawner::PluginManager::deferredWorkFinished);
+    QVERIFY(spy.isValid());
+
+    // A plugin without deferred work: the manager has no pending work.
+    QVERIFY(manager.registerPlugin(QSharedPointer<MrSpawner::IPlugin>(new DummyPlugin)));
+    QVERIFY(!manager.hasPendingInitialization());
+
+    // The plugin that defers its start up work: the manager reports the
+    // pending work of it (the host runs its event loop) and reports nothing
+    // while the work is not settled.
+    const QSharedPointer<DummyDeferredPlugin> deferred = QSharedPointer<DummyDeferredPlugin>::create();
+    QVERIFY(manager.registerPlugin(deferred));
+    QVERIFY(deferred->initialize());
+    QVERIFY(deferred->hasPendingInitialization());
+    QVERIFY(manager.hasPendingInitialization());
+    QCOMPARE(spy.count(), 0);
+
+    // The end of the deferred work of the plugin: the manager has no pending
+    // work left and reports the end of it to the host application.
+    deferred->finishDeferredWork();
+    QVERIFY(!manager.hasPendingInitialization());
+    QCOMPARE(spy.count(), 1);
+
+    // A plugin that leaves the registry with its work unfinished does not
+    // report pending work any more (the host does not wait for a plugin
+    // that is gone).
+    QVERIFY(manager.unregisterPlugin(QStringLiteral("deferred-plugin")));
+
+    const QSharedPointer<DummyDeferredPlugin> unfinished = QSharedPointer<DummyDeferredPlugin>::create();
+    QVERIFY(manager.registerPlugin(unfinished));
+    QVERIFY(unfinished->initialize());
+    QVERIFY(manager.hasPendingInitialization());
+    QVERIFY(manager.unregisterPlugin(QStringLiteral("deferred-plugin")));
+    QVERIFY(!manager.hasPendingInitialization());
+    QCOMPARE(spy.count(), 1);
+
+    // The registered plugins are the ones of the registry again.
+    QVERIFY(!manager.hasPlugin(QStringLiteral("deferred-plugin")));
+    QVERIFY(manager.hasPlugin(QStringLiteral("dummy-plugin")));
 }
 
 #include "pluginmanagertest.moc"

@@ -35,10 +35,14 @@ const char kGetPromptSchema[] = "{\"type\": \"object\", \"properties\": {"
                                 "\"required\": [\"name\"]}";
 
 // The JSON schema of the parameters of the "mcp_connect_server" tool.
+//
+// The schema has no "roots" field: the workspace roots that an MCP server
+// sees are the roots of the USER configuration of the server (the "roots"
+// field of its definition), they are not a parameter of the model - a
+// server that honours the roots (the filesystem servers of the MCP
+// protocol) must not be given the whole file system by a tool call.
 const char kConnectServerSchema[] = "{\"type\": \"object\", \"properties\": {"
-                                    "\"name\": {\"type\": \"string\", \"description\": \"The name of the MCP server\"},"
-                                    "\"roots\": {\"type\": \"array\", \"items\": {\"type\": \"string\"},"
-                                    "\"description\": \"The workspace URIs that the server sees\"}},"
+                                    "\"name\": {\"type\": \"string\", \"description\": \"The name of the MCP server\"}},"
                                     "\"required\": [\"name\"]}";
 
 } // namespace
@@ -251,16 +255,37 @@ ToolResult McpConnectServerTool::run(const ToolRequest &request) {
     }
 
     // The connection request carries the name of the server (the request
-    // field of the connection operation of the MCP server manager) and the
-    // optional "roots" field of the tool call (the workspace URIs that the
-    // server sees). The tools that the server discovers are registered with
-    // the tool bus by the MCP server manager through the toolsChanged()
-    // signal of the server (the manager connects that signal when the server
-    // is registered with it).
+    // field of the connection operation of the MCP server manager). The
+    // "roots" field of the tool call is NOT forwarded: the workspace roots
+    // that the server sees are the roots of the user configuration of the
+    // server, and a tool call of the model must not widen them (a server
+    // that honours the roots - the filesystem servers of the MCP protocol -
+    // would otherwise be given the whole file system by the model, and the
+    // roots of a connection would persist in the later connections of the
+    // server). The tools that the server discovers are registered with the
+    // tool bus by the MCP server manager through the toolsChanged() signal
+    // of the server (the manager connects that signal when the server is
+    // registered with it).
+    const QJsonValue rootsValue = request.parameters.value(QLatin1String("roots"));
+    const bool rootsRequested = !rootsValue.isNull() && !rootsValue.isUndefined();
+
     ToolRequest connectionRequest;
     connectionRequest.tool = serverName;
-    connectionRequest.parameters = request.parameters;
 
-    return selected->connect(connectionRequest);
+    QJsonObject parameters = request.parameters;
+    parameters.remove(QLatin1String("roots"));
+    connectionRequest.parameters = parameters;
+
+    ToolResult result = selected->connect(connectionRequest);
+
+    if (rootsRequested && result.isSuccessful()) {
+        qWarning() << "The mcp_connect_server tool call asked for the workspace roots of the MCP server"
+                   << serverName << "- the roots of a server are the ones of its configuration and the "
+                      "model can not change them.";
+        result.output += QStringLiteral(" The workspace roots of the server are the ones of its configuration "
+                                        "(the \"roots\" field of the tool call is ignored).");
+    }
+
+    return result;
 }
 }

@@ -117,23 +117,17 @@ bool McpServerConnection::requiresApproval() const {
 }
 
 ToolResult McpServerConnection::connect(const ToolRequest &request) {
-    // The optional "roots" field of the connection request overrides the
-    // configured workspace roots of the server for this connection.
+    // The workspace roots of the server are the roots of its configuration
+    // (the "roots" field of the server definition, see
+    // McpConnection::setRoots()): a connection request can not change them.
+    // A "roots" field of a request comes from the model (the
+    // mcp_connect_server gateway tool) and a model supplied root would
+    // widen the file system scope of a server that honours the roots - the
+    // field is reported and ignored here as well.
     const QJsonValue rootsValue = request.parameters.value(QLatin1String("roots"));
-    if (rootsValue.isArray()) {
-        QStringList roots;
-        const QJsonArray rootsArray = rootsValue.toArray();
-        for (const QJsonValue &root : rootsArray) {
-            if (root.isString()) {
-                roots.append(root.toString());
-            } else if (root.isObject() && root.toObject().contains(QLatin1String("uri"))) {
-                roots.append(root.toObject().value(QLatin1String("uri")).toString());
-            }
-        }
-
-        if (!roots.isEmpty()) {
-            m_connection->setRoots(roots);
-        }
+    if (!rootsValue.isNull() && !rootsValue.isUndefined()) {
+        qWarning() << "The connection request of the MCP server" << name() << "carried the \"roots\" field -"
+                   << "the workspace roots of an MCP server are the ones of its configuration.";
     }
 
     qInfo() << "Connecting to the MCP server" << name() << "- the initialize handshake, the capability"

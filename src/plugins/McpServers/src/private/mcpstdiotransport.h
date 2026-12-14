@@ -13,6 +13,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QPointer>
 #include <QProcess>
 
 namespace MrSpawner {
@@ -33,6 +34,16 @@ namespace MrSpawner {
  * process is watched through its QProcess signals (errorOccurred and
  * finished), the transport never runs a blocking wait loop and never
  * blocks the thread of the agent.
+ *
+ * The server process of a stopped connection is RETIRED before it is shut
+ * down: it is disconnected from the transport (its finished(), its
+ * readyRead() and its error signals do not reach the transport any more)
+ * and the transport keeps it only for the kill fallback of the shutdown
+ * window. A server that is started again inside that window (the
+ * disconnect + connect of the agent) can therefore not be touched by the
+ * process of the previous connection: the new server process is not killed
+ * by the kill timeout of the old one and the new MCP connection is not
+ * closed by the finished() signal of the old one.
  */
 class McpStdioTransport : public McpTransport {
     Q_OBJECT
@@ -88,13 +99,18 @@ private slots:
     void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
 
     /**
-     * @brief onKillTimeout the server process did not exit after the terminate
+     * @brief onKillTimeout the retired server process did not exit in the shutdown window
+     *
+     * The kill fallback of the stop() shutdown sequence kills the process
+     * that the transport retired (m_stoppingProcess), never the process of
+     * a server that was started again inside the shutdown window.
      */
     void onKillTimeout();
 
 private:
     McpServerConfig::Server m_config; //!< the configuration of the server
     QProcess *m_process = nullptr; //!< the MCP server process (created in the thread of the transport)
+    QPointer<QProcess> m_stoppingProcess; //!< the retired server process that is in its shutdown window
     QByteArray m_readBuffer; //!< the partial message bytes of the stdout
     QList<QByteArray> m_writeQueue; //!< the messages that wait for the start of the server process
     QByteArray m_errorTail; //!< the tail of the stderr of the server process

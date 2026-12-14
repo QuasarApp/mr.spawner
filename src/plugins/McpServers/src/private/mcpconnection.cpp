@@ -1226,16 +1226,27 @@ void McpConnection::onServerRequestTimeout() {
 }
 
 void McpConnection::onTransportError(const QString &error) {
-    // The transport of the server broke: the in-flight requests of the
-    // connection are failed with the error of the transport (an operation
-    // that waits for an answer is not left hanging) and the connection is
-    // closed - the discovered primitives of the server are dropped and the
-    // tool bus unregisters them, so a transport error does not leave a
-    // "connected" connection with the stale tools of the server.
+    // The transport of the server broke: the transport is stopped here (the
+    // in-flight requests of it are given up on, the session of the http
+    // transport and the server process of the stdio transport are shut
+    // down), so a reconnect of the server starts the transport again instead
+    // of failing with the "the transport is already started" error.
+    stopTransport();
+
+    // The in-flight requests of the connection are failed with the error of
+    // the transport (an operation that waits for an answer is not left
+    // hanging) and the connection is closed - the discovered primitives of
+    // the server are dropped and the tool bus unregisters them, so a
+    // transport error does not leave a "connected" connection with the stale
+    // tools of the server.
     closeConnection(error);
 }
 
 void McpConnection::onTransportClosed() {
+    // The server closed the transport: the transport is stopped (a reconnect
+    // starts it again) and the connection is closed with the emptied
+    // primitive lists of the server.
+    stopTransport();
     closeConnection(QStringLiteral("The MCP server closed the connection."));
 }
 

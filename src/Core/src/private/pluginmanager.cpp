@@ -60,6 +60,26 @@ QSharedPointer<IMcpServerManager> PluginManager::mcpServerManager() const {
     return m_mcpServerManager;
 }
 
+bool PluginManager::hasPendingInitialization() const {
+    // The deferred start up work of the plugins is queried through the
+    // registry: a plugin reports its pending work with
+    // IPlugin::hasPendingInitialization() until it settles it with its
+    // IPlugin::deferredWorkFinished() signal.
+    for (const auto &plugin : m_plugins) {
+        if (!plugin.isNull() && plugin->hasPendingInitialization()) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void PluginManager::onPluginDeferredWorkFinished() {
+    if (!hasPendingInitialization()) {
+        emit deferredWorkFinished();
+    }
+}
+
 bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
     if (plugin.isNull()) {
         return false;
@@ -71,6 +91,16 @@ bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
     }
 
     m_plugins.insert(pluginName, plugin);
+
+    // The plugin can defer the start up work that needs the event loop of
+    // the host application (the McpServers plugin connects the servers of
+    // its "autoConnect" configuration with a queued invocation after the
+    // initialization): its end is reported with the IPlugin::
+    // deferredWorkFinished() signal, so the host application knows when it
+    // can stop its event loop (see hasPendingInitialization()).
+    QObject::connect(plugin.get(), &IPlugin::deferredWorkFinished, this,
+                     &PluginManager::onPluginDeferredWorkFinished);
+
     emit pluginRegistered(pluginName);
     return true;
 }

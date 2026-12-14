@@ -62,6 +62,7 @@ void McpServersTest::test() {
     configurationLoading();
     httpServerProtocol();
     stdioServerTransport();
+    stdioReconnectShutdownWindow();
     toolBusExposure();
     connectServerTool();
 
@@ -361,12 +362,15 @@ void McpServersTest::httpServerProtocol() {
     QSignalSpy toolsSpy(server.data(), &MrSpawner::MCPServer::toolsChanged);
     QVERIFY(toolsSpy.isValid());
 
-    // The connection request carries the workspace roots of the server (the
-    // roots field of the request overrides the configured roots).
+    // The connection request carries a "roots" field of the model (a root
+    // that is NOT the root of the server configuration): the workspace
+    // roots of an MCP server are the roots of its configuration and a
+    // connection request of the model can not widen them (see the
+    // roots/list assertion of this test below).
     MrSpawner::ToolRequest request;
     request.tool = QStringLiteral("http_fixture");
     QJsonArray roots;
-    roots.append(QStringLiteral("file:///fixture/root"));
+    roots.append(QStringLiteral("file:///model/root"));
     request.parameters.insert(QLatin1String("roots"), roots);
 
     m_httpFixture->clearReceived();
@@ -409,7 +413,7 @@ void McpServersTest::httpServerProtocol() {
     // The discovery of the server primitives: the tools/list pagination
     // (the first page carries the cursor of the second page), the resources
     // and the prompts of the server.
-    QCOMPARE(server->tools().size(), 7);
+    QCOMPARE(server->tools().size(), 8);
     QCOMPARE(server->resources(), QStringList{QStringLiteral("file:///fixture/notes.txt")});
     QCOMPARE(server->prompts(), QStringList{QStringLiteral("greeting")});
     QVERIFY(toolsSpy.count() >= 1);
@@ -480,6 +484,29 @@ void McpServersTest::httpServerProtocol() {
     QVERIFY(!executed.isSuccessful());
     QVERIFY(executed.error.contains(QStringLiteral("Unknown tool")));
 
+    // The HTTP error answer of ONE request of the session: the server
+    // refuses one tool call with the 500 status of the Streamable HTTP
+    // transport. The failure belongs to that request only - the MCP
+    // connection of the server stays alive, the tools that the server
+    // discovered stay on the tool bus and the next request of the session
+    // is answered as usual (one failed POST does not tear the whole
+    // connection down).
+    call.tool = QStringLiteral("http_fixture_http_error");
+    executed = m_toolManager->execute(call);
+    QVERIFY(!executed.isSuccessful());
+    QVERIFY2(executed.error.contains(QStringLiteral("MCP error -32603")), qPrintable(executed.error));
+    QVERIFY2(executed.error.contains(QStringLiteral("500")), qPrintable(executed.error));
+    QVERIFY(server->isConnected());
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("http_fixture_add")));
+
+    call.tool = QStringLiteral("http_fixture_add");
+    call.parameters = QJsonObject();
+    call.parameters.insert(QLatin1String("a"), 10);
+    call.parameters.insert(QLatin1String("b"), 5);
+    executed = m_toolManager->execute(call);
+    QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
+    QCOMPARE(executed.output, QString(QStringLiteral("15")));
+
     // The list change notification of the server: the tool call that is
     // answered with the notifications/progress, the notifications/message
     // and the notifications/tools/list_changed notifications refreshes the
@@ -490,11 +517,15 @@ void McpServersTest::httpServerProtocol() {
     QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
     QVERIFY(executed.output.contains(QStringLiteral("notified the change")));
     QVERIFY(progressSpy.count() >= 1);
-    QCOMPARE(server->tools().size(), 8);
+    QCOMPARE(server->tools().size(), 9);
     QVERIFY(m_toolManager->hasTool(QStringLiteral("http_fixture_refreshed")));
 
     // The client primitive roots: the roots/list request of the server is
-    // answered with the workspace roots of the server configuration.
+    // answered with the workspace roots of the SERVER CONFIGURATION - the
+    // "roots" field of the connection request above (file:///model/root, a
+    // root that the model supplied) does NOT replace them: the roots of a
+    // server that honours them (the filesystem servers of the MCP protocol)
+    // are the scope of the user, not of the model.
     // The client primitive sampling: the sampling/createMessage request of
     // the server is denied by the default approval control of the server
     // (the "sampling": "deny" configuration).
@@ -535,6 +566,28 @@ void McpServersTest::httpServerProtocol() {
     QCOMPARE(elicitationAnswer.value(QLatin1String("result")).toObject()
                      .value(QLatin1String("action")).toString(),
              QString(QStringLiteral("decline")));
+
+    // The reconnect of the Streamable HTTP server: the disconnect + connect
+    // cycle of the agent starts a NEW MCP session. The session identifier
+    // and the protocol version of the transport belong to one connection,
+    // so the initialize request of the second connection carries NO session
+    // header of the session that is gone (the MCP servers refuse an
+    // initialize request with the session id of a closed session with the
+    // 400/404 status) and the tools of the server reach the tool bus again.
+    MrSpawner::ToolResult disconnected = m_mcpServerManager->disconnect(QStringLiteral("http_fixture"));
+    QVERIFY2(disconnected.isSuccessful(), qPrintable(disconnected.error));
+    QVERIFY(!server->isConnected());
+    QVERIFY(!m_toolManager->hasTool(QStringLiteral("http_fixture_add")));
+
+    const int initializeCount = m_httpFixture->initializeCount();
+    MrSpawner::ToolRequest reconnect;
+    reconnect.tool = QStringLiteral("http_fixture");
+    MrSpawner::ToolResult reconnected = m_mcpServerManager->connect(reconnect);
+    QVERIFY2(reconnected.isSuccessful(), qPrintable(reconnected.error));
+    QCOMPARE(m_httpFixture->initializeCount(), initializeCount + 1);
+    QVERIFY(!m_httpFixture->lastInitializeCarriedSession());
+    QVERIFY(server->isConnected());
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("http_fixture_add")));
 }
 
 void McpServersTest::stdioServerTransport() {
@@ -598,6 +651,57 @@ void McpServersTest::stdioServerTransport() {
     result = m_mcpServerManager->disconnect(QStringLiteral("no_such_server"));
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("Unknown MCP server")));
+}
+
+void McpServersTest::stdioReconnectShutdownWindow() {
+    // The stdio server that is started again INSIDE the shutdown window of
+    // the previous connection (the disconnect + connect cycle of the agent,
+    // the server process of the first connection is still in its 2 s
+    // terminate window): the process of the previous connection is retired
+    // (disconnected from the transport) before it is shut down, so its
+    // finished() signal does not close the new connection, its readyRead()
+    // does not read from the new process and the kill fallback of its
+    // shutdown window does not kill the new server process.
+    const auto server = m_mcpServerManager->server(QStringLiteral("stdio_fixture"));
+    QVERIFY(!server.isNull());
+    QVERIFY(!server->isConnected());
+
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("stdio_fixture");
+    MrSpawner::ToolResult result = m_mcpServerManager->connect(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(server->isConnected());
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
+
+    result = m_mcpServerManager->disconnect(QStringLiteral("stdio_fixture"));
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(!server->isConnected());
+
+    // The reconnect runs immediately: inside the shutdown window of the
+    // server process of the first connection.
+    result = m_mcpServerManager->connect(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(server->isConnected());
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
+
+    // The new server process carries the protocol of the MCP client: its
+    // tool is callable, so the kill fallback of the shutdown window of the
+    // retired process did not kill it and the finished() signal of it did
+    // not close the new connection.
+    MrSpawner::ToolRequest call;
+    call.tool = QStringLiteral("stdio_fixture_add");
+    call.parameters.insert(QLatin1String("a"), 5);
+    call.parameters.insert(QLatin1String("b"), 6);
+    MrSpawner::ToolResult executed = m_toolManager->execute(call);
+    QVERIFY2(executed.isSuccessful(), qPrintable(executed.error));
+    QCOMPARE(executed.output, QString(QStringLiteral("11")));
+
+    // The second disconnect closes the new connection again (the cleanup of
+    // the test) and its tools leave the tool bus.
+    MrSpawner::ToolResult disconnected = m_mcpServerManager->disconnect(QStringLiteral("stdio_fixture"));
+    QVERIFY2(disconnected.isSuccessful(), qPrintable(disconnected.error));
+    QVERIFY(!server->isConnected());
+    QVERIFY(!m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
 }
 
 void McpServersTest::toolBusExposure() {
@@ -666,6 +770,15 @@ void McpServersTest::connectServerTool() {
     MrSpawner::ToolRequest request;
     request.tool = QStringLiteral("mcp_connect_server");
 
+    // The schema of the tool has no "roots" field: the workspace roots that
+    // an MCP server sees are the roots of the USER configuration of the
+    // server, they are not a parameter of the model (a server that honours
+    // the roots - the filesystem servers of the MCP protocol - must not be
+    // given the whole file system by a tool call).
+    auto connectTool = m_toolManager->tool(QStringLiteral("mcp_connect_server"));
+    QVERIFY(!connectTool.isNull());
+    QVERIFY(!connectTool->parametersDescription().contains(QStringLiteral("roots")));
+
     // The tool without its required "name" parameter is an error result.
     MrSpawner::ToolResult result = m_toolManager->execute(request);
     QVERIFY(!result.isSuccessful());
@@ -704,4 +817,28 @@ void McpServersTest::connectServerTool() {
     QVERIFY2(disconnected.isSuccessful(), qPrintable(disconnected.error));
     QVERIFY(!server->isConnected());
     QVERIFY(!m_toolManager->hasTool(QStringLiteral("stdio_fixture_add")));
+
+    // The "roots" field of a tool call of the model does NOT change the
+    // workspace roots of the MCP server (see the roots/list assertion of the
+    // httpServerProtocol() test): the tool connects the server with the
+    // roots of its configuration and reports that the field of the call is
+    // ignored (the roots of a server that honours them are the scope of the
+    // user, not of the model).
+    request.parameters = QJsonObject();
+    request.parameters.insert(QLatin1String("name"), QStringLiteral("http_fixture"));
+    QJsonArray modelRoots;
+    modelRoots.append(QStringLiteral("file:///"));
+    request.parameters.insert(QLatin1String("roots"), modelRoots);
+    result = m_toolManager->execute(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(result.output.contains(QStringLiteral("is ignored")));
+
+    const auto httpServer = m_mcpServerManager->server(QStringLiteral("http_fixture"));
+    QVERIFY(!httpServer.isNull());
+    QVERIFY(httpServer->isConnected());
+
+    // The connection of the tool is closed again (the cleanup of the test).
+    MrSpawner::ToolResult httpDisconnected = m_mcpServerManager->disconnect(QStringLiteral("http_fixture"));
+    QVERIFY2(httpDisconnected.isSuccessful(), qPrintable(httpDisconnected.error));
+    QVERIFY(!httpServer->isConnected());
 }

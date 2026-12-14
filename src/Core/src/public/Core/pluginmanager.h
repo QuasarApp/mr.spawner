@@ -152,6 +152,43 @@ public:
      */
     QSharedPointer<IMcpServerManager> mcpServerManager() const;
 
+    /**
+     * @brief hasPendingInitialization true when a loaded plugin deferred start up work
+     * @return true when one of the loaded plugins reports deferred initialization
+     *         work (IPlugin::hasPendingInitialization()) that is not over yet
+     *
+     * A plugin defers the part of its start up that can only run in the
+     * event loop of the host application (the McpServers plugin connects the
+     * servers of its "autoConnect" configuration with a queued invocation
+     * after the plugin initialization). The host application runs its event
+     * loop while this method reports true and stops it with the
+     * deferredWorkFinished() signal of the manager.
+     */
+    bool hasPendingInitialization() const;
+
+signals:
+    /**
+     * @brief deferredWorkFinished the deferred start up work of the plugins settled
+     *
+     * The manager emits it when a plugin that reported deferred
+     * initialization work (IPlugin::hasPendingInitialization()) settled it
+     * with its own IPlugin::deferredWorkFinished() signal and no other
+     * plugin has deferred work any more, so the host application knows that
+     * its event loop has no deferred plugin work left.
+     */
+    void deferredWorkFinished();
+
+private slots:
+    /**
+     * @brief onPluginDeferredWorkFinished the deferred start up work of one plugin settled
+     *
+     * The handler of the IPlugin::deferredWorkFinished() signal of a loaded
+     * plugin: the manager reports the end of the deferred plugin work
+     * (deferredWorkFinished()) when no registered plugin has pending
+     * initialization work left.
+     */
+    void onPluginDeferredWorkFinished();
+
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginTools(const QString &pluginName);

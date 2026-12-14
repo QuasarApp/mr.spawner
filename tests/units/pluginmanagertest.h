@@ -46,6 +46,7 @@ protected:
     void toolManagerConnection();
     void skillManagerConnection();
     void mcpServerManagerConnection();
+    void deferredInitializationWork();
 };
 
 #endif // PLUGINMANAGERTEST_H

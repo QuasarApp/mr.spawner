@@ -14,6 +14,7 @@
 #include <QByteArray>
 #include <QHash>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QQueue>
 #include <QSet>
 #include <QSharedPointer>
@@ -33,15 +34,19 @@ namespace MrSpawner {
  * responses, the notifications and the server initiated requests of the
  * protocol.
  *
- * The session of the server is kept between the requests: the
- * "Mcp-Session-Id" response header of the initialize answer is captured
- * with the first answer bytes of the request (the response headers are
- * complete when the body arrives, so the session is known before the
- * initialize answer message itself is delivered) and it is sent with every
- * later request; the negotiated protocol version travels in the
- * "MCP-Protocol-Version" header. The extra HTTP headers of the server
- * configuration (the "headers" field, e.g. an Authorization header) are
- * sent with every request as well.
+ * The session of the server belongs to ONE connection of the transport: the
+ * "Mcp-Session-Id" response header of the initialize answer is captured with
+ * the first answer bytes of the request (the response headers are complete
+ * when the body arrives, so the session is known before the initialize answer
+ * message itself is delivered) and it is sent with every later request; the
+ * negotiated protocol version travels in the "MCP-Protocol-Version" header.
+ * The session and the protocol version are reset with the start() and the
+ * stop() of the transport, so a server that is connected again after a
+ * disconnect starts a NEW MCP session instead of sending the session
+ * identifier of the session that is gone (the MCP servers reject an
+ * initialize request with the session id of a closed session). The extra HTTP
+ * headers of the server configuration (the "headers" field, e.g. an
+ * Authorization header) are sent with every request as well.
  *
  * The requests run as asynchronous QNetworkAccessManager requests of the
  * plugin (the Qt classes are used directly, no wrapper class of them is
@@ -59,6 +64,14 @@ namespace MrSpawner {
  * server initiated request of the client primitives), in which the events
  * and the deletion of the replies are processed - a reply that is deleted
  * while its own signals are emitted crashes the Qt network stack.
+ *
+ * An HTTP error answer of ONE request does not tear the connection down: the
+ * request that the server refused is answered with a JSON-RPC error of the
+ * transport (the identifier of the refused request is echoed), a refused
+ * notification of the client is reported with the qWarning() logging of the
+ * transport and only a network failure of the server (or the end of its
+ * session - the 404 and the 410 answers of the Streamable HTTP transport) is
+ * a transport error that closes the connection of the agent.
  */
 class McpHttpTransport : public McpTransport {
     Q_OBJECT
@@ -130,16 +143,19 @@ private:
         int error = 0; //!< the network error of the answer (QNetworkReply::NoError)
         QString errorString; //!< the error string of the answer
         QString session; //!< the session identifier header of the answer
+        QJsonValue messageId; //!< the JSON-RPC identifier of the written message (undefined for a notification)
         bool finished = false; //!< true when the reply of the request finished
         bool queued = false; //!< true when the request is in the delivery queue
     };
 
     void sendPost(const QJsonObject &message);
     void captureSession(QNetworkReply *reply, RequestState *state);
+    void resetSession();
     void enqueueDelivery(quint64 requestId);
     void scheduleDelivery();
     void deliverPendingAnswers();
     void deliverAnswer(const RequestState &answer);
+    void deliverRequestFailure(const RequestState &answer);
     QByteArray parseEvents(const QByteArray &body);
     void deliverEvent(const QByteArray &event);
     QString headerValue(QNetworkReply *reply, const QString &name) const;
