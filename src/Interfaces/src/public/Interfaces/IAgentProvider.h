@@ -21,8 +21,9 @@ namespace MrSpawner {
  * plugin (see IPlugin) that implements this interface publishes its
  * agent through the agent() method: the plugin manager takes over the
  * provided agent after the plugin was loaded and initialized (it
- * connects the tool manager of the plugin manager with the agent) and
- * releases it again when the plugin is unloaded.
+ * connects the tool manager and the network protocol manager of the
+ * plugin manager with the agent) and releases it again when the plugin
+ * is unloaded.
  *
  * The AgentLoop plugin of the project implements both IPlugin and this
  * interface: it provides the agent loop (the state-decision API of the
@@ -61,8 +62,10 @@ public:
     /**
      * @brief agent the agent that the plugin provides
      *
-     * The plugin manager connects the tool manager of the plugin manager
-     * with the returned agent. The agent itself is kept alive by the
+     * The plugin manager connects the tool manager and the network
+     * protocol manager of the plugin manager with the returned agent, so
+     * the agent can execute its tool calls and query the AI model as
+     * soon as the loop starts. The agent itself is kept alive by the
      * plugin until it is shut down or unloaded.
      * @return the provided agent, a null QSharedPointer when the plugin
      *         has no agent

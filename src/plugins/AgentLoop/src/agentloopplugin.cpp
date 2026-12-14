@@ -55,7 +55,13 @@ bool AgentLoopPlugin::initialize() {
     m_agent = QSharedPointer<Agent>::create();
 
     setInitialized(true);
-    emit progress(QStringLiteral("The agent loop plugin is initialized"));
+
+    // The initialization of the plugin is reported through the log of the
+    // plugin (qInfo) and not through a progress signal of its own: the
+    // progress signal reports the progress of an in-flight work step
+    // (a model query, a tool call), not the lifecycle messages of a
+    // plugin.
+    qInfo() << QStringLiteral("The agent loop plugin is initialized");
     return true;
 }
 

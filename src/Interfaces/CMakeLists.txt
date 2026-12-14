@@ -20,7 +20,12 @@ file(GLOB_RECURSE SOURCE_CPP
 
 set(PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/public")
 
-add_library(${CURRENT_PROJECT} STATIC ${SOURCE_CPP})
+# The interfaces are built as a SHARED library: the mrspawner executable and
+# every plugin of the project use the same interfaces, so the process keeps a
+# single copy of them (the Q_OBJECT/Q_INTERFACES registration of the project
+# and the metatypes of the interface classes) instead of a copy inside every
+# plugin next to the copy of the executable.
+add_library(${CURRENT_PROJECT} SHARED ${SOURCE_CPP})
 
 target_link_libraries(${CURRENT_PROJECT} PUBLIC Qt${QT_VERSION_MAJOR}::Core)
 

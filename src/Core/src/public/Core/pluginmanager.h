@@ -123,10 +123,11 @@ public:
      *
      * The plugins that implement the IAgentProvider interface (the
      * AgentLoop plugin of the project) provide the agents of the agent
-     * loop. The tool manager of the plugin manager (see
-     * setToolManager) is connected with the provided agents, so the
-     * agents execute their tool calls with the tools of the loaded
-     * plugins.
+     * loop. The tool manager and the network protocol manager of the
+     * plugin manager (see setToolManager, setNetworkProtocolManager)
+     * are connected with the provided agents, so the agents execute
+     * their tool calls with the tools of the loaded plugins and query
+     * the AI model with the default protocol of the protocol manager.
      * @return the agent of the first registered agent provider, a null
      *         QSharedPointer when no loaded plugin provides an agent
      */

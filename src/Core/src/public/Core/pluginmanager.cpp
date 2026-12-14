@@ -355,6 +355,17 @@ void PluginManager::registerPluginAgent(const QSharedPointer<IPlugin> &plugin) {
         agent->setToolManager(m_toolManager);
     }
 
+    // The network protocol manager of the plugin manager is connected
+    // with the provided agent as well: the agent queries the AI model
+    // with the default protocol of the manager (the protocols of the
+    // loaded plugins are registered with it, see
+    // registerPluginProtocols()). Without this connection the provided
+    // agent has no model connection and its start() fails with the
+    // "no model connection" error.
+    if (m_protocolManager != nullptr) {
+        agent->setProtocolManager(m_protocolManager);
+    }
+
     m_pluginAgents.insert(plugin->name(), agent);
 }
 

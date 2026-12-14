@@ -22,9 +22,12 @@ file(GLOB_RECURSE SOURCE_CPP
 
 add_library(${CURRENT_PROJECT} MODULE ${SOURCE_CPP})
 
-# The plugin is built against the Core module (the Agent implementation
-# of the agent loop), the public interfaces of the project and Qt Core,
-# the base dependency of the project.
+# The plugin is built against the Core module (the Agent implementation of
+# the agent loop), the public interfaces of the project and Qt Core, the base
+# dependency of the project. Core and Interfaces are shared libraries, so the
+# plugin and the mrspawner executable run with the same copy of the project
+# code in the process: the plugin does not carry a second copy of Core (and
+# Interfaces) next to the copy of the executable.
 target_link_libraries(${CURRENT_PROJECT} PRIVATE Core Interfaces Qt${QT_VERSION_MAJOR}::Core)
 
 target_include_directories(${CURRENT_PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

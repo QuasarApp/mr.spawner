@@ -12,6 +12,7 @@
 #include "Interfaces/IAgent.h"
 
 #include <QList>
+#include <QSet>
 
 #include <limits>
 
@@ -31,8 +32,10 @@ namespace MrSpawner {
  *     queries the AI model through the connected protocol (or the
  *     default protocol of the connected protocol manager),
  *  3. the model decision is parsed: a JSON object with the "tool" key
- *     is a tool call (the Acting state), any other answer is the final
- *     answer of the task (the Completed state),
+ *     is a tool call (the Acting state), an answer that carries a
+ *     malformed tool call is an error of the decision step (it is
+ *     reported to the model as the observation), any other answer is
+ *     the final answer of the task (the Completed state),
  *  4. the tool call is executed with the tool manager and its result
  *     (the output or the error message) is appended to the context as
  *     the observation of the next decision step (the Observing state).
@@ -40,17 +43,27 @@ namespace MrSpawner {
  * The loop features:
  *  - streaming output: the response chunks of the model protocol are
  *     relayed to the response signal of the agent during the query,
- *  - cancellation: cancel() aborts the in-flight model query and tool
- *     call, the loop ends with the Cancelled state,
+ *  - cancellation: cancel() aborts the in-flight model query (the
+ *     protocol of the running query) and tool call, the loop ends with
+ *     the Cancelled state; a cancel that arrives when no loop runs is
+ *     ignored, so it never cancels a later run,
  *  - retries: a failed model query is retried up to maxRetries() times,
- *  - error recovery: a failed tool call (including an unknown tool) is
- *     reported to the model as the observation, so the model can
- *     self-correct in the next decision step,
+ *  - error recovery: a failed tool call (including an unknown tool), a
+ *     rejected tool call (a tool that needs the approval of the user)
+ *     and a malformed tool call decision are reported to the model as
+ *     the observation, so the model can self-correct in the next
+ *     decision step,
+ *  - tool approval: a tool that reports ITool::requiresApproval() runs
+ *     only with the approval of the user (setToolApproved, the
+ *     approvalRequested signal asks for it), the destructive tools of
+ *     the project and the tools of the servers that need the approval
+ *     never run without it,
  *  - iteration limit: the loop runs until the task is done - the default
  *     limit is unlimited (DefaultMaxIterations) and the loop stops with
  *     the Failed state only when the caller set a concrete limit
  *     (setMaxIterations) and the model does not complete the task within
- *     those steps.
+ *     those steps, or when the model answers with a malformed tool call
+ *     in every step (MaxInvalidDecisions).
  */
 class CORE_EXPORT Agent : public IAgent {
     Q_OBJECT
@@ -79,6 +92,9 @@ public:
     void setToolManager(IToolManager *toolManager) override;
     IToolManager *toolManager() const override;
 
+    void setToolApproved(const QString &toolName, bool approved) override;
+    bool isToolApproved(const QString &toolName) const override;
+
     void setProtocol(INetworkProtocol *protocol) override;
     INetworkProtocol *protocol() const override;
 
@@ -98,13 +114,42 @@ public:
     int messageCount() const override;
 
 private:
+    /**
+     * @brief The Decision kind of a parsed model answer
+     *
+     * The agent parses the answer of the model of a decision step as one
+     * of the three kinds: a valid tool call JSON object, an answer that
+     * was meant as a tool call but is malformed, or the final answer
+     * text of the task.
+     */
+    enum class Decision {
+        FinalAnswer,     //!< the answer is the final answer text of the task
+        ToolCall,        //!< the answer is a valid tool call JSON object
+        InvalidToolCall  //!< the answer looks like a tool call, but it is malformed
+    };
+
+    /**
+     * @brief MaxInvalidDecisions the number of invalid decisions the
+     * loop tolerates in a row before the task fails.
+     *
+     * A malformed tool call is reported to the model as the error
+     * observation, so the model can correct the decision; a model that
+     * answers with a malformed tool call in every step does not complete
+     * the task, so the loop stops with the Failed state after this many
+     * consecutive invalid decisions.
+     */
+    static constexpr int MaxInvalidDecisions = 3;
+
     void setState(AgentState newState);
+    void runLoop();
     ToolResult callModel(const QString &prompt);
-    bool parseDecision(const QString &decision, ToolRequest &request, QString &finalAnswer);
+    Decision parseDecision(const QString &decision, ToolRequest &request, QString &finalAnswer);
+    bool isToolCallAttempt(const QString &text) const;
+    bool toolRequiresApproval(const QString &toolName) const;
     QString buildPrompt() const;
     QString toolsDescription() const;
     void appendMessage(const ContextMessage &message);
-    bool finishCancelled();
+    void finishCancelled();
 
     AgentState m_state{AgentState::Idle};
     QString m_task;
@@ -120,6 +165,12 @@ private:
     bool m_running{false};
     bool m_cancelRequested{false};
     QString m_activeTool;
+    // The protocol of the in-flight model query (the connected protocol
+    // or the default protocol of the protocol manager): cancel() aborts
+    // the protocol that runs the query.
+    INetworkProtocol *m_activeProtocol{nullptr};
+    QSet<QString> m_approvedTools;
+    int m_invalidDecisions{0};
 };
 
 }

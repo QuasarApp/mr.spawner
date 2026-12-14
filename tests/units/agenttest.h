@@ -19,9 +19,10 @@
  * interface, issue #41): the tests drive the Core Agent implementation
  * with a scripted fake model protocol and fake tools and check the
  * state -> decision -> tool call -> observation cycle, the streaming
- * output, the cancellation, the retries and the error recovery of the
- * loop, and the AgentLoop plugin that provides the agent functionality
- * as a plugin.
+ * output, the cancellation, the retries, the tool approval and the
+ * error recovery of the loop (a failed tool call, a rejected tool call
+ * and a malformed tool call decision), and the AgentLoop plugin that
+ * provides the agent functionality as a plugin.
  */
 class AgentTest: public Test
 {
@@ -35,16 +36,23 @@ protected:
     void agentLoopCompletes();
     void agentStreamingOutput();
     void agentCancellationDuringToolCall();
-    void agentCancelBeforeStart();
+    void agentCancelWhenNoLoopRunsIsIgnored();
+    void agentCancelledRunDoesNotCancelTheNextRun();
     void agentModelRetries();
     void agentRetryExhausted();
     void agentToolErrorRecovery();
     void agentUnknownToolRecovery();
+    void agentToolRequiresApproval();
+    void agentToolApprovalRunsTheTool();
+    void agentMalformedToolCallIsFedBack();
+    void agentInvalidDecisionsFailTheTask();
     void agentIterationLimit();
     void agentRunsUntilTheTaskIsDone();
     void agentStateMetatypeIsRegisteredAutomatically();
     void agentRequiresModelConnection();
     void agentProtocolManagerQueries();
+    void agentCancelAbortsTheManagerProtocol();
+    void agentSystemPromptIsSentOnce();
     void agentPluginProvidesAgent();
 };
 

@@ -20,7 +20,13 @@ file(GLOB_RECURSE SOURCE_CPP
 
 set(PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/public")
 
-add_library(${CURRENT_PROJECT} STATIC ${SOURCE_CPP})
+# Core is built as a SHARED library: the mrspawner executable links it and
+# the plugins that need the project functions (the AgentLoop plugin links the
+# Agent implementation of the agent loop) link the same library, so the
+# process keeps a single copy of Core instead of a static copy inside every
+# plugin next to the copy of the executable. The CORE_EXPORT macro of
+# src/public/Core/global.h marks the exported classes of the library.
+add_library(${CURRENT_PROJECT} SHARED ${SOURCE_CPP})
 
 # Core implements the public interfaces of the project and is built
 # against Qt Core, the base dependency of the project.

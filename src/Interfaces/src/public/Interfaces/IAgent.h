@@ -51,12 +51,17 @@ enum class AgentState {
  * The loop features:
  *  - streaming output: the streamed chunks of the model answer are
  *    announced through the response signal while the loop runs,
- *  - cancellation: cancel() stops a running loop (the in-flight model
+ *  - cancellation: cancel() stops a RUNNING loop (the in-flight model
  *    query and tool call are aborted and the loop ends with the
- *    Cancelled state),
+ *    Cancelled state); a cancel that arrives when no loop runs is
+ *    ignored, so it never affects a later run,
  *  - retries and error recovery: a failed model call is retried
  *    (setMaxRetries) and a failed tool call is reported to the model as
- *    the observation, so the model can self-correct.
+ *    the observation, so the model can self-correct,
+ *  - tool approval: a tool that reports ITool::requiresApproval() runs
+ *    only with the approval of the user (setToolApproved()); without the
+ *    approval the tool call is rejected and the rejection is reported to
+ *    the model as the observation.
  *
  * The Core module provides the concrete implementation of this interface
  * (the Agent class), and the AgentLoop plugin of the project provides the
@@ -99,12 +104,14 @@ public:
     virtual bool start(const QString &task) = 0;
 
     /**
-     * @brief cancel stops a running agent loop.
+     * @brief cancel stops a RUNNING agent loop.
      * The method aborts the in-flight model query and tool call and the
      * loop ends with the Cancelled state and an aborted finished result.
-     * It is safe to call the method before the loop started (the next
-     * start() is cancelled immediately), after the loop finished and
-     * multiple times.
+     * The cancel request belongs to the running loop only: when no loop
+     * is running (before the first start() or after a finished run) the
+     * method does nothing and the next start() runs the task normally - a
+     * stray cancel never cancels a later run. It is safe to call the
+     * method during the loop and multiple times.
      */
     virtual void cancel() = 0;
 
@@ -120,6 +127,33 @@ public:
      * @return the tool manager or nullptr when no tool manager is connected
      */
     virtual IToolManager *toolManager() const = 0;
+
+    /**
+     * @brief setToolApproved grants or revokes the approval of a tool
+     * @param toolName the name of the tool (see ITool::name)
+     * @param approved true grants the approval of the tool, false
+     *        revokes a granted approval. The approval is the consent of
+     *        the user to run a tool that reports
+     *        ITool::requiresApproval(): the agent runs such a tool only
+     *        with the approval, a tool call without the approval is
+     *        rejected (ToolStatus::Rejected, the tool does not run) and
+     *        the rejection is reported to the model as the observation
+     *        of the next decision step.
+     *
+     * The approvals belong to the agent, not to a single run: an
+     * approved tool stays approved for the following runs of the tasks
+     * (setToolApproved(toolName, false) revokes it again).
+     */
+    virtual void setToolApproved(const QString &toolName, bool approved) = 0;
+
+    /**
+     * @brief isToolApproved the approval state of a tool
+     * @param toolName the name of the tool (see ITool::name)
+     * @return true when the user approved the tool with
+     *         setToolApproved(), false when the tool is not approved
+     *         (the default of every tool)
+     */
+    virtual bool isToolApproved(const QString &toolName) const = 0;
 
     /**
      * @brief setProtocol connects the network protocol to the agent
@@ -222,6 +256,19 @@ signals:
      *        answer text
      */
     void decisionMade(const QString &decision);
+
+    /**
+     * @brief approvalRequested the agent needs the approval of a tool
+     * @param toolName the name of the tool that the model decided to
+     *        call and that reports ITool::requiresApproval()
+     *
+     * The signal is emitted before the tool call step of the decision:
+     * the connected slot can grant the approval synchronously with
+     * setToolApproved() (the agent checks the approval again after the
+     * signal), so a UI can ask the user before the tool runs. Without
+     * the approval the tool call is rejected and the tool does not run.
+     */
+    void approvalRequested(const QString &toolName);
 
     /**
      * @brief response a streamed chunk of the model answer arrived
