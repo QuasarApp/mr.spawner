@@ -596,8 +596,9 @@ void PluginManagerTest::deferredInitializationWork() {
     QCOMPARE(spy.count(), 1);
 
     // A plugin that leaves the registry with its work unfinished does not
-    // report pending work any more (the host does not wait for a plugin
-    // that is gone).
+    // report pending work any more, and the manager tells the host
+    // application about the work that is given up on with it (the host does
+    // not wait for a plugin that is gone).
     QVERIFY(manager.unregisterPlugin(QStringLiteral("deferred-plugin")));
 
     const QSharedPointer<DummyDeferredPlugin> unfinished = QSharedPointer<DummyDeferredPlugin>::create();
@@ -606,7 +607,7 @@ void PluginManagerTest::deferredInitializationWork() {
     QVERIFY(manager.hasPendingInitialization());
     QVERIFY(manager.unregisterPlugin(QStringLiteral("deferred-plugin")));
     QVERIFY(!manager.hasPendingInitialization());
-    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.count(), 2);
 
     // The registered plugins are the ones of the registry again.
     QVERIFY(!manager.hasPlugin(QStringLiteral("deferred-plugin")));

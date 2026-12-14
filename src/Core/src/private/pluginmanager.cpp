@@ -106,6 +106,8 @@ bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
 }
 
 bool PluginManager::unregisterPlugin(const QString &pluginName) {
+    const QSharedPointer<IPlugin> removedPlugin = m_plugins.value(pluginName);
+
     if (m_plugins.remove(pluginName) == 0) {
         return false;
     }
@@ -115,6 +117,16 @@ bool PluginManager::unregisterPlugin(const QString &pluginName) {
     m_pluginProtocols.remove(pluginName);
     m_pluginSkills.remove(pluginName);
     m_pluginServers.remove(pluginName);
+
+    // The plugin that left the registry does not report its deferred start
+    // up work any more: when it had pending work, the work is given up on
+    // and the host application is told about it (a host that runs its event
+    // loop for the deferred plugin work is not left waiting for a plugin
+    // that is gone).
+    if (!removedPlugin.isNull() && removedPlugin->hasPendingInitialization()) {
+        emit deferredWorkFinished();
+    }
+
     emit pluginUnregistered(pluginName);
     return true;
 }

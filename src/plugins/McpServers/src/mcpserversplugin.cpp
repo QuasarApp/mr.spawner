@@ -183,33 +183,33 @@ bool McpServersPlugin::initialize() {
 }
 
 void McpServersPlugin::connectAutoConnectServers() {
+    const bool pending = m_pendingAutoConnect;
     m_pendingAutoConnect = false;
 
-    if (!isInitialized()) {
-        // The plugin was shut down before the queued connection ran: the
-        // servers of the plugin are gone.
-        return;
-    }
+    if (pending && isInitialized()) {
+        for (const auto &server : m_servers) {
+            if (!server->connection()->config().autoConnect || server->isConnected()) {
+                continue;
+            }
 
-    for (const auto &server : m_servers) {
-        if (!server->connection()->config().autoConnect || server->isConnected()) {
-            continue;
-        }
-
-        // A server that can not be connected is reported and does not block
-        // the other servers of the configuration.
-        const ToolResult result = server->connect(ToolRequest());
-        if (result.isSuccessful()) {
-            qInfo() << "The MCP server" << server->name() << "was connected:" << result.output;
-        } else {
-            qWarning() << "The MCP server" << server->name() << "was not connected:" << result.error;
+            // A server that can not be connected is reported and does not
+            // block the other servers of the configuration.
+            const ToolResult result = server->connect(ToolRequest());
+            if (result.isSuccessful()) {
+                qInfo() << "The MCP server" << server->name() << "was connected:" << result.output;
+            } else {
+                qWarning() << "The MCP server" << server->name() << "was not connected:" << result.error;
+            }
         }
     }
 
-    // The deferred start up work of the plugin is over: the host application
-    // that runs its event loop for it (see hasPendingInitialization()) can
-    // stop it now.
-    emit deferredWorkFinished();
+    if (pending) {
+        // The deferred start up work of the plugin is over (also when the
+        // plugin was shut down before the queued connection ran): the host
+        // application that runs its event loop for it (see
+        // hasPendingInitialization()) is not left waiting.
+        emit deferredWorkFinished();
+    }
 }
 
 bool McpServersPlugin::hasPendingInitialization() const {
@@ -218,7 +218,10 @@ bool McpServersPlugin::hasPendingInitialization() const {
 
 void McpServersPlugin::shutdown() {
     // The deferred "autoConnect" connections of a shut down plugin do not
-    // run any more (the servers of the plugin are gone with the shutdown).
+    // run any more (the servers of the plugin are gone with the shutdown):
+    // the pending work is settled here, so a host application that runs its
+    // event loop for it is not left waiting for work that is given up on.
+    const bool pendingAutoConnect = m_pendingAutoConnect;
     m_pendingAutoConnect = false;
 
     // Every connected MCP server is disconnected before the plugin is shut
@@ -234,6 +237,10 @@ void McpServersPlugin::shutdown() {
     m_gatewayTools.clear();
     m_configurationErrors.clear();
     setInitialized(false);
+
+    if (pendingAutoConnect) {
+        emit deferredWorkFinished();
+    }
 }
 
 QList<QSharedPointer<MCPServer>> McpServersPlugin::servers() const {
