@@ -1,6 +1,8 @@
 var annotated_dup =
 [
     [ "MrSpawner", "namespaceMrSpawner.html", [
+      [ "Agent", "classMrSpawner_1_1Agent.html", "classMrSpawner_1_1Agent" ],
+      [ "AgentLoopPlugin", "classMrSpawner_1_1AgentLoopPlugin.html", "classMrSpawner_1_1AgentLoopPlugin" ],
       [ "BaseTool", "classMrSpawner_1_1BaseTool.html", "classMrSpawner_1_1BaseTool" ],
       [ "BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", "classMrSpawner_1_1BaseToolsPlugin" ],
       [ "BinarySkill", "classMrSpawner_1_1BinarySkill.html", "classMrSpawner_1_1BinarySkill" ],
@@ -13,6 +15,7 @@ var annotated_dup =
       [ "FindFilesTool", "classMrSpawner_1_1FindFilesTool.html", "classMrSpawner_1_1FindFilesTool" ],
       [ "GrepSearchTool", "classMrSpawner_1_1GrepSearchTool.html", "classMrSpawner_1_1GrepSearchTool" ],
       [ "IAgent", "classMrSpawner_1_1IAgent.html", "classMrSpawner_1_1IAgent" ],
+      [ "IAgentProvider", "classMrSpawner_1_1IAgentProvider.html", "classMrSpawner_1_1IAgentProvider" ],
       [ "IContextStorage", "classMrSpawner_1_1IContextStorage.html", "classMrSpawner_1_1IContextStorage" ],
       [ "IMcpServerManager", "classMrSpawner_1_1IMcpServerManager.html", "classMrSpawner_1_1IMcpServerManager" ],
       [ "INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", "classMrSpawner_1_1INetworkProtocol" ],

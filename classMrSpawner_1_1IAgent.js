@@ -1,4 +1,30 @@
 var classMrSpawner_1_1IAgent =
 [
-    [ "~IAgent", "classMrSpawner_1_1IAgent.html#abe3e3671e0cf6ed9deeda644b8dd1351", null ]
+    [ "~IAgent", "classMrSpawner_1_1IAgent.html#abe3e3671e0cf6ed9deeda644b8dd1351", null ],
+    [ "IAgent", "classMrSpawner_1_1IAgent.html#aad0071d5e2a9471cc090dd1fa476a4ed", null ],
+    [ "approvalRequested", "classMrSpawner_1_1IAgent.html#af2eefda5037125cbfcb09d4489d9772a", null ],
+    [ "cancel", "classMrSpawner_1_1IAgent.html#ad6bd675047ff6a529727ed6d9c971d1b", null ],
+    [ "decisionMade", "classMrSpawner_1_1IAgent.html#a99d51b80cffdbada54067658f3622d72", null ],
+    [ "finished", "classMrSpawner_1_1IAgent.html#ad3e69f36f5a1df59190ce3d4899805bf", null ],
+    [ "isToolApproved", "classMrSpawner_1_1IAgent.html#a2af0bb98096dd5f1d6273d7cce8c617a", null ],
+    [ "maxIterations", "classMrSpawner_1_1IAgent.html#ab6df45e5b66da66542382d12f126054a", null ],
+    [ "maxRetries", "classMrSpawner_1_1IAgent.html#a35f4079411b3b2425422fc53465d2a53", null ],
+    [ "messageCount", "classMrSpawner_1_1IAgent.html#ac879923f395432b0e6a429af9c84bf62", null ],
+    [ "messages", "classMrSpawner_1_1IAgent.html#ae292353b8af30619e054ba8ae0230c2c", null ],
+    [ "protocol", "classMrSpawner_1_1IAgent.html#aa037af7c049acb2ea48b4619ea1ebddd", null ],
+    [ "protocolManager", "classMrSpawner_1_1IAgent.html#aeea83a1fd789591cebf64dcbd6fbe6a8", null ],
+    [ "response", "classMrSpawner_1_1IAgent.html#a112083a232a0c3d38cd5e8f8f12cecb8", null ],
+    [ "setMaxIterations", "classMrSpawner_1_1IAgent.html#abe228ff2b2e9327f1f6f8a008f7150b0", null ],
+    [ "setMaxRetries", "classMrSpawner_1_1IAgent.html#a63564d9a1526841a2019943ba5ae4128", null ],
+    [ "setProtocol", "classMrSpawner_1_1IAgent.html#ab2a991b44261e36a70f76ee4aae0bcb8", null ],
+    [ "setProtocolManager", "classMrSpawner_1_1IAgent.html#aaf7b2414caeabc83fad01fd14b9d200b", null ],
+    [ "setSystemPrompt", "classMrSpawner_1_1IAgent.html#a6b9cec9229f9763f69969eb57fb77455", null ],
+    [ "setToolApproved", "classMrSpawner_1_1IAgent.html#a1b26e3d95519afe69935e074654248b6", null ],
+    [ "setToolManager", "classMrSpawner_1_1IAgent.html#a7d3cca54cdf1746c673033865ff91994", null ],
+    [ "start", "classMrSpawner_1_1IAgent.html#afc88f46e65867e75e210b3b9ba6894ea", null ],
+    [ "state", "classMrSpawner_1_1IAgent.html#a811ddd9677cd2c4f82f523a2da6a5421", null ],
+    [ "stateChanged", "classMrSpawner_1_1IAgent.html#ab3c60e118bad5d65130af2f9db604810", null ],
+    [ "systemPrompt", "classMrSpawner_1_1IAgent.html#a5d193e8cba0164b6d6f93f59ef284dde", null ],
+    [ "task", "classMrSpawner_1_1IAgent.html#a69df2f26009e857eeffb6277c859749b", null ],
+    [ "toolManager", "classMrSpawner_1_1IAgent.html#acaf8b856d575e8ea04d9d4cacfb04938", null ]
 ];

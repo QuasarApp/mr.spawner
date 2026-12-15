@@ -1,0 +1,5 @@
+<map id="MrSpawner::Agent::setMaxRetries" name="MrSpawner::Agent::setMaxRetries">
+<area shape="rect" id="Node000001" title="setMaxRetries sets the retry limit of a failed model call" alt="" coords="5,5,202,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1Agent.html#a3cf1b9b083d9a398da87e444dbc706b4" title="maxRetries the retry limit of a failed model call" alt="" coords="250,14,473,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="202,25,237,27,232,28,202,30"/>
+</map>

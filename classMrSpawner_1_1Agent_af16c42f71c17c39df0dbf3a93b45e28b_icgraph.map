@@ -1,0 +1,5 @@
+<map id="MrSpawner::Agent::task" name="MrSpawner::Agent::task">
+<area shape="rect" id="Node000001" title="task the task the agent is working on" alt="" coords="232,5,408,33"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1Agent.html#a2b00a66a4c250dc06b4246e309a2be08" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,5,184,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,19,184,22,184,17,219,19"/>
+</map>

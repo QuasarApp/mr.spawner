@@ -14,6 +14,8 @@ var namespaceMrSpawner =
       [ "MaxReadChars", "namespaceMrSpawner_1_1ToolUtils.html#acbbef62be25a5261d9b47b5b200d1d40", null ],
       [ "MaxSearchFileSize", "namespaceMrSpawner_1_1ToolUtils.html#ad49429aebaecf6e74b281da782ad57b9", null ]
     ] ],
+    [ "Agent", "classMrSpawner_1_1Agent.html", "classMrSpawner_1_1Agent" ],
+    [ "AgentLoopPlugin", "classMrSpawner_1_1AgentLoopPlugin.html", "classMrSpawner_1_1AgentLoopPlugin" ],
     [ "BaseTool", "classMrSpawner_1_1BaseTool.html", "classMrSpawner_1_1BaseTool" ],
     [ "BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", "classMrSpawner_1_1BaseToolsPlugin" ],
     [ "BinarySkill", "classMrSpawner_1_1BinarySkill.html", "classMrSpawner_1_1BinarySkill" ],
@@ -26,6 +28,7 @@ var namespaceMrSpawner =
     [ "FindFilesTool", "classMrSpawner_1_1FindFilesTool.html", "classMrSpawner_1_1FindFilesTool" ],
     [ "GrepSearchTool", "classMrSpawner_1_1GrepSearchTool.html", "classMrSpawner_1_1GrepSearchTool" ],
     [ "IAgent", "classMrSpawner_1_1IAgent.html", "classMrSpawner_1_1IAgent" ],
+    [ "IAgentProvider", "classMrSpawner_1_1IAgentProvider.html", "classMrSpawner_1_1IAgentProvider" ],
     [ "IContextStorage", "classMrSpawner_1_1IContextStorage.html", "classMrSpawner_1_1IContextStorage" ],
     [ "IMcpServerManager", "classMrSpawner_1_1IMcpServerManager.html", "classMrSpawner_1_1IMcpServerManager" ],
     [ "INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", "classMrSpawner_1_1INetworkProtocol" ],
@@ -55,6 +58,15 @@ var namespaceMrSpawner =
     [ "ToolResult", "structMrSpawner_1_1ToolResult.html", "structMrSpawner_1_1ToolResult" ],
     [ "ToolSkillManager", "classMrSpawner_1_1ToolSkillManager.html", "classMrSpawner_1_1ToolSkillManager" ],
     [ "WriteFileTool", "classMrSpawner_1_1WriteFileTool.html", "classMrSpawner_1_1WriteFileTool" ],
+    [ "AgentState", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c", [
+      [ "Idle", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137cae599161956d626eda4cb0a5ffb85271c", null ],
+      [ "Thinking", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137cae067b6f4f09910ce519d4a9e1a76b1d6", null ],
+      [ "Acting", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca8753f70d7deb979607ef691619fe4bf7", null ],
+      [ "Observing", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137caf6b1c883e48aeeaacffd04aee6bd0265", null ],
+      [ "Completed", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca07ca5050e697392c9ed47e6453f1453f", null ],
+      [ "Failed", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137cad7c8c85bf79bbe1b7188497c32c3b0ca", null ],
+      [ "Cancelled", "namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137caa149e85a44aeec9140e92733d9ed694e", null ]
+    ] ],
     [ "MCPPurpose", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777", [
       [ "Unknown", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777a88183b946cc5f0e8c96b2e66e1c74a7e", null ],
       [ "Code", "namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777aca0dbad92a874b2f69b549293387925e", null ],

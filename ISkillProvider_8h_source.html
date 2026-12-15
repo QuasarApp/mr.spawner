@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,35 +128,39 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('ISkillProvider
 <div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#ifndef INTERFACES_ISKILLPROVIDER_H</span></div>
 <div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#define INTERFACES_ISKILLPROVIDER_H</span></div>
 <div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span> </div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#include &quot;<a class="code" href="Skill_8h.html">Interfaces/Skill.h</a>&quot;</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#include &quot;<a class="code" href="global_8h.html">Interfaces/global.h</a>&quot;</span></div>
 <div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span> </div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#include &lt;QList&gt;</span></div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#include &lt;QSharedPointer&gt;</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span> </div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespaceMrSpawner.html">MrSpawner</a> {</div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span></div>
-<div class="foldopen" id="foldopen00049" data-start="{" data-end="};">
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html">   49</a></span><span class="keyword">class </span><a class="code hl_class" href="classMrSpawner_1_1ISkillProvider.html">ISkillProvider</a> {</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="keyword">public</span>:</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html#a70f812691827bc6bbde3bb9f61ed7c73">   58</a></span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span> *<a class="code hl_variable" href="classMrSpawner_1_1ISkillProvider.html#a70f812691827bc6bbde3bb9f61ed7c73">PROVIDER_IID</a> = <span class="stringliteral">&quot;MrSpawner::ISkillProvider&quot;</span>;</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span> </div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html#a7d6c21706185151046e3e05465bb0fb5">   60</a></span>    <span class="keyword">virtual</span> <a class="code hl_function" href="classMrSpawner_1_1ISkillProvider.html#a7d6c21706185151046e3e05465bb0fb5">~ISkillProvider</a>() = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span></div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html#a834020d13f196c24f5f4e300e03dc78f">   70</a></span>    <span class="keyword">virtual</span> QList&lt;QSharedPointer&lt;Skill&gt;&gt; <a class="code hl_function" href="classMrSpawner_1_1ISkillProvider.html#a834020d13f196c24f5f4e300e03dc78f">skills</a>() <span class="keyword">const</span> = 0;</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>};</div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#include &quot;<a class="code" href="Skill_8h.html">Interfaces/Skill.h</a>&quot;</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span> </div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &lt;QList&gt;</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#include &lt;QSharedPointer&gt;</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span> </div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespaceMrSpawner.html">MrSpawner</a> {</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span></div>
+<div class="foldopen" id="foldopen00051" data-start="{" data-end="};">
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html">   51</a></span><span class="keyword">class </span><a class="code hl_define" href="global_8h.html#a753d108f8b6a3050de17f5f81ab6d566">INTERFACES_EXPORT</a> <a class="code hl_class" href="classMrSpawner_1_1ISkillProvider.html">ISkillProvider</a> {</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="keyword">public</span>:</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html#a70f812691827bc6bbde3bb9f61ed7c73">   60</a></span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span> *<a class="code hl_variable" href="classMrSpawner_1_1ISkillProvider.html#a70f812691827bc6bbde3bb9f61ed7c73">PROVIDER_IID</a> = <span class="stringliteral">&quot;MrSpawner::ISkillProvider&quot;</span>;</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span> </div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html#a7d6c21706185151046e3e05465bb0fb5">   62</a></span>    <span class="keyword">virtual</span> <a class="code hl_function" href="classMrSpawner_1_1ISkillProvider.html#a7d6c21706185151046e3e05465bb0fb5">~ISkillProvider</a>() = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1ISkillProvider.html#a834020d13f196c24f5f4e300e03dc78f">   72</a></span>    <span class="keyword">virtual</span> QList&lt;QSharedPointer&lt;Skill&gt;&gt; <a class="code hl_function" href="classMrSpawner_1_1ISkillProvider.html#a834020d13f196c24f5f4e300e03dc78f">skills</a>() <span class="keyword">const</span> = 0;</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>};</div>
 </div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span> </div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>}</div>
 <div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span> </div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>Q_DECLARE_INTERFACE(<a class="code hl_class" href="classMrSpawner_1_1ISkillProvider.html">MrSpawner::ISkillProvider</a>, <span class="stringliteral">&quot;MrSpawner::ISkillProvider&quot;</span>)</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>}</div>
 <div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span> </div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span><span class="preprocessor">#endif </span><span class="comment">// INTERFACES_ISKILLPROVIDER_H</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>Q_DECLARE_INTERFACE(<a class="code hl_class" href="classMrSpawner_1_1ISkillProvider.html">MrSpawner::ISkillProvider</a>, <span class="stringliteral">&quot;MrSpawner::ISkillProvider&quot;</span>)</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span> </div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span><span class="preprocessor">#endif </span><span class="comment">// INTERFACES_ISKILLPROVIDER_H</span></div>
 <div class="ttc" id="aSkill_8h_html"><div class="ttname"><a href="Skill_8h.html">Skill.h</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html">MrSpawner::ISkillProvider</a></div><div class="ttdoc">The ISkillProvider interface.</div><div class="ttdef"><b>Definition</b> <a href="#l00049">ISkillProvider.h:49</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html_a70f812691827bc6bbde3bb9f61ed7c73"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html#a70f812691827bc6bbde3bb9f61ed7c73">MrSpawner::ISkillProvider::PROVIDER_IID</a></div><div class="ttdeci">static constexpr const char * PROVIDER_IID</div><div class="ttdoc">PROVIDER_IID the identifier of the skill provider interface.</div><div class="ttdef"><b>Definition</b> <a href="#l00058">ISkillProvider.h:58</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html">MrSpawner::ISkillProvider</a></div><div class="ttdoc">The ISkillProvider interface.</div><div class="ttdef"><b>Definition</b> <a href="#l00051">ISkillProvider.h:51</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html_a70f812691827bc6bbde3bb9f61ed7c73"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html#a70f812691827bc6bbde3bb9f61ed7c73">MrSpawner::ISkillProvider::PROVIDER_IID</a></div><div class="ttdeci">static constexpr const char * PROVIDER_IID</div><div class="ttdoc">PROVIDER_IID the identifier of the skill provider interface.</div><div class="ttdef"><b>Definition</b> <a href="#l00060">ISkillProvider.h:60</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html_a7d6c21706185151046e3e05465bb0fb5"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html#a7d6c21706185151046e3e05465bb0fb5">MrSpawner::ISkillProvider::~ISkillProvider</a></div><div class="ttdeci">virtual ~ISkillProvider()=default</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html_a834020d13f196c24f5f4e300e03dc78f"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html#a834020d13f196c24f5f4e300e03dc78f">MrSpawner::ISkillProvider::skills</a></div><div class="ttdeci">virtual QList&lt; QSharedPointer&lt; Skill &gt; &gt; skills() const =0</div><div class="ttdoc">skills the skills that the plugin provides</div></div>
-<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="core_8cpp_source.html#l00013">core.cpp:13</a></div></div>
+<div class="ttc" id="aglobal_8h_html"><div class="ttname"><a href="global_8h.html">global.h</a></div></div>
+<div class="ttc" id="aglobal_8h_html_a753d108f8b6a3050de17f5f81ab6d566"><div class="ttname"><a href="global_8h.html#a753d108f8b6a3050de17f5f81ab6d566">INTERFACES_EXPORT</a></div><div class="ttdeci">#define INTERFACES_EXPORT</div><div class="ttdef"><b>Definition</b> <a href="global_8h_source.html#l00032">global.h:32</a></div></div>
+<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="agent_8cpp_source.html#l00016">agent.cpp:16</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

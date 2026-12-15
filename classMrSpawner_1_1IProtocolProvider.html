@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -164,12 +164,12 @@ Static Public Attributes</h2></td></tr>
 <div class="line"><span class="keyword">public</span>:</div>
 <div class="line">    QList&lt;QSharedPointer&lt;MrSpawner::INetworkProtocol&gt;&gt; <a class="code hl_function" href="#afc4e6f778b25692b4c6b2763aadeb9f7">protocols</a>()<span class="keyword"> const override </span>{ ... }</div>
 <div class="line">};</div>
-<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html"><div class="ttname"><a href="classMrSpawner_1_1IPlugin.html">MrSpawner::IPlugin</a></div><div class="ttdoc">The IPlugin interface.</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00058">IPlugin.h:58</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1IProtocolProvider_html"><div class="ttname"><a href="classMrSpawner_1_1IProtocolProvider.html">MrSpawner::IProtocolProvider</a></div><div class="ttdoc">The IProtocolProvider interface.</div><div class="ttdef"><b>Definition</b> <a href="IProtocolProvider_8h_source.html#l00050">IProtocolProvider.h:50</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html"><div class="ttname"><a href="classMrSpawner_1_1IPlugin.html">MrSpawner::IPlugin</a></div><div class="ttdoc">The IPlugin interface.</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00060">IPlugin.h:60</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IProtocolProvider_html"><div class="ttname"><a href="classMrSpawner_1_1IProtocolProvider.html">MrSpawner::IProtocolProvider</a></div><div class="ttdoc">The IProtocolProvider interface.</div><div class="ttdef"><b>Definition</b> <a href="IProtocolProvider_8h_source.html#l00052">IProtocolProvider.h:52</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IProtocolProvider_html_afc4e6f778b25692b4c6b2763aadeb9f7"><div class="ttname"><a href="#afc4e6f778b25692b4c6b2763aadeb9f7">MrSpawner::IProtocolProvider::protocols</a></div><div class="ttdeci">virtual QList&lt; QSharedPointer&lt; INetworkProtocol &gt; &gt; protocols() const =0</div><div class="ttdoc">protocols the network protocols that the plugin provides</div></div>
 </div><!-- fragment --><p>The plugin manager detects the protocol providers with qobject_cast&lt;MrSpawner::IProtocolProvider *&gt;(), which works through the Q_INTERFACES() registration of the Qt plugin system. </p>
 
-<p class="definition">Definition at line <a class="el" href="IProtocolProvider_8h_source.html#l00050">50</a> of file <a class="el" href="IProtocolProvider_8h_source.html">IProtocolProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IProtocolProvider_8h_source.html#l00052">52</a> of file <a class="el" href="IProtocolProvider_8h_source.html">IProtocolProvider.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a16a3b6dbf4bc57e05cbe2b3c1fa3874d" name="a16a3b6dbf4bc57e05cbe2b3c1fa3874d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a16a3b6dbf4bc57e05cbe2b3c1fa3874d">&#9670;&#160;</a></span>~IProtocolProvider()</h2>
@@ -251,7 +251,7 @@ Static Public Attributes</h2></td></tr>
 <p>PROVIDER_IID the identifier of the protocol provider interface. </p>
 <p>The IID is the identifier that links the plugin (Q_INTERFACES/Q_PLUGIN_METADATA) and the interface (Q_DECLARE_INTERFACE) together in the Qt plugin system. </p>
 
-<p class="definition">Definition at line <a class="el" href="IProtocolProvider_8h_source.html#l00059">59</a> of file <a class="el" href="IProtocolProvider_8h_source.html">IProtocolProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IProtocolProvider_8h_source.html#l00061">61</a> of file <a class="el" href="IProtocolProvider_8h_source.html">IProtocolProvider.h</a>.</p>
 
 </div>
 </div>

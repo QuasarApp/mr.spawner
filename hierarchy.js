@@ -2,7 +2,9 @@ var hierarchy =
 [
     [ "MrSpawner::LlamaService::Config", "structMrSpawner_1_1LlamaService_1_1Config.html", null ],
     [ "MrSpawner::ContextMessage", "structMrSpawner_1_1ContextMessage.html", null ],
-    [ "MrSpawner::IAgent", "classMrSpawner_1_1IAgent.html", null ],
+    [ "MrSpawner::IAgentProvider", "classMrSpawner_1_1IAgentProvider.html", [
+      [ "MrSpawner::AgentLoopPlugin", "classMrSpawner_1_1AgentLoopPlugin.html", null ]
+    ] ],
     [ "MrSpawner::IProtocolProvider", "classMrSpawner_1_1IProtocolProvider.html", [
       [ "MrSpawner::LlamaCppPlugin", "classMrSpawner_1_1LlamaCppPlugin.html", null ]
     ] ],
@@ -15,6 +17,9 @@ var hierarchy =
     ] ],
     [ "QObject", null, [
       [ "MrSpawner::ContextSession", "classMrSpawner_1_1ContextSession.html", null ],
+      [ "MrSpawner::IAgent", "classMrSpawner_1_1IAgent.html", [
+        [ "MrSpawner::Agent", "classMrSpawner_1_1Agent.html", null ]
+      ] ],
       [ "MrSpawner::IContextStorage", "classMrSpawner_1_1IContextStorage.html", [
         [ "MrSpawner::ContextStorage", "classMrSpawner_1_1ContextStorage.html", null ]
       ] ],
@@ -24,6 +29,7 @@ var hierarchy =
       ] ],
       [ "MrSpawner::INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", null ],
       [ "MrSpawner::IPlugin", "classMrSpawner_1_1IPlugin.html", [
+        [ "MrSpawner::AgentLoopPlugin", "classMrSpawner_1_1AgentLoopPlugin.html", null ],
         [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ],
         [ "MrSpawner::BinarySkillsPlugin", "classMrSpawner_1_1BinarySkillsPlugin.html", null ],
         [ "MrSpawner::LlamaCppPlugin", "classMrSpawner_1_1LlamaCppPlugin.html", null ],

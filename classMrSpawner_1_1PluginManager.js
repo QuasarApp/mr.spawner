@@ -1,6 +1,8 @@
 var classMrSpawner_1_1PluginManager =
 [
     [ "PluginManager", "classMrSpawner_1_1PluginManager.html#ab0f299eef8a5066582b17b16651b6468", null ],
+    [ "agent", "classMrSpawner_1_1PluginManager.html#abb54be8984fb991e26845c20d70ab138", null ],
+    [ "agents", "classMrSpawner_1_1PluginManager.html#aedc1f1bf78d50fd60f0f1fb9d0307f67", null ],
     [ "hasPlugin", "classMrSpawner_1_1PluginManager.html#a3ffd79668cd41c9d4c062fb4b2f311c0", null ],
     [ "loadPlugin", "classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199", null ],
     [ "loadPlugins", "classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532", null ],

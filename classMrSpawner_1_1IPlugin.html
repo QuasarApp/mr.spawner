@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,17 +128,19 @@ Inheritance diagram for MrSpawner::IPlugin:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1IPlugin__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1IPlugin_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1IPlugin_inherit__map" id="aMrSpawner_1_1IPlugin_inherit__map">
-<area shape="rect" title="The IPlugin interface." alt="" coords="370,126,517,578"/>
-<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="5,645,202,919"/>
-<area shape="poly" title=" " alt="" coords="359,450,216,627,201,647,197,644,212,624,362,446"/>
-<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html" title="The BinarySkillsPlugin class." alt="" coords="226,634,435,930"/>
-<area shape="poly" title=" " alt="" coords="382,590,371,636,367,633,379,594"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html" title="The LlamaCppPlugin class." alt="" coords="459,634,655,930"/>
-<area shape="poly" title=" " alt="" coords="508,590,521,635,516,634,506,594"/>
-<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="680,626,893,938"/>
-<area shape="poly" title=" " alt="" coords="527,450,670,624,682,642,677,640,666,627,526,455"/>
-<area shape="rect" title=" " alt="" coords="412,5,475,78"/>
-<area shape="poly" title=" " alt="" coords="444,90,446,127,441,125,443,95"/>
+<area shape="rect" title="The IPlugin interface." alt="" coords="482,126,628,578"/>
+<area shape="rect" href="classMrSpawner_1_1AgentLoopPlugin.html" title="The AgentLoopPlugin class." alt="" coords="5,645,206,919"/>
+<area shape="poly" title=" " alt="" coords="468,414,348,510,282,567,220,628,202,647,198,644,216,624,278,563,344,506,471,410"/>
+<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="230,645,427,919"/>
+<area shape="poly" title=" " alt="" coords="477,503,402,647,398,644,473,507"/>
+<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html" title="The BinarySkillsPlugin class." alt="" coords="451,634,659,930"/>
+<area shape="poly" title=" " alt="" coords="556,590,557,636,553,633,554,595"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html" title="The LlamaCppPlugin class." alt="" coords="683,634,880,930"/>
+<area shape="poly" title=" " alt="" coords="637,502,707,635,702,634,634,507"/>
+<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="904,626,1118,938"/>
+<area shape="poly" title=" " alt="" coords="641,410,765,507,832,564,894,624,907,639,902,638,890,628,828,568,762,511,640,416"/>
+<area shape="rect" title=" " alt="" coords="524,5,586,78"/>
+<area shape="poly" title=" " alt="" coords="556,90,558,127,552,125,554,95"/>
 </map>
 </div>
 <div class="dynheader">
@@ -217,18 +219,18 @@ Protected Member Functions</h2></td></tr>
 <div class="line">    QString <a class="code hl_function" href="#ae406e9451c2ee9c5c22cb4c0561d2e89">version</a>()<span class="keyword"> const override </span>{ <span class="keywordflow">return</span> <span class="stringliteral">&quot;1.0.0&quot;</span>; }</div>
 <div class="line">    <span class="keywordtype">bool</span> <a class="code hl_function" href="#a44a025d9122de7a813602375758138f9">initialize</a>()<span class="keyword"> override </span>{ <span class="keywordflow">return</span> <span class="keyword">true</span>; }</div>
 <div class="line">};</div>
-<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html"><div class="ttname"><a href="classMrSpawner_1_1IPlugin.html">MrSpawner::IPlugin</a></div><div class="ttdoc">The IPlugin interface.</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00058">IPlugin.h:58</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_a40458ab8a8d66cf190d4c132f22706ee"><div class="ttname"><a href="#a40458ab8a8d66cf190d4c132f22706ee">MrSpawner::IPlugin::IPlugin</a></div><div class="ttdeci">IPlugin(QObject *parent=nullptr)</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00216">IPlugin.h:216</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html"><div class="ttname"><a href="classMrSpawner_1_1IPlugin.html">MrSpawner::IPlugin</a></div><div class="ttdoc">The IPlugin interface.</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00060">IPlugin.h:60</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_a40458ab8a8d66cf190d4c132f22706ee"><div class="ttname"><a href="#a40458ab8a8d66cf190d4c132f22706ee">MrSpawner::IPlugin::IPlugin</a></div><div class="ttdeci">IPlugin(QObject *parent=nullptr)</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00218">IPlugin.h:218</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_a44a025d9122de7a813602375758138f9"><div class="ttname"><a href="#a44a025d9122de7a813602375758138f9">MrSpawner::IPlugin::initialize</a></div><div class="ttdeci">virtual bool initialize()=0</div><div class="ttdoc">initialize initializes the plugin</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_a8ec7037bce43bdb8091e8e987f736528"><div class="ttname"><a href="#a8ec7037bce43bdb8091e8e987f736528">MrSpawner::IPlugin::description</a></div><div class="ttdeci">virtual QString description() const =0</div><div class="ttdoc">description the description of the plugin</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_ab857578e0e70cd0de6fb61da0707129c"><div class="ttname"><a href="#ab857578e0e70cd0de6fb61da0707129c">MrSpawner::IPlugin::name</a></div><div class="ttdeci">virtual QString name() const =0</div><div class="ttdoc">name the unique name of the plugin</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_ae406e9451c2ee9c5c22cb4c0561d2e89"><div class="ttname"><a href="#ae406e9451c2ee9c5c22cb4c0561d2e89">MrSpawner::IPlugin::version</a></div><div class="ttdeci">virtual QString version() const =0</div><div class="ttdoc">version the version of the plugin</div></div>
-<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="core_8cpp_source.html#l00013">core.cpp:13</a></div></div>
+<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="agent_8cpp_source.html#l00016">agent.cpp:16</a></div></div>
 </div><!-- fragment --><p>The Q_OBJECT, Q_PLUGIN_METADATA() and Q_INTERFACES() macros are the plugin registration of the Qt plugin system: Q_PLUGIN_METADATA() embeds the plugin metadata into the plugin library and Q_INTERFACES() tells the Qt plugin system that the plugin implements this interface.</p>
 <p>The plugin library is loaded with a QPluginLoader and the returned root component is cast to this interface with qobject_cast&lt;MrSpawner::IPlugin *&gt;(). The Q_DECLARE_INTERFACE() declaration below registers the interface in the Qt plugin system, so the cast works across module boundaries.</p>
 <p><a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a> is a QObject, the Qt base class of the project: the agent calls <a class="el" href="#a44a025d9122de7a813602375758138f9" title="initialize initializes the plugin">initialize()</a> after a plugin has been loaded and <a class="el" href="#a97623c2ea1540347c118c6f340862a0b" title="shutdown shuts the plugin down">shutdown()</a> before the plugin library is unloaded. </p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00058">58</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00060">60</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a23f092b7c42679e4c35cb68408752c82" name="a23f092b7c42679e4c35cb68408752c82"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a23f092b7c42679e4c35cb68408752c82">&#9670;&#160;</a></span>~IPlugin()</h2>
@@ -278,21 +280,23 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00216">216</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00218">218</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1IPlugin_a40458ab8a8d66cf190d4c132f22706ee_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IPlugin_a40458ab8a8d66cf190d4c132f22706ee_icgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1IPlugin_a40458ab8a8d66cf190d4c132f22706ee_icgraph" id="aclassMrSpawner_1_1IPlugin_a40458ab8a8d66cf190d4c132f22706ee_icgraph">
-<area shape="rect" title=" " alt="" coords="285,109,431,154"/>
-<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html#a2c6dacc093fb5140040bc9b7e4990820" title=" " alt="" coords="17,5,225,50"/>
-<area shape="poly" title=" " alt="" coords="307,102,236,65,207,53,206,48,238,60,312,100"/>
-<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html#aabe73ee22e2433b8ff03978bce6184bd" title=" " alt="" coords="11,75,231,119"/>
-<area shape="poly" title=" " alt="" coords="267,119,232,116,231,110,272,118"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html#a7fb91a0d80e07cb179a17705a1b5ce5c" title=" " alt="" coords="17,144,225,189"/>
-<area shape="poly" title=" " alt="" coords="267,145,226,154,225,149,272,144"/>
-<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#ae3a1d6eb21bc02304dc08822bdf4e586" title=" " alt="" coords="5,213,237,258"/>
-<area shape="poly" title=" " alt="" coords="312,162,238,203,207,215,205,210,236,199,307,163"/>
+<area shape="rect" title=" " alt="" coords="285,144,431,189"/>
+<area shape="rect" href="classMrSpawner_1_1AgentLoopPlugin.html#a7a93a6bfa96745eeba1b95b26ac05b4a" title=" " alt="" coords="15,5,227,50"/>
+<area shape="poly" title=" " alt="" coords="323,133,284,98,235,65,212,53,211,48,238,60,287,94,328,133"/>
+<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html#a2c6dacc093fb5140040bc9b7e4990820" title=" " alt="" coords="17,75,225,119"/>
+<area shape="poly" title=" " alt="" coords="268,142,200,123,200,117,273,140"/>
+<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html#aabe73ee22e2433b8ff03978bce6184bd" title=" " alt="" coords="11,144,231,189"/>
+<area shape="poly" title=" " alt="" coords="267,167,232,169,231,164,272,165"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html#a7fb91a0d80e07cb179a17705a1b5ce5c" title=" " alt="" coords="17,213,225,258"/>
+<area shape="poly" title=" " alt="" coords="268,193,201,215,199,210,273,191"/>
+<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#ae3a1d6eb21bc02304dc08822bdf4e586" title=" " alt="" coords="5,283,237,327"/>
+<area shape="poly" title=" " alt="" coords="328,198,287,239,238,273,212,285,210,280,235,268,284,234,323,201"/>
 </map>
 </div>
 
@@ -325,9 +329,9 @@ Here is the caller graph for this function:</div>
 <p>data the Mr.Spawner specific metadata of the plugin </p>
 <p>The plugin specific data, for example the configuration that the plugin needs at start up. It should match the data stored under PLUGIN_JSON_KEY in the plugin metadata JSON file. </p><dl class="section return"><dt>Returns</dt><dd>the plugin data, defaults to an empty object </dd></dl>
 
-<p>Reimplemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#afdd147bb6f09c2d8bd0cb13b3a7036aa">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a6fd9620be6176cc34dd7038089d49586">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#abf22d02953ed4a292b4bab4c6ba94001">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#af3054ec2d8c335c3fd340c4c173b1b68">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#a0b97fffd85a6db8daf9767a1c0be4c6b">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#afdd147bb6f09c2d8bd0cb13b3a7036aa">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a6fd9620be6176cc34dd7038089d49586">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#abf22d02953ed4a292b4bab4c6ba94001">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#af3054ec2d8c335c3fd340c4c173b1b68">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00132">132</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00134">134</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -375,7 +379,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the data value or an undefined QJsonValue variant when the key is unknown </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00150">150</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00152">152</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -415,7 +419,7 @@ Here is the call graph for this function:</div>
 <p>description the description of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the plugin description </dd></dl>
 
-<p>Implemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#ab8250d2eaaa48734cb2c8a6c9ed4f1cd">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a9e216c952674ebc5d137877d79e0082b">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#ac5c30d7aff37dc46d27d540dd2676423">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a2a2d04dab8a30e09b7fd8613748255d9">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Implemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#ad39cd5b28cc3fb2bebc7aa3b118cdd4a">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#ab8250d2eaaa48734cb2c8a6c9ed4f1cd">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a9e216c952674ebc5d137877d79e0082b">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#ac5c30d7aff37dc46d27d540dd2676423">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a2a2d04dab8a30e09b7fd8613748255d9">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
 </div>
 </div>
@@ -445,7 +449,7 @@ Here is the call graph for this function:</div>
 <p>displayName a short human readable name of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the display name, defaults to <a class="el" href="#ab857578e0e70cd0de6fb61da0707129c" title="name the unique name of the plugin">name()</a> </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00092">92</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00094">94</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -485,7 +489,7 @@ Here is the call graph for this function:</div>
 <p>error the last error of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the error message, e.g. the reason why <a class="el" href="#a44a025d9122de7a813602375758138f9" title="initialize initializes the plugin">initialize()</a> failed </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00188">188</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00190">190</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -531,7 +535,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the plugin data contains the key </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00141">141</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00143">143</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -571,7 +575,7 @@ Here is the call graph for this function:</div>
 <p>initialize initializes the plugin </p>
 <p>The agent calls this method after the plugin library has been loaded. The plugin should do its start up work here, e.g. register its tools. On failure the plugin must store the reason with <a class="el" href="#a123be1d0afd1c5881a40543d92f7dec6" title="setError sets the last error of the plugin">setError()</a> and return false. </p><dl class="section return"><dt>Returns</dt><dd>true when the plugin was initialized successfully </dd></dl>
 
-<p>Implemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a65d366a6fa91e0406ceeac0951acea25">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Implemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#a954ebe0317fc17663389fe79f1aae930">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a65d366a6fa91e0406ceeac0951acea25">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
 </div>
 </div>
@@ -601,7 +605,7 @@ Here is the call graph for this function:</div>
 <p>isInitialized true if the plugin was initialized </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the plugin set the initialized state </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00180">180</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00182">182</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 
 </div>
 </div>
@@ -631,9 +635,9 @@ Here is the call graph for this function:</div>
 <p>license the license of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the plugin license, defaults to an empty string </dd></dl>
 
-<p>Reimplemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a81c6201018008ac42f93c75f4025f5aa">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#af32870b54cc4a7d2a442ad80dd884ae7">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a996d7f1c5f038cad3c4f858b7ed81929">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#ad0cb222fba5d45b70c95538ed92c5a78">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a81c6201018008ac42f93c75f4025f5aa">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#af32870b54cc4a7d2a442ad80dd884ae7">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a996d7f1c5f038cad3c4f858b7ed81929">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00120">120</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00122">122</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 
 </div>
 </div>
@@ -663,7 +667,7 @@ Here is the call graph for this function:</div>
 <p>name the unique name of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the plugin name, e.g. "web_search" </dd></dl>
 
-<p>Implemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a8e14d424cd27fe86335cc13c24bd3ced">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#aa0cd04fa7fbad5aba7e4210c9685555d">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#a8c8f77fc1847ed1aa3c845a1217e4551">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#ad8fae943a4ff1330a6bb6655011172fc">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Implemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#ac94e099e3a94d9f2ca632956f138e537">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a8e14d424cd27fe86335cc13c24bd3ced">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#aa0cd04fa7fbad5aba7e4210c9685555d">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#a8c8f77fc1847ed1aa3c845a1217e4551">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#ad8fae943a4ff1330a6bb6655011172fc">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -755,7 +759,7 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00212">212</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00214">214</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -800,29 +804,33 @@ Here is the call graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00204">204</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00206">206</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1IPlugin_aff02dd9dcda55e8e664038f9132c1b6e_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IPlugin_aff02dd9dcda55e8e664038f9132c1b6e_icgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1IPlugin_aff02dd9dcda55e8e664038f9132c1b6e_icgraph" id="aclassMrSpawner_1_1IPlugin_aff02dd9dcda55e8e664038f9132c1b6e_icgraph">
-<area shape="rect" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,248,424,293"/>
-<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5" title="initialize initializes the plugin" alt="" coords="14,5,221,50"/>
-<area shape="poly" title=" " alt="" coords="335,233,319,195,296,149,266,103,228,64,212,53,210,48,231,60,270,100,301,146,324,192,340,234"/>
-<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html#a65d366a6fa91e0406ceeac0951acea25" title="initialize initializes the plugin" alt="" coords="8,75,227,119"/>
-<area shape="poly" title=" " alt="" coords="325,235,284,184,258,157,228,134,209,123,207,117,231,129,261,153,288,180,330,235"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f" title="initialize initializes the plugin" alt="" coords="14,144,221,189"/>
-<area shape="poly" title=" " alt="" coords="300,241,229,203,200,192,199,187,231,199,305,239"/>
-<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,213,230,258"/>
-<area shape="poly" title=" " alt="" coords="260,258,231,255,229,250,265,256"/>
-<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,283,221,327"/>
-<area shape="poly" title=" " alt="" coords="260,285,223,292,221,287,264,282"/>
-<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0" title="shutdown shuts the plugin down" alt="" coords="8,352,227,397"/>
-<area shape="poly" title=" " alt="" coords="300,303,231,342,201,354,198,349,229,337,304,299"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2" title="shutdown shuts the plugin down" alt="" coords="14,421,221,466"/>
-<area shape="poly" title=" " alt="" coords="330,304,288,361,261,388,231,411,209,423,207,418,228,407,258,384,284,357,325,307"/>
-<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,491,230,535"/>
-<area shape="poly" title=" " alt="" coords="340,305,324,348,301,395,270,441,231,480,212,493,210,488,228,476,266,437,296,392,319,346,336,309"/>
+<area shape="rect" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,317,424,362"/>
+<area shape="rect" href="classMrSpawner_1_1AgentLoopPlugin.html#a954ebe0317fc17663389fe79f1aae930" title="initialize initializes the plugin" alt="" coords="12,5,223,50"/>
+<area shape="poly" title=" " alt="" coords="341,302,328,249,307,185,274,120,253,90,228,64,214,53,213,48,231,60,257,87,278,117,312,183,334,248,346,303"/>
+<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5" title="initialize initializes the plugin" alt="" coords="14,75,221,119"/>
+<area shape="poly" title=" " alt="" coords="335,303,319,264,296,218,266,173,228,134,212,122,210,117,231,130,270,169,301,215,324,262,340,303"/>
+<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html#a65d366a6fa91e0406ceeac0951acea25" title="initialize initializes the plugin" alt="" coords="8,144,227,189"/>
+<area shape="poly" title=" " alt="" coords="325,305,284,253,258,226,228,203,209,192,207,187,231,199,261,222,288,249,330,304"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f" title="initialize initializes the plugin" alt="" coords="14,213,221,258"/>
+<area shape="poly" title=" " alt="" coords="300,310,229,273,200,261,199,256,231,268,305,308"/>
+<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,283,230,327"/>
+<area shape="poly" title=" " alt="" coords="260,328,231,324,229,319,265,325"/>
+<area shape="rect" href="classMrSpawner_1_1AgentLoopPlugin.html#ae3c32706e2ea8c8d94e3760eb319e607" title="shutdown shuts the plugin down" alt="" coords="12,352,223,397"/>
+<area shape="poly" title=" " alt="" coords="260,354,225,361,222,356,264,351"/>
+<area shape="rect" href="classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,421,221,466"/>
+<area shape="poly" title=" " alt="" coords="300,372,231,411,201,423,198,419,229,407,304,369"/>
+<area shape="rect" href="classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0" title="shutdown shuts the plugin down" alt="" coords="8,491,227,535"/>
+<area shape="poly" title=" " alt="" coords="329,373,288,430,261,457,231,481,209,492,206,488,228,476,258,453,284,426,326,377"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2" title="shutdown shuts the plugin down" alt="" coords="14,560,221,605"/>
+<area shape="poly" title=" " alt="" coords="339,374,324,418,301,464,270,510,231,550,213,562,210,557,228,546,266,507,296,461,319,415,336,379"/>
+<area shape="rect" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,629,230,674"/>
+<area shape="poly" title=" " alt="" coords="345,375,334,431,312,496,278,562,257,592,231,619,215,631,212,626,228,615,253,589,274,559,307,494,328,430,342,379"/>
 </map>
 </div>
 
@@ -854,9 +862,9 @@ Here is the caller graph for this function:</div>
 <p>shutdown shuts the plugin down </p>
 <p>The agent calls this method before the plugin library is unloaded. The default implementation does nothing; plugins that allocate resources or register tools override it to clean up the work of <a class="el" href="#a44a025d9122de7a813602375758138f9" title="initialize initializes the plugin">initialize()</a>. </p>
 
-<p>Reimplemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#ae3c32706e2ea8c8d94e3760eb319e607">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00173">173</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00175">175</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 
 </div>
 </div>
@@ -886,9 +894,9 @@ Here is the caller graph for this function:</div>
 <p>vendor the vendor/author of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the plugin vendor, defaults to an empty string </dd></dl>
 
-<p>Reimplemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a6407f59efaa8dcce39707dffa2db6652">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a1d6a2b5557f7fdcaec8726446ef56ebe">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#a624e0ed6e1eb068d5f24f5b8e7093fd2">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a647006e97420dcdd52ce3785a3621c96">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#ad6145d5314aadd9f5043c88894e2a114">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a6407f59efaa8dcce39707dffa2db6652">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a1d6a2b5557f7fdcaec8726446ef56ebe">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#a624e0ed6e1eb068d5f24f5b8e7093fd2">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a647006e97420dcdd52ce3785a3621c96">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00112">112</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00114">114</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 
 </div>
 </div>
@@ -918,7 +926,7 @@ Here is the caller graph for this function:</div>
 <p>version the version of the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the plugin version, e.g. "1.0.0" </dd></dl>
 
-<p>Implemented in <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a76a77239e5acf88f85c4c096568d65ab">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a609122196e62e900b80538d754662744">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#a4749cd6b407eeea78c41af5933e0e1c5">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a416114cf748fee333895daf28cb09684">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
+<p>Implemented in <a class="el" href="classMrSpawner_1_1AgentLoopPlugin.html#a86ba3c50bf0712e56aadcc714278bcea">MrSpawner::AgentLoopPlugin</a>, <a class="el" href="classMrSpawner_1_1BaseToolsPlugin.html#a76a77239e5acf88f85c4c096568d65ab">MrSpawner::BaseToolsPlugin</a>, <a class="el" href="classMrSpawner_1_1BinarySkillsPlugin.html#a609122196e62e900b80538d754662744">MrSpawner::BinarySkillsPlugin</a>, <a class="el" href="classMrSpawner_1_1LlamaCppPlugin.html#a4749cd6b407eeea78c41af5933e0e1c5">MrSpawner::LlamaCppPlugin</a>, and <a class="el" href="classMrSpawner_1_1PromptBasedSkillsPlugin.html#a416114cf748fee333895daf28cb09684">MrSpawner::PromptBasedSkillsPlugin</a>.</p>
 
 </div>
 </div>
@@ -946,7 +954,7 @@ Here is the caller graph for this function:</div>
 <p>PLUGIN_IID the identifier of the plugin interface in the Qt plugin system. </p>
 <p>The IID is the identifier that links the plugin (Q_PLUGIN_METADATA) and the interface (Q_DECLARE_INTERFACE) together in the Qt plugin system. </p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00068">68</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00070">70</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 
 </div>
 </div>
@@ -973,7 +981,7 @@ Here is the caller graph for this function:</div>
 <p>PLUGIN_JSON_KEY the key of the Mr.Spawner specific data in the plugin metadata. </p>
 <p>The plugin metadata JSON file (Q_PLUGIN_METADATA FILE) is embedded in the plugin library and can be queried with QPluginLoader::metaData() without loading the plugin. The Mr.Spawner specific plugin data is stored under this key. </p>
 
-<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00078">78</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPlugin_8h_source.html#l00080">80</a> of file <a class="el" href="IPlugin_8h_source.html">IPlugin.h</a>.</p>
 
 </div>
 </div>

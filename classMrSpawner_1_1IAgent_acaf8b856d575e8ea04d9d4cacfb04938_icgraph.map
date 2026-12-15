@@ -1,0 +1,5 @@
+<map id="MrSpawner::IAgent::toolManager" name="MrSpawner::IAgent::toolManager">
+<area shape="rect" id="Node000001" title="toolManager the connected tool manager" alt="" coords="206,5,358,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IAgent.html#a7d3cca54cdf1746c673033865ff91994" title="setToolManager connects the tool manager to the agent" alt="" coords="5,5,158,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>

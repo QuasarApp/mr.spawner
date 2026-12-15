@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.18.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MrSpawner: src/Core/src/private/toolmanager.cpp File Reference</title>
+<title>MrSpawner: src/Core/src/public/Core/toolmanager.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="dynsections.js"></script>
 <script type="text/javascript" src="codefolding.js"></script>
@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -126,43 +126,46 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('toolmanager_8c
 </div><div class="textblock"><div class="dynheader">
 Include dependency graph for toolmanager.cpp:</div>
 <div class="dyncontent">
-<div class="center"><img src="toolmanager_8cpp__incl.png" border="0" usemap="#asrc_2Core_2src_2private_2toolmanager_8cpp" loading="lazy" alt=""/></div>
-<map name="asrc_2Core_2src_2private_2toolmanager_8cpp" id="asrc_2Core_2src_2private_2toolmanager_8cpp">
-<area shape="rect" title=" " alt="" coords="271,5,418,50"/>
-<area shape="rect" href="toolmanager_8h.html" title=" " alt="" coords="270,98,419,126"/>
-<area shape="poly" title=" " alt="" coords="346,48,347,83,342,81,344,53"/>
-<area shape="rect" href="ToolRequest_8h.html" title=" " alt="" coords="458,325,639,353"/>
-<area shape="poly" title=" " alt="" coords="418,36,484,51,554,77,588,95,620,117,648,142,672,172,681,193,680,215,673,235,660,255,624,291,585,319,583,314,620,287,656,252,668,233,675,214,676,194,668,175,645,146,617,121,585,100,552,82,482,56,419,41"/>
-<area shape="rect" href="ToolResult_8h.html" title=" " alt="" coords="5,325,175,353"/>
-<area shape="poly" title=" " alt="" coords="282,52,222,82,153,125,119,151,89,181,63,214,43,250,40,267,45,283,66,314,61,315,40,285,35,267,38,248,59,211,85,177,116,147,150,120,220,78,286,49"/>
-<area shape="rect" title=" " alt="" coords="53,249,175,277"/>
-<area shape="poly" title=" " alt="" coords="307,52,237,104,197,138,161,175,141,206,127,236,122,234,137,203,157,172,193,134,233,100,310,49"/>
-<area shape="rect" title=" " alt="" coords="732,98,786,126"/>
-<area shape="poly" title=" " alt="" coords="419,38,557,63,715,95,720,98,715,99,713,101,556,68,419,44"/>
-<area shape="rect" title=" " alt="" coords="551,174,658,201"/>
-<area shape="poly" title=" " alt="" coords="391,124,546,168,541,170,391,129"/>
-<area shape="rect" href="IToolManager_8h.html" title=" " alt="" coords="250,174,439,201"/>
-<area shape="poly" title=" " alt="" coords="346,124,347,159,342,157,343,129"/>
-<area shape="rect" title=" " alt="" coords="331,401,401,428"/>
-<area shape="poly" title=" " alt="" coords="298,128,267,147,252,160,240,175,218,222,212,264,221,306,246,351,260,368,278,381,319,402,314,401,275,385,256,372,241,354,216,307,206,264,213,221,236,172,248,156,264,143,303,125"/>
-<area shape="poly" title=" " alt="" coords="295,128,247,148,196,176,161,206,134,238,130,235,157,202,192,171,244,143,299,125"/>
-<area shape="rect" title=" " alt="" coords="463,174,528,201"/>
-<area shape="poly" title=" " alt="" coords="372,124,457,166,452,167,372,129"/>
-<area shape="rect" href="ITool_8h.html" title=" " alt="" coords="250,249,383,277"/>
-<area shape="poly" title=" " alt="" coords="341,200,329,236,325,233,338,204"/>
-<area shape="poly" title=" " alt="" coords="361,199,382,221,398,248,405,286,402,323,393,358,381,388,377,384,388,357,396,322,399,286,393,250,378,224,360,204"/>
-<area shape="poly" title=" " alt="" coords="302,204,171,247,169,242,305,200"/>
-<area shape="rect" title=" " alt="" coords="458,249,551,277"/>
-<area shape="poly" title=" " alt="" coords="373,199,465,242,460,243,373,205"/>
-<area shape="poly" title=" " alt="" coords="358,275,495,319,490,320,358,280"/>
-<area shape="poly" title=" " alt="" coords="324,275,343,324,361,387,356,385,338,326,321,280"/>
-<area shape="poly" title=" " alt="" coords="274,280,146,322,144,317,278,275"/>
-<area shape="rect" title=" " alt="" coords="255,325,328,353"/>
-<area shape="poly" title=" " alt="" coords="314,276,303,312,299,308,310,279"/>
-<area shape="rect" title=" " alt="" coords="498,401,599,428"/>
-<area shape="poly" title=" " alt="" coords="551,351,551,387,547,383,547,355"/>
-<area shape="poly" title=" " alt="" coords="519,353,413,397,412,392,513,354"/>
-<area shape="poly" title=" " alt="" coords="140,351,318,398,315,402,139,356"/>
+<div class="center"><img src="toolmanager_8cpp__incl.png" border="0" usemap="#asrc_2Core_2src_2public_2Core_2toolmanager_8cpp" loading="lazy" alt=""/></div>
+<map name="asrc_2Core_2src_2public_2Core_2toolmanager_8cpp" id="asrc_2Core_2src_2public_2Core_2toolmanager_8cpp">
+<area shape="rect" title=" " alt="" coords="562,5,731,50"/>
+<area shape="rect" href="toolmanager_8h.html" title=" " alt="" coords="572,98,721,126"/>
+<area shape="poly" title=" " alt="" coords="648,48,649,84,644,81,645,53"/>
+<area shape="rect" href="ToolRequest_8h.html" title=" " alt="" coords="5,325,187,353"/>
+<area shape="poly" title=" " alt="" coords="560,40,466,62,415,79,367,100,327,124,288,151,217,211,159,269,118,315,114,311,155,265,214,207,285,147,324,119,364,96,413,74,464,57,565,38"/>
+<area shape="rect" href="ToolResult_8h.html" title=" " alt="" coords="211,325,381,353"/>
+<area shape="poly" title=" " alt="" coords="560,44,502,63,436,89,374,126,347,149,324,175,306,208,297,243,295,279,295,311,290,308,289,279,292,243,301,206,319,172,343,145,371,121,434,84,500,58,564,42"/>
+<area shape="rect" title=" " alt="" coords="712,249,834,277"/>
+<area shape="poly" title=" " alt="" coords="679,48,709,70,738,99,764,134,781,173,785,205,782,236,778,232,780,205,776,174,759,136,734,103,705,74,679,53"/>
+<area shape="rect" title=" " alt="" coords="938,98,992,126"/>
+<area shape="poly" title=" " alt="" coords="731,47,921,95,926,99,921,99,919,101,731,52"/>
+<area shape="rect" title=" " alt="" coords="333,174,440,201"/>
+<area shape="poly" title=" " alt="" coords="598,127,449,172,447,167,603,125"/>
+<area shape="rect" href="IToolManager_8h.html" title=" " alt="" coords="552,174,741,201"/>
+<area shape="poly" title=" " alt="" coords="648,124,649,159,644,157,645,128"/>
+<area shape="rect" title=" " alt="" coords="481,401,551,428"/>
+<area shape="poly" title=" " alt="" coords="691,124,752,147,812,181,836,201,852,225,857,250,849,278,824,313,792,341,755,364,716,381,636,404,567,413,566,408,635,398,714,376,753,359,789,337,820,309,844,276,852,250,847,227,832,205,809,185,749,152,691,129"/>
+<area shape="poly" title=" " alt="" coords="686,123,723,143,741,156,756,172,770,202,775,235,770,233,765,204,751,175,737,160,720,147,686,129"/>
+<area shape="rect" title=" " alt="" coords="464,174,528,201"/>
+<area shape="poly" title=" " alt="" coords="617,127,538,169,535,164,622,125"/>
+<area shape="rect" href="global_8h.html" title=" " alt="" coords="553,325,695,353"/>
+<area shape="poly" title=" " alt="" coords="647,200,630,311,626,308,643,203"/>
+<area shape="rect" href="ITool_8h.html" title=" " alt="" coords="450,249,582,277"/>
+<area shape="poly" title=" " alt="" coords="626,201,554,244,551,239,621,203"/>
+<area shape="poly" title=" " alt="" coords="656,199,697,279,712,323,713,341,709,354,679,382,642,400,603,411,566,415,566,410,602,405,640,395,676,378,704,351,708,340,707,324,693,282,653,204"/>
+<area shape="poly" title=" " alt="" coords="670,199,741,242,735,241,669,205"/>
+<area shape="rect" title=" " alt="" coords="334,249,426,277"/>
+<area shape="poly" title=" " alt="" coords="597,203,442,248,440,243,601,201"/>
+<area shape="poly" title=" " alt="" coords="536,275,595,316,590,316,535,280"/>
+<area shape="poly" title=" " alt="" coords="449,279,187,324,186,319,450,273"/>
+<area shape="poly" title=" " alt="" coords="518,275,518,386,514,383,514,279"/>
+<area shape="poly" title=" " alt="" coords="479,277,351,322,349,317,474,278"/>
+<area shape="rect" title=" " alt="" coords="405,325,478,353"/>
+<area shape="poly" title=" " alt="" coords="505,276,467,316,464,312,500,279"/>
+<area shape="rect" title=" " alt="" coords="46,401,146,428"/>
+<area shape="poly" title=" " alt="" coords="98,351,99,386,93,384,94,355"/>
+<area shape="poly" title=" " alt="" coords="172,351,467,402,465,407,171,356"/>
+<area shape="poly" title=" " alt="" coords="336,351,469,396,464,397,335,356"/>
 </map>
 </div>
 </div>
@@ -185,7 +188,7 @@ Namespaces</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="dir_a2f0e5642e47e7ed59fe0f0829eafb5f.html">Core</a></li><li class="navelem"><a href="dir_f6fd320475cde563e2f5aa80a47890a0.html">src</a></li><li class="navelem"><a href="dir_c38616fea58cd620aec0fc7e7a009c84.html">private</a></li><li class="navelem"><a href="toolmanager_8cpp.html">toolmanager.cpp</a></li>
+    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="dir_a2f0e5642e47e7ed59fe0f0829eafb5f.html">Core</a></li><li class="navelem"><a href="dir_f6fd320475cde563e2f5aa80a47890a0.html">src</a></li><li class="navelem"><a href="dir_9223124766159a26ec0d3a13ba5725fe.html">public</a></li><li class="navelem"><a href="dir_c2189743c43228241b1291794e50426a.html">Core</a></li><li class="navelem"><a href="toolmanager_8cpp.html">toolmanager.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
   </ul>
 </div>

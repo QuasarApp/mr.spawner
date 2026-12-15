@@ -1,3 +1,5 @@
 <map id="MrSpawner::IAgent" name="MrSpawner::IAgent">
-<area shape="rect" id="Node000001" title="The IAgent interface is the main public interface of the AI agent." alt="" coords="5,5,139,78"/>
+<area shape="rect" id="Node000001" title="The IAgent interface is the main public contract of the AI agent." alt="" coords="5,126,150,444"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="46,5,109,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,90,80,126,75,126,78,95"/>
 </map>

@@ -1,0 +1,5 @@
+<map id="MrSpawner::IAgent::state" name="MrSpawner::IAgent::state">
+<area shape="rect" id="Node000001" title="state the current state of the agent loop" alt="" coords="206,5,358,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IAgent.html#ab3c60e118bad5d65130af2f9db604810" title="stateChanged the state of the agent loop changed" alt="" coords="5,5,158,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>

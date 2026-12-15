@@ -1,0 +1,5 @@
+<map id="MrSpawner::Agent::setSystemPrompt" name="MrSpawner::Agent::setSystemPrompt">
+<area shape="rect" id="Node000001" title="setSystemPrompt sets the system prompt of the agent" alt="" coords="5,5,223,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1Agent.html#a07e30369d0eb8411d4e5dd78d6188f8c" title="systemPrompt the system prompt of the agent" alt="" coords="271,5,467,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="223,25,258,28,253,28,223,30"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="MrSpawner::IAgent::protocol" name="MrSpawner::IAgent::protocol">
+<area shape="rect" id="Node000001" title="protocol the connected network protocol" alt="" coords="206,5,358,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IAgent.html#ab2a991b44261e36a70f76ee4aae0bcb8" title="setProtocol connects the network protocol to the agent" alt="" coords="5,5,158,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>

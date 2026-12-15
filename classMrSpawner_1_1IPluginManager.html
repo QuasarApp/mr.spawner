@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -185,7 +185,7 @@ Protected Member Functions</h2></td></tr>
 <p>A plugin is a shared library that implements the <a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a> interface and is registered with the Qt plugin system (Q_PLUGIN_METADATA() + Q_INTERFACES()). The manager loads the plugin library with a QPluginLoader, casts the root component to <a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a> with qobject_cast&lt;MrSpawner::IPlugin *&gt;(), calls initialize() and keeps the plugin registered until <a class="el" href="#a56da9e8c564aefd53b7503703b231bdf" title="unloadPlugin shuts the plugin down and unloads its library">unloadPlugin()</a> shuts the plugin down and unloads the plugin library again (QPluginLoader::unload()).</p>
 <p><a class="el" href="classMrSpawner_1_1IPluginManager.html" title="The IPluginManager interface.">IPluginManager</a> is a QObject, the Qt base class of the project: registry changes are announced to the agent through the pluginRegistered and pluginUnregistered signals. </p>
 
-<p class="definition">Definition at line <a class="el" href="IPluginManager_8h_source.html#l00041">41</a> of file <a class="el" href="IPluginManager_8h_source.html">IPluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPluginManager_8h_source.html#l00043">43</a> of file <a class="el" href="IPluginManager_8h_source.html">IPluginManager.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ac8e8678c9bb7d2800be2b83f4c145bbd" name="ac8e8678c9bb7d2800be2b83f4c145bbd"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac8e8678c9bb7d2800be2b83f4c145bbd">&#9670;&#160;</a></span>~IPluginManager()</h2>
@@ -235,7 +235,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IPluginManager_8h_source.html#l00142">142</a> of file <a class="el" href="IPluginManager_8h_source.html">IPluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IPluginManager_8h_source.html#l00144">144</a> of file <a class="el" href="IPluginManager_8h_source.html">IPluginManager.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">

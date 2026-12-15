@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -121,6 +121,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('pluginmanager_
 <div class="textblock"><code>#include &quot;Core/global.h&quot;</code><br />
 <code>#include &quot;<a class="el" href="IPluginManager_8h_source.html">Interfaces/IPluginManager.h</a>&quot;</code><br />
 <code>#include &lt;QHash&gt;</code><br />
+<code>#include &lt;QList&gt;</code><br />
 <code>#include &lt;QSharedPointer&gt;</code><br />
 <code>#include &lt;QString&gt;</code><br />
 </div><div class="textblock"><div class="dynheader">
@@ -128,30 +129,35 @@ Include dependency graph for pluginmanager.h:</div>
 <div class="dyncontent">
 <div class="center"><img src="pluginmanager_8h__incl.png" border="0" usemap="#asrc_2Core_2src_2public_2Core_2pluginmanager_8h" loading="lazy" alt=""/></div>
 <map name="asrc_2Core_2src_2public_2Core_2pluginmanager_8h" id="asrc_2Core_2src_2public_2Core_2pluginmanager_8h">
-<area shape="rect" title=" " alt="" coords="451,5,620,50"/>
-<area shape="rect" title=" " alt="" coords="164,98,272,126"/>
-<area shape="poly" title=" " alt="" coords="449,52,284,96,282,91,453,49"/>
-<area shape="rect" href="IPluginManager_8h.html" title=" " alt="" coords="296,98,498,126"/>
-<area shape="poly" title=" " alt="" coords="501,49,433,92,431,87,496,52"/>
-<area shape="rect" title=" " alt="" coords="329,249,398,277"/>
-<area shape="poly" title=" " alt="" coords="557,48,584,81,607,120,614,142,617,163,614,184,604,203,591,214,573,224,523,239,414,259,413,254,522,234,571,219,588,210,600,200,609,182,612,163,609,143,602,123,579,84,555,53"/>
-<area shape="rect" title=" " alt="" coords="468,174,590,201"/>
-<area shape="poly" title=" " alt="" coords="536,48,532,159,528,157,533,52"/>
-<area shape="rect" title=" " alt="" coords="664,98,729,126"/>
-<area shape="poly" title=" " alt="" coords="579,48,660,91,655,91,578,53"/>
-<area shape="rect" href="IPlugin_8h.html" title=" " alt="" coords="129,174,275,201"/>
-<area shape="poly" title=" " alt="" coords="359,127,252,170,250,165,364,125"/>
-<area shape="poly" title=" " alt="" coords="380,125,358,148,340,175,337,190,339,205,349,237,344,235,333,206,332,189,336,173,354,145,376,127"/>
-<area shape="poly" title=" " alt="" coords="421,124,495,166,489,166,420,129"/>
-<area shape="rect" title=" " alt="" coords="350,174,443,201"/>
-<area shape="poly" title=" " alt="" coords="398,124,399,159,394,157,395,128"/>
-<area shape="rect" title=" " alt="" coords="5,249,79,277"/>
-<area shape="poly" title=" " alt="" coords="175,204,85,245,83,240,172,200"/>
-<area shape="rect" title=" " alt="" coords="102,249,203,277"/>
-<area shape="poly" title=" " alt="" coords="196,201,172,238,168,234,191,203"/>
-<area shape="poly" title=" " alt="" coords="231,199,324,242,319,243,230,204"/>
-<area shape="rect" title=" " alt="" coords="227,249,305,277"/>
-<area shape="poly" title=" " alt="" coords="215,199,247,238,242,237,212,204"/>
+<area shape="rect" title=" " alt="" coords="568,5,737,50"/>
+<area shape="rect" title=" " alt="" coords="226,98,333,126"/>
+<area shape="poly" title=" " alt="" coords="565,49,348,98,347,93,570,46"/>
+<area shape="rect" href="IPluginManager_8h.html" title=" " alt="" coords="357,98,559,126"/>
+<area shape="poly" title=" " alt="" coords="603,50,504,94,502,89,598,52"/>
+<area shape="rect" title=" " alt="" coords="495,249,564,277"/>
+<area shape="poly" title=" " alt="" coords="663,48,674,82,681,121,680,163,675,184,665,203,648,222,627,237,581,256,579,250,625,232,645,218,661,200,670,182,675,163,676,122,669,83,660,53"/>
+<area shape="rect" title=" " alt="" coords="529,174,651,201"/>
+<area shape="poly" title=" " alt="" coords="646,49,603,161,599,157,642,52"/>
+<area shape="rect" title=" " alt="" coords="726,98,790,126"/>
+<area shape="poly" title=" " alt="" coords="681,48,732,89,726,88,680,53"/>
+<area shape="rect" title=" " alt="" coords="815,98,869,126"/>
+<area shape="poly" title=" " alt="" coords="703,48,803,93,798,93,702,53"/>
+<area shape="rect" href="global_8h.html" title=" " alt="" coords="5,249,148,277"/>
+<area shape="poly" title=" " alt="" coords="373,127,264,151,214,163,179,176,134,206,99,240,96,236,131,202,177,171,212,158,263,145,378,125"/>
+<area shape="rect" href="IPlugin_8h.html" title=" " alt="" coords="190,174,336,201"/>
+<area shape="poly" title=" " alt="" coords="426,125,313,170,311,165,421,127"/>
+<area shape="poly" title=" " alt="" coords="441,125,422,143,406,162,397,181,398,191,401,200,413,211,432,222,484,246,478,245,430,227,410,215,397,203,392,192,392,180,401,159,418,139,436,127"/>
+<area shape="poly" title=" " alt="" coords="482,124,556,166,550,166,481,129"/>
+<area shape="rect" title=" " alt="" coords="412,174,504,201"/>
+<area shape="poly" title=" " alt="" coords="460,124,460,159,456,156,456,128"/>
+<area shape="poly" title=" " alt="" coords="232,202,124,246,123,241,227,202"/>
+<area shape="rect" title=" " alt="" coords="172,249,245,277"/>
+<area shape="poly" title=" " alt="" coords="256,201,229,239,226,235,251,203"/>
+<area shape="rect" title=" " alt="" coords="269,249,369,277"/>
+<area shape="poly" title=" " alt="" coords="274,199,303,238,298,236,272,204"/>
+<area shape="poly" title=" " alt="" coords="311,199,483,248,478,249,310,205"/>
+<area shape="rect" title=" " alt="" coords="394,249,471,277"/>
+<area shape="poly" title=" " alt="" coords="294,199,391,243,386,243,293,204"/>
 </map>
 </div>
 </div><div class="textblock"><div class="dynheader">
@@ -160,12 +166,12 @@ This graph shows which files directly or indirectly include this file:</div>
 <div class="center"><img src="pluginmanager_8h__dep__incl.png" border="0" usemap="#asrc_2Core_2src_2public_2Core_2pluginmanager_8hdep" loading="lazy" alt=""/></div>
 <map name="asrc_2Core_2src_2public_2Core_2pluginmanager_8hdep" id="asrc_2Core_2src_2public_2Core_2pluginmanager_8hdep">
 <area shape="rect" title=" " alt="" coords="177,5,345,50"/>
-<area shape="rect" href="core_8cpp.html" title=" " alt="" coords="5,106,162,134"/>
-<area shape="poly" title=" " alt="" coords="208,58,110,108,108,104,202,57"/>
-<area shape="rect" href="pluginmanager_8cpp.html" title=" " alt="" coords="186,98,336,143"/>
+<area shape="rect" href="core_8cpp.html" title=" " alt="" coords="5,98,146,143"/>
+<area shape="poly" title=" " alt="" coords="205,56,121,100,118,95,200,58"/>
+<area shape="rect" href="pluginmanager_8cpp.html" title=" " alt="" coords="169,98,352,143"/>
 <area shape="poly" title=" " alt="" coords="263,64,263,99,259,96,259,68"/>
-<area shape="rect" href="main_8cpp.html" title=" " alt="" coords="360,106,541,134"/>
-<area shape="poly" title=" " alt="" coords="321,54,425,106,420,106,319,60"/>
+<area shape="rect" href="main_8cpp.html" title=" " alt="" coords="377,106,558,134"/>
+<area shape="poly" title=" " alt="" coords="325,54,440,106,435,106,324,59"/>
 </map>
 </div>
 </div>

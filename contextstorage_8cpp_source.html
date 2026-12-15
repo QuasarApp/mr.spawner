@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.18.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MrSpawner: src/Core/src/private/contextstorage.cpp Source File</title>
+<title>MrSpawner: src/Core/src/public/Core/contextstorage.cpp Source File</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="dynsections.js"></script>
 <script type="text/javascript" src="codefolding.js"></script>
@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -454,7 +454,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('contextstorage
 <div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>}</div>
 <div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span> </div>
 <div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>}</div>
-<div class="ttc" id="aclassMrSpawner_1_1ContextSession_html"><div class="ttname"><a href="classMrSpawner_1_1ContextSession.html">MrSpawner::ContextSession</a></div><div class="ttdoc">The ContextSession class.</div><div class="ttdef"><b>Definition</b> <a href="ContextSession_8h_source.html#l00033">ContextSession.h:33</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1ContextSession_html"><div class="ttname"><a href="classMrSpawner_1_1ContextSession.html">MrSpawner::ContextSession</a></div><div class="ttdoc">The ContextSession class.</div><div class="ttdef"><b>Definition</b> <a href="ContextSession_8h_source.html#l00035">ContextSession.h:35</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ContextSession_html_a15e2e2e6370a4478b4d2d863313dc43f"><div class="ttname"><a href="classMrSpawner_1_1ContextSession.html#a15e2e2e6370a4478b4d2d863313dc43f">MrSpawner::ContextSession::titleChanged</a></div><div class="ttdeci">void titleChanged(const QString &amp;title)</div><div class="ttdoc">titleChanged the title of the session was changed</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ContextSession_html_a3b6c19f72ad09ce0c6c4f309b23e311f"><div class="ttname"><a href="classMrSpawner_1_1ContextSession.html#a3b6c19f72ad09ce0c6c4f309b23e311f">MrSpawner::ContextSession::messagesCleared</a></div><div class="ttdeci">void messagesCleared()</div><div class="ttdoc">messagesCleared all messages of the session context were removed</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ContextSession_html_a5227ab63f6dedebb3a25e8d4a7c79db6"><div class="ttname"><a href="classMrSpawner_1_1ContextSession.html#a5227ab63f6dedebb3a25e8d4a7c79db6">MrSpawner::ContextSession::messageAppended</a></div><div class="ttdeci">void messageAppended(const ContextMessage &amp;message)</div><div class="ttdoc">messageAppended a new message was added to the session context</div></div>
@@ -474,12 +474,12 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('contextstorage
 <div class="ttc" id="aclassMrSpawner_1_1ContextStorage_html_acbe8d6c81f3f5a071f5887f839b7a0f4"><div class="ttname"><a href="classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4">MrSpawner::ContextStorage::session</a></div><div class="ttdeci">QSharedPointer&lt; ContextSession &gt; session(const QString &amp;sessionId) const override</div><div class="ttdoc">session returns the session with the given id</div><div class="ttdef"><b>Definition</b> <a href="#l00113">contextstorage.cpp:113</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ContextStorage_html_aecc6a611404a48bb15df05fc7c98dfb6"><div class="ttname"><a href="classMrSpawner_1_1ContextStorage.html#aecc6a611404a48bb15df05fc7c98dfb6">MrSpawner::ContextStorage::save</a></div><div class="ttdeci">bool save(const QString &amp;sessionId) const</div><div class="ttdoc">save writes the session with the given id to the data directory</div><div class="ttdef"><b>Definition</b> <a href="#l00198">contextstorage.cpp:198</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IContextStorage_html_a0127ec6c82153969976820daa7c7b6e5"><div class="ttname"><a href="classMrSpawner_1_1IContextStorage.html#a0127ec6c82153969976820daa7c7b6e5">MrSpawner::IContextStorage::activeSessionChanged</a></div><div class="ttdeci">void activeSessionChanged(const QString &amp;sessionId)</div><div class="ttdoc">activeSessionChanged the active session of the agent changed</div></div>
-<div class="ttc" id="aclassMrSpawner_1_1IContextStorage_html_a03135c609b5a4553772fefbca54a23c6"><div class="ttname"><a href="classMrSpawner_1_1IContextStorage.html#a03135c609b5a4553772fefbca54a23c6">MrSpawner::IContextStorage::IContextStorage</a></div><div class="ttdeci">IContextStorage(QObject *parent=nullptr)</div><div class="ttdef"><b>Definition</b> <a href="IContextStorage_8h_source.html#l00132">IContextStorage.h:132</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IContextStorage_html_a03135c609b5a4553772fefbca54a23c6"><div class="ttname"><a href="classMrSpawner_1_1IContextStorage.html#a03135c609b5a4553772fefbca54a23c6">MrSpawner::IContextStorage::IContextStorage</a></div><div class="ttdeci">IContextStorage(QObject *parent=nullptr)</div><div class="ttdef"><b>Definition</b> <a href="IContextStorage_8h_source.html#l00134">IContextStorage.h:134</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IContextStorage_html_a529ed568d7eaaf5191c96dc75ccf6d0f"><div class="ttname"><a href="classMrSpawner_1_1IContextStorage.html#a529ed568d7eaaf5191c96dc75ccf6d0f">MrSpawner::IContextStorage::sessionRemoved</a></div><div class="ttdeci">void sessionRemoved(const QString &amp;sessionId)</div><div class="ttdoc">sessionRemoved a session was removed from the storage</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IContextStorage_html_a5c084a1099b0568d217c96618d28e37b"><div class="ttname"><a href="classMrSpawner_1_1IContextStorage.html#a5c084a1099b0568d217c96618d28e37b">MrSpawner::IContextStorage::messageAppended</a></div><div class="ttdeci">void messageAppended(const QString &amp;sessionId, const ContextMessage &amp;message)</div><div class="ttdoc">messageAppended a new message was added to a session context</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IContextStorage_html_aba1581c8556e8ed0e986843163b01922"><div class="ttname"><a href="classMrSpawner_1_1IContextStorage.html#aba1581c8556e8ed0e986843163b01922">MrSpawner::IContextStorage::sessionCreated</a></div><div class="ttdeci">void sessionCreated(const QString &amp;sessionId)</div><div class="ttdoc">sessionCreated a new session was added to the storage</div></div>
 <div class="ttc" id="acontextstorage_8h_html"><div class="ttname"><a href="contextstorage_8h.html">contextstorage.h</a></div></div>
-<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="core_8cpp_source.html#l00013">core.cpp:13</a></div></div>
+<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="agent_8cpp_source.html#l00016">agent.cpp:16</a></div></div>
 <div class="ttc" id="anamespaceMrSpawner_html_adb442e2bb947b2d293720de2f4cfe52a"><div class="ttname"><a href="namespaceMrSpawner.html#adb442e2bb947b2d293720de2f4cfe52a">MrSpawner::MessageRole</a></div><div class="ttdeci">MessageRole</div><div class="ttdoc">The MessageRole enum.</div><div class="ttdef"><b>Definition</b> <a href="ContextMessage_8h_source.html#l00026">ContextMessage.h:26</a></div></div>
 <div class="ttc" id="astructMrSpawner_1_1ContextMessage_html"><div class="ttname"><a href="structMrSpawner_1_1ContextMessage.html">MrSpawner::ContextMessage</a></div><div class="ttdoc">The ContextMessage struct.</div><div class="ttdef"><b>Definition</b> <a href="ContextMessage_8h_source.html#l00044">ContextMessage.h:44</a></div></div>
 <div class="ttc" id="astructMrSpawner_1_1ContextMessage_html_a51d408aaa5f9c1c9fac9e04ed00fbbf0"><div class="ttname"><a href="structMrSpawner_1_1ContextMessage.html#a51d408aaa5f9c1c9fac9e04ed00fbbf0">MrSpawner::ContextMessage::isValid</a></div><div class="ttdeci">bool isValid() const</div><div class="ttdoc">isValid true if the message carries a content or metadata</div><div class="ttdef"><b>Definition</b> <a href="ContextMessage_8h_source.html#l00072">ContextMessage.h:72</a></div></div>
@@ -490,7 +490,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('contextstorage
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="dir_a2f0e5642e47e7ed59fe0f0829eafb5f.html">Core</a></li><li class="navelem"><a href="dir_f6fd320475cde563e2f5aa80a47890a0.html">src</a></li><li class="navelem"><a href="dir_c38616fea58cd620aec0fc7e7a009c84.html">private</a></li><li class="navelem"><a href="contextstorage_8cpp.html">contextstorage.cpp</a></li>
+    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="dir_a2f0e5642e47e7ed59fe0f0829eafb5f.html">Core</a></li><li class="navelem"><a href="dir_f6fd320475cde563e2f5aa80a47890a0.html">src</a></li><li class="navelem"><a href="dir_9223124766159a26ec0d3a13ba5725fe.html">public</a></li><li class="navelem"><a href="dir_c2189743c43228241b1291794e50426a.html">Core</a></li><li class="navelem"><a href="contextstorage_8cpp.html">contextstorage.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.18.0 </li>
   </ul>
 </div>

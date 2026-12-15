@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -118,14 +118,97 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('IAgent_8h.html
   <div class="headertitle"><div class="title">IAgent.h File Reference</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><div class="dynheader">
+<div class="textblock"><code>#include &quot;<a class="el" href="global_8h_source.html">Interfaces/global.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="ContextMessage_8h_source.html">Interfaces/ContextMessage.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="INetworkProtocol_8h_source.html">Interfaces/INetworkProtocol.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="INetworkProtocolManager_8h_source.html">Interfaces/INetworkProtocolManager.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="IToolManager_8h_source.html">Interfaces/IToolManager.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="ToolResult_8h_source.html">Interfaces/ToolResult.h</a>&quot;</code><br />
+<code>#include &lt;QList&gt;</code><br />
+<code>#include &lt;QObject&gt;</code><br />
+<code>#include &lt;QString&gt;</code><br />
+</div><div class="textblock"><div class="dynheader">
+Include dependency graph for IAgent.h:</div>
+<div class="dyncontent">
+<div class="center"><img src="IAgent_8h__incl.png" border="0" usemap="#asrc_2Interfaces_2src_2public_2Interfaces_2IAgent_8h" loading="lazy" alt=""/></div>
+<map name="asrc_2Interfaces_2src_2public_2Interfaces_2IAgent_8h" id="asrc_2Interfaces_2src_2public_2Interfaces_2IAgent_8h">
+<area shape="rect" title=" " alt="" coords="630,5,821,50"/>
+<area shape="rect" href="global_8h.html" title=" " alt="" coords="941,266,1084,294"/>
+<area shape="poly" title=" " alt="" coords="751,48,989,256,983,256,749,53"/>
+<area shape="rect" href="ContextMessage_8h.html" title=" " alt="" coords="5,266,217,294"/>
+<area shape="poly" title=" " alt="" coords="627,38,438,63,349,80,287,100,236,134,192,176,156,219,129,255,125,252,151,216,188,173,233,130,284,96,348,75,438,57,632,36"/>
+<area shape="rect" title=" " alt="" coords="647,342,716,370"/>
+<area shape="poly" title=" " alt="" coords="627,48,569,70,510,100,458,136,421,170,393,210,368,267,364,281,368,292,385,306,411,317,481,334,561,344,634,352,629,352,560,350,480,339,409,322,382,310,363,296,358,281,363,265,388,208,417,166,455,132,507,96,567,65,632,46"/>
+<area shape="rect" href="INetworkProtocol_8h.html" title=" " alt="" coords="474,191,689,218"/>
+<area shape="poly" title=" " alt="" coords="710,49,604,180,600,176,706,52"/>
+<area shape="rect" href="ToolResult_8h.html" title=" " alt="" coords="697,266,866,294"/>
+<area shape="poly" title=" " alt="" coords="728,48,735,125,742,172,754,217,768,254,764,252,748,219,737,173,730,126,725,53"/>
+<area shape="rect" title=" " alt="" coords="393,266,466,294"/>
+<area shape="poly" title=" " alt="" coords="667,52,621,76,566,107,512,146,465,192,448,222,437,253,433,250,443,220,461,189,509,142,564,103,619,71,672,49"/>
+<area shape="rect" href="INetworkProtocolManager_8h.html" title=" " alt="" coords="966,98,1168,143"/>
+<area shape="poly" title=" " alt="" coords="807,48,974,93,968,94,807,53"/>
+<area shape="rect" href="IToolManager_8h.html" title=" " alt="" coords="1193,106,1381,134"/>
+<area shape="poly" title=" " alt="" coords="822,40,1181,95,1211,103,1205,103,1180,101,822,45"/>
+<area shape="rect" title=" " alt="" coords="1405,106,1460,134"/>
+<area shape="poly" title=" " alt="" coords="822,32,1128,55,1283,73,1346,84,1394,95,1401,100,1396,99,1393,101,1345,89,1282,78,1128,60,822,37"/>
+<area shape="rect" title=" " alt="" coords="63,342,159,370"/>
+<area shape="poly" title=" " alt="" coords="113,293,113,327,109,325,109,297"/>
+<area shape="rect" title=" " alt="" coords="204,342,304,370"/>
+<area shape="poly" title=" " alt="" coords="137,292,217,334,212,336,136,297"/>
+<area shape="poly" title=" " alt="" coords="214,292,632,346,631,351,213,297"/>
+<area shape="poly" title=" " alt="" coords="659,216,928,264,923,265,659,222"/>
+<area shape="poly" title=" " alt="" coords="505,220,438,240,367,269,318,300,278,334,276,329,315,296,364,264,437,235,511,218"/>
+<area shape="poly" title=" " alt="" coords="471,219,428,232,392,247,380,257,374,267,375,279,382,292,398,305,423,316,489,333,564,343,634,352,629,352,564,349,488,338,421,321,396,309,378,296,369,280,369,266,376,253,389,243,427,227,476,218"/>
+<area shape="rect" href="ToolRequest_8h.html" title=" " alt="" coords="491,266,672,294"/>
+<area shape="poly" title=" " alt="" coords="583,217,584,252,580,249,580,221"/>
+<area shape="poly" title=" " alt="" coords="618,216,735,261,729,261,617,222"/>
+<area shape="poly" title=" " alt="" coords="557,218,471,262,469,257,552,220"/>
+<area shape="rect" title=" " alt="" coords="1158,266,1250,294"/>
+<area shape="poly" title=" " alt="" coords="690,216,1146,271,1141,272,689,221"/>
+<area shape="poly" title=" " alt="" coords="525,295,320,343,318,337,520,295"/>
+<area shape="poly" title=" " alt="" coords="600,292,654,333,649,332,599,297"/>
+<area shape="poly" title=" " alt="" coords="766,294,713,335,711,330,761,295"/>
+<area shape="poly" title=" " alt="" coords="1062,141,1024,253,1020,250,1057,144"/>
+<area shape="poly" title=" " alt="" coords="1081,141,1099,175,1112,215,1114,258,1108,278,1097,296,1071,314,1033,329,986,339,933,347,824,356,732,358,731,352,824,350,933,342,985,334,1032,324,1069,310,1093,292,1103,276,1108,257,1106,216,1094,177,1079,145"/>
+<area shape="poly" title=" " alt="" coords="963,139,675,190,674,185,968,138"/>
+<area shape="poly" title=" " alt="" coords="1082,141,1141,217,1180,257,1175,255,1137,220,1080,146"/>
+<area shape="rect" title=" " alt="" coords="1151,191,1274,218"/>
+<area shape="poly" title=" " alt="" coords="1106,141,1179,183,1173,182,1105,146"/>
+<area shape="poly" title=" " alt="" coords="1293,132,1301,175,1298,199,1288,220,1275,231,1258,240,1211,255,1155,266,1099,274,1099,269,1154,261,1210,250,1256,235,1272,226,1284,217,1293,197,1295,175,1290,137"/>
+<area shape="poly" title=" " alt="" coords="1307,132,1327,149,1345,170,1356,194,1357,207,1353,219,1337,249,1318,268,1295,283,1264,296,1219,311,1158,323,1008,340,854,351,732,356,732,350,853,345,1008,335,1157,317,1217,306,1262,292,1292,278,1315,264,1333,245,1349,217,1352,206,1351,195,1341,173,1323,153,1305,137"/>
+<area shape="poly" title=" " alt="" coords="1302,132,1318,150,1331,172,1338,196,1332,220,1319,236,1303,249,1266,267,1265,262,1300,244,1315,232,1327,217,1332,196,1326,174,1313,154,1300,137"/>
+<area shape="poly" title=" " alt="" coords="1277,134,1236,182,1233,177,1273,136"/>
+<area shape="rect" href="ITool_8h.html" title=" " alt="" coords="764,191,896,218"/>
+<area shape="poly" title=" " alt="" coords="1219,135,1181,145,912,192,911,187,1180,140,1224,134"/>
+<area shape="poly" title=" " alt="" coords="863,216,969,260,963,260,862,222"/>
+<area shape="poly" title=" " alt="" coords="847,216,865,233,880,252,887,274,886,285,881,296,850,324,811,343,770,353,732,357,732,352,769,348,809,338,847,320,877,292,881,284,882,275,875,255,861,236,845,221"/>
+<area shape="poly" title=" " alt="" coords="788,218,641,264,640,259,783,219"/>
+<area shape="poly" title=" " alt="" coords="823,217,800,256,797,251,819,220"/>
+<area shape="poly" title=" " alt="" coords="761,216,637,239,482,269,481,263,637,234,766,215"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
 This graph shows which files directly or indirectly include this file:</div>
 <div class="dyncontent">
 <div class="center"><img src="IAgent_8h__dep__incl.png" border="0" usemap="#asrc_2Interfaces_2src_2public_2Interfaces_2IAgent_8hdep" loading="lazy" alt=""/></div>
 <map name="asrc_2Interfaces_2src_2public_2Interfaces_2IAgent_8hdep" id="asrc_2Interfaces_2src_2public_2Interfaces_2IAgent_8hdep">
-<area shape="rect" title=" " alt="" coords="5,5,197,50"/>
-<area shape="rect" href="Interfaces_8cpp.html" title=" " alt="" coords="35,98,167,143"/>
-<area shape="poly" title=" " alt="" coords="103,64,103,99,99,97,99,68"/>
+<area shape="rect" title=" " alt="" coords="276,5,467,50"/>
+<area shape="rect" href="agent_8h.html" title=" " alt="" coords="5,98,146,143"/>
+<area shape="poly" title=" " alt="" coords="284,57,148,100,145,95,288,53"/>
+<area shape="rect" href="pluginmanager_8cpp.html" title=" " alt="" coords="360,191,543,235"/>
+<area shape="poly" title=" " alt="" coords="403,59,429,97,445,146,452,191,447,189,440,147,424,99,402,64"/>
+<area shape="rect" href="IAgentProvider_8h.html" title=" " alt="" coords="169,98,414,143"/>
+<area shape="poly" title=" " alt="" coords="344,60,312,100,308,96,340,64"/>
+<area shape="rect" href="Interfaces_8cpp.html" title=" " alt="" coords="489,98,718,143"/>
+<area shape="poly" title=" " alt="" coords="441,53,551,97,545,98,441,59"/>
+<area shape="rect" href="agent_8cpp.html" title=" " alt="" coords="5,191,146,235"/>
+<area shape="poly" title=" " alt="" coords="76,156,78,191,73,190,75,161"/>
+<area shape="rect" href="agentloopplugin_8h.html" title=" " alt="" coords="170,191,336,235"/>
+<area shape="poly" title=" " alt="" coords="132,147,213,189,208,191,131,153"/>
+<area shape="rect" href="agentloopplugin_8cpp.html" title=" " alt="" coords="163,283,343,328"/>
+<area shape="poly" title=" " alt="" coords="255,249,255,285,251,282,251,253"/>
+<area shape="poly" title=" " alt="" coords="278,155,264,192,260,189,275,159"/>
+<area shape="poly" title=" " alt="" coords="343,148,416,190,411,191,342,153"/>
 </map>
 </div>
 </div>
@@ -134,11 +217,26 @@ This graph shows which files directly or indirectly include this file:</div>
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:MrSpawner_3A_3AIAgent" id="r_MrSpawner_3A_3AIAgent"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html">MrSpawner::IAgent</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="classMrSpawner_1_1IAgent.html" title="The IAgent interface is the main public interface of the AI agent.">IAgent</a> interface is the main public interface of the AI agent.  <a href="classMrSpawner_1_1IAgent.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="classMrSpawner_1_1IAgent.html" title="The IAgent interface is the main public contract of the AI agent.">IAgent</a> interface is the main public contract of the AI agent.  <a href="classMrSpawner_1_1IAgent.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:MrSpawner" id="r_MrSpawner"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespaceMrSpawner.html">MrSpawner</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+Enumerations</h2></td></tr>
+<tr class="memitem:ad8505f59708a473aa7b2b7561db0137c" id="r_ad8505f59708a473aa7b2b7561db0137c"><td class="memItemLeft">enum class &#160;</td><td class="memItemRight"><a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c">MrSpawner::AgentState</a> { <br />
+&#160;&#160;<a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137cae599161956d626eda4cb0a5ffb85271c">MrSpawner::Idle</a> = 0
+, <a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137cae067b6f4f09910ce519d4a9e1a76b1d6">MrSpawner::Thinking</a>
+, <a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca8753f70d7deb979607ef691619fe4bf7">MrSpawner::Acting</a>
+, <a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137caf6b1c883e48aeeaacffd04aee6bd0265">MrSpawner::Observing</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca07ca5050e697392c9ed47e6453f1453f">MrSpawner::Completed</a>
+, <a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137cad7c8c85bf79bbe1b7188497c32c3b0ca">MrSpawner::Failed</a>
+, <a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137caa149e85a44aeec9140e92733d9ed694e">MrSpawner::Cancelled</a>
+<br />
+ }</td></tr>
+<tr class="memdesc:ad8505f59708a473aa7b2b7561db0137c"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c" title="The AgentState enum.">AgentState</a> enum.  <a href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c">More...</a><br /></td></tr>
 </table>
 </div><!-- contents -->
 </div><!-- doc-content -->

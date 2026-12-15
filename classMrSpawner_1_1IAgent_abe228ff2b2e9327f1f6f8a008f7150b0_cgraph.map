@@ -1,0 +1,5 @@
+<map id="MrSpawner::IAgent::setMaxIterations" name="MrSpawner::IAgent::setMaxIterations">
+<area shape="rect" id="Node000001" title="setMaxIterations sets the iteration limit of the agent loop" alt="" coords="5,5,158,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IAgent.html#ab6df45e5b66da66542382d12f126054a" title="maxIterations the iteration limit of the agent loop" alt="" coords="206,5,358,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="158,25,193,27,188,28,158,30"/>
+</map>

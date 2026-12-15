@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.107.a0367e9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -166,12 +166,12 @@ Static Public Attributes</h2></td></tr>
 <div class="line"><span class="keyword">public</span>:</div>
 <div class="line">    QList&lt;QSharedPointer&lt;MrSpawner::Skill&gt;&gt; <a class="code hl_function" href="#a834020d13f196c24f5f4e300e03dc78f">skills</a>()<span class="keyword"> const override </span>{ ... }</div>
 <div class="line">};</div>
-<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html"><div class="ttname"><a href="classMrSpawner_1_1IPlugin.html">MrSpawner::IPlugin</a></div><div class="ttdoc">The IPlugin interface.</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00058">IPlugin.h:58</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html">MrSpawner::ISkillProvider</a></div><div class="ttdoc">The ISkillProvider interface.</div><div class="ttdef"><b>Definition</b> <a href="ISkillProvider_8h_source.html#l00049">ISkillProvider.h:49</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IPlugin_html"><div class="ttname"><a href="classMrSpawner_1_1IPlugin.html">MrSpawner::IPlugin</a></div><div class="ttdoc">The IPlugin interface.</div><div class="ttdef"><b>Definition</b> <a href="IPlugin_8h_source.html#l00060">IPlugin.h:60</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html"><div class="ttname"><a href="classMrSpawner_1_1ISkillProvider.html">MrSpawner::ISkillProvider</a></div><div class="ttdoc">The ISkillProvider interface.</div><div class="ttdef"><b>Definition</b> <a href="ISkillProvider_8h_source.html#l00051">ISkillProvider.h:51</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1ISkillProvider_html_a834020d13f196c24f5f4e300e03dc78f"><div class="ttname"><a href="#a834020d13f196c24f5f4e300e03dc78f">MrSpawner::ISkillProvider::skills</a></div><div class="ttdeci">virtual QList&lt; QSharedPointer&lt; Skill &gt; &gt; skills() const =0</div><div class="ttdoc">skills the skills that the plugin provides</div></div>
 </div><!-- fragment --><p>The plugin manager detects the skill providers with qobject_cast&lt;MrSpawner::ISkillProvider *&gt;(), which works through the Q_INTERFACES() registration of the Qt plugin system. </p>
 
-<p class="definition">Definition at line <a class="el" href="ISkillProvider_8h_source.html#l00049">49</a> of file <a class="el" href="ISkillProvider_8h_source.html">ISkillProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ISkillProvider_8h_source.html#l00051">51</a> of file <a class="el" href="ISkillProvider_8h_source.html">ISkillProvider.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a7d6c21706185151046e3e05465bb0fb5" name="a7d6c21706185151046e3e05465bb0fb5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7d6c21706185151046e3e05465bb0fb5">&#9670;&#160;</a></span>~ISkillProvider()</h2>
@@ -253,7 +253,7 @@ Static Public Attributes</h2></td></tr>
 <p>PROVIDER_IID the identifier of the skill provider interface. </p>
 <p>The IID is the identifier that links the plugin (Q_INTERFACES/Q_PLUGIN_METADATA) and the interface (Q_DECLARE_INTERFACE) together in the Qt plugin system. </p>
 
-<p class="definition">Definition at line <a class="el" href="ISkillProvider_8h_source.html#l00058">58</a> of file <a class="el" href="ISkillProvider_8h_source.html">ISkillProvider.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ISkillProvider_8h_source.html#l00060">60</a> of file <a class="el" href="ISkillProvider_8h_source.html">ISkillProvider.h</a>.</p>
 
 </div>
 </div>
