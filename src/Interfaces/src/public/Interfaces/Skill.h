@@ -8,6 +8,8 @@
 #ifndef INTERFACES_SKILL_H
 #define INTERFACES_SKILL_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
@@ -46,7 +48,7 @@ enum class SkillCategory {
  * Skill is a QObject, the Qt base class of the project: long-running
  * skills report their progress to the agent through the progress signal.
  */
-class Skill : public QObject {
+class INTERFACES_EXPORT Skill : public QObject {
     Q_OBJECT
 public:
     virtual ~Skill() = default;

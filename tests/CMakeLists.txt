@@ -77,9 +77,10 @@ add_dependencies(deployTest${PROJECT_NAME} ${TEST_EXEC} prepareTestDir)
 target_compile_definitions(${TEST_EXEC} PRIVATE
     BASETOOLS_PLUGIN_PATH="$<TARGET_FILE:BaseTools>"
     PROMPTBASEDSKILLS_PLUGIN_PATH="$<TARGET_FILE:PromptBasedSkills>"
+    AGENTLOOP_PLUGIN_PATH="$<TARGET_FILE:AgentLoop>"
     BINARYSKILLS_PLUGIN_PATH="$<TARGET_FILE:BinarySkills>")
-add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills BinarySkills)
-add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills BinarySkills)
+add_dependencies(${TEST_EXEC} BaseTools PromptBasedSkills AgentLoop BinarySkills)
+add_dependencies(deployTest${PROJECT_NAME} BaseTools PromptBasedSkills AgentLoop BinarySkills)
 
 # The LlamaCpp unit test loads the LlamaCpp plugin library from the build
 # tree: the path of the built plugin library is passed to the test as a

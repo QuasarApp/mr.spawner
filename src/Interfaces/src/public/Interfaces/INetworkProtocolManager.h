@@ -8,6 +8,8 @@
 #ifndef INTERFACES_INETWORKPROTOCOLMANAGER_H
 #define INTERFACES_INETWORKPROTOCOLMANAGER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/INetworkProtocol.h"
 
 #include <QSharedPointer>
@@ -28,7 +30,7 @@ namespace MrSpawner {
  * registry changes are announced to the agent through the protocolRegistered
  * and protocolUnregistered signals.
  */
-class INetworkProtocolManager : public QObject {
+class INTERFACES_EXPORT INetworkProtocolManager : public QObject {
     Q_OBJECT
 public:
     virtual ~INetworkProtocolManager() = default;

@@ -1,0 +1,542 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#include "Core/agent.h"
+
+#include "Interfaces/ITool.h"
+#include "Interfaces/ToolRequest.h"
+
+#include <QJsonDocument>
+#include <QJsonObject>
+
+namespace MrSpawner {
+
+Agent::Agent(QObject *parent) : IAgent(parent) {
+}
+
+AgentState Agent::state() const {
+    return m_state;
+}
+
+QString Agent::task() const {
+    return m_task;
+}
+
+void Agent::setToolManager(IToolManager *toolManager) {
+    m_toolManager = toolManager;
+}
+
+IToolManager *Agent::toolManager() const {
+    return m_toolManager;
+}
+
+void Agent::setToolApproved(const QString &toolName, bool approved) {
+    if (toolName.trimmed().isEmpty()) {
+        return;
+    }
+
+    if (approved) {
+        m_approvedTools.insert(toolName);
+    } else {
+        m_approvedTools.remove(toolName);
+    }
+}
+
+bool Agent::isToolApproved(const QString &toolName) const {
+    return m_approvedTools.contains(toolName);
+}
+
+void Agent::setProtocol(INetworkProtocol *protocol) {
+    m_protocol = protocol;
+}
+
+INetworkProtocol *Agent::protocol() const {
+    return m_protocol;
+}
+
+void Agent::setProtocolManager(INetworkProtocolManager *protocolManager) {
+    m_protocolManager = protocolManager;
+}
+
+INetworkProtocolManager *Agent::protocolManager() const {
+    return m_protocolManager;
+}
+
+void Agent::setMaxIterations(int maxIterations) {
+    m_maxIterations = qMax(1, maxIterations);
+}
+
+int Agent::maxIterations() const {
+    return m_maxIterations;
+}
+
+void Agent::setMaxRetries(int maxRetries) {
+    m_maxRetries = qMax(0, maxRetries);
+}
+
+int Agent::maxRetries() const {
+    return m_maxRetries;
+}
+
+void Agent::setSystemPrompt(const QString &systemPrompt) {
+    if (!systemPrompt.trimmed().isEmpty()) {
+        m_systemPrompt = systemPrompt;
+    }
+}
+
+QString Agent::systemPrompt() const {
+    return m_systemPrompt;
+}
+
+QList<ContextMessage> Agent::messages() const {
+    return m_messages;
+}
+
+int Agent::messageCount() const {
+    return m_messages.size();
+}
+
+bool Agent::start(const QString &task) {
+    if (m_running) {
+        // The loop runs synchronously: a second start can only arrive
+        // from a tool or a model callback of the running loop.
+        return false;
+    }
+
+    if (m_protocol == nullptr && m_protocolManager == nullptr) {
+        // Without a model connection the agent can not make decisions.
+        return false;
+    }
+
+    m_task = task;
+    m_messages.clear();
+    m_activeTool.clear();
+    m_activeProtocol = nullptr;
+    m_invalidDecisions = 0;
+    // The cancel request belongs to the running loop only: the new run
+    // starts without a cancel request (cancel() is ignored when no loop
+    // runs), so a cancelled run never cancels the next one.
+    m_cancelRequested = false;
+    m_running = true;
+
+    appendMessage(ContextMessage(MessageRole::User, task));
+
+    runLoop();
+
+    // The run is over: the running state, the cancel request of the run
+    // and the active tool and protocol are cleared, so the next run
+    // starts clean and a cancel() that arrives after the run is ignored.
+    m_running = false;
+    m_cancelRequested = false;
+    m_activeTool.clear();
+    m_activeProtocol = nullptr;
+    return true;
+}
+
+void Agent::runLoop() {
+    for (int iteration = 0; iteration < m_maxIterations; ++iteration) {
+        if (m_cancelRequested) {
+            finishCancelled();
+            return;
+        }
+
+        // The decision step: the agent queries the AI model with the
+        // current context of the task.
+        setState(AgentState::Thinking);
+        const QString prompt = buildPrompt();
+        const ToolResult modelResult = callModel(prompt);
+        if (m_cancelRequested) {
+            // The model query was cancelled (the cancel() aborted the
+            // protocol that runs the query): the loop ends with the
+            // Cancelled state instead of the Failed state.
+            finishCancelled();
+            return;
+        }
+        if (!modelResult.isSuccessful()) {
+            // The retries of the model call are exhausted: the task
+            // failed with the model error.
+            setState(AgentState::Failed);
+            emit finished(modelResult);
+            return;
+        }
+
+        emit decisionMade(modelResult.output);
+
+        // The decision parsing: a JSON object with the "tool" key is a
+        // tool call, an answer that carries a malformed tool call is an
+        // invalid decision, any other answer is the final answer of the
+        // task.
+        ToolRequest request;
+        QString finalAnswer;
+        const Decision decision = parseDecision(modelResult.output, request, finalAnswer);
+
+        if (decision == Decision::InvalidToolCall) {
+            // The model answered with a malformed tool call: the answer
+            // is NOT the final answer of the task, the error of the
+            // decision is reported to the model as the observation (the
+            // error recovery), so the model can correct the decision in
+            // the next step.
+            appendMessage(ContextMessage(MessageRole::Assistant, modelResult.output));
+            ++m_invalidDecisions;
+
+            if (m_invalidDecisions >= MaxInvalidDecisions) {
+                // The model answers with a malformed tool call in every
+                // step: the task does not move forward.
+                setState(AgentState::Failed);
+                ToolResult result;
+                result.status = ToolStatus::Error;
+                result.error = QStringLiteral("The model answered with an invalid tool call %1 "
+                                              "times in a row without completing the task")
+                                       .arg(m_invalidDecisions);
+                emit finished(result);
+                return;
+            }
+
+            setState(AgentState::Observing);
+            QJsonObject metadata;
+            metadata.insert(QStringLiteral("tool"), QStringLiteral("invalid"));
+            ContextMessage observation(MessageRole::Tool,
+                                       QStringLiteral("The decision is not a valid tool call: the "
+                                                      "answer must be a single JSON object with "
+                                                      "the \"tool\" key or the final result text. "
+                                                      "The invalid answer was: %1")
+                                               .arg(modelResult.output.trimmed()),
+                                       metadata);
+            appendMessage(observation);
+            continue;
+        }
+
+        // A valid decision resets the counter of the invalid decisions.
+        m_invalidDecisions = 0;
+
+        if (decision == Decision::FinalAnswer) {
+            appendMessage(ContextMessage(MessageRole::Assistant, finalAnswer));
+            setState(AgentState::Completed);
+            ToolResult result;
+            result.status = ToolStatus::Success;
+            result.output = finalAnswer;
+            emit finished(result);
+            return;
+        }
+
+        // The tool call step: the model decision (the raw model answer
+        // with the tool call JSON) is stored as the assistant message of
+        // the context and the agent executes the tool call with the
+        // tool manager.
+        appendMessage(ContextMessage(MessageRole::Assistant, modelResult.output));
+        m_activeTool = request.tool;
+        setState(AgentState::Acting);
+
+        ToolResult toolResult;
+        if (m_toolManager == nullptr) {
+            toolResult.status = ToolStatus::Error;
+            toolResult.error = QStringLiteral("The agent has no tool manager: the tool call ") +
+                               request.tool + QStringLiteral(" can not be executed");
+        } else if (toolRequiresApproval(request.tool) && !isToolApproved(request.tool)) {
+            // The tool needs the approval of the user (the destructive
+            // tools of the project and the tools of the servers that
+            // report ITool::requiresApproval()): the approval is
+            // requested with the approvalRequested signal (a connected
+            // slot can grant it synchronously) and, without the
+            // approval, the tool call is rejected - the tool does not
+            // run. The rejection is the observation of the next decision
+            // step, so the model can pick another way.
+            emit approvalRequested(request.tool);
+            if (isToolApproved(request.tool)) {
+                toolResult = m_toolManager->execute(request);
+            } else {
+                toolResult.status = ToolStatus::Rejected;
+                toolResult.error = QStringLiteral("The tool '%1' requires the approval of the user "
+                                                  "and the approval was not granted: the tool was "
+                                                  "not executed").arg(request.tool);
+            }
+        } else {
+            toolResult = m_toolManager->execute(request);
+        }
+        m_activeTool.clear();
+
+        if (m_cancelRequested || toolResult.status == ToolStatus::Aborted) {
+            // The tool call was cancelled (or the tool reported an
+            // aborted result): the loop ends with the Cancelled state.
+            finishCancelled();
+            return;
+        }
+
+        // The observation step: the tool result (the output or the
+        // error message of a failed or rejected call) is appended to the
+        // context as the tool message, so the model can decide the next
+        // step with the observation (the error recovery of the failed
+        // tool calls).
+        setState(AgentState::Observing);
+        QJsonObject metadata;
+        metadata.insert(QStringLiteral("tool"), request.tool);
+        ContextMessage observation(MessageRole::Tool,
+                                   toolResult.isSuccessful() ? toolResult.output
+                                                             : toolResult.error,
+                                   metadata);
+        appendMessage(observation);
+    }
+
+    // The iteration limit is reached: the model did not complete the
+    // task within the allowed number of decision steps.
+    setState(AgentState::Failed);
+    ToolResult result;
+    result.status = ToolStatus::Error;
+    result.error = QStringLiteral("The agent reached the iteration limit (%1 decision steps) "
+                                  "without completing the task").arg(m_maxIterations);
+    emit finished(result);
+}
+
+void Agent::cancel() {
+    if (!m_running) {
+        // No loop is running: there is nothing to cancel. The cancel
+        // request belongs to the running loop only, so a cancel that
+        // arrives before the first start() or after a finished run is
+        // ignored and never cancels a later run.
+        return;
+    }
+
+    m_cancelRequested = true;
+
+    // The in-flight model query is aborted: the protocol that runs the
+    // query (the connected protocol, or the default protocol of the
+    // protocol manager while its query is in flight), so the query stops
+    // as soon as possible; the loop checks the cancel flag between the
+    // steps and ends with the Cancelled state.
+    if (m_activeProtocol != nullptr) {
+        m_activeProtocol->abort();
+    } else if (m_protocol != nullptr) {
+        m_protocol->abort();
+    }
+
+    if (!m_activeTool.isEmpty() && m_toolManager != nullptr) {
+        const auto tool = m_toolManager->tool(m_activeTool);
+        if (!tool.isNull()) {
+            tool->abort();
+        }
+    }
+}
+
+ToolResult Agent::callModel(const QString &prompt) {
+    ToolResult result;
+    result.status = ToolStatus::Error;
+    result.error = QStringLiteral("The agent has no model connection");
+
+    // The retry loop of the model calls: a failed query is retried up
+    // to maxRetries() times (the retries and the error recovery of the
+    // model calls).
+    for (int attempt = 0; attempt <= m_maxRetries; ++attempt) {
+        if (m_cancelRequested) {
+            break;
+        }
+
+        ToolRequest request;
+        // The system prompt is part of the prompt (see buildPrompt()):
+        // the INetworkProtocol implementations read the "prompt"
+        // parameter of the query (the llama.cpp protocol of the project
+        // reads no other parameter), so sending the agent instructions
+        // twice (as a "system" parameter and inside the prompt) would
+        // deliver them to the model twice.
+        request.parameters.insert(QStringLiteral("prompt"), prompt);
+
+        if (m_protocol != nullptr) {
+            // The streamed chunks of the model answer are relayed to
+            // the response signal of the agent (the streaming output of
+            // the agent responses).
+            const auto relay = connect(m_protocol, &INetworkProtocol::response,
+                                       this, &IAgent::response);
+            // The connected protocol runs the query: cancel() aborts it.
+            m_activeProtocol = m_protocol;
+            result = m_protocol->query(request);
+            m_activeProtocol = nullptr;
+            disconnect(relay);
+        } else {
+            // The protocol manager answers the query with its default
+            // protocol: that protocol is the one cancel() aborts (the
+            // manager keeps the protocol alive during the query).
+            const auto queryProtocol = m_protocolManager->defaultProtocol();
+            m_activeProtocol = queryProtocol.isNull() ? nullptr : queryProtocol.get();
+            result = m_protocolManager->query(request);
+            m_activeProtocol = nullptr;
+        }
+
+        if (result.isSuccessful()) {
+            return result;
+        }
+    }
+
+    if (m_cancelRequested) {
+        result.status = ToolStatus::Aborted;
+        result.error = QStringLiteral("The model query was cancelled");
+    } else if (result.error.isEmpty()) {
+        result.error = QStringLiteral("The model query failed");
+    } else {
+        result.error = QStringLiteral("The model query failed after %1 attempt(s): %2")
+                               .arg(m_maxRetries + 1)
+                               .arg(result.error);
+    }
+    return result;
+}
+
+Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &request,
+                                     QString &finalAnswer) {
+    const QString trimmed = decision.trimmed();
+
+    // The tool call decision is a JSON object with the "tool" key: the
+    // whole answer is tried first, then the JSON object inside the
+    // answer text (the model may wrap the JSON in markdown fences or
+    // add explanatory text around it).
+    auto parseToolCall = [](const QString &text, ToolRequest &toolRequest) -> bool {
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            return false;
+        }
+
+        const QJsonObject object = document.object();
+        if (!object.contains(QStringLiteral("tool"))
+                || !object.value(QStringLiteral("tool")).isString()) {
+            return false;
+        }
+
+        toolRequest.tool = object.value(QStringLiteral("tool")).toString();
+        const QJsonValue parameters = object.value(QStringLiteral("parameters"));
+        if (parameters.isObject()) {
+            toolRequest.parameters = parameters.toObject();
+        }
+        return !toolRequest.tool.isEmpty();
+    };
+
+    if (parseToolCall(trimmed, request)) {
+        return Decision::ToolCall;
+    }
+
+    const int begin = trimmed.indexOf(QLatin1Char('{'));
+    const int end = trimmed.lastIndexOf(QLatin1Char('}'));
+    if (begin >= 0 && end > begin && parseToolCall(trimmed.mid(begin, end - begin + 1), request)) {
+        return Decision::ToolCall;
+    }
+
+    // The answer is not a valid tool call. An answer that carries a
+    // malformed tool call is an invalid decision of the model: it is
+    // reported to the model as the error observation (the error
+    // recovery), so the model can correct the decision, instead of
+    // ending the task with the Completed state.
+    if (isToolCallAttempt(trimmed)) {
+        return Decision::InvalidToolCall;
+    }
+
+    // Any other answer is the final answer of the task.
+    finalAnswer = trimmed;
+    return Decision::FinalAnswer;
+}
+
+bool Agent::isToolCallAttempt(const QString &text) const {
+    // The model started a tool call JSON object (the answer carries the
+    // JSON object marker and the "tool" key of the tool call format) but
+    // the JSON is malformed. An answer without both markers is a text
+    // answer of the model (the final answer of the task).
+    return text.contains(QLatin1Char('{')) && text.contains(QStringLiteral("\"tool\""));
+}
+
+bool Agent::toolRequiresApproval(const QString &toolName) const {
+    if (m_toolManager == nullptr) {
+        return false;
+    }
+
+    // The tool reports whether it needs the approval of the user before
+    // it runs (the destructive tools of the project and the tools of the
+    // servers that need the approval).
+    const auto tool = m_toolManager->tool(toolName);
+    return !tool.isNull() && tool->requiresApproval();
+}
+
+QString Agent::buildPrompt() const {
+    QString prompt;
+    prompt += m_systemPrompt;
+    prompt += QLatin1Char('\n');
+
+    const QString tools = toolsDescription();
+    if (!tools.isEmpty()) {
+        prompt += QStringLiteral("## Available tools\n");
+        prompt += tools;
+        prompt += QLatin1Char('\n');
+    }
+
+    prompt += QStringLiteral("## Instructions\n");
+    prompt += QStringLiteral("To call a tool, answer with a single JSON object: "
+                             "{\"tool\": \"<tool name>\", \"parameters\": {...}}. "
+                             "When the task is complete, answer with the final result text "
+                             "without any JSON.\n");
+
+    prompt += QStringLiteral("## Conversation\n");
+    for (const ContextMessage &message : m_messages) {
+        switch (message.role) {
+        case MessageRole::System:
+            prompt += QStringLiteral("system: ");
+            break;
+        case MessageRole::User:
+            prompt += QStringLiteral("user: ");
+            break;
+        case MessageRole::Assistant:
+            prompt += QStringLiteral("assistant: ");
+            break;
+        case MessageRole::Tool:
+            prompt += QStringLiteral("tool(%1): ")
+                              .arg(message.metadata.value(QStringLiteral("tool")).toString());
+            break;
+        }
+        prompt += message.content;
+        prompt += QLatin1Char('\n');
+    }
+
+    return prompt;
+}
+
+QString Agent::toolsDescription() const {
+    if (m_toolManager == nullptr) {
+        return QString();
+    }
+
+    QString description;
+    const QStringList toolNames = m_toolManager->tools();
+    for (const QString &toolName : toolNames) {
+        const auto tool = m_toolManager->tool(toolName);
+        if (tool.isNull()) {
+            continue;
+        }
+
+        description += QStringLiteral("- %1: %2 (parameters: %3)\n")
+                               .arg(tool->name(), tool->description(),
+                                     tool->parametersDescription());
+    }
+
+    return description;
+}
+
+void Agent::appendMessage(const ContextMessage &message) {
+    m_messages.append(message);
+}
+
+void Agent::setState(AgentState newState) {
+    if (m_state == newState) {
+        return;
+    }
+
+    m_state = newState;
+    emit stateChanged(newState);
+}
+
+void Agent::finishCancelled() {
+    setState(AgentState::Cancelled);
+    ToolResult result;
+    result.status = ToolStatus::Aborted;
+    result.error = QStringLiteral("The agent loop was cancelled");
+    emit finished(result);
+}
+
+}

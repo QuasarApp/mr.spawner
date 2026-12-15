@@ -51,14 +51,13 @@ set(QA_TESTS OFF CACHE BOOL "Enable or disable tests of the QuasarApp library" F
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 
-# The Interfaces and Core modules are static libraries that the plugins link
-# into their shared MODULE targets. A static library compiled without -fPIC
-# can not be linked into a shared object on aarch64: the ubuntu-24.04-arm
-# release runner fails with "relocation R_AARCH64_ADR_PREL_PG_HI21 against
-# symbol ... which may bind externally can not be used when making a shared
-# object; recompile with -fPIC" (issue #37). Build every target position
-# independent so the static libraries can be linked into the plugins on all
-# platforms.
+# Every target of the project is built position independent: the Interfaces
+# and Core modules are shared libraries that the mrspawner executable and the
+# plugins link, and the plugin MODULE targets are shared objects themselves.
+# A library compiled without -fPIC can not be linked into a shared object on
+# aarch64: the ubuntu-24.04-arm release runner fails with "relocation
+# R_AARCH64_ADR_PREL_PG_HI21 against symbol ... which may bind externally can
+# not be used when making a shared object; recompile with -fPIC" (issue #37).
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # The QuasarApp CMake layer (the CI targets and the deploy/version helpers)
@@ -82,6 +81,7 @@ add_subdirectory(src/mrspawner)
 add_subdirectory(src/plugins/BaseTools)
 add_subdirectory(src/plugins/LlamaCpp)
 add_subdirectory(src/plugins/PromptBasedSkills)
+add_subdirectory(src/plugins/AgentLoop)
 add_subdirectory(src/plugins/BinarySkills)
 
 if (MRSPAWNER_TESTS)
