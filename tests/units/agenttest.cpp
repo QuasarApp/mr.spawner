@@ -1,0 +1,964 @@
+//
+// Copyright (C) 2026-2027 QuasarApp.
+// Distributed under the GPLv3 software license, see the accompanying
+// Everyone is permitted to copy and distribute verbatim copies
+// of this license document, but changing it is not allowed.
+//
+
+#include "agenttest.h"
+
+#include "Core/agent.h"
+#include "Core/pluginmanager.h"
+#include "Core/toolmanager.h"
+#include "Interfaces/IAgent.h"
+#include "Interfaces/IAgentProvider.h"
+#include "Interfaces/IPlugin.h"
+#include "Interfaces/ITool.h"
+#include "Interfaces/ToolRequest.h"
+
+#include <QJsonObject>
+#include <QMetaType>
+#include <QSharedPointer>
+#include <QString>
+
+#include <functional>
+
+namespace {
+
+/**
+ * @brief The FakeProtocol class
+ *
+ * A scripted INetworkProtocol implementation for the agent tests: every
+ * query() answers the next scripted step (a streamed success answer or
+ * a failure) and records the abort() calls.
+ */
+class FakeProtocol : public MrSpawner::INetworkProtocol {
+public:
+    struct Step {
+        bool fail{false};             //!< the query fails with a model error
+        QStringList chunks;           //!< the streamed answer chunks
+        QString answer;               //!< the complete answer of the step
+    };
+
+    explicit FakeProtocol(QObject *parent = nullptr)
+        : MrSpawner::INetworkProtocol(parent) {
+    }
+
+    void queueStep(const Step &step) {
+        m_steps.append(step);
+    }
+
+    MrSpawner::ProtocolType type() const override {
+        return MrSpawner::ProtocolType::LlamaCpp;
+    }
+
+    QString name() const override {
+        return QStringLiteral("fake");
+    }
+
+    QString description() const override {
+        return QStringLiteral("The fake protocol of the agent tests");
+    }
+
+    MrSpawner::ToolResult query(const MrSpawner::ToolRequest &request) override {
+        m_lastRequest = request;
+        ++m_calls;
+
+        // The onQuery callback runs at the start of the query, to cancel
+        // the agent while the model query is in flight (the cancellation
+        // test of the protocol manager path).
+        if (m_onQuery) {
+            m_onQuery();
+        }
+
+        MrSpawner::ToolResult result;
+        if (m_steps.isEmpty()) {
+            result.status = MrSpawner::ToolStatus::Error;
+            result.error = QStringLiteral("The fake protocol has no scripted step left");
+            return result;
+        }
+
+        const Step step = m_steps.takeFirst();
+        if (step.fail) {
+            result.status = MrSpawner::ToolStatus::Error;
+            result.error = QStringLiteral("The fake model call failed");
+            return result;
+        }
+
+        // The streaming protocols announce the answer chunks through the
+        // response signal during the query.
+        for (const QString &chunk : step.chunks) {
+            emit response(chunk);
+        }
+
+        result.status = MrSpawner::ToolStatus::Success;
+        result.output = step.answer;
+        return result;
+    }
+
+    void abort() override {
+        ++m_aborts;
+    }
+
+    void setOnQuery(const std::function<void()> &onQuery) {
+        m_onQuery = onQuery;
+    }
+
+    MrSpawner::ToolRequest lastRequest() const {
+        return m_lastRequest;
+    }
+
+    int calls() const {
+        return m_calls;
+    }
+
+    int aborts() const {
+        return m_aborts;
+    }
+
+private:
+    QList<Step> m_steps;
+    std::function<void()> m_onQuery;
+    MrSpawner::ToolRequest m_lastRequest;
+    int m_calls{0};
+    int m_aborts{0};
+};
+
+/**
+ * @brief The FakeProtocolManager class
+ *
+ * A minimal INetworkProtocolManager implementation for the agent tests:
+ * it registers the fake protocols and queries the default protocol.
+ */
+class FakeProtocolManager : public MrSpawner::INetworkProtocolManager {
+public:
+    explicit FakeProtocolManager(QObject *parent = nullptr)
+        : MrSpawner::INetworkProtocolManager(parent) {
+    }
+
+    bool registerProtocol(const QSharedPointer<MrSpawner::INetworkProtocol> &protocol) override {
+        if (protocol.isNull() || m_protocols.contains(protocol->name())) {
+            return false;
+        }
+        m_protocols.insert(protocol->name(), protocol);
+        if (m_default.isNull()) {
+            m_default = protocol;
+        }
+        return true;
+    }
+
+    bool unregisterProtocol(const QString &protocolName) override {
+        return m_protocols.remove(protocolName) > 0;
+    }
+
+    bool hasProtocol(const QString &protocolName) const override {
+        return m_protocols.contains(protocolName);
+    }
+
+    QSharedPointer<MrSpawner::INetworkProtocol> protocol(const QString &protocolName) const override {
+        return m_protocols.value(protocolName);
+    }
+
+    QStringList protocols() const override {
+        return m_protocols.keys();
+    }
+
+    QSharedPointer<MrSpawner::INetworkProtocol> defaultProtocol() const override {
+        return m_default;
+    }
+
+    bool setDefaultProtocol(const QString &protocolName) override {
+        const auto protocol = m_protocols.value(protocolName);
+        if (protocol.isNull()) {
+            return false;
+        }
+        m_default = protocol;
+        return true;
+    }
+
+    MrSpawner::ToolResult query(const MrSpawner::ToolRequest &request) override {
+        if (m_default.isNull()) {
+            MrSpawner::ToolResult result;
+            result.status = MrSpawner::ToolStatus::Error;
+            result.error = QStringLiteral("The fake protocol manager has no default protocol");
+            return result;
+        }
+        return m_default->query(request);
+    }
+
+    MrSpawner::ToolResult send(const MrSpawner::ToolRequest &request) override {
+        return query(request);
+    }
+
+private:
+    QHash<QString, QSharedPointer<MrSpawner::INetworkProtocol>> m_protocols;
+    QSharedPointer<MrSpawner::INetworkProtocol> m_default;
+};
+
+/**
+ * @brief The FakeTool class
+ *
+ * A scripted ITool implementation for the agent tests: every execute()
+ * returns the next scripted result (or echoes the input parameter) and
+ * records the executions and the abort() calls. The onExecute callback
+ * runs at the start of execute(), to cancel the agent from inside the
+ * tool call in the cancellation tests.
+ */
+class FakeTool : public MrSpawner::ITool {
+public:
+    explicit FakeTool(const QString &toolName = QStringLiteral("echo"), QObject *parent = nullptr)
+        : MrSpawner::ITool(parent), m_name(toolName) {
+    }
+
+    QString name() const override {
+        return m_name;
+    }
+
+    QString description() const override {
+        return QStringLiteral("The echo tool of the agent tests");
+    }
+
+    QString parametersDescription() const override {
+        return QStringLiteral("{\"type\":\"object\"}");
+    }
+
+    bool requiresApproval() const override {
+        return m_requiresApproval;
+    }
+
+    void setRequiresApproval(bool requiresApproval) {
+        m_requiresApproval = requiresApproval;
+    }
+
+    MrSpawner::ToolResult execute(const MrSpawner::ToolRequest &request) override {
+        ++m_executions;
+        m_lastInput = request.parameters.value(QStringLiteral("input")).toString();
+
+        if (m_onExecute) {
+            m_onExecute();
+        }
+
+        MrSpawner::ToolResult result;
+        if (!m_results.isEmpty()) {
+            result = m_results.takeFirst();
+            return result;
+        }
+
+        result.status = MrSpawner::ToolStatus::Success;
+        result.output = QStringLiteral("echo:") + m_lastInput;
+        return result;
+    }
+
+    void queueResult(const MrSpawner::ToolResult &result) {
+        m_results.append(result);
+    }
+
+    void setOnExecute(const std::function<void()> &onExecute) {
+        m_onExecute = onExecute;
+    }
+
+    void abort() override {
+        ++m_aborts;
+    }
+
+    int executions() const {
+        return m_executions;
+    }
+
+    int aborts() const {
+        return m_aborts;
+    }
+
+    QString lastInput() const {
+        return m_lastInput;
+    }
+
+private:
+    QString m_name;
+    QList<MrSpawner::ToolResult> m_results;
+    std::function<void()> m_onExecute;
+    bool m_requiresApproval{false};
+    int m_executions{0};
+    int m_aborts{0};
+    QString m_lastInput;
+};
+
+MrSpawner::ToolResult errorResult(const QString &error) {
+    MrSpawner::ToolResult result;
+    result.status = MrSpawner::ToolStatus::Error;
+    result.error = error;
+    return result;
+}
+
+MrSpawner::ToolResult successResult(const QString &output) {
+    MrSpawner::ToolResult result;
+    result.status = MrSpawner::ToolStatus::Success;
+    result.output = output;
+    return result;
+}
+
+QString toolCallDecision(const QString &toolName, const QString &input) {
+    return QStringLiteral("{\"tool\": \"%1\", \"parameters\": {\"input\": \"%2\"}}")
+            .arg(toolName, input);
+}
+
+}
+
+void AgentTest::test() {
+    agentLoopCompletes();
+    agentStreamingOutput();
+    agentCancellationDuringToolCall();
+    agentCancelWhenNoLoopRunsIsIgnored();
+    agentCancelledRunDoesNotCancelTheNextRun();
+    agentModelRetries();
+    agentRetryExhausted();
+    agentToolErrorRecovery();
+    agentUnknownToolRecovery();
+    agentToolRequiresApproval();
+    agentToolApprovalRunsTheTool();
+    agentMalformedToolCallIsFedBack();
+    agentInvalidDecisionsFailTheTask();
+    agentIterationLimit();
+    agentRunsUntilTheTaskIsDone();
+    agentStateMetatypeIsRegisteredAutomatically();
+    agentRequiresModelConnection();
+    agentProtocolManagerQueries();
+    agentCancelAbortsTheManagerProtocol();
+    agentSystemPromptIsSentOnce();
+    agentPluginProvidesAgent();
+}
+
+void AgentTest::agentLoopCompletes() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QSignalSpy stateSpy(&agent, &MrSpawner::IAgent::stateChanged);
+    QSignalSpy decisionSpy(&agent, &MrSpawner::IAgent::decisionMade);
+    QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
+
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Idle);
+    QVERIFY(agent.start(QStringLiteral("do the task")));
+    QCOMPARE(agent.task(), QString("do the task"));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    // The loop ran the tool call and answered with the final result.
+    QCOMPARE(protocol.calls(), 2);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(tool->lastInput(), QString("hi"));
+
+    QCOMPARE(decisionSpy.count(), 2);
+    QCOMPARE(finishedSpy.count(), 1);
+    const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
+    QVERIFY(result.isSuccessful());
+    QCOMPARE(result.output, QString("All done!"));
+
+    // The state sequence of the cycle: thinking, acting, observing,
+    // thinking, completed.
+    QVERIFY(stateSpy.count() >= 4);
+    QCOMPARE(stateSpy.at(0).at(0).value<MrSpawner::AgentState>(), MrSpawner::AgentState::Thinking);
+    QCOMPARE(stateSpy.at(1).at(0).value<MrSpawner::AgentState>(), MrSpawner::AgentState::Acting);
+    QCOMPARE(stateSpy.at(2).at(0).value<MrSpawner::AgentState>(), MrSpawner::AgentState::Observing);
+    QCOMPARE(stateSpy.last().at(0).value<MrSpawner::AgentState>(), MrSpawner::AgentState::Completed);
+
+    // The message history of the run: the task, the decision, the tool
+    // observation and the final answer.
+    QCOMPARE(agent.messageCount(), 4);
+    QCOMPARE(agent.messages().at(0).role, MrSpawner::MessageRole::User);
+    QCOMPARE(agent.messages().at(1).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QCOMPARE(agent.messages().at(2).content, QString("echo:hi"));
+    QCOMPARE(agent.messages().at(2).metadata.value(QStringLiteral("tool")).toString(),
+             QString("echo"));
+    QCOMPARE(agent.messages().at(3).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(3).content, QString("All done!"));
+}
+
+void AgentTest::agentStreamingOutput() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {QStringLiteral("Hello "), QStringLiteral("world!")},
+                        QStringLiteral("Hello world!")});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QSignalSpy responseSpy(&agent, &MrSpawner::IAgent::response);
+    QVERIFY(agent.start(QStringLiteral("say hello")));
+
+    // The streamed chunks of the model answer are relayed to the
+    // response signal of the agent.
+    QCOMPARE(responseSpy.count(), 2);
+    QCOMPARE(responseSpy.at(0).at(0).toString(), QString("Hello "));
+    QCOMPARE(responseSpy.at(1).at(0).toString(), QString("world!"));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+}
+
+void AgentTest::agentCancellationDuringToolCall() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    tool->setOnExecute([&agent]() {
+        agent.cancel();
+    });
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("never reached")});
+    agent.setProtocol(&protocol);
+
+    QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
+    QVERIFY(agent.start(QStringLiteral("cancel me")));
+
+    // The tool call cancelled the loop: the loop stopped before the
+    // second decision step with the Cancelled state.
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Cancelled);
+    QCOMPARE(protocol.calls(), 1);
+    QCOMPARE(tool->executions(), 1);
+    QVERIFY(tool->aborts() >= 1);
+    QVERIFY(protocol.aborts() >= 1);
+
+    QCOMPARE(finishedSpy.count(), 1);
+    const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
+    QCOMPARE(static_cast<int>(result.status), static_cast<int>(MrSpawner::ToolStatus::Aborted));
+}
+
+void AgentTest::agentCancelWhenNoLoopRunsIsIgnored() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, QStringLiteral("first run")});
+    protocol.queueStep({false, {}, QStringLiteral("second run")});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    // The cancel request belongs to the running loop only: a cancel that
+    // arrives before the first start() is ignored, the loop runs the task.
+    agent.cancel();
+    // The ignored cancel does not abort anything: there is no in-flight
+    // model query or tool call to abort.
+    QCOMPARE(protocol.aborts(), 0);
+
+    QVERIFY(agent.start(QStringLiteral("cancel before start")));
+
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(protocol.calls(), 1);
+    QCOMPARE(agent.messages().last().content, QString("first run"));
+
+    // A cancel that arrives after a finished run is ignored as well: it
+    // does not cancel the next run and it does not abort anything.
+    agent.cancel();
+    QCOMPARE(protocol.aborts(), 0);
+
+    QVERIFY(agent.start(QStringLiteral("cancel after the run")));
+
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(protocol.calls(), 2);
+    QCOMPARE(agent.messages().last().content, QString("second run"));
+}
+
+void AgentTest::agentCancelledRunDoesNotCancelTheNextRun() {
+    MrSpawner::ToolManager toolManager;
+    MrSpawner::Agent agent;
+
+    auto tool = QSharedPointer<FakeTool>::create();
+    // The tool call cancels the running loop from inside the tool.
+    tool->setOnExecute([&agent]() {
+        agent.cancel();
+    });
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("second run")});
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The first run is cancelled during the tool call.
+    QVERIFY(agent.start(QStringLiteral("cancel me")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Cancelled);
+    QCOMPARE(tool->executions(), 1);
+
+    // The cancel request of the cancelled run does not leak into the next
+    // run: the second run works on its task and completes it.
+    QVERIFY(agent.start(QStringLiteral("run again")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(protocol.calls(), 2);
+    QCOMPARE(agent.messages().last().content, QString("second run"));
+}
+
+void AgentTest::agentModelRetries() {
+    FakeProtocol protocol;
+    protocol.queueStep({true, {}, QString()});
+    protocol.queueStep({true, {}, QString()});
+    protocol.queueStep({false, {}, QStringLiteral("ok")});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("retry me")));
+
+    // The two failed model calls were retried and the third attempt
+    // completed the task.
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+}
+
+void AgentTest::agentRetryExhausted() {
+    FakeProtocol protocol;
+    for (int i = 0; i < 5; ++i) {
+        protocol.queueStep({true, {}, QString()});
+    }
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+    agent.setMaxRetries(2);
+
+    QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
+    QVERIFY(agent.start(QStringLiteral("fail me")));
+
+    // The model call failed in every attempt (1 + maxRetries attempts):
+    // the task failed with the model error.
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Failed);
+    QCOMPARE(finishedSpy.count(), 1);
+    const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
+    QVERIFY(!result.isSuccessful());
+    QVERIFY(result.error.contains(QStringLiteral("failed")));
+}
+
+void AgentTest::agentToolErrorRecovery() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    tool->queueResult(errorResult(QStringLiteral("the tool exploded")));
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("recovered")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("recover me")));
+
+    // The failed tool call is reported to the model as the observation
+    // (the error message), so the model self-corrected in the next
+    // decision step and completed the task.
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 4);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("the tool exploded")));
+    QCOMPARE(agent.messages().at(3).content, QString("recovered"));
+}
+
+void AgentTest::agentUnknownToolRecovery() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("nope"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+
+    MrSpawner::ToolManager toolManager;
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("unknown tool")));
+
+    // The tool manager reports the unknown tool as a structured error
+    // observation and the model completes the task in the next step.
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 4);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("Unknown tool")));
+}
+
+void AgentTest::agentToolRequiresApproval() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create(QStringLiteral("run_command"));
+    // The tool needs the approval of the user before it runs (the
+    // destructive tools of the project and the tools of the servers that
+    // report ITool::requiresApproval() work this way).
+    tool->setRequiresApproval(true);
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("run_command"),
+                                                    QStringLiteral("rm -rf /"))});
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QSignalSpy approvalSpy(&agent, &MrSpawner::IAgent::approvalRequested);
+
+    QVERIFY(agent.start(QStringLiteral("destructive task")));
+
+    // The tool call of the tool that needs the approval is rejected: the
+    // tool does not run without the approval of the user, the rejection
+    // is reported to the model as the observation and the model
+    // completes the task in the next decision step.
+    QCOMPARE(approvalSpy.count(), 1);
+    QCOMPARE(approvalSpy.at(0).at(0).toString(), QString("run_command"));
+    QCOMPARE(tool->executions(), 0);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 4);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("requires the approval")));
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("not executed")));
+    QCOMPARE(agent.messages().at(3).content, QString("done"));
+}
+
+void AgentTest::agentToolApprovalRunsTheTool() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create(QStringLiteral("run_command"));
+    tool->setRequiresApproval(true);
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("run_command"),
+                                                    QStringLiteral("ls -la"))});
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+    // The steps of the second run: the approved tool runs again without a
+    // new approval request.
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("run_command"),
+                                                    QStringLiteral("ls -la"))});
+    protocol.queueStep({false, {}, QStringLiteral("done again")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The approval of the user is granted through the approvalRequested
+    // signal: the connected slot approves the tool synchronously, so the
+    // tool call runs with the approval.
+    QObject::connect(&agent, &MrSpawner::IAgent::approvalRequested, &agent,
+                     [&agent](const QString &toolName) {
+                         agent.setToolApproved(toolName, true);
+                     });
+
+    QVERIFY(agent.start(QStringLiteral("approved task")));
+
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(tool->lastInput(), QString("ls -la"));
+    QVERIFY(agent.isToolApproved(QStringLiteral("run_command")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messages().at(2).content, QString("echo:ls -la"));
+
+    // The approval belongs to the agent and not to a single run: the
+    // granted approval stays until it is revoked.
+    QVERIFY(agent.start(QStringLiteral("approved task again")));
+    QCOMPARE(tool->executions(), 2);
+
+    agent.setToolApproved(QStringLiteral("run_command"), false);
+    QVERIFY(!agent.isToolApproved(QStringLiteral("run_command")));
+}
+
+void AgentTest::agentMalformedToolCallIsFedBack() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The first answer of the model is a malformed tool call JSON: it is
+    // not a valid tool call and it is not the final answer of the task
+    // either, the error of the decision is the observation of the next
+    // decision step.
+    protocol.queueStep({false, {}, QStringLiteral("{\"tool\": \"echo\", \"parameters\": }")});
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("recovered")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("recover the decision")));
+
+    // The malformed tool call did not end the task with the Completed
+    // state: the model corrected the decision and completed the task.
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 6);
+    QCOMPARE(agent.messages().at(1).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("not a valid tool call")));
+    QCOMPARE(agent.messages().at(5).content, QString("recovered"));
+}
+
+void AgentTest::agentInvalidDecisionsFailTheTask() {
+    FakeProtocol protocol;
+    // The model answers with a malformed tool call in every step: the
+    // task does not move forward.
+    for (int i = 0; i < 5; ++i) {
+        protocol.queueStep({false, {}, QStringLiteral("{\"tool\": }")});
+    }
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
+    QVERIFY(agent.start(QStringLiteral("invalid decisions")));
+
+    // The loop stops with the Failed state after the invalid decisions in
+    // a row (the invalid decision limit of the agent loop): it does not
+    // run the unlimited iteration limit with a model that never answers a
+    // valid decision.
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Failed);
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(finishedSpy.count(), 1);
+    const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
+    QVERIFY(!result.isSuccessful());
+    QVERIFY(result.error.contains(QStringLiteral("invalid tool call")));
+}
+
+void AgentTest::agentIterationLimit() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    const QString decision = toolCallDecision(QStringLiteral("echo"), QStringLiteral("loop"));
+    for (int i = 0; i < 20; ++i) {
+        protocol.queueStep({false, {}, decision});
+    }
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+    agent.setMaxIterations(3);
+
+    QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
+    QVERIFY(agent.start(QStringLiteral("loop forever")));
+
+    // The model never completes the task: the loop stops with the
+    // Failed state at the iteration limit.
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Failed);
+    QCOMPARE(tool->executions(), 3);
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(finishedSpy.count(), 1);
+    const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
+    QVERIFY(!result.isSuccessful());
+    QVERIFY(result.error.contains(QStringLiteral("iteration limit")));
+}
+
+void AgentTest::agentRunsUntilTheTaskIsDone() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The model needs more decision steps than the old default limit of
+    // the agent loop (10): the agent works on the task until the task is
+    // done, because the default iteration limit is unlimited.
+    const QString decision = toolCallDecision(QStringLiteral("echo"), QStringLiteral("step"));
+    for (int i = 0; i < 25; ++i) {
+        protocol.queueStep({false, {}, decision});
+    }
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The default iteration limit of the agent loop is unlimited
+    // (Agent::DefaultMaxIterations = std::numeric_limits<int>::max()).
+    QCOMPARE(agent.maxIterations(), MrSpawner::Agent::DefaultMaxIterations);
+
+    QVERIFY(agent.start(QStringLiteral("long task")));
+
+    // The loop ran every decision step until the model answered with the
+    // final result: no iteration limit stopped it.
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(protocol.calls(), 26);
+    QCOMPARE(tool->executions(), 25);
+    QCOMPARE(agent.messageCount(), 1 + 25 * 2 + 1);
+}
+
+void AgentTest::agentStateMetatypeIsRegisteredAutomatically() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The AgentState metatype of the stateChanged signal is registered by
+    // Qt automatically (the Q_OBJECT macro of the IAgent interface and the
+    // Q_DECLARE_METATYPE declaration of the enum), so a queued connection
+    // can marshal the state arguments without any manual qRegisterMetaType
+    // call: the states are queued during the synchronous loop and the
+    // event loop delivers them to the receiver.
+    QList<MrSpawner::AgentState> queuedStates;
+    QObject::connect(&agent, &MrSpawner::IAgent::stateChanged, &agent,
+                     [&queuedStates](MrSpawner::AgentState state) {
+                         queuedStates.append(state);
+                     },
+                     Qt::QueuedConnection);
+
+    QVERIFY(agent.start(QStringLiteral("queued states")));
+
+    // The loop is synchronous: the queued state events are not delivered
+    // before the event loop runs.
+    QVERIFY(queuedStates.isEmpty());
+
+    QTest::qWait(50);
+
+    QVERIFY(!queuedStates.isEmpty());
+    QCOMPARE(queuedStates.first(), MrSpawner::AgentState::Thinking);
+    QCOMPARE(queuedStates.last(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(tool->executions(), 1);
+}
+
+void AgentTest::agentRequiresModelConnection() {
+    MrSpawner::Agent agent;
+
+    // Without a model connection the agent can not make decisions.
+    QVERIFY(!agent.start(QStringLiteral("no protocol")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Idle);
+
+    agent.setProtocol(nullptr);
+    QVERIFY(!agent.start(QStringLiteral("still no protocol")));
+}
+
+void AgentTest::agentProtocolManagerQueries() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, QStringLiteral("via manager")});
+
+    FakeProtocolManager protocolManager;
+    // The protocol object is stack allocated in the test: the manager
+    // keeps a non-owning reference of it.
+    QVERIFY(protocolManager.registerProtocol(
+            QSharedPointer<MrSpawner::INetworkProtocol>(&protocol,
+                                                        [](MrSpawner::INetworkProtocol *) {})));
+
+    MrSpawner::Agent agent;
+    agent.setProtocolManager(&protocolManager);
+
+    QVERIFY(agent.start(QStringLiteral("through the manager")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(protocol.calls(), 1);
+}
+
+void AgentTest::agentCancelAbortsTheManagerProtocol() {
+    FakeProtocol protocol;
+    MrSpawner::Agent agent;
+
+    // The model query cancels the agent while the query is in flight.
+    protocol.setOnQuery([&agent]() {
+        agent.cancel();
+    });
+    protocol.queueStep({false, {}, QStringLiteral("cancelled answer")});
+
+    FakeProtocolManager protocolManager;
+    QVERIFY(protocolManager.registerProtocol(
+            QSharedPointer<MrSpawner::INetworkProtocol>(&protocol,
+                                                        [](MrSpawner::INetworkProtocol *) {})));
+
+    agent.setProtocolManager(&protocolManager);
+
+    QVERIFY(agent.start(QStringLiteral("cancel the query")));
+
+    // The cancel() aborts the protocol that runs the query (the default
+    // protocol of the protocol manager) and the loop ends with the
+    // Cancelled state.
+    QCOMPARE(protocol.aborts(), 1);
+    QCOMPARE(protocol.calls(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Cancelled);
+}
+
+void AgentTest::agentSystemPromptIsSentOnce() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+    agent.setSystemPrompt(QStringLiteral("THE AGENT INSTRUCTIONS"));
+
+    QVERIFY(agent.start(QStringLiteral("check the query")));
+
+    const MrSpawner::ToolRequest request = protocol.lastRequest();
+    const QString prompt = request.parameters.value(QStringLiteral("prompt")).toString();
+
+    // The system prompt reaches the model once: inside the prompt that
+    // the INetworkProtocol implementations read, and not a second time as
+    // a duplicate "system" parameter of the query.
+    QVERIFY(prompt.contains(QStringLiteral("THE AGENT INSTRUCTIONS")));
+    QCOMPARE(prompt.indexOf(QStringLiteral("THE AGENT INSTRUCTIONS")),
+             prompt.lastIndexOf(QStringLiteral("THE AGENT INSTRUCTIONS")));
+    QVERIFY(!request.parameters.contains(QStringLiteral("system")));
+}
+
+void AgentTest::agentPluginProvidesAgent() {
+    // The agent systems of the plugin manager are held with the smart
+    // pointers of their base interfaces (the Qt parent system is not used
+    // together with the smart pointers of the project), so the managers are
+    // created without a parent and owned by the smart pointers.
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager->registerTool(tool));
+
+    const QSharedPointer<FakeProtocolManager> protocolManager =
+            QSharedPointer<FakeProtocolManager>::create();
+
+    MrSpawner::PluginManager pluginManager;
+    pluginManager.setToolManager(toolManager);
+    pluginManager.setNetworkProtocolManager(protocolManager);
+
+    // The AgentLoop plugin provides the agent functionality as a plugin.
+    QVERIFY2(pluginManager.loadPlugin(QString::fromLatin1(AGENTLOOP_PLUGIN_PATH)),
+             qPrintable(pluginManager.pluginError(QStringLiteral("mrspawner-agentloop"))));
+    QVERIFY(pluginManager.hasPlugin(QStringLiteral("agent_loop")));
+
+    const auto plugin = pluginManager.plugin(QStringLiteral("agent_loop"));
+    QVERIFY(!plugin.isNull());
+    QCOMPARE(plugin->name(), QString("agent_loop"));
+
+    // The plugin manager provides the agent of the plugin and connects
+    // the tool manager and the network protocol manager with it.
+    QVERIFY(pluginManager.agents().size() == 1);
+    const QSharedPointer<MrSpawner::IAgent> agent = pluginManager.agent();
+    QVERIFY(!agent.isNull());
+    QCOMPARE(agent->toolManager(), static_cast<MrSpawner::IToolManager *>(toolManager.data()));
+    QCOMPARE(agent->protocolManager(),
+             static_cast<MrSpawner::INetworkProtocolManager *>(protocolManager.data()));
+
+    // The agent loop of the plugin runs with a fake model connection: the
+    // provided agent has a model connection out of the box (the protocol
+    // manager of the plugin manager is connected with it), so start()
+    // does not fail with the "no model connection" error.
+    {
+        FakeProtocol protocol;
+        protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"),
+                                                        QStringLiteral("plugin"))});
+        protocol.queueStep({false, {}, QStringLiteral("plugin done")});
+        QVERIFY(protocolManager->registerProtocol(
+                QSharedPointer<MrSpawner::INetworkProtocol>(&protocol,
+                                                            [](MrSpawner::INetworkProtocol *) {})));
+
+        QVERIFY(agent->start(QStringLiteral("run through the plugin")));
+        QCOMPARE(agent->state(), MrSpawner::AgentState::Completed);
+        QCOMPARE(tool->executions(), 1);
+        QCOMPARE(protocol.calls(), 2);
+    }
+
+    // Unloading the plugin releases the provided agent.
+    QVERIFY(pluginManager.unloadPlugin(QStringLiteral("agent_loop")));
+    QVERIFY(pluginManager.agent().isNull());
+    QVERIFY(pluginManager.agents().isEmpty());
+}

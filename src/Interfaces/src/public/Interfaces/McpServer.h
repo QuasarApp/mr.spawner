@@ -8,6 +8,7 @@
 #ifndef INTERFACES_MCP_SERVER_H
 #define INTERFACES_MCP_SERVER_H
 
+#include "Interfaces/global.h"
 #include "Interfaces/ITool.h"
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
@@ -49,7 +50,7 @@ enum class MCPPurpose {
  * MCPServer is a QObject, the Qt base class of the project: servers report
  * their availability and capabilities through signals.
  */
-class MCPServer : public QObject {
+class INTERFACES_EXPORT MCPServer : public QObject {
     Q_OBJECT
 public:
     virtual ~MCPServer() = default;

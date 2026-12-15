@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ITOOLMANAGER_H
 #define INTERFACES_ITOOLMANAGER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ITool.h"
 
 #include <QSharedPointer>
@@ -28,7 +30,7 @@ namespace MrSpawner {
  * changes are announced to the agent through the toolRegistered and
  * toolUnregistered signals.
  */
-class IToolManager : public QObject {
+class INTERFACES_EXPORT IToolManager : public QObject {
     Q_OBJECT
 public:
     virtual ~IToolManager() = default;

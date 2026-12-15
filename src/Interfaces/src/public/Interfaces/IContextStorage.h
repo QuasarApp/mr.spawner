@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ICONTEXTSTORAGE_H
 #define INTERFACES_ICONTEXTSTORAGE_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ContextMessage.h"
 #include "Interfaces/ContextSession.h"
 
@@ -32,7 +34,7 @@ namespace MrSpawner {
  * sessionCreated, sessionRemoved, activeSessionChanged and
  * messageAppended signals.
  */
-class IContextStorage : public QObject {
+class INTERFACES_EXPORT IContextStorage : public QObject {
     Q_OBJECT
 public:
     virtual ~IContextStorage() = default;

@@ -8,6 +8,8 @@
 #ifndef INTERFACES_IMCPSERVERMANAGER_H
 #define INTERFACES_IMCPSERVERMANAGER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/McpServer.h"
 
 #include <QSharedPointer>
@@ -28,7 +30,7 @@ namespace MrSpawner {
  * server changes are announced to the agent through the serverConnected
  * and serverDisconnected signals.
  */
-class IMcpServerManager : public QObject {
+class INTERFACES_EXPORT IMcpServerManager : public QObject {
     Q_OBJECT
 public:
     virtual ~IMcpServerManager() = default;

@@ -7,6 +7,8 @@
 
 #include "Core/pluginmanager.h"
 
+#include "Interfaces/IAgent.h"
+#include "Interfaces/IAgentProvider.h"
 #include "Interfaces/IPlugin.h"
 #include "Interfaces/IMcpServerManager.h"
 #include "Interfaces/IMcpServerProvider.h"
@@ -105,6 +107,23 @@ void PluginManager::onPluginDeferredWorkFinished() {
     }
 }
 
+QSharedPointer<IAgent> PluginManager::agent() const {
+    const QList<QSharedPointer<IAgent>> providedAgents = agents();
+    return providedAgents.isEmpty() ? QSharedPointer<IAgent>() : providedAgents.first();
+}
+
+QList<QSharedPointer<IAgent>> PluginManager::agents() const {
+    QList<QSharedPointer<IAgent>> result;
+    const QList<QString> pluginNames = m_plugins.keys();
+    for (const QString &pluginName : pluginNames) {
+        const auto agent = m_pluginAgents.value(pluginName);
+        if (!agent.isNull()) {
+            result.append(agent);
+        }
+    }
+    return result;
+}
+
 bool PluginManager::registerPlugin(const QSharedPointer<IPlugin> &plugin) {
     if (plugin.isNull()) {
         return false;
@@ -142,6 +161,7 @@ bool PluginManager::unregisterPlugin(const QString &pluginName) {
     m_pluginProtocols.remove(pluginName);
     m_pluginSkills.remove(pluginName);
     m_pluginServers.remove(pluginName);
+    m_pluginAgents.remove(pluginName);
 
     // The plugin that left the registry does not report its deferred start
     // up work any more: when it had pending work, the work is given up on
@@ -233,6 +253,7 @@ bool PluginManager::loadPlugin(const QString &pluginPath) {
     registerPluginProtocols(pluginPtr);
     registerPluginSkills(pluginPtr);
     registerPluginServers(pluginPtr);
+    registerPluginAgent(pluginPtr);
     return true;
 }
 
@@ -273,6 +294,7 @@ bool PluginManager::unloadPlugin(const QString &pluginName) {
     unregisterPluginProtocols(pluginName);
     unregisterPluginSkills(pluginName);
     unregisterPluginServers(pluginName);
+    unregisterPluginAgent(pluginName);
 
     plugin->shutdown();
     unregisterPlugin(pluginName);
@@ -441,6 +463,49 @@ void PluginManager::unregisterPluginServers(const QString &pluginName) {
     for (const QString &serverName : serverNames) {
         m_mcpServerManager->unregisterServer(serverName);
     }
+}
+
+void PluginManager::registerPluginAgent(const QSharedPointer<IPlugin> &plugin) {
+    // The agent provider interface of the plugin is taken with the object
+    // cast of the Qt smart pointer system (QSharedPointer::objectCast()),
+    // like the tool, the protocol, the skill and the MCP server providers
+    // above.
+    const QSharedPointer<IAgentProvider> provider = plugin.objectCast<IAgentProvider>();
+    if (provider.isNull()) {
+        return;
+    }
+
+    const QSharedPointer<IAgent> agent = provider->agent();
+    if (agent.isNull()) {
+        return;
+    }
+
+    // The tool manager of the plugin manager is connected with the
+    // provided agent, so the agent executes the tool calls of the model
+    // decisions with the tools of the loaded plugins. The agent takes the
+    // tool manager with the raw pointer of its IToolManager interface
+    // (IAgent::setToolManager()), the plugin manager keeps the ownership
+    // of it with its smart pointer.
+    if (!m_toolManager.isNull()) {
+        agent->setToolManager(m_toolManager.data());
+    }
+
+    // The network protocol manager of the plugin manager is connected
+    // with the provided agent as well: the agent queries the AI model
+    // with the default protocol of the manager (the protocols of the
+    // loaded plugins are registered with it, see
+    // registerPluginProtocols()). Without this connection the provided
+    // agent has no model connection and its start() fails with the
+    // "no model connection" error.
+    if (!m_protocolManager.isNull()) {
+        agent->setProtocolManager(m_protocolManager.data());
+    }
+
+    m_pluginAgents.insert(plugin->name(), agent);
+}
+
+void PluginManager::unregisterPluginAgent(const QString &pluginName) {
+    m_pluginAgents.remove(pluginName);
 }
 
 }

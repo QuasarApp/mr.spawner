@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ITOOLPROVIDER_H
 #define INTERFACES_ITOOLPROVIDER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ITool.h"
 
 #include <QList>
@@ -47,7 +49,7 @@ namespace MrSpawner {
  * qobject_cast<MrSpawner::IToolProvider *>(), which works through the
  * Q_INTERFACES() registration of the Qt plugin system.
  */
-class IToolProvider {
+class INTERFACES_EXPORT IToolProvider {
 public:
     /**
      * @brief PROVIDER_IID the identifier of the tool provider interface

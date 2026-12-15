@@ -20,6 +20,7 @@
 #include "units/networkprotocoltest.h"
 #include "units/plugintest.h"
 #include "units/contextstoragetest.h"
+#include "units/agenttest.h"
 #include "units/llamacppstest.h"
 #include "units/mcpfixtureserver.h"
 
@@ -57,6 +58,7 @@ private slots:
     TestCase(networkProtocolTest, NetworkProtocolTest);
     TestCase(pluginTest, PluginTest);
     TestCase(contextStorageTest, ContextStorageTest);
+    TestCase(agentTest, AgentTest);
     TestCase(llamaCppTest, LlamaCppTest);
 
     // END TEST CASES

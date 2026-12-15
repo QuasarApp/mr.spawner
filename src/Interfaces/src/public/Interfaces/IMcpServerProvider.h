@@ -8,6 +8,7 @@
 #ifndef INTERFACES_IMCPSERVERPROVIDER_H
 #define INTERFACES_IMCPSERVERPROVIDER_H
 
+#include "Interfaces/global.h"
 #include "Interfaces/McpServer.h"
 
 #include <QList>

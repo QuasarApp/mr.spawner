@@ -8,6 +8,8 @@
 #ifndef INTERFACES_ITOOL_H
 #define INTERFACES_ITOOL_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
@@ -55,7 +57,7 @@ enum class ToolCategory {
  * arrives with a signal of that loop and the agent continues in the
  * handler of the signal.
  */
-class ITool : public QObject {
+class INTERFACES_EXPORT ITool : public QObject {
     Q_OBJECT
 public:
     virtual ~ITool() = default;

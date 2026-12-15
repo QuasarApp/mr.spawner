@@ -10,16 +10,24 @@
 
 #define CORE_VERSION "@MRSPAWNER_VERSION@"
 
-// The Core module is builded as a static library. The export macro is empty
-// for the consumers, only the library build itself uses the export
-// attributes (so the module can be switched to a shared library later).
+// The Core module is built as a shared library: the mrspawner executable and
+// the plugins that need the project functions link it, so the classes of the
+// module are exported from the library (CORE_LIBRARY, the library build
+// itself) and imported by its consumers (the Windows dllimport branch). The
+// import macro is required on Windows for the Q_OBJECT classes of the module:
+// without it the consumers do not import the metaobject of the classes and
+// their signal lookups fail there ("QObject::connect: signal not found").
 #if defined(CORE_LIBRARY)
 #  if defined(_WIN32) || defined(__CYGWIN__)
 #    define CORE_EXPORT __declspec(dllexport)
 #  elif defined(__GNUC__)
 #    define CORE_EXPORT __attribute__((visibility("default")))
 #  endif
-#else
+#elif defined(_WIN32) || defined(__CYGWIN__)
+#  define CORE_EXPORT __declspec(dllimport)
+#endif
+
+#ifndef CORE_EXPORT
 #  define CORE_EXPORT
 #endif
 

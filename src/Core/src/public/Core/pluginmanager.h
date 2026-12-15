@@ -12,6 +12,7 @@
 #include "Interfaces/IPluginManager.h"
 
 #include <QHash>
+#include <QList>
 #include <QSharedPointer>
 #include <QString>
 
@@ -19,6 +20,7 @@ class QPluginLoader;
 
 namespace MrSpawner {
 
+class IAgent;
 class IToolManager;
 class INetworkProtocolManager;
 class IToolSkillManager;
@@ -214,6 +216,27 @@ private slots:
      */
     void onPluginDeferredWorkFinished();
 
+    /**
+     * @brief agent the agent provided by the loaded agent plugins
+     *
+     * The plugins that implement the IAgentProvider interface (the
+     * AgentLoop plugin of the project) provide the agents of the agent
+     * loop. The tool manager and the network protocol manager of the
+     * plugin manager (see setToolManager, setNetworkProtocolManager)
+     * are connected with the provided agents, so the agents execute
+     * their tool calls with the tools of the loaded plugins and query
+     * the AI model with the default protocol of the protocol manager.
+     * @return the agent of the first registered agent provider, a null
+     *         QSharedPointer when no loaded plugin provides an agent
+     */
+    QSharedPointer<IAgent> agent() const;
+
+    /**
+     * @brief agents the agents provided by the loaded agent plugins
+     * @return the list of the provided agents, in plugin registration order
+     */
+    QList<QSharedPointer<IAgent>> agents() const;
+
 private:
     void registerPluginTools(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginTools(const QString &pluginName);
@@ -223,6 +246,8 @@ private:
     void unregisterPluginSkills(const QString &pluginName);
     void registerPluginServers(const QSharedPointer<IPlugin> &plugin);
     void unregisterPluginServers(const QString &pluginName);
+    void registerPluginAgent(const QSharedPointer<IPlugin> &plugin);
+    void unregisterPluginAgent(const QString &pluginName);
 
     QHash<QString, QSharedPointer<IPlugin>> m_plugins;
     QHash<QString, QSharedPointer<QPluginLoader>> m_loaders;
@@ -231,6 +256,7 @@ private:
     QHash<QString, QStringList> m_pluginProtocols;
     QHash<QString, QStringList> m_pluginSkills;
     QHash<QString, QStringList> m_pluginServers;
+    QHash<QString, QSharedPointer<IAgent>> m_pluginAgents;
     // The agent systems that receive the tools, the protocols, the skills
     // and the MCP servers of the loaded plugins: they are held with the
     // smart pointers of their base interfaces (the Qt parent system is not

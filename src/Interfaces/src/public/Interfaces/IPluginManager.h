@@ -8,6 +8,8 @@
 #ifndef INTERFACES_IPLUGINMANAGER_H
 #define INTERFACES_IPLUGINMANAGER_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/IPlugin.h"
 
 #include <QSharedPointer>
@@ -38,7 +40,7 @@ namespace MrSpawner {
  * changes are announced to the agent through the pluginRegistered and
  * pluginUnregistered signals.
  */
-class IPluginManager : public QObject {
+class INTERFACES_EXPORT IPluginManager : public QObject {
     Q_OBJECT
 public:
     virtual ~IPluginManager() = default;

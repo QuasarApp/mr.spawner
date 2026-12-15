@@ -8,6 +8,8 @@
 #ifndef INTERFACES_CONTEXTSESSION_H
 #define INTERFACES_CONTEXTSESSION_H
 
+#include "Interfaces/global.h"
+
 #include "Interfaces/ContextMessage.h"
 
 #include <QDateTime>
@@ -30,7 +32,7 @@ namespace MrSpawner {
  * the context changes are announced through the messageAppended and
  * the messagesCleared signals.
  */
-class ContextSession : public QObject {
+class INTERFACES_EXPORT ContextSession : public QObject {
     Q_OBJECT
 public:
     /**
