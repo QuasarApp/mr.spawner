@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpConnectServerTool::McpConnectServerTool" name="MrSpawner::McpConnectServerTool::McpConnectServerTool">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,40,230,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d" title="McpGatewayTool creates a gateway tool." alt="" coords="278,40,491,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,60,265,62,260,63,230,65"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpGatewayTool.html#a33b99c2ef0eec7b8bf1632e04b7b8795" title="description the description of the tool that is shown to the AI model" alt="" coords="539,5,752,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="491,45,526,43,521,44,492,51"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpGatewayTool.html#a4601461393af4825ab3dc15b4f602a21" title="parametersDescription the JSON description of the tool input parameters" alt="" coords="539,75,752,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="492,74,526,81,521,81,492,79"/>
+</map>

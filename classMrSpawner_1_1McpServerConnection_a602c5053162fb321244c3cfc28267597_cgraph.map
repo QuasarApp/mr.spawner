@@ -1,0 +1,13 @@
+<map id="MrSpawner::McpServerConnection::disconnect" name="MrSpawner::McpServerConnection::disconnect">
+<area shape="rect" id="Node000001" title="disconnect disconnects from the MCP server" alt="" coords="5,144,250,189"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1MCPServer.html#a8678843d66071662c3e53f79d7778e8c" title="connectionError signals that an error occurred during connection" alt="" coords="298,5,471,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="161,141,223,102,296,60,312,55,307,58,299,65,225,106,164,146"/>
+<area shape="rect" id="Node000003" href="$structMrSpawner_1_1ToolResult.html#acc81c4db6763e8821a18e1e08807822f" title="isSuccessful true if the tool run ended with the Success status" alt="" coords="300,75,469,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="212,141,287,122,283,125,214,146"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1MCPServer.html#ae31b786eaeec91958b41bebc740a7257" title="promptsChanged signals that the prompt list of the server changed" alt="" coords="298,144,471,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="249,164,285,165,280,167,251,169"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1MCPServer.html#add27bb62c49310956bdee1c47ae3ac71" title="resourcesChanged signals that the resource list of the server changed" alt="" coords="298,213,471,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="213,187,287,208,282,209,213,192"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1MCPServer.html#a3fba69c266537187c627dae2b334afcf" title="toolsChanged signals that the tool list of the server changed" alt="" coords="298,283,471,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="163,187,225,227,299,268,312,276,307,276,296,273,223,231,162,192"/>
+</map>

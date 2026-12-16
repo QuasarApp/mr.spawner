@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpConnection::operationFinished" name="MrSpawner::McpConnection::operationFinished">
+<area shape="rect" id="Node000001" title="operationFinished the result of an asynchronous MCP operation arrived" alt="" coords="5,75,208,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpConnection.html#abc0c064b55c77d43e92f25a384b282df" title="approveSampling answers a pending sampling request of the server" alt="" coords="256,5,458,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="189,72,261,53,256,56,191,77"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpConnection.html#a6455128da5fdf3142dc0af002370364a" title="declineSampling declines a pending sampling request of the server" alt="" coords="256,75,458,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="208,94,243,96,238,98,209,100"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpConnection.html#a643068839b53bf904aba82510085b9d0" title="respondElicitation answers a pending elicitation request of the server" alt="" coords="256,144,458,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="190,117,261,139,256,140,190,123"/>
+</map>

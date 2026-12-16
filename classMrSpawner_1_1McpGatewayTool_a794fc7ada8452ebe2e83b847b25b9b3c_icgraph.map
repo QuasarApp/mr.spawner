@@ -1,0 +1,15 @@
+<map id="MrSpawner::McpGatewayTool::name" name="MrSpawner::McpGatewayTool::name">
+<area shape="rect" id="Node000001" title="name the unique name of the tool in the tool protocol" alt="" coords="569,144,782,189"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#af83dc2d6526a5a4ca408588cffde3799" title="reportResult reports the result of a gateway operation" alt="" coords="293,109,506,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="551,151,507,148,507,142,557,151"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpGatewayTool.html#a629c9340df70df90aa6a4e205373f2ca" title="run runs the gateway operation of the tool" alt="" coords="279,182,521,210"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="551,180,522,185,521,180,556,179"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpConnectServerTool.html#ab1608c850d8daa4422ab7c13f3be7b51" title="executeAsync starts the execution of the tool" alt="" coords="6,5,230,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="330,104,230,65,197,53,196,48,232,60,335,102"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpGetPromptTool.html#a2efc9010da36b400e8919aa37c0b1d10" title="executeAsync starts the execution of the tool" alt="" coords="5,75,231,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="275,117,232,114,231,108,280,116"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpReadResourceTool.html#aaa7f638315039192adf1723e5ab4e9f1" title="executeAsync starts the execution of the tool" alt="" coords="7,144,229,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="275,148,230,155,229,150,280,146"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1McpGatewayTool.html#a98389b253fe0153fa50a22bcc1f9169d" title="execute runs the tool with the given request" alt="" coords="11,213,225,258"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="280,213,225,223,224,218,285,212"/>
+</map>

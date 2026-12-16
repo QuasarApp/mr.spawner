@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.128.a8bdaef</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,9 +128,11 @@ Inheritance diagram for MrSpawner::MCPServer:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1MCPServer__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1MCPServer_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1MCPServer_inherit__map" id="aMrSpawner_1_1MCPServer_inherit__map">
-<area shape="rect" title="The MCPServer interface." alt="" coords="5,126,191,466"/>
-<area shape="rect" title=" " alt="" coords="67,5,130,78"/>
-<area shape="poly" title=" " alt="" coords="99,90,101,126,96,126,98,95"/>
+<area shape="rect" title="The MCPServer interface." alt="" coords="29,126,215,533"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html" title="The McpServerConnection class." alt="" coords="5,581,239,877"/>
+<area shape="poly" title=" " alt="" coords="123,545,125,582,120,581,122,550"/>
+<area shape="rect" title=" " alt="" coords="91,5,154,78"/>
+<area shape="poly" title=" " alt="" coords="122,90,125,126,120,126,122,95"/>
 </map>
 </div>
 <div class="dynheader">
@@ -138,7 +140,7 @@ Collaboration diagram for MrSpawner::MCPServer:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1MCPServer__coll__graph.png" border="0" usemap="#aMrSpawner_1_1MCPServer_coll__map" loading="lazy" alt="Collaboration graph"/></div>
 <map name="aMrSpawner_1_1MCPServer_coll__map" id="aMrSpawner_1_1MCPServer_coll__map">
-<area shape="rect" title="The MCPServer interface." alt="" coords="5,126,191,466"/>
+<area shape="rect" title="The MCPServer interface." alt="" coords="5,126,191,533"/>
 <area shape="rect" title=" " alt="" coords="67,5,130,78"/>
 <area shape="poly" title=" " alt="" coords="99,90,101,126,96,126,98,95"/>
 </map>
@@ -152,6 +154,14 @@ Signals</h2></td></tr>
 <tr class="memdesc:afaece410b03080587ff9b2fc3205799e"><td class="mdescLeft">&#160;</td><td class="mdescRight">capabilitiesReady signals that the server capabilities are available  <br /></td></tr>
 <tr class="memitem:a8678843d66071662c3e53f79d7778e8c" id="r_a8678843d66071662c3e53f79d7778e8c"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a8678843d66071662c3e53f79d7778e8c">connectionError</a> (const QString &amp;error)</td></tr>
 <tr class="memdesc:a8678843d66071662c3e53f79d7778e8c"><td class="mdescLeft">&#160;</td><td class="mdescRight">connectionError signals that an error occurred during connection  <br /></td></tr>
+<tr class="memitem:a47d9f1941dfb38aa8a71abc6370164b6" id="r_a47d9f1941dfb38aa8a71abc6370164b6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a47d9f1941dfb38aa8a71abc6370164b6">connectionFinished</a> (const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;result)</td></tr>
+<tr class="memdesc:a47d9f1941dfb38aa8a71abc6370164b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">connectionFinished the connection attempt of the server ended  <br /></td></tr>
+<tr class="memitem:a3fba69c266537187c627dae2b334afcf" id="r_a3fba69c266537187c627dae2b334afcf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a3fba69c266537187c627dae2b334afcf">toolsChanged</a> (const QStringList &amp;toolNames)</td></tr>
+<tr class="memdesc:a3fba69c266537187c627dae2b334afcf"><td class="mdescLeft">&#160;</td><td class="mdescRight">toolsChanged signals that the tool list of the server changed  <br /></td></tr>
+<tr class="memitem:add27bb62c49310956bdee1c47ae3ac71" id="r_add27bb62c49310956bdee1c47ae3ac71"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#add27bb62c49310956bdee1c47ae3ac71">resourcesChanged</a> (const QStringList &amp;resourceUris)</td></tr>
+<tr class="memdesc:add27bb62c49310956bdee1c47ae3ac71"><td class="mdescLeft">&#160;</td><td class="mdescRight">resourcesChanged signals that the resource list of the server changed  <br /></td></tr>
+<tr class="memitem:ae31b786eaeec91958b41bebc740a7257" id="r_ae31b786eaeec91958b41bebc740a7257"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae31b786eaeec91958b41bebc740a7257">promptsChanged</a> (const QStringList &amp;promptNames)</td></tr>
+<tr class="memdesc:ae31b786eaeec91958b41bebc740a7257"><td class="mdescLeft">&#160;</td><td class="mdescRight">promptsChanged signals that the prompt list of the server changed  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -168,14 +178,20 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:af8d282c7f1979dd55e81ffe3d7cc1e48"><td class="mdescLeft">&#160;</td><td class="mdescRight">purpose the primary purpose of the MCP server  <br /></td></tr>
 <tr class="memitem:a975c74b103e5a0172e453600af042d9c" id="r_a975c74b103e5a0172e453600af042d9c"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#a975c74b103e5a0172e453600af042d9c">requiresApproval</a> () const</td></tr>
 <tr class="memdesc:a975c74b103e5a0172e453600af042d9c"><td class="mdescLeft">&#160;</td><td class="mdescRight">requiresApproval true if connecting to the server needs user approval  <br /></td></tr>
-<tr class="memitem:a939b68d4ce32c9d4980dffda894b2081" id="r_a939b68d4ce32c9d4980dffda894b2081"><td class="memItemLeft">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a>&#160;</td><td class="memItemRight"><a class="el" href="#a939b68d4ce32c9d4980dffda894b2081">connect</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;connection)=0</td></tr>
-<tr class="memdesc:a939b68d4ce32c9d4980dffda894b2081"><td class="mdescLeft">&#160;</td><td class="mdescRight">connect connects to the MCP server  <br /></td></tr>
+<tr class="memitem:a659ed610cf3c5b72df36e4e8f95adc20" id="r_a659ed610cf3c5b72df36e4e8f95adc20"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a659ed610cf3c5b72df36e4e8f95adc20">connectAsync</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;connection)=0</td></tr>
+<tr class="memdesc:a659ed610cf3c5b72df36e4e8f95adc20"><td class="mdescLeft">&#160;</td><td class="mdescRight">connectAsync starts the connection of the MCP server  <br /></td></tr>
 <tr class="memitem:a6f48537b045b2834efb2ef28ccbec6be" id="r_a6f48537b045b2834efb2ef28ccbec6be"><td class="memItemLeft">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6f48537b045b2834efb2ef28ccbec6be">disconnect</a> ()</td></tr>
 <tr class="memdesc:a6f48537b045b2834efb2ef28ccbec6be"><td class="mdescLeft">&#160;</td><td class="mdescRight">disconnect disconnects from the MCP server  <br /></td></tr>
 <tr class="memitem:a1b0ce7723971e92cf4bdbe51b0dccb88" id="r_a1b0ce7723971e92cf4bdbe51b0dccb88"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#a1b0ce7723971e92cf4bdbe51b0dccb88">isConnected</a> () const</td></tr>
 <tr class="memdesc:a1b0ce7723971e92cf4bdbe51b0dccb88"><td class="mdescLeft">&#160;</td><td class="mdescRight">isConnected true if the server is currently connected  <br /></td></tr>
 <tr class="memitem:a4b94444bed001b2d12c2c493d557bfdc" id="r_a4b94444bed001b2d12c2c493d557bfdc"><td class="memItemLeft">virtual QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a4b94444bed001b2d12c2c493d557bfdc">availableCapabilities</a> () const</td></tr>
 <tr class="memdesc:a4b94444bed001b2d12c2c493d557bfdc"><td class="mdescLeft">&#160;</td><td class="mdescRight">availableCapabilities lists all available capabilities when connected  <br /></td></tr>
+<tr class="memitem:a93af9b33471fd26c07b60c11120d1085" id="r_a93af9b33471fd26c07b60c11120d1085"><td class="memItemLeft">virtual QList&lt; QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ITool.html">ITool</a> &gt; &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a93af9b33471fd26c07b60c11120d1085">tools</a> () const</td></tr>
+<tr class="memdesc:a93af9b33471fd26c07b60c11120d1085"><td class="mdescLeft">&#160;</td><td class="mdescRight">tools the tools that the connected server provides  <br /></td></tr>
+<tr class="memitem:a813f0250fcfd5350a0633e27d0231e0e" id="r_a813f0250fcfd5350a0633e27d0231e0e"><td class="memItemLeft">virtual QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a813f0250fcfd5350a0633e27d0231e0e">resources</a> () const</td></tr>
+<tr class="memdesc:a813f0250fcfd5350a0633e27d0231e0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">resources the URIs of the resources (knowledge bases) of the server  <br /></td></tr>
+<tr class="memitem:a8252b416eb5a0962153b49fcda781cc4" id="r_a8252b416eb5a0962153b49fcda781cc4"><td class="memItemLeft">virtual QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a8252b416eb5a0962153b49fcda781cc4">prompts</a> () const</td></tr>
+<tr class="memdesc:a8252b416eb5a0962153b49fcda781cc4"><td class="mdescLeft">&#160;</td><td class="mdescRight">prompts the names of the prompt templates of the server  <br /></td></tr>
 <tr class="memitem:ac9427df43e99aa5e16db809c88f2c181" id="r_ac9427df43e99aa5e16db809c88f2c181"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#ac9427df43e99aa5e16db809c88f2c181">abort</a> ()</td></tr>
 <tr class="memdesc:ac9427df43e99aa5e16db809c88f2c181"><td class="mdescLeft">&#160;</td><td class="mdescRight">abort stops an in-flight connection or disconnection. The default implementation does nothing; servers that establish network connections override it to stop the connection process. The method must be safe to call before connection started, after it finished and multiple times.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -188,7 +204,7 @@ Protected Member Functions</h2></td></tr>
 <p>The base interface of all Model Context Protocol (MCP) servers that the AI agent can connect to. MCP servers provide context and capabilities that extend the agent's knowledge and functionality.</p>
 <p><a class="el" href="classMrSpawner_1_1MCPServer.html" title="The MCPServer interface.">MCPServer</a> is a QObject, the Qt base class of the project: servers report their availability and capabilities through signals. </p>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00051">51</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00053">53</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a54cecfb8497246a355a815a2d6982ac2" name="a54cecfb8497246a355a815a2d6982ac2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a54cecfb8497246a355a815a2d6982ac2">&#9670;&#160;</a></span>~MCPServer()</h2>
@@ -238,7 +254,17 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00157">157</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00259">259</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1MCPServer_ac3d690b1af6a061a83445706a149b6f1_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1MCPServer_ac3d690b1af6a061a83445706a149b6f1_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1MCPServer_ac3d690b1af6a061a83445706a149b6f1_icgraph" id="aclassMrSpawner_1_1MCPServer_ac3d690b1af6a061a83445706a149b6f1_icgraph">
+<area shape="rect" title=" " alt="" coords="298,5,471,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#ad289c2abf02849073862029b49b12e29" title="McpServerConnection creates an MCP server for a connection." alt="" coords="5,5,250,50"/>
+<area shape="poly" title=" " alt="" coords="279,28,250,30,250,25,285,28"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -268,7 +294,9 @@ Protected Member Functions</h2></td></tr>
 
 <p>abort stops an in-flight connection or disconnection. The default implementation does nothing; servers that establish network connections override it to stop the connection process. The method must be safe to call before connection started, after it finished and multiple times. </p>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00134">134</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a0aee6be96a2dafc5991c8d2987cdbcb5">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00192">192</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 
 </div>
 </div>
@@ -298,7 +326,9 @@ Protected Member Functions</h2></td></tr>
 <p>availableCapabilities lists all available capabilities when connected </p>
 <dl class="section return"><dt>Returns</dt><dd>the list of available capabilities </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00125">125</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#aff063a8623a28e5c6d8cf1c3305af00b">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00145">145</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 
 </div>
 </div>
@@ -327,6 +357,8 @@ Protected Member Functions</h2></td></tr>
 
 <p>capabilitiesDescription the JSON description of the server capabilities/resources </p>
 <dl class="section return"><dt>Returns</dt><dd>the JSON schema of the capabilities </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a69157e377cb1e7df479982c0262912a2">MrSpawner::McpServerConnection</a>.</p>
 
 </div>
 </div>
@@ -363,8 +395,8 @@ Protected Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a939b68d4ce32c9d4980dffda894b2081" name="a939b68d4ce32c9d4980dffda894b2081"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a939b68d4ce32c9d4980dffda894b2081">&#9670;&#160;</a></span>connect()</h2>
+<a id="a659ed610cf3c5b72df36e4e8f95adc20" name="a659ed610cf3c5b72df36e4e8f95adc20"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a659ed610cf3c5b72df36e4e8f95adc20">&#9670;&#160;</a></span>connectAsync()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -373,7 +405,7 @@ Protected Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> MrSpawner::MCPServer::connect </td>
+          <td class="memname">virtual void MrSpawner::MCPServer::connectAsync </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>connection</em></span></td><td>)</td>
           <td></td>
@@ -386,14 +418,17 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>connect connects to the MCP server </p>
+<p>connectAsync starts the connection of the MCP server </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">connection</td><td>the connection parameters for connecting to the server </td></tr>
+    <tr><td class="paramname">connection</td><td>the connection parameters for connecting to the server</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>the connection result with any capability information </dd></dl>
+<p>The method starts the MCP lifecycle of the server (the initialize handshake, the capability negotiation and the discovery of its primitives) and RETURNS IMMEDIATELY: the MCP server speaks the protocol over an asynchronous transport (the stdin/stdout stream of its process or the Streamable HTTP requests), so the connection is not waited for inside the call - the application has ONE event loop, the one of its <a class="el" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97">main()</a>, and the answer of the server arrives with a signal of that loop.</p>
+<p>The outcome of the connection attempt is reported with the <a class="el" href="#a47d9f1941dfb38aa8a71abc6370164b6" title="connectionFinished the connection attempt of the server ended">connectionFinished()</a> signal (a successful connection also reports its capabilities with the <a class="el" href="#afaece410b03080587ff9b2fc3205799e" title="capabilitiesReady signals that the server capabilities are available">capabilitiesReady()</a> signal and its discovered tools with the <a class="el" href="#a3fba69c266537187c627dae2b334afcf" title="toolsChanged signals that the tool list of the server changed">toolsChanged()</a> signal). </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a2f06151eee4500147bb4c987767e5cc7">MrSpawner::McpServerConnection</a>.</p>
 
 </div>
 </div>
@@ -427,6 +462,66 @@ Protected Member Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1MCPServer_a8678843d66071662c3e53f79d7778e8c_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1MCPServer_a8678843d66071662c3e53f79d7778e8c_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1MCPServer_a8678843d66071662c3e53f79d7778e8c_icgraph" id="aclassMrSpawner_1_1MCPServer_a8678843d66071662c3e53f79d7778e8c_icgraph">
+<area shape="rect" title="connectionError signals that an error occurred during connection" alt="" coords="298,40,471,85"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#a2f06151eee4500147bb4c987767e5cc7" title="connectAsync starts the connection of the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" title=" " alt="" coords="280,49,250,47,250,42,285,48"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,75,250,119"/>
+<area shape="poly" title=" " alt="" coords="280,76,251,83,250,78,285,76"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a47d9f1941dfb38aa8a71abc6370164b6" name="a47d9f1941dfb38aa8a71abc6370164b6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a47d9f1941dfb38aa8a71abc6370164b6">&#9670;&#160;</a></span>connectionFinished</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::MCPServer::connectionFinished </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>result</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>connectionFinished the connection attempt of the server ended </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">result</td><td>the result of the connection attempt</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The signal is the answer of a <a class="el" href="#a659ed610cf3c5b72df36e4e8f95adc20" title="connectAsync starts the connection of the MCP server">connectAsync()</a> call of the server: the connection is reported here when the MCP lifecycle of the server is over (the initialize handshake, the capability negotiation and the discovery of its primitives) or when it failed, so the caller of the connection never waits for it. </p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1MCPServer_a47d9f1941dfb38aa8a71abc6370164b6_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1MCPServer_a47d9f1941dfb38aa8a71abc6370164b6_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1MCPServer_a47d9f1941dfb38aa8a71abc6370164b6_icgraph" id="aclassMrSpawner_1_1MCPServer_a47d9f1941dfb38aa8a71abc6370164b6_icgraph">
+<area shape="rect" title="connectionFinished the connection attempt of the server ended" alt="" coords="298,75,471,119"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#a2f06151eee4500147bb4c987767e5cc7" title="connectAsync starts the connection of the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" title=" " alt="" coords="281,71,213,53,213,48,286,69"/>
+<area shape="rect" href="classMrSpawner_1_1McpConnectServerTool.html#ab1608c850d8daa4422ab7c13f3be7b51" title="executeAsync starts the execution of the tool" alt="" coords="15,75,240,119"/>
+<area shape="poly" title=" " alt="" coords="279,98,241,100,240,94,285,96"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html#a3bce1ef9ab90bb8231b592df4911872b" title="registerServer adds an MCP server to the registry" alt="" coords="13,144,242,189"/>
+<area shape="poly" title=" " alt="" coords="287,123,214,146,212,141,281,125"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -456,6 +551,8 @@ Protected Member Functions</h2></td></tr>
 <p>description the description of the MCP server that is shown to the AI model </p>
 <dl class="section return"><dt>Returns</dt><dd>the server description </dd></dl>
 
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a2c2bd90c3fa26f5730889f6aaad816e6">MrSpawner::McpServerConnection</a>.</p>
+
 </div>
 </div>
 <a id="a6f48537b045b2834efb2ef28ccbec6be" name="a6f48537b045b2834efb2ef28ccbec6be"></a>
@@ -482,9 +579,12 @@ Protected Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>disconnect disconnects from the MCP server </p>
-<dl class="section return"><dt>Returns</dt><dd>the disconnection result </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the disconnection result</dd></dl>
+<p>The disconnection is a LOCAL operation of the client (the transport of the server is closed, its process is terminated and its discovered primitives are dropped), so it answers immediately and needs no <a class="el" href="#a47d9f1941dfb38aa8a71abc6370164b6" title="connectionFinished the connection attempt of the server ended">connectionFinished()</a> report. </p>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00109">109</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00129">129</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 
 </div>
 </div>
@@ -514,7 +614,9 @@ Protected Member Functions</h2></td></tr>
 <p>displayName a short human readable name of the MCP server </p>
 <dl class="section return"><dt>Returns</dt><dd>the display name, defaults to <a class="el" href="#a2a7c1a168ff9dad56e5b62681b29e178" title="name the unique name of the MCP server in the MCP protocol">name()</a> </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00066">66</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a07dd507371b205b3eb9ce1b1d0939f75">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00068">68</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -554,7 +656,9 @@ Here is the call graph for this function:</div>
 <p>isConnected true if the server is currently connected </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the server is connected </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00117">117</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a04e989b1f32f4058f552ae19239c47e8">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00137">137</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 
 </div>
 </div>
@@ -583,6 +687,8 @@ Here is the call graph for this function:</div>
 
 <p>name the unique name of the MCP server in the MCP protocol </p>
 <dl class="section return"><dt>Returns</dt><dd>the server name, e.g. "code_analyzer" </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#aa1bfed1fe11f274df7b38a65c17e51b4">MrSpawner::McpServerConnection</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -629,6 +735,81 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="a8252b416eb5a0962153b49fcda781cc4" name="a8252b416eb5a0962153b49fcda781cc4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8252b416eb5a0962153b49fcda781cc4">&#9670;&#160;</a></span>prompts()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual QStringList MrSpawner::MCPServer::prompts </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>prompts the names of the prompt templates of the server </p>
+<p>The prompts/list result of the MCP protocol: the name of every prompt template of the connected server. The list is empty until the server is connected and its prompts are discovered. </p><dl class="section return"><dt>Returns</dt><dd>the names of the discovered prompts </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#accedcb9e63aa694dac45d9442976cc3a">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00181">181</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+
+</div>
+</div>
+<a id="ae31b786eaeec91958b41bebc740a7257" name="ae31b786eaeec91958b41bebc740a7257"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae31b786eaeec91958b41bebc740a7257">&#9670;&#160;</a></span>promptsChanged</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::MCPServer::promptsChanged </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>promptNames</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>promptsChanged signals that the prompt list of the server changed </p>
+<p>The server announced the change of its prompt list (the prompts/list_changed notification of the MCP protocol) or the prompt list was refreshed after a connection. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">promptNames</td><td>the names of the prompts of the server </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1MCPServer_ae31b786eaeec91958b41bebc740a7257_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1MCPServer_ae31b786eaeec91958b41bebc740a7257_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1MCPServer_ae31b786eaeec91958b41bebc740a7257_icgraph" id="aclassMrSpawner_1_1MCPServer_ae31b786eaeec91958b41bebc740a7257_icgraph">
+<area shape="rect" title="promptsChanged signals that the prompt list of the server changed" alt="" coords="298,5,471,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" title=" " alt="" coords="279,28,250,30,250,25,285,28"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="af8d282c7f1979dd55e81ffe3d7cc1e48" name="af8d282c7f1979dd55e81ffe3d7cc1e48"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af8d282c7f1979dd55e81ffe3d7cc1e48">&#9670;&#160;</a></span>purpose()</h2>
 
@@ -655,7 +836,9 @@ Here is the caller graph for this function:</div>
 <p>purpose the primary purpose of the MCP server </p>
 <dl class="section return"><dt>Returns</dt><dd>the server purpose, defaults to <a class="el" href="namespaceMrSpawner.html#a5c37602fcd0e8d5aabecf394c99d0777a88183b946cc5f0e8c96b2e66e1c74a7e" title="The purpose is not specified.">MCPPurpose::Unknown</a> </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00086">86</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#ae7ff767282f735f0e13e568f1d46d3cc">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00088">88</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
 
 </div>
 </div>
@@ -685,7 +868,161 @@ Here is the caller graph for this function:</div>
 <p>requiresApproval true if connecting to the server needs user approval </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the agent must ask the user before connecting </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00094">94</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a3aa14e0d747882830d510832fba9ded4">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00096">96</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+
+</div>
+</div>
+<a id="a813f0250fcfd5350a0633e27d0231e0e" name="a813f0250fcfd5350a0633e27d0231e0e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a813f0250fcfd5350a0633e27d0231e0e">&#9670;&#160;</a></span>resources()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual QStringList MrSpawner::MCPServer::resources </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>resources the URIs of the resources (knowledge bases) of the server </p>
+<p>The resources/list and the resources/templates/list results of the MCP protocol: the URI of every readable resource of the connected server. The list is empty until the server is connected and its resources are discovered. </p><dl class="section return"><dt>Returns</dt><dd>the URIs of the discovered resources </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a18a0f6263c387f7042feba2e409c78b5">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00169">169</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+
+</div>
+</div>
+<a id="add27bb62c49310956bdee1c47ae3ac71" name="add27bb62c49310956bdee1c47ae3ac71"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add27bb62c49310956bdee1c47ae3ac71">&#9670;&#160;</a></span>resourcesChanged</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::MCPServer::resourcesChanged </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>resourceUris</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>resourcesChanged signals that the resource list of the server changed </p>
+<p>The server announced the change of its resource list (the resources/list_changed notification, a resources/updated notification or a resource subscription update of the MCP protocol) or the resource list was refreshed after a connection. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">resourceUris</td><td>the URIs of the resources of the server </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1MCPServer_add27bb62c49310956bdee1c47ae3ac71_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1MCPServer_add27bb62c49310956bdee1c47ae3ac71_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1MCPServer_add27bb62c49310956bdee1c47ae3ac71_icgraph" id="aclassMrSpawner_1_1MCPServer_add27bb62c49310956bdee1c47ae3ac71_icgraph">
+<area shape="rect" title="resourcesChanged signals that the resource list of the server changed" alt="" coords="298,5,471,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" title=" " alt="" coords="279,28,250,30,250,25,285,28"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a93af9b33471fd26c07b60c11120d1085" name="a93af9b33471fd26c07b60c11120d1085"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a93af9b33471fd26c07b60c11120d1085">&#9670;&#160;</a></span>tools()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual QList&lt; QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ITool.html">ITool</a> &gt; &gt; MrSpawner::MCPServer::tools </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>tools the tools that the connected server provides </p>
+<p>The MCP tools of the server (the tools/list result of the MCP protocol) are wrapped into <a class="el" href="classMrSpawner_1_1ITool.html" title="The ITool interface.">ITool</a> objects, so the agent calls them through the tool manager like its own tools. The list is empty until the server is connected and its tools are discovered. </p><dl class="section return"><dt>Returns</dt><dd>the discovered tools of the server </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1McpServerConnection.html#a6061fb0a559314076005b8fc90edbc8b">MrSpawner::McpServerConnection</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="McpServer_8h_source.html#l00156">156</a> of file <a class="el" href="McpServer_8h_source.html">McpServer.h</a>.</p>
+
+</div>
+</div>
+<a id="a3fba69c266537187c627dae2b334afcf" name="a3fba69c266537187c627dae2b334afcf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3fba69c266537187c627dae2b334afcf">&#9670;&#160;</a></span>toolsChanged</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::MCPServer::toolsChanged </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>toolNames</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>toolsChanged signals that the tool list of the server changed </p>
+<p>The server announced the change of its tool list (the tools/list_changed notification of the MCP protocol) or the tool list was refreshed after a connection. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">toolNames</td><td>the names of the wrapped MCP tools of the server (the tool names of the tool bus) </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1MCPServer_a3fba69c266537187c627dae2b334afcf_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1MCPServer_a3fba69c266537187c627dae2b334afcf_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1MCPServer_a3fba69c266537187c627dae2b334afcf_icgraph" id="aclassMrSpawner_1_1MCPServer_a3fba69c266537187c627dae2b334afcf_icgraph">
+<area shape="rect" title="toolsChanged signals that the tool list of the server changed" alt="" coords="298,40,471,85"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" title=" " alt="" coords="280,49,250,47,250,42,285,48"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html#a3bce1ef9ab90bb8231b592df4911872b" title="registerServer adds an MCP server to the registry" alt="" coords="13,75,242,119"/>
+<area shape="poly" title=" " alt="" coords="279,76,242,84,242,79,285,76"/>
+</map>
+</div>
 
 </div>
 </div>

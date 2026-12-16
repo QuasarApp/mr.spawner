@@ -1,7 +1,9 @@
 <map id="MrSpawner::PluginManager::registerPlugin" name="MrSpawner::PluginManager::registerPlugin">
-<area shape="rect" id="Node000001" title="registerPlugin adds a plugin to the registry" alt="" coords="5,40,205,85"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="255,5,454,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,46,242,43,237,44,206,51"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="253,75,456,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="205,74,240,81,234,81,205,79"/>
+<area shape="rect" id="Node000001" title="registerPlugin adds a plugin to the registry" alt="" coords="5,75,205,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#ac72ad0aa6608b5b764d1cb779bf0b3f2" title="deferredWorkFinished the deferred start up work of the plugin settled" alt="" coords="269,5,440,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,72,259,53,254,56,189,77"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="255,75,454,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="205,94,241,96,236,98,206,100"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="253,144,456,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="188,117,259,139,254,140,188,123"/>
 </map>

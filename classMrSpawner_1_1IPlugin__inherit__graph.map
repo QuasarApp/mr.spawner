@@ -1,15 +1,17 @@
 <map id="MrSpawner::IPlugin" name="MrSpawner::IPlugin">
-<area shape="rect" id="Node000001" title="The IPlugin interface." alt="" coords="482,126,628,578"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1AgentLoopPlugin.html" title="The AgentLoopPlugin class." alt="" coords="5,645,206,919"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="468,414,348,510,282,567,220,628,202,647,198,644,216,624,278,563,344,506,471,410"/>
-<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="230,645,427,919"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="477,503,402,647,398,644,473,507"/>
-<area shape="rect" id="Node000005" href="$classMrSpawner_1_1BinarySkillsPlugin.html" title="The BinarySkillsPlugin class." alt="" coords="451,634,659,930"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="556,590,557,636,553,633,554,595"/>
-<area shape="rect" id="Node000006" href="$classMrSpawner_1_1LlamaCppPlugin.html" title="The LlamaCppPlugin class." alt="" coords="683,634,880,930"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="637,502,707,635,702,634,634,507"/>
-<area shape="rect" id="Node000007" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="904,626,1118,938"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="641,410,765,507,832,564,894,624,907,639,902,638,890,628,828,568,762,511,640,416"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="524,5,586,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="556,90,558,127,552,125,554,95"/>
+<area shape="rect" id="Node000001" title="The IPlugin interface." alt="" coords="572,126,765,600"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1AgentLoopPlugin.html" title="The AgentLoopPlugin class." alt="" coords="5,726,206,1000"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="557,415,479,457,389,511,300,576,258,612,220,650,190,687,165,728,160,725,186,684,216,646,254,608,296,572,386,507,476,453,561,411"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="230,726,427,1000"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="564,482,501,565,441,649,395,728,391,725,437,647,497,562,560,486"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1BinarySkillsPlugin.html" title="The BinarySkillsPlugin class." alt="" coords="451,715,659,1011"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="613,612,591,717,586,714,610,617"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1LlamaCppPlugin.html" title="The LlamaCppPlugin class." alt="" coords="683,715,880,1011"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="727,612,751,716,746,714,724,617"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1McpServersPlugin.html" title="The McpServersPlugin class." alt="" coords="904,648,1129,1078"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="775,488,836,566,895,646,906,666,901,665,890,650,832,569,773,493"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html" title="The PromptBasedSkillsPlugin class." alt="" coords="1154,706,1367,1019"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="778,408,865,450,960,504,1056,570,1101,607,1142,646,1189,707,1184,706,1138,650,1097,611,1053,574,957,509,862,455,778,413"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="637,5,700,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="669,90,671,126,666,125,668,95"/>
 </map>

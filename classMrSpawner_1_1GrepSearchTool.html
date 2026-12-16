@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.128.a8bdaef</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,11 +128,11 @@ Inheritance diagram for MrSpawner::GrepSearchTool:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1GrepSearchTool__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1GrepSearchTool_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1GrepSearchTool_inherit__map" id="aMrSpawner_1_1GrepSearchTool_inherit__map">
-<area shape="rect" title="The GrepSearchTool class." alt="" coords="5,768,198,952"/>
-<area shape="rect" href="classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="17,447,187,720"/>
-<area shape="poly" title=" " alt="" coords="102,732,104,769,99,768,101,738"/>
-<area shape="rect" href="classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="9,126,195,399"/>
-<area shape="poly" title=" " alt="" coords="102,411,104,448,99,447,101,417"/>
+<area shape="rect" title="The GrepSearchTool class." alt="" coords="5,813,198,997"/>
+<area shape="rect" href="classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="17,492,187,765"/>
+<area shape="poly" title=" " alt="" coords="102,777,104,814,99,813,101,782"/>
+<area shape="rect" href="classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="9,126,195,444"/>
+<area shape="poly" title=" " alt="" coords="102,456,104,492,99,492,101,461"/>
 <area shape="rect" title=" " alt="" coords="70,5,133,78"/>
 <area shape="poly" title=" " alt="" coords="102,90,104,126,99,126,102,95"/>
 </map>
@@ -142,11 +142,11 @@ Collaboration diagram for MrSpawner::GrepSearchTool:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1GrepSearchTool__coll__graph.png" border="0" usemap="#aMrSpawner_1_1GrepSearchTool_coll__map" loading="lazy" alt="Collaboration graph"/></div>
 <map name="aMrSpawner_1_1GrepSearchTool_coll__map" id="aMrSpawner_1_1GrepSearchTool_coll__map">
-<area shape="rect" title="The GrepSearchTool class." alt="" coords="5,768,198,952"/>
-<area shape="rect" href="classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="17,447,187,720"/>
-<area shape="poly" title=" " alt="" coords="102,732,104,769,99,768,101,738"/>
-<area shape="rect" href="classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="9,126,195,399"/>
-<area shape="poly" title=" " alt="" coords="102,411,104,448,99,447,101,417"/>
+<area shape="rect" title="The GrepSearchTool class." alt="" coords="5,813,198,997"/>
+<area shape="rect" href="classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="17,492,187,765"/>
+<area shape="poly" title=" " alt="" coords="102,777,104,814,99,813,101,782"/>
+<area shape="rect" href="classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="9,126,195,444"/>
+<area shape="poly" title=" " alt="" coords="102,456,104,492,99,492,101,461"/>
 <area shape="rect" title=" " alt="" coords="70,5,133,78"/>
 <area shape="poly" title=" " alt="" coords="102,90,104,126,99,126,102,95"/>
 </map>
@@ -177,6 +177,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aa0236721878fb6ce0636a6d0682667fc pub_methods_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">displayName a short human readable name of the tool  <br /></td></tr>
 <tr class="memitem:a3304e63b57ef6bebdb3faaf4049dfccf pub_methods_classMrSpawner_1_1ITool" id="r_a3304e63b57ef6bebdb3faaf4049dfccf"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf">requiresApproval</a> () const</td></tr>
 <tr class="memdesc:a3304e63b57ef6bebdb3faaf4049dfccf pub_methods_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">requiresApproval true if the tool call needs user approval before execution  <br /></td></tr>
+<tr class="memitem:a9808be1b2a33fb7b462a72398d178649 pub_methods_classMrSpawner_1_1ITool" id="r_a9808be1b2a33fb7b462a72398d178649"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1ITool.html#a9808be1b2a33fb7b462a72398d178649">isAsynchronous</a> () const</td></tr>
+<tr class="memdesc:a9808be1b2a33fb7b462a72398d178649 pub_methods_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">isAsynchronous true when the tool runs its operation asynchronously  <br /></td></tr>
+<tr class="memitem:abf85dcb9c9e1c97f10347595c4399de7 pub_methods_classMrSpawner_1_1ITool" id="r_abf85dcb9c9e1c97f10347595c4399de7"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1ITool.html#abf85dcb9c9e1c97f10347595c4399de7">executeAsync</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;request)</td></tr>
+<tr class="memdesc:abf85dcb9c9e1c97f10347595c4399de7 pub_methods_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">executeAsync starts the execution of the tool  <br /></td></tr>
 <tr class="memitem:acbfd98a63abb8620330d9e03b773b125 pub_methods_classMrSpawner_1_1ITool" id="r_acbfd98a63abb8620330d9e03b773b125"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1ITool.html#acbfd98a63abb8620330d9e03b773b125">abort</a> ()</td></tr>
 <tr class="memdesc:acbfd98a63abb8620330d9e03b773b125 pub_methods_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">abort stops an in-flight tool execution. The default implementation does nothing; tools that run processes or network requests override it to stop the work. The method must be safe to call before the execution started, after it finished and multiple times.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -185,6 +189,8 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header signals_classMrSpawner_1_1ITool"><td colspan="2">Signals inherited from <a class="el" href="classMrSpawner_1_1ITool.html">MrSpawner::ITool</a></td></tr>
 <tr class="memitem:ad621b407c9fb54dad1cb358cc5e3d82f signals_classMrSpawner_1_1ITool" id="r_ad621b407c9fb54dad1cb358cc5e3d82f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1ITool.html#ad621b407c9fb54dad1cb358cc5e3d82f">progress</a> (const QString &amp;message)</td></tr>
 <tr class="memdesc:ad621b407c9fb54dad1cb358cc5e3d82f signals_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">progress reports a progress message of an in-flight execution  <br /></td></tr>
+<tr class="memitem:a0b861b555657c48e2995d1f6860a14a6 signals_classMrSpawner_1_1ITool" id="r_a0b861b555657c48e2995d1f6860a14a6"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1ITool.html#a0b861b555657c48e2995d1f6860a14a6">toolExecuted</a> (const QString &amp;toolName, const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;result)</td></tr>
+<tr class="memdesc:a0b861b555657c48e2995d1f6860a14a6 signals_classMrSpawner_1_1ITool"><td class="mdescLeft">&#160;</td><td class="mdescRight">toolExecuted the result of an asynchronous tool execution arrived  <br /></td></tr>
 <tr class="inherit_header pro_methods_classMrSpawner_1_1BaseTool"><td colspan="2">Protected Member Functions inherited from <a class="el" href="classMrSpawner_1_1BaseTool.html">MrSpawner::BaseTool</a></td></tr>
 <tr class="memitem:ab991db89bbd487141b1301cdfc4b85d3 pro_methods_classMrSpawner_1_1BaseTool" id="r_ab991db89bbd487141b1301cdfc4b85d3"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1BaseTool.html#ab991db89bbd487141b1301cdfc4b85d3">resolvePath</a> (const QString &amp;path) const</td></tr>
 <tr class="memdesc:ab991db89bbd487141b1301cdfc4b85d3 pro_methods_classMrSpawner_1_1BaseTool"><td class="mdescLeft">&#160;</td><td class="mdescRight">resolvePath resolves the parameter path against the working directory  <br /></td></tr>
@@ -347,7 +353,8 @@ Here is the call graph for this function:</div>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>the tool execution result </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the tool execution result</dd></dl>
+<p>The method runs a SYNCHRONOUS tool operation. A tool whose operation runs over an asynchronous transport (see <a class="el" href="classMrSpawner_1_1ITool.html#a9808be1b2a33fb7b462a72398d178649" title="isAsynchronous true when the tool runs its operation asynchronously">isAsynchronous()</a>) does not implement it: the agent runs such a tool with <a class="el" href="classMrSpawner_1_1ITool.html#abf85dcb9c9e1c97f10347595c4399de7" title="executeAsync starts the execution of the tool">executeAsync()</a>. </p>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1ITool.html#a894ec3c6e96bb71fd909be31cae8964f">MrSpawner::ITool</a>.</p>
 

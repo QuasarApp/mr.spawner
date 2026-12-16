@@ -1,0 +1,7 @@
+<map id="MrSpawner::McpTool" name="MrSpawner::McpTool">
+<area shape="rect" id="Node000001" title="The McpTool class." alt="" coords="5,492,191,787"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="5,126,191,444"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,456,101,492,96,492,98,461"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="67,5,130,78"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="99,90,101,126,96,126,98,95"/>
+</map>

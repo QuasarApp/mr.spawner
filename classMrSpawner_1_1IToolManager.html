@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.128.a8bdaef</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,9 +128,9 @@ Inheritance diagram for MrSpawner::IToolManager:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1IToolManager__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1IToolManager_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1IToolManager_inherit__map" id="aMrSpawner_1_1IToolManager_inherit__map">
-<area shape="rect" title="The IToolManager interface." alt="" coords="5,126,184,354"/>
-<area shape="rect" href="classMrSpawner_1_1ToolManager.html" title="The ToolManager class." alt="" coords="7,402,182,653"/>
-<area shape="poly" title=" " alt="" coords="95,366,97,403,92,402,94,372"/>
+<area shape="rect" title="The IToolManager interface." alt="" coords="5,126,184,377"/>
+<area shape="rect" href="classMrSpawner_1_1ToolManager.html" title="The ToolManager class." alt="" coords="7,425,182,698"/>
+<area shape="poly" title=" " alt="" coords="95,389,97,425,92,425,94,394"/>
 <area shape="rect" title=" " alt="" coords="63,5,126,78"/>
 <area shape="poly" title=" " alt="" coords="95,90,97,126,92,126,94,95"/>
 </map>
@@ -140,14 +140,16 @@ Collaboration diagram for MrSpawner::IToolManager:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1IToolManager__coll__graph.png" border="0" usemap="#aMrSpawner_1_1IToolManager_coll__map" loading="lazy" alt="Collaboration graph"/></div>
 <map name="aMrSpawner_1_1IToolManager_coll__map" id="aMrSpawner_1_1IToolManager_coll__map">
-<area shape="rect" title="The IToolManager interface." alt="" coords="5,126,184,354"/>
+<area shape="rect" title="The IToolManager interface." alt="" coords="5,126,184,377"/>
 <area shape="rect" title=" " alt="" coords="63,5,126,78"/>
-<area shape="poly" title=" " alt="" coords="95,90,97,126,92,126,94,95"/>
+<area shape="poly" title=" " alt="" coords="95,90,97,126,92,125,94,95"/>
 </map>
 </div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
 Signals</h2></td></tr>
+<tr class="memitem:a273f8f7c2c974775b0810ed1a156a7fe" id="r_a273f8f7c2c974775b0810ed1a156a7fe"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a273f8f7c2c974775b0810ed1a156a7fe">toolExecuted</a> (const QString &amp;toolName, const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;result)</td></tr>
+<tr class="memdesc:a273f8f7c2c974775b0810ed1a156a7fe"><td class="mdescLeft">&#160;</td><td class="mdescRight">toolExecuted the result of an asynchronous tool execution arrived  <br /></td></tr>
 <tr class="memitem:ab035dd20dfcf031b801b45d79b46949d" id="r_ab035dd20dfcf031b801b45d79b46949d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab035dd20dfcf031b801b45d79b46949d">toolRegistered</a> (const QString &amp;toolName)</td></tr>
 <tr class="memdesc:ab035dd20dfcf031b801b45d79b46949d"><td class="mdescLeft">&#160;</td><td class="mdescRight">toolRegistered a new tool was added to the registry  <br /></td></tr>
 <tr class="memitem:a25478cab9c4835ba1b8d984711556f53" id="r_a25478cab9c4835ba1b8d984711556f53"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a25478cab9c4835ba1b8d984711556f53">toolUnregistered</a> (const QString &amp;toolName)</td></tr>
@@ -168,6 +170,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a8fd18df0c46691a00139aa9bdd12369f"><td class="mdescLeft">&#160;</td><td class="mdescRight">tools the names of all registered tools  <br /></td></tr>
 <tr class="memitem:a645e6c9f9f4de648c189ec51ee61d6e5" id="r_a645e6c9f9f4de648c189ec51ee61d6e5"><td class="memItemLeft">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a>&#160;</td><td class="memItemRight"><a class="el" href="#a645e6c9f9f4de648c189ec51ee61d6e5">execute</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;request)=0</td></tr>
 <tr class="memdesc:a645e6c9f9f4de648c189ec51ee61d6e5"><td class="mdescLeft">&#160;</td><td class="mdescRight">execute executes the tool call of the given request  <br /></td></tr>
+<tr class="memitem:ad6698141ba610699debd955e4e556a06" id="r_ad6698141ba610699debd955e4e556a06"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#ad6698141ba610699debd955e4e556a06">executeAsync</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;request)=0</td></tr>
+<tr class="memdesc:ad6698141ba610699debd955e4e556a06"><td class="mdescLeft">&#160;</td><td class="mdescRight">executeAsync starts the execution of the tool call  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
@@ -228,7 +232,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IToolManager_8h_source.html#l00093">93</a> of file <a class="el" href="IToolManager_8h_source.html">IToolManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IToolManager_8h_source.html#l00127">127</a> of file <a class="el" href="IToolManager_8h_source.html">IToolManager.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -273,9 +277,47 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>the tool result; an Error result when the tool name is unknown </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the tool result; an Error result when the tool name is unknown</dd></dl>
+<p>The method runs a SYNCHRONOUS tool operation. The tools that run their operation over an asynchronous transport (the tools of an MCP server, see <a class="el" href="classMrSpawner_1_1ITool.html#a9808be1b2a33fb7b462a72398d178649" title="isAsynchronous true when the tool runs its operation asynchronously">ITool::isAsynchronous()</a>) are not executed here: they are executed with <a class="el" href="#ad6698141ba610699debd955e4e556a06" title="executeAsync starts the execution of the tool call">executeAsync()</a> and they report their result with the <a class="el" href="#a273f8f7c2c974775b0810ed1a156a7fe" title="toolExecuted the result of an asynchronous tool execution arrived">toolExecuted()</a> signal. </p>
 
 <p>Implemented in <a class="el" href="classMrSpawner_1_1ToolManager.html#a866a0a17f9fce5bd8e6044b0cc1bc082">MrSpawner::ToolManager</a>.</p>
+
+</div>
+</div>
+<a id="ad6698141ba610699debd955e4e556a06" name="ad6698141ba610699debd955e4e556a06"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6698141ba610699debd955e4e556a06">&#9670;&#160;</a></span>executeAsync()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void MrSpawner::IToolManager::executeAsync </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>request</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>executeAsync starts the execution of the tool call </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">request</td><td>the tool call request</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The method starts the execution of the tool and RETURNS IMMEDIATELY - no tool call is waited for inside it and no event loop of its own is run (the application has one event loop, the one of its <a class="el" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97">main()</a>). The result of the execution is reported with the <a class="el" href="#a273f8f7c2c974775b0810ed1a156a7fe" title="toolExecuted the result of an asynchronous tool execution arrived">toolExecuted()</a> signal of the manager, which relays the <a class="el" href="#a273f8f7c2c974775b0810ed1a156a7fe" title="toolExecuted the result of an asynchronous tool execution arrived">toolExecuted()</a> signal of the tool.</p>
+<p>An unknown tool name is reported with a structured Error result through the same signal (the deterministic error handling of the tool protocol), so every execution has exactly one <a class="el" href="#a273f8f7c2c974775b0810ed1a156a7fe" title="toolExecuted the result of an asynchronous tool execution arrived">toolExecuted()</a> answer. </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1ToolManager.html#a2d2d9fa141ed931df361904c5769a24b">MrSpawner::ToolManager</a>.</p>
 
 </div>
 </div>
@@ -402,6 +444,57 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title="tool returns the registered tool" alt="" coords="243,5,432,50"/>
 <area shape="rect" href="classMrSpawner_1_1IToolManager.html#af3c7d22949c76a3cf8730ec03f6fad09" title="registerTool adds a tool to the registry" alt="" coords="5,5,195,50"/>
 <area shape="poly" title=" " alt="" coords="224,28,195,30,195,25,230,27"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a273f8f7c2c974775b0810ed1a156a7fe" name="a273f8f7c2c974775b0810ed1a156a7fe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a273f8f7c2c974775b0810ed1a156a7fe">&#9670;&#160;</a></span>toolExecuted</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::IToolManager::toolExecuted </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>toolName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>result</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>toolExecuted the result of an asynchronous tool execution arrived </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">toolName</td><td>the name of the tool in the registry </td></tr>
+    <tr><td class="paramname">result</td><td>the result of the tool execution</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The signal is the answer of an <a class="el" href="#ad6698141ba610699debd955e4e556a06" title="executeAsync starts the execution of the tool call">executeAsync()</a> call of the manager: it relays the <a class="el" href="#a273f8f7c2c974775b0810ed1a156a7fe" title="toolExecuted the result of an asynchronous tool execution arrived">toolExecuted()</a> signal of the registered tool, so the agent continues its work in the handler of that signal instead of waiting for the tool. </p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IToolManager_a273f8f7c2c974775b0810ed1a156a7fe_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IToolManager_a273f8f7c2c974775b0810ed1a156a7fe_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IToolManager_a273f8f7c2c974775b0810ed1a156a7fe_icgraph" id="aclassMrSpawner_1_1IToolManager_a273f8f7c2c974775b0810ed1a156a7fe_icgraph">
+<area shape="rect" title="toolExecuted the result of an asynchronous tool execution arrived" alt="" coords="239,40,428,85"/>
+<area shape="rect" href="classMrSpawner_1_1ToolManager.html#a2d2d9fa141ed931df361904c5769a24b" title="executeAsync starts the execution of the tool call" alt="" coords="5,5,191,50"/>
+<area shape="poly" title=" " alt="" coords="220,47,191,44,191,39,226,46"/>
+<area shape="rect" href="classMrSpawner_1_1ToolManager.html#a392ddab572b8aec2a55cf0ec6316974c" title="registerTool adds a tool to the registry" alt="" coords="5,75,191,119"/>
+<area shape="poly" title=" " alt="" coords="220,79,191,86,191,81,226,78"/>
 </map>
 </div>
 

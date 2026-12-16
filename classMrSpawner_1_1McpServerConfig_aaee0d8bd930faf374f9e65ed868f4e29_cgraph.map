@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpServerConfig::loadFile" name="MrSpawner::McpServerConfig::loadFile">
+<area shape="rect" id="Node000001" title="loadFile reads the MCP server definitions of one JSON file" alt="" coords="5,40,218,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConfig.html#a00be0d53d5fcf3599f719d8ca1f146b3" title="parseServer parses one server definition" alt="" coords="266,40,478,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,60,253,62,248,63,218,65"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerConfig.html#aaa99b2bdc139a3d7ba3558c4933a64bd" title="isHttpTransport true when the transport name is the Streamable HTTP transport" alt="" coords="526,5,738,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="478,46,513,43,508,44,479,51"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpServerConfig.html#a5d60f0c776043158ccf09173fd121bb3" title="purposeFromName the MCPPurpose of a purpose name" alt="" coords="526,75,738,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="478,74,513,81,508,81,478,79"/>
+</map>

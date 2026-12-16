@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpGatewayTool::reportResult" name="MrSpawner::McpGatewayTool::reportResult">
+<area shape="rect" id="Node000001" title="reportResult reports the result of a gateway operation" alt="" coords="279,75,492,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpConnectServerTool.html#ab1608c850d8daa4422ab7c13f3be7b51" title="executeAsync starts the execution of the tool" alt="" coords="6,5,230,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="279,71,207,53,207,48,284,69"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpGetPromptTool.html#a2efc9010da36b400e8919aa37c0b1d10" title="executeAsync starts the execution of the tool" alt="" coords="5,75,231,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="261,98,231,100,231,94,266,96"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpReadResourceTool.html#aaa7f638315039192adf1723e5ab4e9f1" title="executeAsync starts the execution of the tool" alt="" coords="7,144,229,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="284,123,208,146,206,141,279,124"/>
+</map>

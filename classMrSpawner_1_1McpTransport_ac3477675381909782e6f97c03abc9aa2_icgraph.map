@@ -1,0 +1,10 @@
+<map id="MrSpawner::McpTransport::messageReceived" name="MrSpawner::McpTransport::messageReceived">
+<area shape="rect" id="Node000001" title="messageReceived a JSON&#45;RPC message of the MCP server arrived" alt="" coords="730,36,920,81"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTransport.html#ab4167630963f01427e21632196c50f3d" title="deliverMessage parses and reports one raw message of the server" alt="" coords="493,5,682,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="712,44,683,43,683,37,718,44"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpConnection.html#a3cc01f78066d60a835e0e743ab7df399" title="startConnection starts the MCP lifecycle of the server" alt="" coords="5,36,208,81"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="712,62,682,65,469,67,256,65,208,64,208,59,256,60,469,62,682,60,717,62"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpTransport.html#a4c2c8f6e2ac9b797f263e87b02d9a7d8" title="transportClosed the transport was closed by the server" alt="" coords="256,5,445,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="475,28,446,30,446,25,480,27"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="238,42,209,48,208,43,243,41"/>
+</map>

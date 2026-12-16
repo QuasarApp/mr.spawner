@@ -1,0 +1,19 @@
+<map id="MrSpawner::McpReadResourceTool::executeAsync" name="MrSpawner::McpReadResourceTool::executeAsync">
+<area shape="rect" id="Node000001" title="executeAsync starts the execution of the tool" alt="" coords="5,95,228,139"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#af83dc2d6526a5a4ca408588cffde3799" title="reportResult reports the result of a gateway operation" alt="" coords="276,60,489,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,100,263,97,258,99,229,105"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpGatewayTool.html#a804533fcf1385794dad7abfff8a91c42" title="trackOperation tracks the MCP operation of an asynchronous gateway tool" alt="" coords="276,129,489,174"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="228,129,263,135,258,136,229,134"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpGatewayTool.html#a794fc7ada8452ebe2e83b847b25b9b3c" title="name the unique name of the tool in the tool protocol" alt="" coords="542,5,756,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="489,58,530,52,525,53,490,63"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1ITool.html#a0b861b555657c48e2995d1f6860a14a6" title="toolExecuted the result of an asynchronous tool execution arrived" alt="" coords="537,74,761,102"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="489,82,524,85,519,86,490,87"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpConnection.html#af57ab34abafdba543bb9b696f57878eb" title="operationFinished the result of an asynchronous MCP operation arrived" alt="" coords="548,129,750,174"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="489,149,535,151,530,152,490,154"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1McpConnection.html#abc0c064b55c77d43e92f25a384b282df" title="approveSampling answers a pending sampling request of the server" alt="" coords="809,60,1012,105"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="736,126,806,110,812,109,737,131"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1McpConnection.html#a6455128da5fdf3142dc0af002370364a" title="declineSampling declines a pending sampling request of the server" alt="" coords="809,129,1012,174"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="751,149,796,151,791,152,751,154"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1McpConnection.html#a643068839b53bf904aba82510085b9d0" title="respondElicitation answers a pending elicitation request of the server" alt="" coords="809,199,1012,243"/>
+<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="737,172,812,194,806,194,736,177"/>
+</map>

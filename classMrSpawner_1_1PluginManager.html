@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.128.a8bdaef</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -148,10 +148,22 @@ Collaboration diagram for MrSpawner::PluginManager:</div>
 </map>
 </div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
+Signals</h2></td></tr>
+<tr class="memitem:a6e837d6c6503dc1a1397719439e69163" id="r_a6e837d6c6503dc1a1397719439e69163"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6e837d6c6503dc1a1397719439e69163">deferredWorkFinished</a> ()</td></tr>
+<tr class="memdesc:a6e837d6c6503dc1a1397719439e69163"><td class="mdescLeft">&#160;</td><td class="mdescRight">deferredWorkFinished the deferred start up work of the plugins settled  <br /></td></tr>
+<tr class="inherit_header signals_classMrSpawner_1_1IPluginManager"><td colspan="2">Signals inherited from <a class="el" href="classMrSpawner_1_1IPluginManager.html">MrSpawner::IPluginManager</a></td></tr>
+<tr class="memitem:a4a8552789af9ff403c9218e1bc918ce9 signals_classMrSpawner_1_1IPluginManager" id="r_a4a8552789af9ff403c9218e1bc918ce9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9">pluginRegistered</a> (const QString &amp;pluginName)</td></tr>
+<tr class="memdesc:a4a8552789af9ff403c9218e1bc918ce9 signals_classMrSpawner_1_1IPluginManager"><td class="mdescLeft">&#160;</td><td class="mdescRight">pluginRegistered a new plugin was added to the registry  <br /></td></tr>
+<tr class="memitem:a559abcf35f56fe5e8c024c8489846079 signals_classMrSpawner_1_1IPluginManager" id="r_a559abcf35f56fe5e8c024c8489846079"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079">pluginUnregistered</a> (const QString &amp;pluginName)</td></tr>
+<tr class="memdesc:a559abcf35f56fe5e8c024c8489846079 signals_classMrSpawner_1_1IPluginManager"><td class="mdescLeft">&#160;</td><td class="mdescRight">pluginUnregistered a plugin was removed from the registry  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ab0f299eef8a5066582b17b16651b6468" id="r_ab0f299eef8a5066582b17b16651b6468"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#ab0f299eef8a5066582b17b16651b6468">PluginManager</a> (QObject *parent=nullptr)</td></tr>
 <tr class="memdesc:ab0f299eef8a5066582b17b16651b6468"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMrSpawner_1_1PluginManager.html" title="The PluginManager class.">PluginManager</a> creates an empty plugin manager.  <br /></td></tr>
+<tr class="memitem:a4989389763d2346da2cc8abb66e939db" id="r_a4989389763d2346da2cc8abb66e939db"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a4989389763d2346da2cc8abb66e939db">~PluginManager</a> () override</td></tr>
+<tr class="memdesc:a4989389763d2346da2cc8abb66e939db"><td class="mdescLeft">&#160;</td><td class="mdescRight">~PluginManager shuts the loaded plugins down  <br /></td></tr>
 <tr class="memitem:abda419e574d19ed63624030dcde88d57" id="r_abda419e574d19ed63624030dcde88d57"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#abda419e574d19ed63624030dcde88d57">registerPlugin</a> (const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IPlugin.html">IPlugin</a> &gt; &amp;plugin) override</td></tr>
 <tr class="memdesc:abda419e574d19ed63624030dcde88d57"><td class="mdescLeft">&#160;</td><td class="mdescRight">registerPlugin adds a plugin to the registry  <br /></td></tr>
 <tr class="memitem:afec9635fe628ed68847a29b546cd5d36" id="r_afec9635fe628ed68847a29b546cd5d36"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#afec9635fe628ed68847a29b546cd5d36">unregisterPlugin</a> (const QString &amp;pluginName) override</td></tr>
@@ -170,18 +182,24 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a680dbeadca80760d2743c337e078e93a"><td class="mdescLeft">&#160;</td><td class="mdescRight">unloadPlugin shuts the plugin down and unloads its library  <br /></td></tr>
 <tr class="memitem:aa44a8070ce02d66d2c6150e361d35b83" id="r_aa44a8070ce02d66d2c6150e361d35b83"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#aa44a8070ce02d66d2c6150e361d35b83">pluginError</a> (const QString &amp;pluginName) const override</td></tr>
 <tr class="memdesc:aa44a8070ce02d66d2c6150e361d35b83"><td class="mdescLeft">&#160;</td><td class="mdescRight">pluginError the last error of a plugin  <br /></td></tr>
-<tr class="memitem:aae3c299608f3923d6ef0932fe983dc9b" id="r_aae3c299608f3923d6ef0932fe983dc9b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aae3c299608f3923d6ef0932fe983dc9b">setToolManager</a> (<a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> *toolManager)</td></tr>
-<tr class="memdesc:aae3c299608f3923d6ef0932fe983dc9b"><td class="mdescLeft">&#160;</td><td class="mdescRight">setToolManager connects the tool manager to the plugin manager  <br /></td></tr>
-<tr class="memitem:a8a3d4722eccb55095bb9bd85849aaa98" id="r_a8a3d4722eccb55095bb9bd85849aaa98"><td class="memItemLeft"><a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a8a3d4722eccb55095bb9bd85849aaa98">toolManager</a> () const</td></tr>
-<tr class="memdesc:a8a3d4722eccb55095bb9bd85849aaa98"><td class="mdescLeft">&#160;</td><td class="mdescRight">toolManager the connected tool manager  <br /></td></tr>
-<tr class="memitem:a418582ae312fb7703fb4ff8b03e2c140" id="r_a418582ae312fb7703fb4ff8b03e2c140"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a418582ae312fb7703fb4ff8b03e2c140">setNetworkProtocolManager</a> (<a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> *protocolManager)</td></tr>
-<tr class="memdesc:a418582ae312fb7703fb4ff8b03e2c140"><td class="mdescLeft">&#160;</td><td class="mdescRight">setNetworkProtocolManager connects the network protocol manager to the plugin manager  <br /></td></tr>
-<tr class="memitem:adda17b115718c586f21196a40df62fa0" id="r_adda17b115718c586f21196a40df62fa0"><td class="memItemLeft"><a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> *&#160;</td><td class="memItemRight"><a class="el" href="#adda17b115718c586f21196a40df62fa0">networkProtocolManager</a> () const</td></tr>
-<tr class="memdesc:adda17b115718c586f21196a40df62fa0"><td class="mdescLeft">&#160;</td><td class="mdescRight">networkProtocolManager the connected network protocol manager  <br /></td></tr>
-<tr class="memitem:adac68a039aea32e72f1b112c06f52327" id="r_adac68a039aea32e72f1b112c06f52327"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adac68a039aea32e72f1b112c06f52327">setSkillManager</a> (<a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> *skillManager)</td></tr>
-<tr class="memdesc:adac68a039aea32e72f1b112c06f52327"><td class="mdescLeft">&#160;</td><td class="mdescRight">setSkillManager connects the skill manager to the plugin manager  <br /></td></tr>
-<tr class="memitem:ac7c993269825453860c3885ef40070d6" id="r_ac7c993269825453860c3885ef40070d6"><td class="memItemLeft"><a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> *&#160;</td><td class="memItemRight"><a class="el" href="#ac7c993269825453860c3885ef40070d6">skillManager</a> () const</td></tr>
-<tr class="memdesc:ac7c993269825453860c3885ef40070d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">skillManager the connected skill manager  <br /></td></tr>
+<tr class="memitem:a3b64db3eb8c8984db73cd3812d1fb070" id="r_a3b64db3eb8c8984db73cd3812d1fb070"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a3b64db3eb8c8984db73cd3812d1fb070">setToolManager</a> (const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> &gt; &amp;toolManager)</td></tr>
+<tr class="memdesc:a3b64db3eb8c8984db73cd3812d1fb070"><td class="mdescLeft">&#160;</td><td class="mdescRight">setToolManager connects the tool manager to the plugin manager  <br /></td></tr>
+<tr class="memitem:a5502343264912320a76289888cdc05e4" id="r_a5502343264912320a76289888cdc05e4"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a5502343264912320a76289888cdc05e4">toolManager</a> () const</td></tr>
+<tr class="memdesc:a5502343264912320a76289888cdc05e4"><td class="mdescLeft">&#160;</td><td class="mdescRight">toolManager the connected tool manager  <br /></td></tr>
+<tr class="memitem:ae0eee8554c994ddfae6d5b946346e7ba" id="r_ae0eee8554c994ddfae6d5b946346e7ba"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ae0eee8554c994ddfae6d5b946346e7ba">setNetworkProtocolManager</a> (const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> &gt; &amp;protocolManager)</td></tr>
+<tr class="memdesc:ae0eee8554c994ddfae6d5b946346e7ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">setNetworkProtocolManager connects the network protocol manager to the plugin manager  <br /></td></tr>
+<tr class="memitem:a6f1e472547a621eb287a6e5ef5eec11e" id="r_a6f1e472547a621eb287a6e5ef5eec11e"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a6f1e472547a621eb287a6e5ef5eec11e">networkProtocolManager</a> () const</td></tr>
+<tr class="memdesc:a6f1e472547a621eb287a6e5ef5eec11e"><td class="mdescLeft">&#160;</td><td class="mdescRight">networkProtocolManager the connected network protocol manager  <br /></td></tr>
+<tr class="memitem:a17ba8de9c91168750385809886012059" id="r_a17ba8de9c91168750385809886012059"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a17ba8de9c91168750385809886012059">setSkillManager</a> (const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> &gt; &amp;skillManager)</td></tr>
+<tr class="memdesc:a17ba8de9c91168750385809886012059"><td class="mdescLeft">&#160;</td><td class="mdescRight">setSkillManager connects the skill manager to the plugin manager  <br /></td></tr>
+<tr class="memitem:a9a6dea464b20b76d9ef8d65ea39cb546" id="r_a9a6dea464b20b76d9ef8d65ea39cb546"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a9a6dea464b20b76d9ef8d65ea39cb546">skillManager</a> () const</td></tr>
+<tr class="memdesc:a9a6dea464b20b76d9ef8d65ea39cb546"><td class="mdescLeft">&#160;</td><td class="mdescRight">skillManager the connected skill manager  <br /></td></tr>
+<tr class="memitem:ab525e7cd7000d7a1bbc8a470a24b03da" id="r_ab525e7cd7000d7a1bbc8a470a24b03da"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab525e7cd7000d7a1bbc8a470a24b03da">setMcpServerManager</a> (const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IMcpServerManager.html">IMcpServerManager</a> &gt; &amp;mcpServerManager)</td></tr>
+<tr class="memdesc:ab525e7cd7000d7a1bbc8a470a24b03da"><td class="mdescLeft">&#160;</td><td class="mdescRight">setMcpServerManager connects the MCP server manager to the plugin manager  <br /></td></tr>
+<tr class="memitem:a0bd222122c742a4665abc4af2265e8c3" id="r_a0bd222122c742a4665abc4af2265e8c3"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IMcpServerManager.html">IMcpServerManager</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a0bd222122c742a4665abc4af2265e8c3">mcpServerManager</a> () const</td></tr>
+<tr class="memdesc:a0bd222122c742a4665abc4af2265e8c3"><td class="mdescLeft">&#160;</td><td class="mdescRight">mcpServerManager the connected MCP server manager  <br /></td></tr>
+<tr class="memitem:a3fe021367836d5401dde1eecfff71827" id="r_a3fe021367836d5401dde1eecfff71827"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a3fe021367836d5401dde1eecfff71827">hasPendingInitialization</a> () const</td></tr>
+<tr class="memdesc:a3fe021367836d5401dde1eecfff71827"><td class="mdescLeft">&#160;</td><td class="mdescRight">hasPendingInitialization true when a loaded plugin deferred start up work  <br /></td></tr>
 <tr class="memitem:abb54be8984fb991e26845c20d70ab138" id="r_abb54be8984fb991e26845c20d70ab138"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IAgent.html">IAgent</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#abb54be8984fb991e26845c20d70ab138">agent</a> () const</td></tr>
 <tr class="memdesc:abb54be8984fb991e26845c20d70ab138"><td class="mdescLeft">&#160;</td><td class="mdescRight">agent the agent provided by the loaded agent plugins  <br /></td></tr>
 <tr class="memitem:aedc1f1bf78d50fd60f0f1fb9d0307f67" id="r_aedc1f1bf78d50fd60f0f1fb9d0307f67"><td class="memItemLeft">QList&lt; QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IAgent.html">IAgent</a> &gt; &gt;&#160;</td><td class="memItemRight"><a class="el" href="#aedc1f1bf78d50fd60f0f1fb9d0307f67">agents</a> () const</td></tr>
@@ -191,20 +209,15 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
-<tr class="inherit_header signals_classMrSpawner_1_1IPluginManager"><td colspan="2">Signals inherited from <a class="el" href="classMrSpawner_1_1IPluginManager.html">MrSpawner::IPluginManager</a></td></tr>
-<tr class="memitem:a4a8552789af9ff403c9218e1bc918ce9 signals_classMrSpawner_1_1IPluginManager" id="r_a4a8552789af9ff403c9218e1bc918ce9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9">pluginRegistered</a> (const QString &amp;pluginName)</td></tr>
-<tr class="memdesc:a4a8552789af9ff403c9218e1bc918ce9 signals_classMrSpawner_1_1IPluginManager"><td class="mdescLeft">&#160;</td><td class="mdescRight">pluginRegistered a new plugin was added to the registry  <br /></td></tr>
-<tr class="memitem:a559abcf35f56fe5e8c024c8489846079 signals_classMrSpawner_1_1IPluginManager" id="r_a559abcf35f56fe5e8c024c8489846079"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079">pluginUnregistered</a> (const QString &amp;pluginName)</td></tr>
-<tr class="memdesc:a559abcf35f56fe5e8c024c8489846079 signals_classMrSpawner_1_1IPluginManager"><td class="mdescLeft">&#160;</td><td class="mdescRight">pluginUnregistered a plugin was removed from the registry  <br /></td></tr>
 <tr class="inherit_header pro_methods_classMrSpawner_1_1IPluginManager"><td colspan="2">Protected Member Functions inherited from <a class="el" href="classMrSpawner_1_1IPluginManager.html">MrSpawner::IPluginManager</a></td></tr>
 <tr class="memitem:acd82654b3dc7608a888ba83ae138bf70 pro_methods_classMrSpawner_1_1IPluginManager" id="r_acd82654b3dc7608a888ba83ae138bf70"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IPluginManager.html#acd82654b3dc7608a888ba83ae138bf70">IPluginManager</a> (QObject *parent=nullptr)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The <a class="el" href="classMrSpawner_1_1PluginManager.html" title="The PluginManager class.">PluginManager</a> class. </p>
 <p>The implementation of the <a class="el" href="classMrSpawner_1_1IPluginManager.html" title="The IPluginManager interface.">IPluginManager</a> interface: the registry and the loader of the Mr.Spawner plugins. The plugins are QObject based shared libraries of the Qt plugin system (see the <a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a> interface): the manager loads a plugin library with the QPluginLoader, casts the root component to <a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a> and initializes it.</p>
-<p>When the manager has a tool manager (see <a class="el" href="classMrSpawner_1_1IToolManager.html" title="The IToolManager interface.">IToolManager</a>) connected with <a class="el" href="#aae3c299608f3923d6ef0932fe983dc9b" title="setToolManager connects the tool manager to the plugin manager">setToolManager()</a>, the tools of the plugins that provide them (see the <a class="el" href="classMrSpawner_1_1IToolProvider.html" title="The IToolProvider interface.">IToolProvider</a> interface) are registered with the tool manager after the plugin initialization and are unregistered again when the plugin is unloaded. This is how the base tools of the agent are loaded: the BaseTools plugin is a normal plugin library that provides the read_file, write_file, edit_file, list_dir, find_files, grep_search, run_command and todo_write tools. </p>
+<p>When the manager has a tool manager (see <a class="el" href="classMrSpawner_1_1IToolManager.html" title="The IToolManager interface.">IToolManager</a>) connected with <a class="el" href="#a3b64db3eb8c8984db73cd3812d1fb070" title="setToolManager connects the tool manager to the plugin manager">setToolManager()</a>, the tools of the plugins that provide them (see the <a class="el" href="classMrSpawner_1_1IToolProvider.html" title="The IToolProvider interface.">IToolProvider</a> interface) are registered with the tool manager after the plugin initialization and are unregistered again when the plugin is unloaded. This is how the base tools of the agent are loaded: the BaseTools plugin is a normal plugin library that provides the read_file, write_file, edit_file, list_dir, find_files, grep_search, run_command and todo_write tools. </p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8h_source.html#l00046">46</a> of file <a class="el" href="pluginmanager_8h_source.html">pluginmanager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8h_source.html#l00047">47</a> of file <a class="el" href="pluginmanager_8h_source.html">pluginmanager.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ab0f299eef8a5066582b17b16651b6468" name="ab0f299eef8a5066582b17b16651b6468"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab0f299eef8a5066582b17b16651b6468">&#9670;&#160;</a></span>PluginManager()</h2>
@@ -237,7 +250,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00028">28</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00030">30</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -246,6 +259,56 @@ Here is the call graph for this function:</div>
 <area shape="rect" title="PluginManager creates an empty plugin manager." alt="" coords="5,5,205,50"/>
 <area shape="rect" href="classMrSpawner_1_1IPluginManager.html#acd82654b3dc7608a888ba83ae138bf70" title=" " alt="" coords="253,5,456,50"/>
 <area shape="poly" title=" " alt="" coords="205,25,239,27,234,28,205,30"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a4989389763d2346da2cc8abb66e939db" name="a4989389763d2346da2cc8abb66e939db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4989389763d2346da2cc8abb66e939db">&#9670;&#160;</a></span>~PluginManager()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">MrSpawner::PluginManager::~PluginManager </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>~PluginManager shuts the loaded plugins down </p>
+<p>Every plugin of the registry is unloaded here with <a class="el" href="#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library">unloadPlugin()</a>: its primitives leave the agent systems (the tools of the <a class="el" href="classMrSpawner_1_1IToolProvider.html" title="The IToolProvider interface.">IToolProvider</a>, the protocols of the <a class="el" href="classMrSpawner_1_1IProtocolProvider.html" title="The IProtocolProvider interface.">IProtocolProvider</a>, the skills of the <a class="el" href="classMrSpawner_1_1ISkillProvider.html" title="The ISkillProvider interface.">ISkillProvider</a> and the MCP servers of the <a class="el" href="classMrSpawner_1_1IMcpServerProvider.html" title="The IMcpServerProvider interface.">IMcpServerProvider</a> are unregistered first) and it answers <a class="el" href="classMrSpawner_1_1IPlugin.html#a97623c2ea1540347c118c6f340862a0b" title="shutdown shuts the plugin down">IPlugin::shutdown()</a> before it leaves the registry.</p>
+<p>The destructor is the end of the plugin lifecycle of the host application (<a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a>: a plugin is initialized after it is loaded and it is shut down before the plugin is gone) and it runs while the host is still alive - the agent systems of the host outlive the manager that uses them, so their unregistration reaches living managers. Without it the plugins of a host application are never shut down: the resources a plugin started for the agent (the server process of an MCP stdio server, the managed server of the LlamaCpp plugin, ...) outlive the application and are destroyed by the Qt teardown after the event dispatcher of the host is gone - a timer of the plugin is started without an event dispatcher and the server process of the plugin is destroyed while it is still running. </p>
+
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00033">33</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a4989389763d2346da2cc8abb66e939db_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a4989389763d2346da2cc8abb66e939db_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a4989389763d2346da2cc8abb66e939db_cgraph" id="aclassMrSpawner_1_1PluginManager_a4989389763d2346da2cc8abb66e939db_cgraph">
+<area shape="rect" title="~PluginManager shuts the loaded plugins down" alt="" coords="5,5,205,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="253,5,452,50"/>
+<area shape="poly" title=" " alt="" coords="205,25,240,27,235,28,206,30"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="999,5,1198,50"/>
+<area shape="poly" title=" " alt="" coords="452,21,500,20,725,17,951,20,986,23,981,23,951,25,725,22,500,25,453,26"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="500,35,699,79"/>
+<area shape="poly" title=" " alt="" coords="452,37,487,43,482,44,453,42"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="749,35,949,79"/>
+<area shape="poly" title=" " alt="" coords="700,54,736,57,731,57,700,60"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="747,104,951,149"/>
+<area shape="poly" title=" " alt="" coords="683,77,754,99,749,99,682,83"/>
+<area shape="poly" title=" " alt="" coords="949,43,980,42,986,41,950,48"/>
 </map>
 </div>
 
@@ -270,7 +333,7 @@ Here is the call graph for this function:</div>
 <p>agent the agent provided by the loaded agent plugins </p>
 <p>The plugins that implement the <a class="el" href="classMrSpawner_1_1IAgentProvider.html" title="The IAgentProvider interface.">IAgentProvider</a> interface (the AgentLoop plugin of the project) provide the agents of the agent loop. The tool manager and the network protocol manager of the plugin manager (see setToolManager, setNetworkProtocolManager) are connected with the provided agents, so the agents execute their tool calls with the tools of the loaded plugins and query the AI model with the default protocol of the protocol manager. </p><dl class="section return"><dt>Returns</dt><dd>the agent of the first registered agent provider, a null QSharedPointer when no loaded plugin provides an agent </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00055">55</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00110">110</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -317,7 +380,7 @@ Here is the caller graph for this function:</div>
 <p>agents the agents provided by the loaded agent plugins </p>
 <dl class="section return"><dt>Returns</dt><dd>the list of the provided agents, in plugin registration order </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00060">60</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00115">115</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -341,6 +404,110 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="271,58,133,105,132,100,268,54"/>
 <area shape="poly" title=" " alt="" coords="220,16,255,18,250,20,221,21"/>
 <area shape="poly" title=" " alt="" coords="144,94,149,88,145,83,130,78,105,76,76,79,63,85,63,92,80,103,75,104,59,95,58,83,74,74,105,71,131,73,148,79,154,88,148,99"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a6e837d6c6503dc1a1397719439e69163" name="a6e837d6c6503dc1a1397719439e69163"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e837d6c6503dc1a1397719439e69163">&#9670;&#160;</a></span>deferredWorkFinished</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::PluginManager::deferredWorkFinished </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>deferredWorkFinished the deferred start up work of the plugins settled </p>
+<p>The manager emits it when a plugin that reported deferred initialization work (<a class="el" href="classMrSpawner_1_1IPlugin.html#ae5b5a2789cf1cf0871f99c3cf8c4b35a" title="hasPendingInitialization true when the plugin deferred start up work">IPlugin::hasPendingInitialization()</a>) settled it with its own <a class="el" href="classMrSpawner_1_1IPlugin.html#ac72ad0aa6608b5b764d1cb779bf0b3f2" title="deferredWorkFinished the deferred start up work of the plugin settled">IPlugin::deferredWorkFinished()</a> signal and no other plugin has deferred work any more, so the host application knows that its event loop has no deferred plugin work left. </p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_cgraph" id="aclassMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_cgraph">
+<area shape="rect" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="5,5,205,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="253,5,452,50"/>
+<area shape="poly" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_icgraph" id="aclassMrSpawner_1_1PluginManager_a6e837d6c6503dc1a1397719439e69163_icgraph">
+<area shape="rect" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="856,21,1055,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
+<area shape="poly" title=" " alt="" coords="837,39,807,40,460,34,309,35,114,40,67,43,65,38,113,35,309,30,461,29,808,35,843,38"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="608,50,808,95"/>
+<area shape="poly" title=" " alt="" coords="837,57,808,63,808,58,843,56"/>
+<area shape="poly" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,13"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,50,560,95"/>
+<area shape="poly" title=" " alt="" coords="590,73,561,75,560,70,595,72"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="361,120,560,164"/>
+<area shape="poly" title=" " alt="" coords="613,99,543,122,542,116,608,100"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,50,313,95"/>
+<area shape="poly" title=" " alt="" coords="343,73,314,75,313,70,348,72"/>
+<area shape="poly" title=" " alt="" coords="96,55,67,50,65,45,101,52"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="114,120,313,164"/>
+<area shape="poly" title=" " alt="" coords="343,142,313,144,313,139,348,142"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a3fe021367836d5401dde1eecfff71827" name="a3fe021367836d5401dde1eecfff71827"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3fe021367836d5401dde1eecfff71827">&#9670;&#160;</a></span>hasPendingInitialization()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool MrSpawner::PluginManager::hasPendingInitialization </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>hasPendingInitialization true when a loaded plugin deferred start up work </p>
+<dl class="section return"><dt>Returns</dt><dd>true when one of the loaded plugins reports deferred initialization work (<a class="el" href="classMrSpawner_1_1IPlugin.html#ae5b5a2789cf1cf0871f99c3cf8c4b35a" title="hasPendingInitialization true when the plugin deferred start up work">IPlugin::hasPendingInitialization()</a>) that is not over yet</dd></dl>
+<p>A plugin defers the part of its start up that can only run in the event loop of the host application (the McpServers plugin connects the servers of its "autoConnect" configuration with a queued invocation after the plugin initialization). The host application runs its event loop while this method reports true and stops it with the <a class="el" href="#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled">deferredWorkFinished()</a> signal of the manager. </p>
+
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00090">90</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_cgraph" id="aclassMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_cgraph">
+<area shape="rect" title="hasPendingInitialization true when a loaded plugin deferred start up work" alt="" coords="5,5,205,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="253,5,452,50"/>
+<area shape="poly" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_icgraph" id="aclassMrSpawner_1_1PluginManager_a3fe021367836d5401dde1eecfff71827_icgraph">
+<area shape="rect" title="hasPendingInitialization true when a loaded plugin deferred start up work" alt="" coords="114,21,313,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
+<area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
+<area shape="poly" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,14"/>
 </map>
 </div>
 
@@ -380,7 +547,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#ae143629f87ec48301df1fb8293f0863c">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00101">101</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00179">179</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 
 </div>
 </div>
@@ -418,24 +585,29 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#a710a8e8c8bacda08a71eae15e1eac92b">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00113">113</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00191">191</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1PluginManager_aec2159e2058dd75e9a2ca0b464250199_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_aec2159e2058dd75e9a2ca0b464250199_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1PluginManager_aec2159e2058dd75e9a2ca0b464250199_cgraph" id="aclassMrSpawner_1_1PluginManager_aec2159e2058dd75e9a2ca0b464250199_cgraph">
-<area shape="rect" title="loadPlugin loads a plugin from a shared library" alt="" coords="5,72,205,117"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="502,5,701,50"/>
-<area shape="poly" title=" " alt="" coords="193,69,252,57,373,41,489,33,484,35,373,47,253,62,195,74"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="253,72,452,117"/>
-<area shape="poly" title=" " alt="" coords="205,92,240,94,235,95,206,97"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="253,141,452,186"/>
-<area shape="poly" title=" " alt="" coords="188,115,258,136,253,137,187,120"/>
-<area shape="poly" title=" " alt="" coords="438,69,503,54,498,55,439,74"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="500,75,703,119"/>
-<area shape="poly" title=" " alt="" coords="452,93,487,95,481,96,453,98"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="500,144,703,189"/>
-<area shape="poly" title=" " alt="" coords="453,162,487,165,481,165,453,167"/>
+<area shape="rect" title="loadPlugin loads a plugin from a shared library" alt="" coords="5,65,205,110"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="751,5,951,50"/>
+<area shape="poly" title=" " alt="" coords="195,62,252,50,378,31,477,23,576,21,703,22,739,25,733,26,703,28,576,26,477,28,379,36,253,56,197,67"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="253,65,452,110"/>
+<area shape="poly" title=" " alt="" coords="204,85,240,86,235,89,206,90"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="253,204,452,249"/>
+<area shape="poly" title=" " alt="" coords="147,108,300,195,295,197,146,113"/>
+<area shape="poly" title=" " alt="" coords="439,62,500,50,621,36,738,31,733,32,622,42,500,56,441,67"/>
+<area shape="rect" href="classMrSpawner_1_1IPlugin.html#ac72ad0aa6608b5b764d1cb779bf0b3f2" title="deferredWorkFinished the deferred start up work of the plugin settled" alt="" coords="516,65,687,110"/>
+<area shape="poly" title=" " alt="" coords="452,85,503,87,498,88,453,90"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="500,135,703,179"/>
+<area shape="poly" title=" " alt="" coords="435,108,507,130,501,130,435,113"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="502,204,701,249"/>
+<area shape="poly" title=" " alt="" coords="452,224,489,226,484,227,453,229"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="500,273,703,318"/>
+<area shape="poly" title=" " alt="" coords="436,247,507,269,501,269,435,252"/>
+<area shape="poly" title=" " alt="" coords="681,201,702,189,739,160,772,127,824,65,829,62,776,130,742,164,705,194,683,206"/>
 </map>
 </div>
 <div class="dynheader">
@@ -488,26 +660,31 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#aaaaf479bf538caab6b9caa797d758e02">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00181">181</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00260">260</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1PluginManager_abbbdc7303a5029ee1c03e2c12244a532_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_abbbdc7303a5029ee1c03e2c12244a532_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1PluginManager_abbbdc7303a5029ee1c03e2c12244a532_cgraph" id="aclassMrSpawner_1_1PluginManager_abbbdc7303a5029ee1c03e2c12244a532_cgraph">
-<area shape="rect" title="loadPlugins loads all the plugins of a directory" alt="" coords="5,72,205,117"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="253,72,452,117"/>
-<area shape="poly" title=" " alt="" coords="205,92,240,94,235,95,206,97"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="749,5,949,50"/>
-<area shape="poly" title=" " alt="" coords="441,69,500,57,620,41,737,34,731,35,621,47,500,62,442,74"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="500,72,699,117"/>
-<area shape="poly" title=" " alt="" coords="452,92,487,94,482,95,453,97"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="500,141,699,186"/>
-<area shape="poly" title=" " alt="" coords="435,115,506,137,500,137,435,120"/>
-<area shape="poly" title=" " alt="" coords="685,69,745,55,750,54,686,74"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="747,75,951,119"/>
-<area shape="poly" title=" " alt="" coords="700,93,734,96,729,96,700,98"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="747,144,951,189"/>
-<area shape="poly" title=" " alt="" coords="700,162,734,165,729,165,700,167"/>
+<area shape="rect" title="loadPlugins loads all the plugins of a directory" alt="" coords="5,65,205,110"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="253,65,452,110"/>
+<area shape="poly" title=" " alt="" coords="204,85,240,86,235,89,206,90"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="999,5,1198,50"/>
+<area shape="poly" title=" " alt="" coords="442,62,500,50,625,31,724,23,823,21,951,22,986,25,981,26,951,28,823,26,724,28,626,36,500,56,444,67"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="500,65,699,110"/>
+<area shape="poly" title=" " alt="" coords="452,85,487,87,482,88,453,90"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="500,204,699,249"/>
+<area shape="poly" title=" " alt="" coords="395,108,548,196,542,197,393,113"/>
+<area shape="poly" title=" " alt="" coords="687,62,747,50,869,36,986,31,980,32,869,42,748,56,688,67"/>
+<area shape="rect" href="classMrSpawner_1_1IPlugin.html#ac72ad0aa6608b5b764d1cb779bf0b3f2" title="deferredWorkFinished the deferred start up work of the plugin settled" alt="" coords="763,65,935,110"/>
+<area shape="poly" title=" " alt="" coords="700,85,751,87,745,88,700,90"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="747,135,951,179"/>
+<area shape="poly" title=" " alt="" coords="683,108,754,130,749,130,683,113"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="749,204,949,249"/>
+<area shape="poly" title=" " alt="" coords="700,224,736,226,731,227,700,229"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="747,273,951,318"/>
+<area shape="poly" title=" " alt="" coords="683,247,754,269,749,268,682,252"/>
+<area shape="poly" title=" " alt="" coords="929,201,949,189,986,160,1020,127,1071,65,1076,62,1024,130,990,164,952,194,930,206"/>
 </map>
 </div>
 <div class="dynheader">
@@ -524,14 +701,49 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
-<a id="adda17b115718c586f21196a40df62fa0" name="adda17b115718c586f21196a40df62fa0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#adda17b115718c586f21196a40df62fa0">&#9670;&#160;</a></span>networkProtocolManager()</h2>
+<a id="a0bd222122c742a4665abc4af2265e8c3" name="a0bd222122c742a4665abc4af2265e8c3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0bd222122c742a4665abc4af2265e8c3">&#9670;&#160;</a></span>mcpServerManager()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> * MrSpawner::PluginManager::networkProtocolManager </td>
+          <td class="memname">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IMcpServerManager.html">IMcpServerManager</a> &gt; MrSpawner::PluginManager::mcpServerManager </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>mcpServerManager the connected MCP server manager </p>
+<dl class="section return"><dt>Returns</dt><dd>the MCP server manager or a null smart pointer when no MCP server manager is connected </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00086">86</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a0bd222122c742a4665abc4af2265e8c3_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a0bd222122c742a4665abc4af2265e8c3_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a0bd222122c742a4665abc4af2265e8c3_icgraph" id="aclassMrSpawner_1_1PluginManager_a0bd222122c742a4665abc4af2265e8c3_icgraph">
+<area shape="rect" title="mcpServerManager the connected MCP server manager" alt="" coords="361,21,560,66"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ab525e7cd7000d7a1bbc8a470a24b03da" title="setMcpServerManager connects the MCP server manager to the plugin manager" alt="" coords="114,21,313,66"/>
+<area shape="poly" title=" " alt="" coords="343,43,313,46,313,41,348,43"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
+<area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
+<area shape="poly" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,14"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a6f1e472547a621eb287a6e5ef5eec11e" name="a6f1e472547a621eb287a6e5ef5eec11e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f1e472547a621eb287a6e5ef5eec11e">&#9670;&#160;</a></span>networkProtocolManager()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> &gt; MrSpawner::PluginManager::networkProtocolManager </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td> const</td>
@@ -540,9 +752,9 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>networkProtocolManager the connected network protocol manager </p>
-<dl class="section return"><dt>Returns</dt><dd>the protocol manager or nullptr when no protocol manager is connected </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the protocol manager or a null smart pointer when no protocol manager is connected </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00043">43</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00070">70</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 
 </div>
 </div>
@@ -580,25 +792,37 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#a4d8b4686aec4fd1c41aae081d0765f36">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00105">105</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00183">183</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1PluginManager_ad75e4029f72c327f2d04b354bfbd9274_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_ad75e4029f72c327f2d04b354bfbd9274_icgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1PluginManager_ad75e4029f72c327f2d04b354bfbd9274_icgraph" id="aclassMrSpawner_1_1PluginManager_ad75e4029f72c327f2d04b354bfbd9274_icgraph">
-<area shape="rect" title="plugin returns the registered plugin" alt="" coords="856,50,1055,95"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,21,560,66"/>
-<area shape="poly" title=" " alt="" coords="854,46,807,40,679,34,561,37,560,32,679,28,808,35,860,46"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="608,50,808,95"/>
-<area shape="poly" title=" " alt="" coords="837,73,808,75,808,70,843,72"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="608,120,808,164"/>
-<area shape="poly" title=" " alt="" coords="861,99,791,122,790,116,856,100"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,21,313,66"/>
-<area shape="poly" title=" " alt="" coords="343,44,314,46,313,41,348,43"/>
-<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
-<area shape="poly" title=" " alt="" coords="96,45,67,46,65,41,100,42"/>
-<area shape="poly" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,13"/>
-<area shape="poly" title=" " alt="" coords="590,59,561,58,561,52,595,59"/>
+<area shape="rect" title="plugin returns the registered plugin" alt="" coords="1103,151,1302,195"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="856,151,1055,195"/>
+<area shape="poly" title=" " alt="" coords="1085,173,1056,176,1055,170,1090,173"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,245,560,290"/>
+<area shape="poly" title=" " alt="" coords="1100,199,1055,210,922,230,788,245,561,264,560,259,787,240,921,225,1054,205,1095,200"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="361,176,560,221"/>
+<area shape="poly" title=" " alt="" coords="1102,147,1055,141,929,131,831,133,733,145,609,166,551,178,550,173,608,161,733,140,831,127,929,125,1055,136,1107,147"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827" title="hasPendingInitialization true when a loaded plugin deferred start up work" alt="" coords="856,5,1055,50"/>
+<area shape="poly" title=" " alt="" coords="1159,141,1110,107,1054,71,1017,53,1017,48,1056,67,1113,103,1164,142"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="608,296,808,341"/>
+<area shape="poly" title=" " alt="" coords="1169,205,1117,246,1087,265,1056,279,993,299,929,311,866,319,808,322,808,317,865,313,928,306,992,294,1054,275,1085,260,1114,242,1164,207"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,124,66,152"/>
+<area shape="poly" title=" " alt="" coords="837,166,807,166,364,149,66,142,65,136,364,144,808,161,843,165"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="608,176,808,221"/>
+<area shape="poly" title=" " alt="" coords="837,185,808,191,808,185,843,184"/>
+<area shape="poly" title=" " alt="" coords="67,110,58,105,38,103,20,105,11,110,8,116,13,124,8,125,3,116,7,106,19,100,38,98,59,100,72,108"/>
+<area shape="poly" title=" " alt="" coords="613,225,543,247,542,242,608,226"/>
+<area shape="poly" title=" " alt="" coords="590,199,561,201,560,196,595,198"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,245,313,290"/>
+<area shape="poly" title=" " alt="" coords="343,268,314,270,313,265,348,267"/>
+<area shape="poly" title=" " alt="" coords="117,238,112,235,90,216,71,194,47,155,47,150,76,191,94,212,115,231,123,237"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="114,176,313,221"/>
+<area shape="poly" title=" " alt="" coords="343,199,314,201,313,196,348,198"/>
+<area shape="poly" title=" " alt="" coords="838,39,513,74,314,98,114,126,67,135,64,130,113,121,313,93,513,68,842,36"/>
+<area shape="poly" title=" " alt="" coords="590,295,560,291,561,285,596,295"/>
 </map>
 </div>
 
@@ -638,7 +862,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#ad5b34409d3df60b63bc210d1307cf0ea">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00230">230</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00310">310</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 
 </div>
 </div>
@@ -670,7 +894,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#a62fbd81891a8d2f95c7c07cc2b6eeef4">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00109">109</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00187">187</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -719,17 +943,19 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#a6adbde8bcaef12aab6d0ecddc6fe0f27">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00072">72</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00127">127</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1PluginManager_abda419e574d19ed63624030dcde88d57_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_abda419e574d19ed63624030dcde88d57_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1PluginManager_abda419e574d19ed63624030dcde88d57_cgraph" id="aclassMrSpawner_1_1PluginManager_abda419e574d19ed63624030dcde88d57_cgraph">
-<area shape="rect" title="registerPlugin adds a plugin to the registry" alt="" coords="5,40,205,85"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="255,5,454,50"/>
-<area shape="poly" title=" " alt="" coords="205,46,242,43,237,44,206,51"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="253,75,456,119"/>
-<area shape="poly" title=" " alt="" coords="205,74,240,81,234,81,205,79"/>
+<area shape="rect" title="registerPlugin adds a plugin to the registry" alt="" coords="5,75,205,119"/>
+<area shape="rect" href="classMrSpawner_1_1IPlugin.html#ac72ad0aa6608b5b764d1cb779bf0b3f2" title="deferredWorkFinished the deferred start up work of the plugin settled" alt="" coords="269,5,440,50"/>
+<area shape="poly" title=" " alt="" coords="187,72,259,53,254,56,189,77"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="255,75,454,119"/>
+<area shape="poly" title=" " alt="" coords="205,94,241,96,236,98,206,100"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a4a8552789af9ff403c9218e1bc918ce9" title="pluginRegistered a new plugin was added to the registry" alt="" coords="253,144,456,189"/>
+<area shape="poly" title=" " alt="" coords="188,117,259,139,254,140,188,123"/>
 </map>
 </div>
 <div class="dynheader">
@@ -750,8 +976,56 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
-<a id="a418582ae312fb7703fb4ff8b03e2c140" name="a418582ae312fb7703fb4ff8b03e2c140"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a418582ae312fb7703fb4ff8b03e2c140">&#9670;&#160;</a></span>setNetworkProtocolManager()</h2>
+<a id="ab525e7cd7000d7a1bbc8a470a24b03da" name="ab525e7cd7000d7a1bbc8a470a24b03da"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab525e7cd7000d7a1bbc8a470a24b03da">&#9670;&#160;</a></span>setMcpServerManager()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::PluginManager::setMcpServerManager </td>
+          <td>(</td>
+          <td class="paramtype">const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IMcpServerManager.html">IMcpServerManager</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>mcpServerManager</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>setMcpServerManager connects the MCP server manager to the plugin manager </p>
+<p>The MCP servers of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1IMcpServerProvider.html" title="The IMcpServerProvider interface.">IMcpServerProvider</a> interface are registered with the connected MCP server manager, and the servers of the unloaded plugins are unregistered from it. This is how the MCP servers of the McpServers plugin (the stdio and the Streamable HTTP servers of the MCP configuration) are loaded. The MCP server manager is held with a QSharedPointer of its <a class="el" href="classMrSpawner_1_1IMcpServerManager.html" title="The IMcpServerManager interface.">IMcpServerManager</a> base interface (see <a class="el" href="#a3b64db3eb8c8984db73cd3812d1fb070" title="setToolManager connects the tool manager to the plugin manager">setToolManager()</a>); pass a null smart pointer to disconnect the MCP server manager. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">mcpServerManager</td><td>the MCP server manager that receives the plugin MCP servers </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00082">82</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_cgraph" id="aclassMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_cgraph">
+<area shape="rect" title="setMcpServerManager connects the MCP server manager to the plugin manager" alt="" coords="5,5,205,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a0bd222122c742a4665abc4af2265e8c3" title="mcpServerManager the connected MCP server manager" alt="" coords="253,5,452,50"/>
+<area shape="poly" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_icgraph" id="aclassMrSpawner_1_1PluginManager_ab525e7cd7000d7a1bbc8a470a24b03da_icgraph">
+<area shape="rect" title="setMcpServerManager connects the MCP server manager to the plugin manager" alt="" coords="114,21,313,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
+<area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
+<area shape="poly" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,14"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ae0eee8554c994ddfae6d5b946346e7ba" name="ae0eee8554c994ddfae6d5b946346e7ba"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae0eee8554c994ddfae6d5b946346e7ba">&#9670;&#160;</a></span>setNetworkProtocolManager()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -759,26 +1033,26 @@ Here is the caller graph for this function:</div>
         <tr>
           <td class="memname">void MrSpawner::PluginManager::setNetworkProtocolManager </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> *</td>          <td class="paramname"><span class="paramname"><em>protocolManager</em></span></td><td>)</td>
+          <td class="paramtype">const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html">INetworkProtocolManager</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>protocolManager</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>setNetworkProtocolManager connects the network protocol manager to the plugin manager </p>
-<p>The protocols of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1IProtocolProvider.html" title="The IProtocolProvider interface.">IProtocolProvider</a> interface are registered with the connected protocol manager, and the protocols of the unloaded plugins are unregistered from it. This is how the llama.cpp inference protocol of the LlamaCpp plugin is loaded. Pass a null pointer to disconnect the protocol manager. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>The protocols of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1IProtocolProvider.html" title="The IProtocolProvider interface.">IProtocolProvider</a> interface are registered with the connected protocol manager, and the protocols of the unloaded plugins are unregistered from it. This is how the llama.cpp inference protocol of the LlamaCpp plugin is loaded. The protocol manager is held with a QSharedPointer of its <a class="el" href="classMrSpawner_1_1INetworkProtocolManager.html" title="The INetworkProtocolManager interface.">INetworkProtocolManager</a> base interface (see <a class="el" href="#a3b64db3eb8c8984db73cd3812d1fb070" title="setToolManager connects the tool manager to the plugin manager">setToolManager()</a>); pass a null smart pointer to disconnect the protocol manager. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">protocolManager</td><td>the protocol manager that receives the plugin protocols </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00039">39</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00066">66</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 
 </div>
 </div>
-<a id="adac68a039aea32e72f1b112c06f52327" name="adac68a039aea32e72f1b112c06f52327"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#adac68a039aea32e72f1b112c06f52327">&#9670;&#160;</a></span>setSkillManager()</h2>
+<a id="a17ba8de9c91168750385809886012059" name="a17ba8de9c91168750385809886012059"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a17ba8de9c91168750385809886012059">&#9670;&#160;</a></span>setSkillManager()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -786,36 +1060,36 @@ Here is the caller graph for this function:</div>
         <tr>
           <td class="memname">void MrSpawner::PluginManager::setSkillManager </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> *</td>          <td class="paramname"><span class="paramname"><em>skillManager</em></span></td><td>)</td>
+          <td class="paramtype">const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>skillManager</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>setSkillManager connects the skill manager to the plugin manager </p>
-<p>The skills of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1ISkillProvider.html" title="The ISkillProvider interface.">ISkillProvider</a> interface are registered with the connected skill manager, and the skills of the unloaded plugins are unregistered from it. Pass a null pointer to disconnect the skill manager. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>The skills of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1ISkillProvider.html" title="The ISkillProvider interface.">ISkillProvider</a> interface are registered with the connected skill manager, and the skills of the unloaded plugins are unregistered from it. The skill manager is held with a QSharedPointer of its <a class="el" href="classMrSpawner_1_1IToolSkillManager.html" title="The IToolSkillManager interface.">IToolSkillManager</a> base interface (see <a class="el" href="#a3b64db3eb8c8984db73cd3812d1fb070" title="setToolManager connects the tool manager to the plugin manager">setToolManager()</a>); pass a null smart pointer to disconnect the skill manager. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">skillManager</td><td>the skill manager that receives the plugin skills </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00047">47</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00074">74</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="classMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_cgraph" loading="lazy" alt=""/></div>
-<map name="aclassMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_cgraph" id="aclassMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_cgraph">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_cgraph" id="aclassMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_cgraph">
 <area shape="rect" title="setSkillManager connects the skill manager to the plugin manager" alt="" coords="5,5,205,50"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ac7c993269825453860c3885ef40070d6" title="skillManager the connected skill manager" alt="" coords="253,5,452,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a9a6dea464b20b76d9ef8d65ea39cb546" title="skillManager the connected skill manager" alt="" coords="253,5,452,50"/>
 <area shape="poly" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
 </map>
 </div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="classMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_icgraph" loading="lazy" alt=""/></div>
-<map name="aclassMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_icgraph" id="aclassMrSpawner_1_1PluginManager_adac68a039aea32e72f1b112c06f52327_icgraph">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_icgraph" id="aclassMrSpawner_1_1PluginManager_a17ba8de9c91168750385809886012059_icgraph">
 <area shape="rect" title="setSkillManager connects the skill manager to the plugin manager" alt="" coords="114,21,313,66"/>
 <area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
 <area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
@@ -825,8 +1099,8 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
-<a id="aae3c299608f3923d6ef0932fe983dc9b" name="aae3c299608f3923d6ef0932fe983dc9b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aae3c299608f3923d6ef0932fe983dc9b">&#9670;&#160;</a></span>setToolManager()</h2>
+<a id="a3b64db3eb8c8984db73cd3812d1fb070" name="a3b64db3eb8c8984db73cd3812d1fb070"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3b64db3eb8c8984db73cd3812d1fb070">&#9670;&#160;</a></span>setToolManager()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -834,36 +1108,37 @@ Here is the caller graph for this function:</div>
         <tr>
           <td class="memname">void MrSpawner::PluginManager::setToolManager </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> *</td>          <td class="paramname"><span class="paramname"><em>toolManager</em></span></td><td>)</td>
+          <td class="paramtype">const QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>toolManager</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>setToolManager connects the tool manager to the plugin manager </p>
-<p>The tools of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1IToolProvider.html" title="The IToolProvider interface.">IToolProvider</a> interface are registered with the connected tool manager, and the tools of the unloaded plugins are unregistered from it. Pass a null pointer to disconnect the tool manager. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>The tools of the loaded plugins that implement the <a class="el" href="classMrSpawner_1_1IToolProvider.html" title="The IToolProvider interface.">IToolProvider</a> interface are registered with the connected tool manager, and the tools of the unloaded plugins are unregistered from it.</p>
+<p>The tool manager is held with a QSharedPointer of its <a class="el" href="classMrSpawner_1_1IToolManager.html" title="The IToolManager interface.">IToolManager</a> base interface (the Qt parent system is not used together with the smart pointers of the project), so the plugin manager shares the ownership of the tool manager and never holds a dangling tool manager pointer. Pass a null smart pointer to disconnect the tool manager. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">toolManager</td><td>the tool manager that receives the plugin tools </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00031">31</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00058">58</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="classMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_cgraph" loading="lazy" alt=""/></div>
-<map name="aclassMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_cgraph" id="aclassMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_cgraph">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_cgraph" id="aclassMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_cgraph">
 <area shape="rect" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="5,5,205,50"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a8a3d4722eccb55095bb9bd85849aaa98" title="toolManager the connected tool manager" alt="" coords="253,5,452,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a5502343264912320a76289888cdc05e4" title="toolManager the connected tool manager" alt="" coords="253,5,452,50"/>
 <area shape="poly" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
 </map>
 </div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="classMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_icgraph" loading="lazy" alt=""/></div>
-<map name="aclassMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_icgraph" id="aclassMrSpawner_1_1PluginManager_aae3c299608f3923d6ef0932fe983dc9b_icgraph">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_icgraph" id="aclassMrSpawner_1_1PluginManager_a3b64db3eb8c8984db73cd3812d1fb070_icgraph">
 <area shape="rect" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="114,21,313,66"/>
 <area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
 <area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
@@ -873,14 +1148,14 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
-<a id="ac7c993269825453860c3885ef40070d6" name="ac7c993269825453860c3885ef40070d6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac7c993269825453860c3885ef40070d6">&#9670;&#160;</a></span>skillManager()</h2>
+<a id="a9a6dea464b20b76d9ef8d65ea39cb546" name="a9a6dea464b20b76d9ef8d65ea39cb546"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9a6dea464b20b76d9ef8d65ea39cb546">&#9670;&#160;</a></span>skillManager()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> * MrSpawner::PluginManager::skillManager </td>
+          <td class="memname">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolSkillManager.html">IToolSkillManager</a> &gt; MrSpawner::PluginManager::skillManager </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td> const</td>
@@ -889,16 +1164,16 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>skillManager the connected skill manager </p>
-<dl class="section return"><dt>Returns</dt><dd>the skill manager or nullptr when no skill manager is connected </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the skill manager or a null smart pointer when no skill manager is connected </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00051">51</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00078">78</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="classMrSpawner_1_1PluginManager_ac7c993269825453860c3885ef40070d6_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_ac7c993269825453860c3885ef40070d6_icgraph" loading="lazy" alt=""/></div>
-<map name="aclassMrSpawner_1_1PluginManager_ac7c993269825453860c3885ef40070d6_icgraph" id="aclassMrSpawner_1_1PluginManager_ac7c993269825453860c3885ef40070d6_icgraph">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a9a6dea464b20b76d9ef8d65ea39cb546_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a9a6dea464b20b76d9ef8d65ea39cb546_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a9a6dea464b20b76d9ef8d65ea39cb546_icgraph" id="aclassMrSpawner_1_1PluginManager_a9a6dea464b20b76d9ef8d65ea39cb546_icgraph">
 <area shape="rect" title="skillManager the connected skill manager" alt="" coords="361,21,560,66"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#adac68a039aea32e72f1b112c06f52327" title="setSkillManager connects the skill manager to the plugin manager" alt="" coords="114,21,313,66"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059" title="setSkillManager connects the skill manager to the plugin manager" alt="" coords="114,21,313,66"/>
 <area shape="poly" title=" " alt="" coords="343,43,313,46,313,41,348,43"/>
 <area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
 <area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
@@ -908,14 +1183,14 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
-<a id="a8a3d4722eccb55095bb9bd85849aaa98" name="a8a3d4722eccb55095bb9bd85849aaa98"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8a3d4722eccb55095bb9bd85849aaa98">&#9670;&#160;</a></span>toolManager()</h2>
+<a id="a5502343264912320a76289888cdc05e4" name="a5502343264912320a76289888cdc05e4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5502343264912320a76289888cdc05e4">&#9670;&#160;</a></span>toolManager()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> * MrSpawner::PluginManager::toolManager </td>
+          <td class="memname">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1IToolManager.html">IToolManager</a> &gt; MrSpawner::PluginManager::toolManager </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td> const</td>
@@ -924,16 +1199,16 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>toolManager the connected tool manager </p>
-<dl class="section return"><dt>Returns</dt><dd>the tool manager or nullptr when no tool manager is connected </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the tool manager or a null smart pointer when no tool manager is connected </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00035">35</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00062">62</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="classMrSpawner_1_1PluginManager_a8a3d4722eccb55095bb9bd85849aaa98_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a8a3d4722eccb55095bb9bd85849aaa98_icgraph" loading="lazy" alt=""/></div>
-<map name="aclassMrSpawner_1_1PluginManager_a8a3d4722eccb55095bb9bd85849aaa98_icgraph" id="aclassMrSpawner_1_1PluginManager_a8a3d4722eccb55095bb9bd85849aaa98_icgraph">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a5502343264912320a76289888cdc05e4_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a5502343264912320a76289888cdc05e4_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a5502343264912320a76289888cdc05e4_icgraph" id="aclassMrSpawner_1_1PluginManager_a5502343264912320a76289888cdc05e4_icgraph">
 <area shape="rect" title="toolManager the connected tool manager" alt="" coords="361,21,560,66"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#aae3c299608f3923d6ef0932fe983dc9b" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="114,21,313,66"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070" title="setToolManager connects the tool manager to the plugin manager" alt="" coords="114,21,313,66"/>
 <area shape="poly" title=" " alt="" coords="343,43,313,46,313,41,348,43"/>
 <area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
 <area shape="poly" title=" " alt="" coords="95,44,66,46,66,41,100,42"/>
@@ -977,19 +1252,32 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#a56da9e8c564aefd53b7503703b231bdf">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00208">208</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00287">287</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_cgraph" id="aclassMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_cgraph">
-<area shape="rect" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="5,40,205,85"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="253,5,452,50"/>
-<area shape="poly" title=" " alt="" coords="205,46,240,43,235,44,206,51"/>
-<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="253,75,452,119"/>
-<area shape="poly" title=" " alt="" coords="205,74,240,81,235,81,205,79"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="500,75,703,119"/>
-<area shape="poly" title=" " alt="" coords="453,94,487,97,481,97,453,100"/>
+<area shape="rect" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="5,5,205,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="751,5,951,50"/>
+<area shape="poly" title=" " alt="" coords="205,21,253,20,478,17,703,20,739,23,733,23,703,25,478,22,253,25,206,26"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="253,35,452,79"/>
+<area shape="poly" title=" " alt="" coords="205,37,240,43,235,44,205,42"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="502,35,701,79"/>
+<area shape="poly" title=" " alt="" coords="452,54,489,57,484,57,453,60"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="500,104,703,149"/>
+<area shape="poly" title=" " alt="" coords="436,77,507,99,501,99,435,83"/>
+<area shape="poly" title=" " alt="" coords="702,43,738,41,733,42,702,48"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_icgraph" id="aclassMrSpawner_1_1PluginManager_a680dbeadca80760d2743c337e078e93a_icgraph">
+<area shape="rect" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="253,5,452,50"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="5,5,205,50"/>
+<area shape="poly" title=" " alt="" coords="234,28,205,30,205,25,240,27"/>
 </map>
 </div>
 
@@ -1029,15 +1317,19 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IPluginManager.html#af297fa10fc3570216348d2c33c3fc950">MrSpawner::IPluginManager</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00087">87</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pluginmanager_8cpp_source.html#l00152">152</a> of file <a class="el" href="pluginmanager_8cpp_source.html">pluginmanager.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1PluginManager_afec9635fe628ed68847a29b546cd5d36_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1PluginManager_afec9635fe628ed68847a29b546cd5d36_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1PluginManager_afec9635fe628ed68847a29b546cd5d36_cgraph" id="aclassMrSpawner_1_1PluginManager_afec9635fe628ed68847a29b546cd5d36_cgraph">
-<area shape="rect" title="unregisterPlugin removes a plugin from the registry" alt="" coords="5,5,205,50"/>
-<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="253,5,456,50"/>
-<area shape="poly" title=" " alt="" coords="205,25,239,27,234,28,205,30"/>
+<area shape="rect" title="unregisterPlugin removes a plugin from the registry" alt="" coords="5,40,205,85"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="255,5,454,50"/>
+<area shape="poly" title=" " alt="" coords="205,46,242,43,237,44,206,51"/>
+<area shape="rect" href="classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="253,75,456,119"/>
+<area shape="poly" title=" " alt="" coords="205,74,240,81,234,81,205,79"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="504,5,703,50"/>
+<area shape="poly" title=" " alt="" coords="454,25,491,27,486,28,455,30"/>
 </map>
 </div>
 <div class="dynheader">
@@ -1055,6 +1347,8 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
 <area shape="poly" title=" " alt="" coords="96,45,67,46,65,41,100,42"/>
 <area shape="poly" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,13"/>
+<area shape="rect" href="classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="114,90,313,135"/>
+<area shape="poly" title=" " alt="" coords="343,113,313,115,313,110,348,112"/>
 </map>
 </div>
 

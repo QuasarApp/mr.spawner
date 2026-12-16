@@ -1,0 +1,5 @@
+<map id="MrSpawner::PluginManager::unloadPlugin" name="MrSpawner::PluginManager::unloadPlugin">
+<area shape="rect" id="Node000001" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="253,5,452,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="5,5,205,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,28,205,30,205,25,240,27"/>
+</map>

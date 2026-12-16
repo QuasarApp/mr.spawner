@@ -1,0 +1,7 @@
+<map id="MrSpawner::MCPServer::toolsChanged" name="MrSpawner::MCPServer::toolsChanged">
+<area shape="rect" id="Node000001" title="toolsChanged signals that the tool list of the server changed" alt="" coords="298,40,471,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="280,49,250,47,250,42,285,48"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerManager.html#a3bce1ef9ab90bb8231b592df4911872b" title="registerServer adds an MCP server to the registry" alt="" coords="13,75,242,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,76,242,84,242,79,285,76"/>
+</map>

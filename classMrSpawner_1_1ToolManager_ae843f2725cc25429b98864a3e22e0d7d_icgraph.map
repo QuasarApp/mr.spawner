@@ -1,7 +1,9 @@
 <map id="MrSpawner::ToolManager::tool" name="MrSpawner::ToolManager::tool">
-<area shape="rect" id="Node000001" title="tool returns the registered tool" alt="" coords="239,40,424,85"/>
+<area shape="rect" id="Node000001" title="tool returns the registered tool" alt="" coords="239,75,424,119"/>
 <area shape="rect" id="Node000002" href="$classMrSpawner_1_1ToolManager.html#a0acac4ebfa033d9455610dd415157839" title="abortAll stops the in&#45;flight executions of all tools" alt="" coords="5,5,191,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="221,47,191,44,191,39,226,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,71,176,53,176,48,242,69"/>
 <area shape="rect" id="Node000003" href="$classMrSpawner_1_1ToolManager.html#a392ddab572b8aec2a55cf0ec6316974c" title="registerTool adds a tool to the registry" alt="" coords="5,75,191,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="221,79,192,86,191,81,226,78"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="221,98,192,100,191,94,226,96"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1ToolManager.html#a902ef9f2b0ebf9588b93f72dcdd03a12" title="unregisterTool removes a tool from the registry" alt="" coords="5,144,191,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="242,124,177,146,175,141,237,125"/>
 </map>

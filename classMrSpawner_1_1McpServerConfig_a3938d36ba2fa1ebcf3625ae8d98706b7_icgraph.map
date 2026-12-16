@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpServerConfig::load" name="MrSpawner::McpServerConfig::load">
+<area shape="rect" id="Node000001" title="load reads the MCP server definitions of the configuration paths" alt="" coords="272,5,484,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServersPlugin.html#add48d2ea4550306fa775a5db602b1d96" title="initialize initializes the plugin" alt="" coords="5,5,224,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="254,28,224,30,224,25,259,28"/>
+</map>

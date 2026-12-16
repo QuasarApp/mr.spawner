@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpTransport" name="MrSpawner::McpTransport">
+<area shape="rect" id="Node000001" title="The McpTransport class." alt="" coords="135,126,314,354"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpHttpTransport.html" title="The McpHttpTransport class." alt="" coords="5,402,212,631"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="172,366,159,404,154,401,170,370"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpStdioTransport.html" title="The McpStdioTransport class." alt="" coords="236,425,448,609"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="280,365,306,425,301,425,278,370"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="193,5,256,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,90,227,126,222,125,224,95"/>
+</map>

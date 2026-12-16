@@ -1,0 +1,9 @@
+<map id="MrSpawner::MCPServer::connectionFinished" name="MrSpawner::MCPServer::connectionFinished">
+<area shape="rect" id="Node000001" title="connectionFinished the connection attempt of the server ended" alt="" coords="298,75,471,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a2f06151eee4500147bb4c987767e5cc7" title="connectAsync starts the connection of the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="281,71,213,53,213,48,286,69"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpConnectServerTool.html#ab1608c850d8daa4422ab7c13f3be7b51" title="executeAsync starts the execution of the tool" alt="" coords="15,75,240,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,98,241,100,240,94,285,96"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpServerManager.html#a3bce1ef9ab90bb8231b592df4911872b" title="registerServer adds an MCP server to the registry" alt="" coords="13,144,242,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="287,123,214,146,212,141,281,125"/>
+</map>

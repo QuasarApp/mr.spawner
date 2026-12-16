@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpGetPromptTool::McpGetPromptTool" name="MrSpawner::McpGetPromptTool::McpGetPromptTool">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,40,231,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d" title="McpGatewayTool creates a gateway tool." alt="" coords="279,40,492,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="231,60,265,62,260,63,231,65"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpGatewayTool.html#a33b99c2ef0eec7b8bf1632e04b7b8795" title="description the description of the tool that is shown to the AI model" alt="" coords="540,5,753,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="492,45,527,43,522,44,493,51"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpGatewayTool.html#a4601461393af4825ab3dc15b4f602a21" title="parametersDescription the JSON description of the tool input parameters" alt="" coords="540,75,753,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="493,74,527,81,522,81,493,79"/>
+</map>

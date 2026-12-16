@@ -1,0 +1,5 @@
+<map id="MrSpawner::PluginManager::setMcpServerManager" name="MrSpawner::PluginManager::setMcpServerManager">
+<area shape="rect" id="Node000001" title="setMcpServerManager connects the MCP server manager to the plugin manager" alt="" coords="5,5,205,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#a0bd222122c742a4665abc4af2265e8c3" title="mcpServerManager the connected MCP server manager" alt="" coords="253,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>

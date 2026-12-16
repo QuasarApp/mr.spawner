@@ -1,0 +1,14 @@
+<map id="MrSpawner::McpTransport::transportError" name="MrSpawner::McpTransport::transportError">
+<area shape="rect" id="Node000001" title="transportError the transport failed" alt="" coords="763,175,953,219"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTransport.html#a16460b971ece049f3ac6e74d975a1224" title="deliverError reports a transport failure" alt="" coords="526,109,715,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="757,170,704,157,705,152,763,170"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpConnection.html#a3cc01f78066d60a835e0e743ab7df399" title="startConnection starts the MCP lifecycle of the server" alt="" coords="5,105,208,150"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="751,213,643,225,519,230,386,224,320,216,255,204,193,181,142,153,143,148,196,176,256,198,321,211,387,219,519,224,643,220,745,213"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpTransport.html#a4c2c8f6e2ac9b797f263e87b02d9a7d8" title="transportClosed the transport was closed by the server" alt="" coords="272,5,462,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="561,102,477,65,446,53,446,48,479,60,566,102"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpHttpTransport.html#a7a9132e36af11805b418b2b4d781483a" title="writeMessage sends one JSON&#45;RPC message to the MCP server" alt="" coords="258,75,476,119"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="508,117,476,115,476,109,513,116"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpStdioTransport.html#a1eb9d4e12af2e165ef611c094634d000" title="writeMessage sends one JSON&#45;RPC message to the MCP server" alt="" coords="256,144,478,189"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="508,147,479,154,478,148,513,146"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="272,57,257,65,157,107,155,102,255,60,277,54"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpGatewayTool::run" name="MrSpawner::McpGatewayTool::run">
+<area shape="rect" id="Node000001" title="run runs the gateway operation of the tool" alt="" coords="5,14,248,42"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#a794fc7ada8452ebe2e83b847b25b9b3c" title="name the unique name of the tool in the tool protocol" alt="" coords="296,5,509,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="248,25,283,28,278,28,248,30"/>
+</map>

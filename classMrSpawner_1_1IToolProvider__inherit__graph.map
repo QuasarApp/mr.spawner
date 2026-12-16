@@ -1,5 +1,7 @@
 <map id="MrSpawner::IToolProvider" name="MrSpawner::IToolProvider">
-<area shape="rect" id="Node000001" title="The IToolProvider interface." alt="" coords="16,5,192,100"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="5,148,202,421"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,112,106,149,101,148,103,118"/>
+<area shape="rect" id="Node000001" title="The IToolProvider interface." alt="" coords="133,5,309,100"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseToolsPlugin.html" title="The BaseToolsPlugin class." alt="" coords="5,226,202,500"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="199,111,158,227,153,225,197,116"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServersPlugin.html" title="The McpServersPlugin class." alt="" coords="226,148,451,578"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="244,111,260,149,254,149,243,116"/>
 </map>

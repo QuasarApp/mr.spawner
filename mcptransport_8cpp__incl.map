@@ -1,0 +1,14 @@
+<map id="src/plugins/McpServers/src/private/mcptransport.cpp" name="src/plugins/McpServers/src/private/mcptransport.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="67,5,279,50"/>
+<area shape="rect" id="Node000002" href="$mcptransport_8h.html" title=" " alt="" coords="88,98,258,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,48,175,83,170,81,171,53"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,174,106,201"/>
+<area shape="poly" id="edge6_Node000001_Node000003" title=" " alt="" coords="127,52,102,73,78,99,65,129,59,159,54,157,60,127,73,97,98,69,131,48"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="282,98,408,126"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="219,48,306,90,301,92,218,53"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="154,126,90,168,87,163,149,127"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="132,174,206,201"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="174,124,173,159,168,157,170,128"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="230,174,300,201"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="190,124,240,164,234,164,188,129"/>
+</map>

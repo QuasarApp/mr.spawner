@@ -1,0 +1,7 @@
+<map id="MrSpawner::McpGatewayTool::reportResult" name="MrSpawner::McpGatewayTool::reportResult">
+<area shape="rect" id="Node000001" title="reportResult reports the result of a gateway operation" alt="" coords="5,36,219,81"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#a794fc7ada8452ebe2e83b847b25b9b3c" title="name the unique name of the tool in the tool protocol" alt="" coords="272,5,486,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,43,259,41,254,42,220,49"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ITool.html#a0b861b555657c48e2995d1f6860a14a6" title="toolExecuted the result of an asynchronous tool execution arrived" alt="" coords="267,74,491,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="219,67,254,74,249,74,219,73"/>
+</map>

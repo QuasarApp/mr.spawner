@@ -1,0 +1,21 @@
+<map id="MrSpawner::McpServerConnection::capabilitiesDescription" name="MrSpawner::McpServerConnection::capabilitiesDescription">
+<area shape="rect" id="Node000001" title="capabilitiesDescription the JSON description of the server capabilities/resources" alt="" coords="5,248,250,293"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#aff063a8623a28e5c6d8cf1c3305af00b" title="availableCapabilities lists all available capabilities when connected" alt="" coords="298,5,542,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="139,246,163,206,198,156,243,104,296,60,308,55,304,59,299,65,247,108,202,159,167,209,143,249"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpTool.html#a52f618309ee944fc6d4db559bdbd4e15" title="busName the name of the agent tool of an MCP tool" alt="" coords="342,75,498,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="148,246,211,188,252,156,296,129,329,117,325,120,299,134,255,161,215,192,152,250"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpServerConnection.html#a2c2bd90c3fa26f5730889f6aaad816e6" title="description the description of the MCP server that is shown to the AI model" alt="" coords="298,144,542,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="179,245,297,198,322,192,318,195,299,204,182,250"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpServerConnection.html#a04e989b1f32f4058f552ae19239c47e8" title="isConnected true if the server is currently connected" alt="" coords="298,213,542,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="249,253,285,251,280,253,251,258"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1McpServerConnection.html#accedcb9e63aa694dac45d9442976cc3a" title="prompts the names of the prompt templates of the server" alt="" coords="298,283,542,327"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="249,282,285,288,280,290,251,287"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1McpServerConfig.html#a51764a2a7f82484b6156df2a9acd8ec8" title="purposeName the configuration name of a purpose" alt="" coords="314,352,526,397"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="180,291,299,337,322,347,317,347,297,342,180,296"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1McpServerConnection.html#a18a0f6263c387f7042feba2e409c78b5" title="resources the URIs of the resources (knowledge bases) of the server" alt="" coords="298,421,542,466"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="151,290,215,349,255,380,299,407,313,415,308,415,296,411,252,384,211,353,150,296"/>
+<area shape="rect" id="Node000010" href="$classMrSpawner_1_1McpServerConnection.html#a6061fb0a559314076005b8fc90edbc8b" title="tools the tools that the connected server provides" alt="" coords="298,491,542,535"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="141,290,167,332,202,381,247,433,299,476,308,484,303,483,296,481,243,436,198,385,163,334,140,296"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpServerConnection.html#aa1bfed1fe11f274df7b38a65c17e51b4" title="name the unique name of the MCP server in the MCP protocol" alt="" coords="590,144,834,189"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="542,164,577,166,572,167,543,169"/>
+</map>

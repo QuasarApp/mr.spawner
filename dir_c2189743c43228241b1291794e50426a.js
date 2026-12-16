@@ -6,6 +6,8 @@ var dir_c2189743c43228241b1291794e50426a =
     [ "contextstorage.h", "contextstorage_8h.html", "contextstorage_8h" ],
     [ "core.cpp", "core_8cpp.html", "core_8cpp" ],
     [ "core.h", "core_8h.html", "core_8h" ],
+    [ "mcpservermanager.cpp", "mcpservermanager_8cpp.html", null ],
+    [ "mcpservermanager.h", "mcpservermanager_8h.html", "mcpservermanager_8h" ],
     [ "pluginmanager.cpp", "pluginmanager_8cpp.html", null ],
     [ "pluginmanager.h", "pluginmanager_8h.html", "pluginmanager_8h" ],
     [ "toolmanager.cpp", "toolmanager_8cpp.html", null ],

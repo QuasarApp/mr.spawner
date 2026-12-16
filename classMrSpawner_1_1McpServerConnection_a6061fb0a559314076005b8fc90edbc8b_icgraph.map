@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpServerConnection::tools" name="MrSpawner::McpServerConnection::tools">
+<area shape="rect" id="Node000001" title="tools the tools that the connected server provides" alt="" coords="298,5,542,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a69157e377cb1e7df479982c0262912a2" title="capabilitiesDescription the JSON description of the server capabilities/resources" alt="" coords="5,5,250,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="280,28,250,30,250,25,285,28"/>
+</map>

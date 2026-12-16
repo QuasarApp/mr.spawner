@@ -1,0 +1,5 @@
+<map id="MrSpawner::IMcpServerManager::serverConnectionFinished" name="MrSpawner::IMcpServerManager::serverConnectionFinished">
+<area shape="rect" id="Node000001" title="serverConnectionFinished the connection attempt of an MCP server ended" alt="" coords="282,5,514,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerManager.html#a9e28501b76259f8208c4e6731ece4f51" title="connectAsync starts the connection of the MCP server with the given request" alt="" coords="5,5,234,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="263,28,234,30,234,25,269,28"/>
+</map>

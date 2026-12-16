@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpTransport::transportClosed" name="MrSpawner::McpTransport::transportClosed">
+<area shape="rect" id="Node000001" title="transportClosed the transport was closed by the server" alt="" coords="256,5,445,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpConnection.html#a3cc01f78066d60a835e0e743ab7df399" title="startConnection starts the MCP lifecycle of the server" alt="" coords="5,5,208,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,28,208,30,208,25,242,27"/>
+</map>

@@ -1,0 +1,13 @@
+<map id="MrSpawner::McpConnection::operationFinished" name="MrSpawner::McpConnection::operationFinished">
+<area shape="rect" id="Node000001" title="operationFinished the result of an asynchronous MCP operation arrived" alt="" coords="571,75,773,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTool.html#a17ca8598aeb6f2bdb9d64c5fce11ace9" title="executeAsync starts the execution of the tool" alt="" coords="323,5,478,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="564,71,479,50,479,45,570,70"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerConnection.html#ad289c2abf02849073862029b49b12e29" title="McpServerConnection creates an MCP server for a connection." alt="" coords="279,75,523,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="552,97,524,100,523,94,558,97"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpGatewayTool.html#a804533fcf1385794dad7abfff8a91c42" title="trackOperation tracks the MCP operation of an asynchronous gateway tool" alt="" coords="294,144,508,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="570,123,492,146,490,141,565,124"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpGetPromptTool.html#a2efc9010da36b400e8919aa37c0b1d10" title="executeAsync starts the execution of the tool" alt="" coords="5,109,231,154"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="276,152,231,148,231,143,281,151"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpReadResourceTool.html#aaa7f638315039192adf1723e5ab4e9f1" title="executeAsync starts the execution of the tool" alt="" coords="7,179,229,223"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="276,182,230,190,229,185,281,181"/>
+</map>

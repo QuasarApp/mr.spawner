@@ -1,0 +1,7 @@
+<map id="MrSpawner::McpHttpTransport::writeMessage" name="MrSpawner::McpHttpTransport::writeMessage">
+<area shape="rect" id="Node000001" title="writeMessage sends one JSON&#45;RPC message to the MCP server" alt="" coords="5,5,223,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTransport.html#a16460b971ece049f3ac6e74d975a1224" title="deliverError reports a transport failure" alt="" coords="271,5,460,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="223,25,258,28,252,28,223,30"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpTransport.html#a828ff530f0a6e9f3bef4ae7d65e32704" title="transportError the transport failed" alt="" coords="508,5,697,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="460,25,495,28,490,28,460,30"/>
+</map>

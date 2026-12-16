@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.115.d239c86</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.128.a8bdaef</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -129,8 +129,10 @@ Inheritance diagram for MrSpawner::IMcpServerManager:</div>
 <div class="center"><img src="classMrSpawner_1_1IMcpServerManager__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1IMcpServerManager_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1IMcpServerManager_inherit__map" id="aMrSpawner_1_1IMcpServerManager_inherit__map">
 <area shape="rect" title="The IMcpServerManager interface." alt="" coords="5,126,227,377"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html" title="The McpServerManager class." alt="" coords="7,425,225,720"/>
+<area shape="poly" title=" " alt="" coords="117,389,119,426,114,425,116,394"/>
 <area shape="rect" title=" " alt="" coords="85,5,148,78"/>
-<area shape="poly" title=" " alt="" coords="117,90,119,126,114,125,116,95"/>
+<area shape="poly" title=" " alt="" coords="116,90,119,126,114,126,116,95"/>
 </map>
 </div>
 <div class="dynheader">
@@ -146,6 +148,8 @@ Collaboration diagram for MrSpawner::IMcpServerManager:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-signals" class="groupheader"><a id="signals" name="signals"></a>
 Signals</h2></td></tr>
+<tr class="memitem:ab3451948fb6fc1230f964f53a5ea0d45" id="r_ab3451948fb6fc1230f964f53a5ea0d45"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab3451948fb6fc1230f964f53a5ea0d45">serverConnectionFinished</a> (const QString &amp;serverName, const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;result)</td></tr>
+<tr class="memdesc:ab3451948fb6fc1230f964f53a5ea0d45"><td class="mdescLeft">&#160;</td><td class="mdescRight">serverConnectionFinished the connection attempt of an MCP server ended  <br /></td></tr>
 <tr class="memitem:aa362c95f2beb4cd45f4b34320cee2e2b" id="r_aa362c95f2beb4cd45f4b34320cee2e2b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aa362c95f2beb4cd45f4b34320cee2e2b">serverRegistered</a> (const QString &amp;serverName)</td></tr>
 <tr class="memdesc:aa362c95f2beb4cd45f4b34320cee2e2b"><td class="mdescLeft">&#160;</td><td class="mdescRight">serverRegistered a new MCP server was added to the registry  <br /></td></tr>
 <tr class="memitem:ab3c22a4b6cd708b641113a702936f3f0" id="r_ab3c22a4b6cd708b641113a702936f3f0"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab3c22a4b6cd708b641113a702936f3f0">serverDisconnected</a> (const QString &amp;serverName)</td></tr>
@@ -164,8 +168,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abb151500970e76f3d962088857d95922"><td class="mdescLeft">&#160;</td><td class="mdescRight">server returns the registered MCP server  <br /></td></tr>
 <tr class="memitem:ab587275da7a14444732a5977b361632f" id="r_ab587275da7a14444732a5977b361632f"><td class="memItemLeft">virtual QStringList&#160;</td><td class="memItemRight"><a class="el" href="#ab587275da7a14444732a5977b361632f">servers</a> () const =0</td></tr>
 <tr class="memdesc:ab587275da7a14444732a5977b361632f"><td class="mdescLeft">&#160;</td><td class="mdescRight">servers the names of all registered MCP servers  <br /></td></tr>
-<tr class="memitem:a9ef9ae35365f08e020c30ceb9505412e" id="r_a9ef9ae35365f08e020c30ceb9505412e"><td class="memItemLeft">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a>&#160;</td><td class="memItemRight"><a class="el" href="#a9ef9ae35365f08e020c30ceb9505412e">connect</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;request)=0</td></tr>
-<tr class="memdesc:a9ef9ae35365f08e020c30ceb9505412e"><td class="mdescLeft">&#160;</td><td class="mdescRight">connect connects to the MCP server with the given request  <br /></td></tr>
+<tr class="memitem:ac14f032dbd22a2ee020207dfd8758c93" id="r_ac14f032dbd22a2ee020207dfd8758c93"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#ac14f032dbd22a2ee020207dfd8758c93">connectAsync</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;request)=0</td></tr>
+<tr class="memdesc:ac14f032dbd22a2ee020207dfd8758c93"><td class="mdescLeft">&#160;</td><td class="mdescRight">connectAsync starts the connection of the MCP server with the given request  <br /></td></tr>
 <tr class="memitem:a8f87aa70843f2b3c2fbe65362392900b" id="r_a8f87aa70843f2b3c2fbe65362392900b"><td class="memItemLeft">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a>&#160;</td><td class="memItemRight"><a class="el" href="#a8f87aa70843f2b3c2fbe65362392900b">disconnect</a> (const QString &amp;serverName)=0</td></tr>
 <tr class="memdesc:a8f87aa70843f2b3c2fbe65362392900b"><td class="mdescLeft">&#160;</td><td class="mdescRight">disconnect disconnects from the MCP server  <br /></td></tr>
 </table><table class="memberdecls">
@@ -228,13 +232,23 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IMcpServerManager_8h_source.html#l00100">100</a> of file <a class="el" href="IMcpServerManager_8h_source.html">IMcpServerManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IMcpServerManager_8h_source.html#l00119">119</a> of file <a class="el" href="IMcpServerManager_8h_source.html">IMcpServerManager.h</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IMcpServerManager_ad895462bb9ca8a8b7a863e5a05a93c85_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IMcpServerManager_ad895462bb9ca8a8b7a863e5a05a93c85_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IMcpServerManager_ad895462bb9ca8a8b7a863e5a05a93c85_icgraph" id="aclassMrSpawner_1_1IMcpServerManager_ad895462bb9ca8a8b7a863e5a05a93c85_icgraph">
+<area shape="rect" title=" " alt="" coords="282,5,514,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html#af0a4ca58258304f6efcef844800a4fc7" title="McpServerManager creates an empty MCP server manager." alt="" coords="5,5,234,50"/>
+<area shape="poly" title=" " alt="" coords="263,28,234,30,234,25,269,28"/>
+</map>
+</div>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a9ef9ae35365f08e020c30ceb9505412e" name="a9ef9ae35365f08e020c30ceb9505412e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9ef9ae35365f08e020c30ceb9505412e">&#9670;&#160;</a></span>connect()</h2>
+<a id="ac14f032dbd22a2ee020207dfd8758c93" name="ac14f032dbd22a2ee020207dfd8758c93"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac14f032dbd22a2ee020207dfd8758c93">&#9670;&#160;</a></span>connectAsync()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -243,7 +257,7 @@ Protected Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> MrSpawner::IMcpServerManager::connect </td>
+          <td class="memname">virtual void MrSpawner::IMcpServerManager::connectAsync </td>
           <td>(</td>
           <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>request</em></span></td><td>)</td>
           <td></td>
@@ -256,14 +270,16 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>connect connects to the MCP server with the given request </p>
+<p>connectAsync starts the connection of the MCP server with the given request </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">request</td><td>the server connection request </td></tr>
+    <tr><td class="paramname">request</td><td>the server connection request (the tool field carries the server name)</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>the connection result </dd></dl>
+<p>The method starts the connection of the server and RETURNS IMMEDIATELY (no MCP handshake is waited for inside the call and no event loop of its own is run - the application has one event loop, the one of its <a class="el" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97">main()</a>). The outcome of the connection is reported with the <a class="el" href="#ab3451948fb6fc1230f964f53a5ea0d45" title="serverConnectionFinished the connection attempt of an MCP server ended">serverConnectionFinished()</a> signal, which relays the connectionFinished() signal of the registered server; an unknown server name is reported with a structured Error result through the same signal, so every connection attempt has exactly one answer. </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#a9e28501b76259f8208c4e6731ece4f51">MrSpawner::McpServerManager</a>.</p>
 
 </div>
 </div>
@@ -297,7 +313,10 @@ Protected Member Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>the disconnection result </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>the disconnection result</dd></dl>
+<p>The disconnection is a local operation of the client (the transport of the server is closed), so it answers immediately. </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#a8eebea6717e5b7ba1cc209cdc9117539">MrSpawner::McpServerManager</a>.</p>
 
 </div>
 </div>
@@ -333,6 +352,8 @@ Protected Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the server is registered </dd></dl>
 
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#aa782471b1345661be8c3063f1a2f94be">MrSpawner::McpServerManager</a>.</p>
+
 </div>
 </div>
 <a id="a6ce14b2be7cbe828214e9c5f77f96017" name="a6ce14b2be7cbe828214e9c5f77f96017"></a>
@@ -366,6 +387,8 @@ Protected Member Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>false when a server with the same name is already registered </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#a3bce1ef9ab90bb8231b592df4911872b">MrSpawner::McpServerManager</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -410,6 +433,8 @@ Here is the call graph for this function:</div>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the server or a null QSharedPointer when the name is unknown </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#aa09a4436714404ec23178c637698ae41">MrSpawner::McpServerManager</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -418,6 +443,55 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title="server returns the registered MCP server" alt="" coords="286,5,518,50"/>
 <area shape="rect" href="classMrSpawner_1_1IMcpServerManager.html#a6ce14b2be7cbe828214e9c5f77f96017" title="registerServer adds an MCP server to the registry" alt="" coords="5,5,238,50"/>
 <area shape="poly" title=" " alt="" coords="268,28,238,30,238,25,273,28"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ab3451948fb6fc1230f964f53a5ea0d45" name="ab3451948fb6fc1230f964f53a5ea0d45"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab3451948fb6fc1230f964f53a5ea0d45">&#9670;&#160;</a></span>serverConnectionFinished</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::IMcpServerManager::serverConnectionFinished </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>serverName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>result</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>serverConnectionFinished the connection attempt of an MCP server ended </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">serverName</td><td>the name of the server that was connected </td></tr>
+    <tr><td class="paramname">result</td><td>the result of the connection attempt</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The signal is the answer of a <a class="el" href="#ac14f032dbd22a2ee020207dfd8758c93" title="connectAsync starts the connection of the MCP server with the given request">connectAsync()</a> call of the manager. </p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IMcpServerManager_ab3451948fb6fc1230f964f53a5ea0d45_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IMcpServerManager_ab3451948fb6fc1230f964f53a5ea0d45_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IMcpServerManager_ab3451948fb6fc1230f964f53a5ea0d45_icgraph" id="aclassMrSpawner_1_1IMcpServerManager_ab3451948fb6fc1230f964f53a5ea0d45_icgraph">
+<area shape="rect" title="serverConnectionFinished the connection attempt of an MCP server ended" alt="" coords="282,5,514,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html#a9e28501b76259f8208c4e6731ece4f51" title="connectAsync starts the connection of the MCP server with the given request" alt="" coords="5,5,234,50"/>
+<area shape="poly" title=" " alt="" coords="263,28,234,30,234,25,269,28"/>
 </map>
 </div>
 
@@ -453,6 +527,16 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IMcpServerManager_ab3c22a4b6cd708b641113a702936f3f0_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IMcpServerManager_ab3c22a4b6cd708b641113a702936f3f0_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IMcpServerManager_ab3c22a4b6cd708b641113a702936f3f0_icgraph" id="aclassMrSpawner_1_1IMcpServerManager_ab3c22a4b6cd708b641113a702936f3f0_icgraph">
+<area shape="rect" title="serverDisconnected an MCP server was removed from the registry" alt="" coords="282,5,514,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html#a6a84818efa1c88030be262964389070d" title="unregisterServer removes an MCP server from the registry" alt="" coords="5,5,234,50"/>
+<area shape="poly" title=" " alt="" coords="263,28,234,30,234,25,269,28"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -486,6 +570,16 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IMcpServerManager_aa362c95f2beb4cd45f4b34320cee2e2b_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IMcpServerManager_aa362c95f2beb4cd45f4b34320cee2e2b_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IMcpServerManager_aa362c95f2beb4cd45f4b34320cee2e2b_icgraph" id="aclassMrSpawner_1_1IMcpServerManager_aa362c95f2beb4cd45f4b34320cee2e2b_icgraph">
+<area shape="rect" title="serverRegistered a new MCP server was added to the registry" alt="" coords="282,5,514,50"/>
+<area shape="rect" href="classMrSpawner_1_1McpServerManager.html#a3bce1ef9ab90bb8231b592df4911872b" title="registerServer adds an MCP server to the registry" alt="" coords="5,5,234,50"/>
+<area shape="poly" title=" " alt="" coords="263,28,234,30,234,25,269,28"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -514,6 +608,8 @@ Here is the caller graph for this function:</div>
 
 <p>servers the names of all registered MCP servers </p>
 <dl class="section return"><dt>Returns</dt><dd>the list of server names </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#a80391e4127e9b0bd2d0b599f0ce9c78c">MrSpawner::McpServerManager</a>.</p>
 
 </div>
 </div>
@@ -548,6 +644,8 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>false when no server with that name is registered </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1McpServerManager.html#a6a84818efa1c88030be262964389070d">MrSpawner::McpServerManager</a>.</p>
 
 </div>
 </div>

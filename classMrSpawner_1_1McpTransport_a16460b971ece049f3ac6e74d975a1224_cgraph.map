@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpTransport::deliverError" name="MrSpawner::McpTransport::deliverError">
+<area shape="rect" id="Node000001" title="deliverError reports a transport failure" alt="" coords="5,5,195,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTransport.html#a828ff530f0a6e9f3bef4ae7d65e32704" title="transportError the transport failed" alt="" coords="243,5,432,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,25,230,27,224,28,195,30"/>
+</map>

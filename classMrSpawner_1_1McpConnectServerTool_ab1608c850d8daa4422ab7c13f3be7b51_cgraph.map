@@ -1,0 +1,11 @@
+<map id="MrSpawner::McpConnectServerTool::executeAsync" name="MrSpawner::McpConnectServerTool::executeAsync">
+<area shape="rect" id="Node000001" title="executeAsync starts the execution of the tool" alt="" coords="5,40,230,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1MCPServer.html#a47d9f1941dfb38aa8a71abc6370164b6" title="connectionFinished the connection attempt of the server ended" alt="" coords="298,5,471,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,45,285,40,280,42,231,50"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpGatewayTool.html#af83dc2d6526a5a4ca408588cffde3799" title="reportResult reports the result of a gateway operation" alt="" coords="278,75,491,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="230,74,265,81,260,81,230,80"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpGatewayTool.html#a794fc7ada8452ebe2e83b847b25b9b3c" title="name the unique name of the tool in the tool protocol" alt="" coords="544,44,758,89"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="491,82,526,81,531,80,492,87"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1ITool.html#a0b861b555657c48e2995d1f6860a14a6" title="toolExecuted the result of an asynchronous tool execution arrived" alt="" coords="539,112,763,140"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="492,106,526,112,521,112,492,111"/>
+</map>

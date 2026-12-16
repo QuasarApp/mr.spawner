@@ -1,0 +1,5 @@
+<map id="MrSpawner::ToolManager::executeAsync" name="MrSpawner::ToolManager::executeAsync">
+<area shape="rect" id="Node000001" title="executeAsync starts the execution of the tool call" alt="" coords="5,5,191,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IToolManager.html#a273f8f7c2c974775b0810ed1a156a7fe" title="toolExecuted the result of an asynchronous tool execution arrived" alt="" coords="239,5,428,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,25,225,27,220,28,191,30"/>
+</map>

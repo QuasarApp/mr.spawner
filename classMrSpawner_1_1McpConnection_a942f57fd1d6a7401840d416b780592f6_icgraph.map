@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpConnection::supportedProtocolVersions" name="MrSpawner::McpConnection::supportedProtocolVersions">
+<area shape="rect" id="Node000001" title="supportedProtocolVersions the MCP protocol versions the client speaks" alt="" coords="261,5,463,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpConnection.html#af9a854aa1f4e1a439e4f10df05bdb17a" title="isSupportedProtocolVersion true when the client speaks the protocol version" alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="243,28,213,30,213,25,248,27"/>
+</map>

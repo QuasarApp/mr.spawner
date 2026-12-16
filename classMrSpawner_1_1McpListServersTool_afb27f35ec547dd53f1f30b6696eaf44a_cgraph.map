@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpListServersTool::run" name="MrSpawner::McpListServersTool::run">
+<area shape="rect" id="Node000001" title="run runs the gateway operation of the tool" alt="" coords="5,5,207,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConfig.html#a51764a2a7f82484b6156df2a9acd8ec8" title="purposeName the configuration name of a purpose" alt="" coords="255,5,467,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,25,242,27,237,28,207,30"/>
+</map>

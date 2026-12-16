@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpListServersTool" name="MrSpawner::McpListServersTool">
+<area shape="rect" id="Node000001" title="The McpListServersTool class." alt="" coords="5,813,222,908"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html" title="The McpGatewayTool class." alt="" coords="12,492,215,765"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,777,116,814,111,813,112,782"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="21,126,207,444"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="114,456,116,492,111,492,113,461"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="82,5,145,78"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="114,90,116,126,111,126,113,95"/>
+</map>

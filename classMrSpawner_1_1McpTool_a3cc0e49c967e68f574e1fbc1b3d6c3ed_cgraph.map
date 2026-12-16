@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpTool::McpTool" name="MrSpawner::McpTool::McpTool">
+<area shape="rect" id="Node000001" title="McpTool creates an agent tool for one MCP tool of a server." alt="" coords="5,5,161,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTool.html#a52f618309ee944fc6d4db559bdbd4e15" title="busName the name of the agent tool of an MCP tool" alt="" coords="209,5,364,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="161,25,196,27,190,28,161,30"/>
+</map>

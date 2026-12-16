@@ -1,0 +1,7 @@
+<map id="MrSpawner::MCPServer::connectionError" name="MrSpawner::MCPServer::connectionError">
+<area shape="rect" id="Node000001" title="connectionError signals that an error occurred during connection" alt="" coords="298,40,471,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a2f06151eee4500147bb4c987767e5cc7" title="connectAsync starts the connection of the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="280,49,250,47,250,42,285,48"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,75,250,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="280,76,251,83,250,78,285,76"/>
+</map>

@@ -7,6 +7,7 @@ var dir_fab2116175804e80e4df7802d5d19eb3 =
     [ "IAgentProvider.h", "IAgentProvider_8h.html", "IAgentProvider_8h" ],
     [ "IContextStorage.h", "IContextStorage_8h.html", "IContextStorage_8h" ],
     [ "IMcpServerManager.h", "IMcpServerManager_8h.html", "IMcpServerManager_8h" ],
+    [ "IMcpServerProvider.h", "IMcpServerProvider_8h.html", "IMcpServerProvider_8h" ],
     [ "INetworkProtocol.h", "INetworkProtocol_8h.html", "INetworkProtocol_8h" ],
     [ "INetworkProtocolManager.h", "INetworkProtocolManager_8h.html", "INetworkProtocolManager_8h" ],
     [ "Interfaces.cpp", "Interfaces_8cpp.html", null ],

@@ -1,0 +1,23 @@
+<map id="MrSpawner::McpServerConnection::McpServerConnection" name="MrSpawner::McpServerConnection::McpServerConnection">
+<area shape="rect" id="Node000001" title="McpServerConnection creates an MCP server for a connection." alt="" coords="5,213,250,258"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#ab722d427958929ee276a8ea8d4060bcb" title="connection the MCP connection engine of the server" alt="" coords="298,5,542,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="143,211,204,137,248,96,296,60,310,55,306,59,299,65,251,100,208,141,147,214"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1MCPServer.html#ac3d690b1af6a061a83445706a149b6f1" title=" " alt="" coords="333,75,506,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="158,211,221,170,297,129,321,122,317,125,299,134,223,174,162,215"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpConnection.html#af57ab34abafdba543bb9b696f57878eb" title="operationFinished the result of an asynchronous MCP operation arrived" alt="" coords="319,144,521,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="224,210,310,191,306,194,226,215"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1McpConnection.html#ac83f17d3dda63ff58fc0a7e25998293a" title="progress a progress notification of the server arrived" alt="" coords="319,213,521,258"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="249,233,306,235,301,237,251,238"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1McpConnection.html#a510f2b1be4a8f3c2f84eaaec658d7dac" title="promptsChanged the prompt list of the server changed" alt="" coords="319,283,521,327"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="225,256,311,278,306,280,225,261"/>
+<area shape="rect" id="Node000010" href="$classMrSpawner_1_1McpConnection.html#a7b4332efc6e700a9b24fbeef1adc977c" title="resourcesChanged the resource list of the server changed" alt="" coords="319,352,521,397"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="160,256,223,297,299,337,317,346,312,346,297,342,221,302,160,261"/>
+<area shape="rect" id="Node000011" href="$classMrSpawner_1_1McpConnection.html#ab1bd90dcfe7240d82165fae7f9955ed1" title="toolsChanged the tool list of the server changed" alt="" coords="319,421,521,466"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="146,256,208,331,251,372,299,407,310,415,305,414,296,411,248,376,204,334,144,261"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpConnection.html#abc0c064b55c77d43e92f25a384b282df" title="approveSampling answers a pending sampling request of the server" alt="" coords="590,75,792,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="509,141,589,123,584,125,511,146"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpConnection.html#a6455128da5fdf3142dc0af002370364a" title="declineSampling declines a pending sampling request of the server" alt="" coords="590,144,792,189"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="521,164,577,166,572,167,522,169"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1McpConnection.html#a643068839b53bf904aba82510085b9d0" title="respondElicitation answers a pending elicitation request of the server" alt="" coords="590,213,792,258"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="510,187,589,209,584,209,510,192"/>
+</map>

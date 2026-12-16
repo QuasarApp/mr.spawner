@@ -1,0 +1,14 @@
+<map id="MrSpawner::IPlugin::deferredWorkFinished" name="MrSpawner::IPlugin::deferredWorkFinished">
+<area shape="rect" id="Node000001" title="deferredWorkFinished the deferred start up work of the plugin settled" alt="" coords="875,56,1046,100"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="618,21,817,66"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="857,63,817,60,818,55,862,64"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpServersPlugin.html#af4d9024c832db8e88636ccd07ad9cf2b" title="shutdown shuts the plugin down" alt="" coords="608,90,827,135"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="862,92,827,100,827,94,857,92"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,21,560,66"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="599,43,561,46,560,41,605,43"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,21,313,66"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="343,44,314,46,313,41,348,43"/>
+<area shape="rect" id="Node000005" href="$main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,29,66,57"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="96,45,67,46,65,41,100,42"/>
+<area shape="poly" id="edge5_Node000005_Node000005" title=" " alt="" coords="67,15,58,10,38,8,20,10,11,15,8,20,13,28,8,30,3,21,7,11,19,5,38,3,59,5,72,13"/>
+</map>

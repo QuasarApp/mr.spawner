@@ -1,0 +1,14 @@
+<map id="MrSpawner::PluginManager::~PluginManager" name="MrSpawner::PluginManager::~PluginManager">
+<area shape="rect" id="Node000001" title="~PluginManager shuts the loaded plugins down" alt="" coords="5,5,205,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="253,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,25,240,27,235,28,206,30"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274" title="plugin returns the registered plugin" alt="" coords="999,5,1198,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="452,21,500,20,725,17,951,20,986,23,981,23,951,25,725,22,500,25,453,26"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="500,35,699,79"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="452,37,487,43,482,44,453,42"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="749,35,949,79"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="700,54,736,57,731,57,700,60"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1IPluginManager.html#a559abcf35f56fe5e8c024c8489846079" title="pluginUnregistered a plugin was removed from the registry" alt="" coords="747,104,951,149"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="683,77,754,99,749,99,682,83"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="949,43,980,42,986,41,950,48"/>
+</map>

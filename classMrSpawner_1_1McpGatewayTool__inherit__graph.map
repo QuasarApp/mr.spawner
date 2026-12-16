@@ -1,0 +1,15 @@
+<map id="MrSpawner::McpGatewayTool" name="MrSpawner::McpGatewayTool">
+<area shape="rect" id="Node000001" title="The McpGatewayTool class." alt="" coords="394,492,597,765"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpConnectServerTool.html" title="The McpConnectServerTool class." alt="" coords="5,813,245,952"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="384,706,227,815,224,811,380,708"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpGetPromptTool.html" title="The McpGetPromptTool class." alt="" coords="268,824,483,941"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="427,777,405,826,401,822,423,780"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpListServersTool.html" title="The McpListServersTool class." alt="" coords="508,835,724,930"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="568,776,597,837,592,835,565,781"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1McpReadResourceTool.html" title="The McpReadResourceTool class." alt="" coords="748,824,985,941"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="610,704,786,824,780,825,609,709"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="403,126,589,444"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="497,456,498,493,493,491,495,461"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="464,5,527,78"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="497,90,498,127,493,125,495,95"/>
+</map>

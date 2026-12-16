@@ -1,0 +1,5 @@
+<map id="MrSpawner::MCPServer::resourcesChanged" name="MrSpawner::MCPServer::resourcesChanged">
+<area shape="rect" id="Node000001" title="resourcesChanged signals that the resource list of the server changed" alt="" coords="298,5,471,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,5,250,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="279,28,250,30,250,25,285,28"/>
+</map>

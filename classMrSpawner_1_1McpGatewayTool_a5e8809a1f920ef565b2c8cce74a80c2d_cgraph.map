@@ -1,0 +1,7 @@
+<map id="MrSpawner::McpGatewayTool::McpGatewayTool" name="MrSpawner::McpGatewayTool::McpGatewayTool">
+<area shape="rect" id="Node000001" title="McpGatewayTool creates a gateway tool." alt="" coords="5,40,219,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#a33b99c2ef0eec7b8bf1632e04b7b8795" title="description the description of the tool that is shown to the AI model" alt="" coords="267,5,480,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,46,254,43,249,44,220,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpGatewayTool.html#a4601461393af4825ab3dc15b4f602a21" title="parametersDescription the JSON description of the tool input parameters" alt="" coords="267,75,480,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="219,74,254,81,249,81,219,79"/>
+</map>

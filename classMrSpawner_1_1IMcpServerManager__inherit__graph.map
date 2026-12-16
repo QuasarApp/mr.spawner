@@ -1,5 +1,7 @@
 <map id="MrSpawner::IMcpServerManager" name="MrSpawner::IMcpServerManager">
 <area shape="rect" id="Node000001" title="The IMcpServerManager interface." alt="" coords="5,126,227,377"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerManager.html" title="The McpServerManager class." alt="" coords="7,425,225,720"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="117,389,119,426,114,425,116,394"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="85,5,148,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="117,90,119,126,114,125,116,95"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="116,90,119,126,114,126,116,95"/>
 </map>

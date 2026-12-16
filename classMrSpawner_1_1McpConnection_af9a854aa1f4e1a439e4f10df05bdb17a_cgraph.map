@@ -1,0 +1,8 @@
+<map id="MrSpawner::McpConnection::isSupportedProtocolVersion" name="MrSpawner::McpConnection::isSupportedProtocolVersion">
+<area shape="rect" id="Node000001" title="isSupportedProtocolVersion true when the client speaks the protocol version" alt="" coords="5,48,213,93"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpConnection.html#a942f57fd1d6a7401840d416b780592f6" title="supportedProtocolVersions the MCP protocol versions the client speaks" alt="" coords="261,5,463,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,50,248,47,243,48,214,55"/>
+<area shape="rect" id="Node000003" href="$namespaceMrSpawner.html#aff88a9468f22211d0c774cf0d62e5ad8" title="version This method return string value of a library version" alt="" coords="287,98,437,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="213,85,274,97,269,97,213,90"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="319,96,312,89,317,79,334,73,362,71,391,74,409,83,404,82,390,79,362,76,335,78,321,83,317,89,324,98"/>
+</map>

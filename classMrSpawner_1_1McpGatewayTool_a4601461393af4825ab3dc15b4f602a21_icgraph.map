@@ -1,0 +1,13 @@
+<map id="MrSpawner::McpGatewayTool::parametersDescription" name="MrSpawner::McpGatewayTool::parametersDescription">
+<area shape="rect" id="Node000001" title="parametersDescription the JSON description of the tool input parameters" alt="" coords="540,109,753,154"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d" title="McpGatewayTool creates a gateway tool." alt="" coords="279,109,492,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="522,132,493,134,492,129,527,131"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpConnectServerTool.html#a0b30e3ef2ddcc0e98b02da434a04bafa" title=" " alt="" coords="6,5,230,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="321,103,230,65,197,53,197,48,232,60,326,101"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpGetPromptTool.html#a09d7f2fb31e1abd469de6e2da9209d47" title=" " alt="" coords="5,75,231,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="261,117,231,114,231,109,266,115"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1McpListServersTool.html#ab91652098fbc358265bcb74eb2432503" title=" " alt="" coords="17,144,219,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="261,148,220,156,219,151,266,147"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpReadResourceTool.html#a33b6682a1f9411b4e6ef992eec36f009" title=" " alt="" coords="7,213,229,258"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="326,160,232,203,198,215,196,210,230,199,321,162"/>
+</map>

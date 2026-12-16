@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpServerManager::toolManager" name="MrSpawner::McpServerManager::toolManager">
+<area shape="rect" id="Node000001" title="toolManager the connected tool manager" alt="" coords="282,5,510,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerManager.html#ab03ac4a3ab002ac2e9751c7240444649" title="setToolManager connects the tool manager to the MCP server manager" alt="" coords="5,5,234,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="263,28,234,30,234,25,269,28"/>
+</map>

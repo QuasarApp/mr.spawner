@@ -1,0 +1,10 @@
+<map id="MrSpawner::McpServerConfig::purposeName" name="MrSpawner::McpServerConfig::purposeName">
+<area shape="rect" id="Node000001" title="purposeName the configuration name of a purpose" alt="" coords="298,99,510,143"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a69157e377cb1e7df479982c0262912a2" title="capabilitiesDescription the JSON description of the server capabilities/resources" alt="" coords="5,5,250,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="329,93,249,65,213,53,212,48,251,60,335,92"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServersPlugin.html#ab373940f531ea3f0342bb7724b74aa1a" title="data the Mr.Spawner specific metadata of the plugin" alt="" coords="18,99,237,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="280,122,237,124,237,118,285,120"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpListServersTool.html#afb27f35ec547dd53f1f30b6696eaf44a" title="run runs the gateway operation of the tool" alt="" coords="27,168,228,213"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="299,147,220,170,219,165,294,148"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="171,84,156,80,127,77,102,79,85,84,79,90,80,99,75,98,74,88,83,79,101,74,128,72,157,74,176,83"/>
+</map>

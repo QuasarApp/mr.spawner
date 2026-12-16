@@ -1,0 +1,9 @@
+<map id="MrSpawner::McpServerConnection::name" name="MrSpawner::McpServerConnection::name">
+<area shape="rect" id="Node000001" title="name the unique name of the MCP server in the MCP protocol" alt="" coords="590,40,834,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a2f06151eee4500147bb4c987767e5cc7" title="connectAsync starts the connection of the MCP server" alt="" coords="298,5,542,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="572,46,542,45,542,39,577,46"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerConnection.html#a2c2bd90c3fa26f5730889f6aaad816e6" title="description the description of the MCP server that is shown to the AI model" alt="" coords="298,75,542,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="577,78,543,85,542,80,572,79"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1McpServerConnection.html#a69157e377cb1e7df479982c0262912a2" title="capabilitiesDescription the JSON description of the server capabilities/resources" alt="" coords="5,75,250,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="280,97,250,100,250,94,285,97"/>
+</map>

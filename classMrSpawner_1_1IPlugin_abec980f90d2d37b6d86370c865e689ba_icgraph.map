@@ -1,5 +1,10 @@
 <map id="MrSpawner::IPlugin::error" name="MrSpawner::IPlugin::error">
-<area shape="rect" id="Node000001" title="error the last error of the plugin" alt="" coords="200,5,346,50"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IPlugin.html#a123be1d0afd1c5881a40543d92f7dec6" title="setError sets the last error of the plugin" alt="" coords="5,5,152,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="181,28,152,30,152,25,187,27"/>
+<area shape="rect" id="Node000001" title="error the last error of the plugin" alt="" coords="272,99,418,143"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServersPlugin.html#ab373940f531ea3f0342bb7724b74aa1a" title="data the Mr.Spawner specific metadata of the plugin" alt="" coords="5,29,224,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="254,95,191,77,191,72,259,94"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServersPlugin.html#add48d2ea4550306fa775a5db602b1d96" title="initialize initializes the plugin" alt="" coords="5,99,224,143"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="254,122,224,124,224,118,259,120"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1IPlugin.html#a123be1d0afd1c5881a40543d92f7dec6" title="setError sets the last error of the plugin" alt="" coords="41,168,188,213"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="259,147,189,171,187,166,254,148"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="151,15,138,10,114,8,93,10,80,15,74,21,76,29,70,29,69,19,77,10,92,5,115,3,139,5,156,13"/>
 </map>

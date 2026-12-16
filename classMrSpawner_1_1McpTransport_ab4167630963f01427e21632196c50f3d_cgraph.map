@@ -1,0 +1,5 @@
+<map id="MrSpawner::McpTransport::deliverMessage" name="MrSpawner::McpTransport::deliverMessage">
+<area shape="rect" id="Node000001" title="deliverMessage parses and reports one raw message of the server" alt="" coords="5,5,195,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpTransport.html#ac3477675381909782e6f97c03abc9aa2" title="messageReceived a JSON&#45;RPC message of the MCP server arrived" alt="" coords="243,5,432,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,25,230,27,224,28,195,30"/>
+</map>

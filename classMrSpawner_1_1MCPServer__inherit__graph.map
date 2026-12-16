@@ -1,5 +1,7 @@
 <map id="MrSpawner::MCPServer" name="MrSpawner::MCPServer">
-<area shape="rect" id="Node000001" title="The MCPServer interface." alt="" coords="5,126,191,466"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="67,5,130,78"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,90,101,126,96,126,98,95"/>
+<area shape="rect" id="Node000001" title="The MCPServer interface." alt="" coords="29,126,215,533"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1McpServerConnection.html" title="The McpServerConnection class." alt="" coords="5,581,239,877"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="123,545,125,582,120,581,122,550"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="91,5,154,78"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="122,90,125,126,120,126,122,95"/>
 </map>

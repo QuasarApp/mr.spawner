@@ -1,23 +1,27 @@
 <map id="MrSpawner::IPlugin::setInitialized" name="MrSpawner::IPlugin::setInitialized">
-<area shape="rect" id="Node000001" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,317,424,362"/>
+<area shape="rect" id="Node000001" title="setInitialized sets the initialized state of the plugin" alt="" coords="278,387,424,431"/>
 <area shape="rect" id="Node000002" href="$classMrSpawner_1_1AgentLoopPlugin.html#a954ebe0317fc17663389fe79f1aae930" title="initialize initializes the plugin" alt="" coords="12,5,223,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="341,302,328,249,307,185,274,120,253,90,228,64,214,53,213,48,231,60,257,87,278,117,312,183,334,248,346,303"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="345,371,336,306,317,223,301,180,282,138,258,99,228,64,215,53,213,48,231,60,262,96,287,135,306,178,322,222,341,305,350,372"/>
 <area shape="rect" id="Node000003" href="$classMrSpawner_1_1BaseToolsPlugin.html#a07e2b56f60c1729e6d9a8b96fed0cfe5" title="initialize initializes the plugin" alt="" coords="14,75,221,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="335,303,319,264,296,218,266,173,228,134,212,122,210,117,231,130,270,169,301,215,324,262,340,303"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="341,371,328,319,307,255,274,189,253,160,228,134,214,122,213,117,231,130,257,156,278,187,312,253,334,317,346,372"/>
 <area shape="rect" id="Node000004" href="$classMrSpawner_1_1BinarySkillsPlugin.html#a65d366a6fa91e0406ceeac0951acea25" title="initialize initializes the plugin" alt="" coords="8,144,227,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="325,305,284,253,258,226,228,203,209,192,207,187,231,199,261,222,288,249,330,304"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="335,372,319,333,296,287,266,242,228,203,212,192,210,187,231,199,270,239,301,285,324,331,340,372"/>
 <area shape="rect" id="Node000005" href="$classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f" title="initialize initializes the plugin" alt="" coords="14,213,221,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="300,310,229,273,200,261,199,256,231,268,305,308"/>
-<area shape="rect" id="Node000006" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,283,230,327"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="260,328,231,324,229,319,265,325"/>
-<area shape="rect" id="Node000007" href="$classMrSpawner_1_1AgentLoopPlugin.html#ae3c32706e2ea8c8d94e3760eb319e607" title="shutdown shuts the plugin down" alt="" coords="12,352,223,397"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="260,354,225,361,222,356,264,351"/>
-<area shape="rect" id="Node000008" href="$classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,421,221,466"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="300,372,231,411,201,423,198,419,229,407,304,369"/>
-<area shape="rect" id="Node000009" href="$classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0" title="shutdown shuts the plugin down" alt="" coords="8,491,227,535"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="329,373,288,430,261,457,231,481,209,492,206,488,228,476,258,453,284,426,326,377"/>
-<area shape="rect" id="Node000010" href="$classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2" title="shutdown shuts the plugin down" alt="" coords="14,560,221,605"/>
-<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="339,374,324,418,301,464,270,510,231,550,213,562,210,557,228,546,266,507,296,461,319,415,336,379"/>
-<area shape="rect" id="Node000011" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,629,230,674"/>
-<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="345,375,334,431,312,496,278,562,257,592,231,619,215,631,212,626,228,615,253,589,274,559,307,494,328,430,342,379"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="325,374,284,322,258,295,228,273,209,261,207,256,231,268,261,292,288,319,330,374"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1McpServersPlugin.html#add48d2ea4550306fa775a5db602b1d96" title="initialize initializes the plugin" alt="" coords="8,283,227,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="300,379,229,342,200,330,199,325,231,337,305,377"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#a7c77f09ba08f2f785391fd27c0be245d" title="initialize initializes the plugin" alt="" coords="5,352,230,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="260,397,231,394,229,389,264,395"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1AgentLoopPlugin.html#ae3c32706e2ea8c8d94e3760eb319e607" title="shutdown shuts the plugin down" alt="" coords="12,421,223,466"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="260,424,225,430,222,426,264,421"/>
+<area shape="rect" id="Node000009" href="$classMrSpawner_1_1BaseToolsPlugin.html#a35e06adab8116f4b9d4d2399d975db65" title="shutdown shuts the plugin down" alt="" coords="14,491,221,535"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="300,442,231,481,201,492,198,488,229,476,304,438"/>
+<area shape="rect" id="Node000010" href="$classMrSpawner_1_1BinarySkillsPlugin.html#ada1eb9e8982ec6f08a80e4af207dc0b0" title="shutdown shuts the plugin down" alt="" coords="8,560,227,605"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="329,442,288,499,261,526,231,550,210,561,206,557,228,545,258,523,284,496,326,446"/>
+<area shape="rect" id="Node000011" href="$classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2" title="shutdown shuts the plugin down" alt="" coords="14,629,221,674"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="339,444,324,487,301,533,270,579,231,619,213,631,210,627,228,615,266,576,296,531,319,485,336,448"/>
+<area shape="rect" id="Node000012" href="$classMrSpawner_1_1McpServersPlugin.html#af4d9024c832db8e88636ccd07ad9cf2b" title="shutdown shuts the plugin down" alt="" coords="8,699,227,743"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="345,444,334,501,312,565,278,631,257,662,231,688,215,700,212,696,228,684,253,658,274,629,307,563,328,499,342,449"/>
+<area shape="rect" id="Node000013" href="$classMrSpawner_1_1PromptBasedSkillsPlugin.html#afc83dfb47290d08d3ab03a6675e58405" title="shutdown shuts the plugin down" alt="" coords="5,768,230,813"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="349,444,341,513,322,596,306,640,287,683,262,722,231,758,215,770,213,765,228,754,258,719,282,680,301,638,317,595,336,512,346,449"/>
 </map>
