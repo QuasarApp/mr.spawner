@@ -20,6 +20,12 @@
  * loading (missing library, invalid library). The loading of the real
  * BaseTools plugin library and the tool registration of the plugin tools
  * are covered by the BaseToolsTest.
+ *
+ * The connection of the agent systems with the plugin manager (the tool
+ * manager, the skill manager and the MCP server manager) is covered by the
+ * *ManagerConnection() methods: the smart pointer ownership of the agent
+ * systems, the registration of the plugin primitives with them and the
+ * synchronization of the MCP tool bus with the tool lists of the MCP servers.
  */
 class PluginManagerTest : public Test
 {
@@ -39,6 +45,9 @@ protected:
     void unloadUnknownPlugin();
     void toolManagerConnection();
     void skillManagerConnection();
+    void mcpServerManagerConnection();
+    void deferredInitializationWork();
+    void destructorShutsThePluginsDown();
 };
 
 #endif // PLUGINMANAGERTEST_H

@@ -8,6 +8,13 @@
 #ifndef INTERFACES_TOOLRESULT_H
 #define INTERFACES_TOOLRESULT_H
 
+// The QMetaType include is required by the Q_DECLARE_METATYPE() registration
+// at the end of this header: the metatype macros expand into the Qt
+// metaobject machinery, so a translation unit that includes this header
+// before any other Qt header (the include order of the project headers is
+// not fixed) would otherwise fail to compile with "expected constructor,
+// destructor, or type conversion before 'namespace'" inside the Qt headers.
+#include <QMetaType>
 #include <QString>
 
 namespace MrSpawner {

@@ -6,6 +6,7 @@
 //
 
 #include "Core/core.h"
+#include "Core/mcpservermanager.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 #include "Core/toolskillmanager.h"
@@ -19,6 +20,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QList>
+#include <QSharedPointer>
 #include <QStringList>
 #include <iostream>
 #include <memory>
@@ -45,6 +47,10 @@ QList<QCommandLineOption> agentOptions() {
         QCommandLineOption("skillsPath", "The directory with the additional agent skills "
                                          "(the md files of the PromptBasedSkills plugin and "
                                          "the binary skill directories of the BinarySkills plugin).", "path"),
+        QCommandLineOption("mcpServersPath", "The path of the Model Context Protocol (MCP) server "
+                                             "configuration of the McpServers plugin: a JSON file "
+                                             "with the server definitions or a directory with "
+                                             "*.json configuration files.", "path"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -142,11 +148,28 @@ int main(int argc, char *argv[]) {
     // with the tool manager automatically. The skill manager is the
     // registry and the executor of the agent skills (the minimal text
     // (md) skills are provided by the PromptBasedSkills plugin).
-    MrSpawner::ToolManager toolManager;
-    MrSpawner::ToolSkillManager skillManager;
+    //
+    // The agent systems are owned by the smart pointers of the project (the
+    // Qt parent system is not used together with the smart pointers): the
+    // plugin manager and the MCP server manager hold the tool manager, the
+    // skill manager and the MCP server manager with the QSharedPointer of
+    // their base interface, so no raw pointer of an agent system stays
+    // behind after the owner of it.
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
+    const QSharedPointer<MrSpawner::ToolSkillManager> skillManager =
+            QSharedPointer<MrSpawner::ToolSkillManager>::create();
+    const QSharedPointer<MrSpawner::McpServerManager> mcpServerManager =
+            QSharedPointer<MrSpawner::McpServerManager>::create();
     MrSpawner::PluginManager pluginManager;
-    pluginManager.setToolManager(&toolManager);
-    pluginManager.setSkillManager(&skillManager);
+    pluginManager.setToolManager(toolManager);
+    pluginManager.setSkillManager(skillManager);
+    // The MCP servers of the loaded plugins (the McpServers plugin reads
+    // them from the MCP configuration) are registered with the MCP server
+    // manager, and the tools that the connected MCP servers discovered are
+    // registered with the tool manager through it.
+    pluginManager.setMcpServerManager(mcpServerManager);
+    mcpServerManager->setToolManager(toolManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -159,10 +182,28 @@ int main(int argc, char *argv[]) {
     }
 
     qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
-            << "the tool manager registered" << toolManager.tools().size() << "tool(s):"
-            << toolManager.tools()
-            << "the skill manager registered" << skillManager.skills().size() << "skill(s):"
-            << skillManager.skills();
+            << "the tool manager registered" << toolManager->tools().size() << "tool(s):"
+            << toolManager->tools()
+            << "the skill manager registered" << skillManager->skills().size() << "skill(s):"
+            << skillManager->skills()
+            << "the MCP server manager registered" << mcpServerManager->servers().size() << "MCP server(s):"
+            << mcpServerManager->servers();
+
+    // The plugins of the agent can defer the start up work that needs the
+    // event loop of the host application: the McpServers plugin connects the
+    // servers of its "autoConnect" configuration with a queued invocation
+    // after the plugin initialization (an MCP connection runs the initialize
+    // handshake of the protocol and must not stall the loading of the
+    // plugin). The agent runs its event loop here - the single event loop of
+    // the application - while a loaded plugin has deferred work, and the
+    // plugin manager ends it with the deferredWorkFinished() signal when
+    // every deferred plugin work settled (the connections of the MCP servers
+    // are bounded by the request timeouts of their configuration).
+    if (pluginManager.hasPendingInitialization()) {
+        QObject::connect(&pluginManager, &MrSpawner::PluginManager::deferredWorkFinished, &app,
+                         &QCoreApplication::quit);
+        app.exec();
+    }
 
     // The agent functionality is provided by the agent plugins (the
     // AgentLoop plugin implements the IAgentProvider interface): the

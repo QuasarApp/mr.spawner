@@ -10,6 +10,7 @@
 
 #include "test.h"
 
+#include <QSharedPointer>
 #include <QtTest>
 
 class QTemporaryDir;
@@ -60,7 +61,10 @@ private:
     QString m_standardSkillDir;
     bool m_createdStandardDir{false};
     MrSpawner::PluginManager *m_pluginManager{nullptr};
-    MrSpawner::ToolSkillManager *m_skillManager{nullptr};
+    // The skill manager of the test is owned by the smart pointer of the
+    // project: the plugin manager holds it with the QSharedPointer of its
+    // IToolSkillManager base interface.
+    QSharedPointer<MrSpawner::ToolSkillManager> m_skillManager;
 };
 
 #endif // BINARYSKILLSTEST_H

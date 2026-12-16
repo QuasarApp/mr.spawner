@@ -9,14 +9,16 @@
 #define INTERFACES_MCP_SERVER_H
 
 #include "Interfaces/global.h"
-
+#include "Interfaces/ITool.h"
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QJsonObject>
 #include <QList>
+#include <QSharedPointer>
 
 namespace MrSpawner {
 
@@ -96,15 +98,33 @@ public:
     }
 
     /**
-     * @brief connect connects to the MCP server
+     * @brief connectAsync starts the connection of the MCP server
      * @param connection the connection parameters for connecting to the server
-     * @return the connection result with any capability information
+     *
+     * The method starts the MCP lifecycle of the server (the initialize
+     * handshake, the capability negotiation and the discovery of its
+     * primitives) and RETURNS IMMEDIATELY: the MCP server speaks the
+     * protocol over an asynchronous transport (the stdin/stdout stream of
+     * its process or the Streamable HTTP requests), so the connection is
+     * not waited for inside the call - the application has ONE event loop,
+     * the one of its main(), and the answer of the server arrives with a
+     * signal of that loop.
+     *
+     * The outcome of the connection attempt is reported with the
+     * connectionFinished() signal (a successful connection also reports its
+     * capabilities with the capabilitiesReady() signal and its discovered
+     * tools with the toolsChanged() signal).
      */
-    virtual ToolResult connect(const ToolRequest &connection) = 0;
+    virtual void connectAsync(const ToolRequest &connection) = 0;
 
     /**
      * @brief disconnect disconnects from the MCP server
      * @return the disconnection result
+     *
+     * The disconnection is a LOCAL operation of the client (the transport of
+     * the server is closed, its process is terminated and its discovered
+     * primitives are dropped), so it answers immediately and needs no
+     * connectionFinished() report.
      */
     virtual ToolResult disconnect() {
         return ToolResult();
@@ -123,6 +143,44 @@ public:
      * @return the list of available capabilities
      */
     virtual QStringList availableCapabilities() const { return QStringList(); }
+
+    /**
+     * @brief tools the tools that the connected server provides
+     *
+     * The MCP tools of the server (the tools/list result of the MCP
+     * protocol) are wrapped into ITool objects, so the agent calls them
+     * through the tool manager like its own tools. The list is empty
+     * until the server is connected and its tools are discovered.
+     * @return the discovered tools of the server
+     */
+    virtual QList<QSharedPointer<ITool>> tools() const {
+        return QList<QSharedPointer<ITool>>();
+    }
+
+    /**
+     * @brief resources the URIs of the resources (knowledge bases) of the server
+     *
+     * The resources/list and the resources/templates/list results of the
+     * MCP protocol: the URI of every readable resource of the connected
+     * server. The list is empty until the server is connected and its
+     * resources are discovered.
+     * @return the URIs of the discovered resources
+     */
+    virtual QStringList resources() const {
+        return QStringList();
+    }
+
+    /**
+     * @brief prompts the names of the prompt templates of the server
+     *
+     * The prompts/list result of the MCP protocol: the name of every
+     * prompt template of the connected server. The list is empty until
+     * the server is connected and its prompts are discovered.
+     * @return the names of the discovered prompts
+     */
+    virtual QStringList prompts() const {
+        return QStringList();
+    }
 
     /**
      * @brief abort stops an in-flight connection or disconnection.
@@ -152,6 +210,50 @@ signals:
      * @param error the error message
      */
     void connectionError(const QString &error);
+
+    /**
+     * @brief connectionFinished the connection attempt of the server ended
+     * @param result the result of the connection attempt
+     *
+     * The signal is the answer of a connectAsync() call of the server: the
+     * connection is reported here when the MCP lifecycle of the server is
+     * over (the initialize handshake, the capability negotiation and the
+     * discovery of its primitives) or when it failed, so the caller of the
+     * connection never waits for it.
+     */
+    void connectionFinished(const ToolResult &result);
+
+    /**
+     * @brief toolsChanged signals that the tool list of the server changed
+     *
+     * The server announced the change of its tool list (the
+     * tools/list_changed notification of the MCP protocol) or the tool
+     * list was refreshed after a connection.
+     * @param toolNames the names of the wrapped MCP tools of the server
+     *                  (the tool names of the tool bus)
+     */
+    void toolsChanged(const QStringList &toolNames);
+
+    /**
+     * @brief resourcesChanged signals that the resource list of the server changed
+     *
+     * The server announced the change of its resource list (the
+     * resources/list_changed notification, a resources/updated
+     * notification or a resource subscription update of the MCP
+     * protocol) or the resource list was refreshed after a connection.
+     * @param resourceUris the URIs of the resources of the server
+     */
+    void resourcesChanged(const QStringList &resourceUris);
+
+    /**
+     * @brief promptsChanged signals that the prompt list of the server changed
+     *
+     * The server announced the change of its prompt list (the
+     * prompts/list_changed notification of the MCP protocol) or the
+     * prompt list was refreshed after a connection.
+     * @param promptNames the names of the prompts of the server
+     */
+    void promptsChanged(const QStringList &promptNames);
 
 protected:
     explicit MCPServer(QObject *parent = nullptr) : QObject(parent) {

@@ -11,6 +11,7 @@
 #include "test.h"
 
 #include <QJsonObject>
+#include <QSharedPointer>
 #include <QtTest>
 
 #include "Interfaces/INetworkProtocol.h"
@@ -73,7 +74,10 @@ private:
     QString fakeServerProgram() const;
 
     MrSpawner::PluginManager *m_pluginManager = nullptr;
-    MrSpawner::INetworkProtocolManager *m_protocolManager = nullptr;
+    // The protocol manager of the test is owned by the smart pointer of the
+    // project: the plugin manager holds it with the QSharedPointer of its
+    // INetworkProtocolManager base interface.
+    QSharedPointer<MrSpawner::INetworkProtocolManager> m_protocolManager;
     QuasarAppUtils::ISettings *m_settings = nullptr;
     QTemporaryDir *m_temp = nullptr;
     QObject *m_fakeService = nullptr; //!< the FakeLlamaService of the manual mode test

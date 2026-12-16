@@ -24,6 +24,12 @@ jobs:
         arch: 'win64_mingw'
         cache: true
         tools: 'tools_mingw1310'
+        # The Qt HttpServer module of the test suite: the MCP servers unit
+        # test runs its Streamable HTTP fixture server with QHttpServer. The
+        # HttpServer CMake package depends on the WebSockets component, so
+        # both modules are installed (aqtinstall does not resolve the
+        # dependencies of a module by itself).
+        modules: 'qthttpserver qtwebsockets'
         # Qt 6.11+ changed the folder structure of the Qt repository for
         # Windows x64 (there is no nested qt6_6121/qt6_6121 folder anymore,
         # each compiler variant has its own Updates.xml). The released
@@ -42,6 +48,8 @@ jobs:
         target: 'desktop'
         arch: 'linux_gcc_64'
         cache: true
+        # The Qt HttpServer module of the test suite (see the Windows step).
+        modules: 'qthttpserver qtwebsockets'
         aqtversion: ==3.2.*
 
     - name: Install Qt (macOS)
@@ -52,6 +60,8 @@ jobs:
         target: 'desktop'
         arch: 'clang_64'
         cache: true
+        # The Qt HttpServer module of the test suite (see the Windows step).
+        modules: 'qthttpserver qtwebsockets'
         aqtversion: ==3.2.*
 
     # Checkout main repository with submodules

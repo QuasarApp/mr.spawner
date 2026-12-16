@@ -165,6 +165,25 @@ public:
     virtual bool initialize() = 0;
 
     /**
+     * @brief hasPendingInitialization true when the plugin deferred start up work
+     * @return true when the plugin started work after initialize() that needs
+     *         the event loop of the host application
+     *
+     * A plugin can defer the part of its start up work that can only run in
+     * the event loop of the host application (the McpServers plugin connects
+     * the servers of its "autoConnect" configuration with a queued
+     * invocation: the connection of an MCP server runs the initialize
+     * handshake of the protocol and must not stall the loading of the
+     * plugin). The host application runs its event loop until the deferred
+     * work of its plugins settled (see IPlugin::deferredWorkFinished() and
+     * the plugin manager) or it gives the work up; the default
+     * implementation reports that the plugin has no deferred work.
+     */
+    virtual bool hasPendingInitialization() const {
+        return false;
+    }
+
+    /**
      * @brief shutdown shuts the plugin down
      *
      * The agent calls this method before the plugin library is unloaded.
@@ -197,6 +216,18 @@ signals:
      * @param message the progress message, e.g. the current step of the plugin initialization
      */
     void progress(const QString &message);
+
+    /**
+     * @brief deferredWorkFinished the deferred start up work of the plugin settled
+     *
+     * The plugin emits it when the work that it deferred after
+     * initialize() (see hasPendingInitialization()) is over - every server
+     * of its "autoConnect" configuration is connected or given up on. The
+     * plugin manager tracks the plugins with deferred work and reports the
+     * end of it with its own deferredWorkFinished() signal, so the host
+     * application knows when its event loop can stop.
+     */
+    void deferredWorkFinished();
 
 protected:
     /**

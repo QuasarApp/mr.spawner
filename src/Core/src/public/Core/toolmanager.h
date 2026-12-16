@@ -31,6 +31,14 @@ namespace MrSpawner {
  * agent can self-correct instead of crashing (see the deterministic error
  * handling of the tool protocol).
  *
+ * A tool that runs its operation over an asynchronous transport (the tools
+ * of an MCP server, see ITool::isAsynchronous()) is executed with
+ * executeAsync(): the manager starts the execution and reports the result
+ * with its own toolExecuted() signal, which relays the toolExecuted()
+ * signal of the tool. No tool call is waited for inside the manager and no
+ * event loop of its own is run - the application has one event loop, the
+ * one of its main().
+ *
  * Long-running tool executions can be stopped with abortTool(): the
  * manager calls ITool::abort() of the in-flight tool, which the tools
  * that run processes or network requests use to stop the work gracefully.
@@ -50,6 +58,7 @@ public:
     QSharedPointer<ITool> tool(const QString &toolName) const override;
     QStringList tools() const override;
     ToolResult execute(const ToolRequest &request) override;
+    void executeAsync(const ToolRequest &request) override;
 
     /**
      * @brief abortTool stops the in-flight execution of the tool

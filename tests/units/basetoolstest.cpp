@@ -98,7 +98,7 @@ void BaseToolsTest::initTestCase() {
     // Load the BaseTools plugin with the plugin manager: the plugin is
     // initialized and its tools are registered with the tool manager.
     m_pluginManager = new MrSpawner::PluginManager;
-    m_toolManager = new MrSpawner::ToolManager;
+    m_toolManager = QSharedPointer<MrSpawner::ToolManager>::create();
     m_pluginManager->setToolManager(m_toolManager);
 
     QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(BASETOOLS_PLUGIN_PATH)),
@@ -112,8 +112,7 @@ void BaseToolsTest::cleanupTestCase() {
 
     delete m_pluginManager;
     m_pluginManager = nullptr;
-    delete m_toolManager;
-    m_toolManager = nullptr;
+    m_toolManager.clear();
 
     delete m_project;
     m_project = nullptr;

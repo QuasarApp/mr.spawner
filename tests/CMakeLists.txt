@@ -16,6 +16,12 @@ find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Test REQUIRED)
 # (QTcpServer), so the Qt Network component is required for the tests.
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Network REQUIRED)
 
+# The MCP servers plugin unit test runs a local Streamable HTTP MCP fixture
+# server, which is a Qt HTTP server (QHttpServer of the Qt HttpServer
+# module): the HttpServer component is required for the tests (it depends on
+# the WebSockets component, so the CI installs both modules with aqtinstall).
+find_package(Qt${QT_VERSION_MAJOR} COMPONENTS HttpServer REQUIRED)
+
 # The deployTest targets run cqtdeployer and create the deployment folders
 # inside the common ${DIR_FOR_TESTING} directory. If that parent directory
 # does not exist yet, the parallel cqtdeployer instances race on its
@@ -47,7 +53,7 @@ file(GLOB TEST_SOURCE_CPP
 
 add_executable(${TEST_EXEC} ${TEST_SOURCE_CPP})
 target_include_directories(${TEST_EXEC} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core Qt${QT_VERSION_MAJOR}::Network QuasarApp)
+target_link_libraries(${TEST_EXEC} PRIVATE Qt${QT_VERSION_MAJOR}::Test Core Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::HttpServer QuasarApp)
 # The QuasarAppLib configuration system (the QuasarApp target) is linked
 # into the test executable: the PromptBasedSkills and the LlamaCpp unit
 # tests provide the "skillsPath"/"llamaCpp*" settings of the plugins
@@ -90,6 +96,15 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
     LLAMACPP_PLUGIN_PATH="$<TARGET_FILE:LlamaCpp>")
 add_dependencies(${TEST_EXEC} LlamaCpp)
 add_dependencies(deployTest${PROJECT_NAME} LlamaCpp)
+
+# The McpServers unit test loads the MCP servers plugin library from the
+# build tree: the path of the built plugin library is passed to the test as
+# a compile definition and the test executable depends on the plugin
+# target, so the plugin is always built before the test runs.
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    MCPSERVERS_PLUGIN_PATH="$<TARGET_FILE:McpServers>")
+add_dependencies(${TEST_EXEC} McpServers)
+add_dependencies(deployTest${PROJECT_NAME} McpServers)
 
 # The llama.cpp plugin unit test verifies the release archive extraction
 # with the fixture archives of the tests/fixtures directory (the tar.gz

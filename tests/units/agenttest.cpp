@@ -904,15 +904,21 @@ void AgentTest::agentSystemPromptIsSentOnce() {
 }
 
 void AgentTest::agentPluginProvidesAgent() {
-    MrSpawner::ToolManager toolManager;
+    // The agent systems of the plugin manager are held with the smart
+    // pointers of their base interfaces (the Qt parent system is not used
+    // together with the smart pointers of the project), so the managers are
+    // created without a parent and owned by the smart pointers.
+    const QSharedPointer<MrSpawner::ToolManager> toolManager =
+            QSharedPointer<MrSpawner::ToolManager>::create();
     auto tool = QSharedPointer<FakeTool>::create();
-    QVERIFY(toolManager.registerTool(tool));
+    QVERIFY(toolManager->registerTool(tool));
+
+    const QSharedPointer<FakeProtocolManager> protocolManager =
+            QSharedPointer<FakeProtocolManager>::create();
 
     MrSpawner::PluginManager pluginManager;
-    pluginManager.setToolManager(&toolManager);
-
-    FakeProtocolManager protocolManager;
-    pluginManager.setNetworkProtocolManager(&protocolManager);
+    pluginManager.setToolManager(toolManager);
+    pluginManager.setNetworkProtocolManager(protocolManager);
 
     // The AgentLoop plugin provides the agent functionality as a plugin.
     QVERIFY2(pluginManager.loadPlugin(QString::fromLatin1(AGENTLOOP_PLUGIN_PATH)),
@@ -928,9 +934,9 @@ void AgentTest::agentPluginProvidesAgent() {
     QVERIFY(pluginManager.agents().size() == 1);
     const QSharedPointer<MrSpawner::IAgent> agent = pluginManager.agent();
     QVERIFY(!agent.isNull());
-    QCOMPARE(agent->toolManager(), static_cast<MrSpawner::IToolManager *>(&toolManager));
+    QCOMPARE(agent->toolManager(), static_cast<MrSpawner::IToolManager *>(toolManager.data()));
     QCOMPARE(agent->protocolManager(),
-             static_cast<MrSpawner::INetworkProtocolManager *>(&protocolManager));
+             static_cast<MrSpawner::INetworkProtocolManager *>(protocolManager.data()));
 
     // The agent loop of the plugin runs with a fake model connection: the
     // provided agent has a model connection out of the box (the protocol
@@ -941,7 +947,7 @@ void AgentTest::agentPluginProvidesAgent() {
         protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"),
                                                         QStringLiteral("plugin"))});
         protocol.queueStep({false, {}, QStringLiteral("plugin done")});
-        QVERIFY(protocolManager.registerProtocol(
+        QVERIFY(protocolManager->registerProtocol(
                 QSharedPointer<MrSpawner::INetworkProtocol>(&protocol,
                                                             [](MrSpawner::INetworkProtocol *) {})));
 

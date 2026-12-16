@@ -44,10 +44,10 @@ public:
         return false;
     }
 
-    MrSpawner::ToolResult connect(const MrSpawner::ToolRequest &) override {
+    void connectAsync(const MrSpawner::ToolRequest &) override {
         emit progress(QStringLiteral("connecting to dummy MCP server"));
         emit capabilitiesReady(QStringList() << "tools" << "prompts");
-        return MrSpawner::ToolResult();
+        emit connectionFinished(MrSpawner::ToolResult());
     }
 
     QStringList availableCapabilities() const override {
@@ -89,8 +89,8 @@ public:
         return m_servers.keys();
     }
 
-    MrSpawner::ToolResult connect(const MrSpawner::ToolRequest &) override {
-        return MrSpawner::ToolResult();
+    void connectAsync(const MrSpawner::ToolRequest &) override {
+        emit serverConnectionFinished(QString(), MrSpawner::ToolResult());
     }
 
     MrSpawner::ToolResult disconnect(const QString &serverName) override {
@@ -122,8 +122,15 @@ void McpServerTest::mcpServerDefaults() {
     QCOMPARE(server.purpose(), MrSpawner::MCPPurpose::Data);
     QCOMPARE(server.requiresApproval(), false);
     QCOMPARE(server.isConnected(), false);
-    MrSpawner::ToolResult connection = server.connect(MrSpawner::ToolRequest());
-    QCOMPARE(connection.status, MrSpawner::ToolStatus::Success);
+
+    // The connection of an MCP server is asynchronous: connectAsync() starts
+    // it and the server reports its outcome with the connectionFinished()
+    // signal (no wait of the caller, no event loop of its own).
+    QSignalSpy connectionSpy(&server, &MrSpawner::MCPServer::connectionFinished);
+    QVERIFY(connectionSpy.isValid());
+    server.connectAsync(MrSpawner::ToolRequest());
+    QCOMPARE(connectionSpy.count(), 1);
+    QVERIFY(connectionSpy.at(0).at(0).value<MrSpawner::ToolResult>().isSuccessful());
 }
 
 void McpServerTest::mcpServerManagerProtocol() {
@@ -146,8 +153,12 @@ void McpServerTest::mcpServerManagerProtocol() {
     QJsonObject parameters;
     parameters.insert(QStringLiteral("query"), QStringLiteral("test"));
     request.parameters = parameters;
-    MrSpawner::ToolResult result = manager.connect(request);
-    QVERIFY(result.isSuccessful());
+    QSignalSpy connectionSpy(&manager, &MrSpawner::IMcpServerManager::serverConnectionFinished);
+    QVERIFY(connectionSpy.isValid());
+
+    manager.connectAsync(request);
+    QCOMPARE(connectionSpy.count(), 1);
+    QVERIFY(connectionSpy.at(0).at(1).value<MrSpawner::ToolResult>().isSuccessful());
 
     QVERIFY(manager.unregisterServer("dummy_mcp_server"));
     QVERIFY(!manager.unregisterServer("dummy_mcp_server"));

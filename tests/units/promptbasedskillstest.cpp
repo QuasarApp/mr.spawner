@@ -162,8 +162,7 @@ void PromptBasedSkillsTest::cleanupTestCase() {
 
     delete m_pluginManager;
     m_pluginManager = nullptr;
-    delete m_skillManager;
-    m_skillManager = nullptr;
+    m_skillManager.clear();
 
     // Remove the standard directory skill of the test: the file is removed
     // when the test created it, otherwise its previous content is restored;
@@ -213,7 +212,7 @@ void PromptBasedSkillsTest::pluginLoadAndSkillRegistration() {
     // Load the PromptBasedSkills plugin with the plugin manager: the plugin is
     // initialized and its skills are registered with the skill manager.
     m_pluginManager = new MrSpawner::PluginManager;
-    m_skillManager = new MrSpawner::ToolSkillManager;
+    m_skillManager = QSharedPointer<MrSpawner::ToolSkillManager>::create();
     m_pluginManager->setSkillManager(m_skillManager);
 
     QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
@@ -313,12 +312,13 @@ void PromptBasedSkillsTest::missingSkillsDirectory() {
             : 0;
 
     MrSpawner::PluginManager pluginManager;
-    MrSpawner::ToolSkillManager skillManager;
-    pluginManager.setSkillManager(&skillManager);
+    const QSharedPointer<MrSpawner::ToolSkillManager> skillManager =
+            QSharedPointer<MrSpawner::ToolSkillManager>::create();
+    pluginManager.setSkillManager(skillManager);
 
     QVERIFY2(pluginManager.loadPlugin(QStringLiteral(PROMPTBASEDSKILLS_PLUGIN_PATH)),
              qPrintable(QStringLiteral("The PromptBasedSkills plugin failed to load without a skills directory")));
-    QCOMPARE(skillManager.skills().size(), standardSkillCount);
+    QCOMPARE(skillManager->skills().size(), standardSkillCount);
 
     QVERIFY(pluginManager.unloadPlugin(QStringLiteral("prompt_based_skills")));
 

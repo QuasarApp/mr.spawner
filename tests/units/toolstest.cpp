@@ -100,6 +100,23 @@ public:
         return m_tools.keys();
     }
 
+    void executeAsync(const MrSpawner::ToolRequest &request) override {
+        // The asynchronous execution of the tool call: the dummy manager
+        // runs the synchronous execution of its tools and reports the result
+        // with its toolExecuted() signal (the same contract as the real tool
+        // manager of the Core module).
+        auto it = m_tools.constFind(request.tool);
+        if (it == m_tools.constEnd()) {
+            MrSpawner::ToolResult result;
+            result.status = MrSpawner::ToolStatus::Error;
+            result.error = QStringLiteral("unknown tool: ") + request.tool;
+            emit toolExecuted(request.tool, result);
+            return;
+        }
+
+        emit toolExecuted(request.tool, it.value()->execute(request));
+    }
+
     MrSpawner::ToolResult execute(const MrSpawner::ToolRequest &request) override {
         auto it = m_tools.constFind(request.tool);
         if (it == m_tools.constEnd()) {

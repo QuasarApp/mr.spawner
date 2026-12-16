@@ -73,10 +73,44 @@ public:
      * @brief execute executes the tool call of the given request
      * @param request the tool call request
      * @return the tool result; an Error result when the tool name is unknown
+     *
+     * The method runs a SYNCHRONOUS tool operation. The tools that run their
+     * operation over an asynchronous transport (the tools of an MCP server,
+     * see ITool::isAsynchronous()) are not executed here: they are executed
+     * with executeAsync() and they report their result with the
+     * toolExecuted() signal.
      */
     virtual ToolResult execute(const ToolRequest &request) = 0;
 
+    /**
+     * @brief executeAsync starts the execution of the tool call
+     * @param request the tool call request
+     *
+     * The method starts the execution of the tool and RETURNS IMMEDIATELY -
+     * no tool call is waited for inside it and no event loop of its own is
+     * run (the application has one event loop, the one of its main()). The
+     * result of the execution is reported with the toolExecuted() signal of
+     * the manager, which relays the toolExecuted() signal of the tool.
+     *
+     * An unknown tool name is reported with a structured Error result
+     * through the same signal (the deterministic error handling of the tool
+     * protocol), so every execution has exactly one toolExecuted() answer.
+     */
+    virtual void executeAsync(const ToolRequest &request) = 0;
+
 signals:
+    /**
+     * @brief toolExecuted the result of an asynchronous tool execution arrived
+     * @param toolName the name of the tool in the registry
+     * @param result the result of the tool execution
+     *
+     * The signal is the answer of an executeAsync() call of the manager: it
+     * relays the toolExecuted() signal of the registered tool, so the agent
+     * continues its work in the handler of that signal instead of waiting
+     * for the tool.
+     */
+    void toolExecuted(const QString &toolName, const ToolResult &result);
+
     /**
      * @brief toolRegistered a new tool was added to the registry
      * @param toolName the name of the registered tool
