@@ -23,6 +23,7 @@
 #include "units/contextstoragetest.h"
 #include "units/agenttest.h"
 #include "units/llamacppstest.h"
+#include "units/documentationtest.h"
 #include "units/mcpfixtureserver.h"
 
 #define TestCase(name, testClass) \
@@ -62,6 +63,7 @@ private slots:
     TestCase(contextStorageTest, ContextStorageTest);
     TestCase(agentTest, AgentTest);
     TestCase(llamaCppTest, LlamaCppTest);
+    TestCase(documentationTest, DocumentationTest);
 
     // END TEST CASES
 

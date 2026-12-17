@@ -28,20 +28,33 @@ cmake -B build -DMRSPAWNER_TESTS=OFF
 cmake --build build
 ```
 
-## Usage example
+## Documentation
 
-The [examples](examples/README.md) directory carries a worked example of
-running the agent: the command line of the `mrspawner` executable, a task with
-an actual AI model (the LlamaCpp plugin installs the llama.cpp runtime and
-starts the local model server with the model of the `-model` option), an
-example skill, an example MCP server configuration and an example llama.cpp
-model recommendation configuration.
+The [documentation](documentation/README.md) directory carries the documentation
+of the project:
 
-```sh
-cd build
-./src/mrspawner/mrspawner -agent agent_loop -model <path-to-a-gguf-model> \
-    -task "What is 2 + 2? Answer with the number only."
-```
+* [documentation/usage.md](documentation/usage.md) - the usage of the agent with
+  **every use case** of running it: the command line of the `mrspawner`
+  executable, the configuration file, a task with the model server of the agent
+  (the auto mode of the LlamaCpp plugin), a task with an **already running
+  llama.cpp service** (the manual mode), a task with a model recommendation
+  configuration (the config mode), the skills, the MCP servers, the bounds of a
+  run, the exit codes and the logging;
+* [documentation/plugins/](documentation/plugins/) - the documentation of every
+  plugin of the project (the `agent_loop`, the `base_tools`, the
+  `prompt_based_skills`, the `binary_skills`, the `llama_cpp` and the
+  `mcp_servers` plugins) with every use case of the plugin, every setting of it
+  and the test that verifies it.
+
+The [examples](examples/README.md) directory carries the example files of the
+agent (an example skill, an example MCP server configuration and an example
+llama.cpp model recommendation configuration).
+
+The documentation is verified by the `documentationTest` slot of the test suite:
+the test checks that every plugin has a documentation file, that every documented
+setting is a setting the plugin really reads, that every documented command line
+option is an option the executable really accepts and that every example file of
+the documentation exists.
 
 ## Smoke test
 
