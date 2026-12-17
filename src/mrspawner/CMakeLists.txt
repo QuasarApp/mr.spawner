@@ -37,9 +37,40 @@ file(MAKE_DIRECTORY ${TARGET_DIR})
 set(MRSPAWNER_DISTRO_NAME "mrspawner_${MRSPAWNER_VERSION}")
 set(MRSPAWNER_DISTRO_FULL_NAME "${MRSPAWNER_DISTRO_NAME}_${CMAKE_SYSTEM_NAME}_${CMAKE_SYSTEM_PROCESSOR}")
 
+# The AppImage and the Qt Installer Framework (qtifw) distribution
+# packages (issue #56): both backends are configured through the deploy
+# json (deploy/mrspawner.json.in) and BOTH are enabled for EVERY
+# platform - CQtDeployer itself decides what it can create on the
+# current host and skips the rest with a warning (the same way the
+# already enabled "deb" and "dmg" options do: the deb backend is
+# created on the Linux hosts only, the dmg backend on the macOS hosts
+# only, see the ConfigParser::getDistribution() of CQtDeployer).
+# - appimage: the AppImage package of the Linux hosts (the appimage
+#   backend prints a warning and is skipped on the other platforms).
+# - qtifw: the Qt Installer Framework installer - the .run installer on
+#   Linux, the .exe installer on Windows and the .app bundle of the
+#   macOS hosts (the binarycreator and the installerbase tools are
+#   bundled with CQtDeployer for every platform).
+set(MRSPAWNER_APPIMAGE "true")
+set(MRSPAWNER_QTIFW "true")
+
+# The installer file name carries the platform-specific suffix, because
+# the three backends name their output differently: the Linux backend
+# adds NO suffix at all (the ".run" must be in the value), the Windows
+# binarycreator appends the ".exe" suffix only when it is missing and
+# the macOS backend appends the ".app" suffix of the bundle it creates.
+if(WIN32)
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.exe")
+elseif(APPLE)
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.app")
+else()
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.run")
+endif()
+
 if(DEFINED ENV{GITHUB_ENV})
     file(APPEND $ENV{GITHUB_ENV} "MRSPAWNER_VERSION=${MRSPAWNER_VERSION}\n")
     file(APPEND $ENV{GITHUB_ENV} "MRSPAWNER_DISTRO_FULL_NAME=${MRSPAWNER_DISTRO_FULL_NAME}\n")
+    file(APPEND $ENV{GITHUB_ENV} "MRSPAWNER_QTIFW_OUT=${MRSPAWNER_QTIFW_OUT}\n")
 endif()
 
 configure_file_in(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/deploy/mrspawner.json")
