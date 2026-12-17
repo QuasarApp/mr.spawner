@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.128.a8bdaef</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.131.d190892</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 <h1>CI</h1>
 <ul>
 <li><span class="tt">pr.yml</span> - pull request test action for Windows, Linux and macOS.</li>
-<li><span class="tt">cmake-multi-platform-build.yml</span> - release build action, creates a GitHub release with the distribution packages on the <span class="tt">v*</span> tags.</li>
+<li><span class="tt">cmake-multi-platform-build.yml</span> - release build action, creates a GitHub release with the distribution packages on the <span class="tt">v*</span> tags (issue #56): the zip package on every platform, the deb package and the AppImage package on Linux, the dmg package and the Qt Installer Framework installer (the .app bundle of the macOS hosts, uploaded as its zip archive) on macOS and the Qt Installer Framework installer on Linux (.run) and Windows (.exe). Every deploy backend is enabled for every platform - CQtDeployer creates the packages its host platform supports and skips the rest with a warning.</li>
 </ul>
 <h1>License</h1>
 <p>GPLv3 - see the [LICENSE](LICENSE) file. </p>
