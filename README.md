@@ -41,10 +41,13 @@ cmake --build build
 
 * `pr.yml` - pull request test action for Windows, Linux and macOS.
 * `cmake-multi-platform-build.yml` - release build action, creates a GitHub
-  release with the distribution packages on the `v*` tags: the zip/deb/dmg
-  packages on every platform, the AppImage package and the Qt Installer
-  Framework (.run) installer on Linux and the Qt Installer Framework (.exe)
-  installer on Windows (issue #56).
+  release with the distribution packages on the `v*` tags (issue #56): the
+  zip package on every platform, the deb package and the AppImage package on
+  Linux, the dmg package and the Qt Installer Framework installer (the .app
+  bundle of the macOS hosts, uploaded as its zip archive) on macOS and the
+  Qt Installer Framework installer on Linux (.run) and Windows (.exe). Every
+  deploy backend is enabled for every platform - CQtDeployer creates the
+  packages its host platform supports and skips the rest with a warning.
 
 ## License
 

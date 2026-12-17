@@ -157,9 +157,11 @@ jobs:
         target_commit: ${{ github.head_ref }}
         body: Mr.Spawner ${{ env.MRSPAWNER_VERSION }}
 
-    # The AppImage package of the Linux hosts (issue #56): the appimage
-    # backend of CQtDeployer is enabled for the Linux matrix legs only
-    # (see the MRSPAWNER_APPIMAGE variable of src/mrspawner/CMakeLists.txt).
+    # The AppImage package (issue #56): the appimage backend of
+    # CQtDeployer is enabled for every platform (see the
+    # MRSPAWNER_APPIMAGE variable of src/mrspawner/CMakeLists.txt) and
+    # the backend itself is created on the Linux hosts only - on the
+    # other platforms CQtDeployer skips it with a warning.
     - name: Create Release and Upload Assets AppImage
       if: runner.os == 'Linux'
       uses: svenstaro/upload-release-action@v2
@@ -173,13 +175,26 @@ jobs:
         target_commit: ${{ github.head_ref }}
         body: Mr.Spawner ${{ env.MRSPAWNER_VERSION }}
 
-    # The Qt Installer Framework installer of the Linux and the Windows
-    # hosts (issue #56): the qtifw backend is enabled for these platforms
-    # only (the macOS hosts keep the DMG package, see the
-    # MRSPAWNER_QTIFW variable of src/mrspawner/CMakeLists.txt). The
+    # The Qt Installer Framework installers (issue #56): the qtifw
+    # backend is enabled for every platform (see the MRSPAWNER_QTIFW
+    # variable of src/mrspawner/CMakeLists.txt) - the .run installer on
+    # Linux, the .exe installer on Windows and the .app bundle on macOS
+    # (the DMG package of the macOS hosts stays next to it). The
     # installer file name is exported to the GitHub Actions environment
-    # by the configure step (MRSPAWNER_QTIFW_OUT carries the platform-
-    # specific .run/.exe suffix).
+    # by the configure step (MRSPAWNER_QTIFW_OUT carries the
+    # platform-specific .run/.exe/.app suffix).
+    - name: Prepare the QIF installer archive (macOS)
+      # The binarycreator of the macOS hosts creates the installer as an
+      # .app bundle (a directory), so the release asset of these hosts
+      # is the zip archive of that bundle (the same layout as the
+      # release action of the CQtDeployer repository); the -y option
+      # keeps the symlinks of the bundle.
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        cd Distro
+        zip -r -y "${MRSPAWNER_QTIFW_OUT}.zip" "${MRSPAWNER_QTIFW_OUT}"
+
     - name: Create Release and Upload Assets QIF installer
       if: runner.os != 'macOS'
       uses: svenstaro/upload-release-action@v2
@@ -188,6 +203,19 @@ jobs:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         file: Distro/${{ env.MRSPAWNER_QTIFW_OUT }}
         asset_name: ${{ env.MRSPAWNER_QTIFW_OUT }}
+        prerelease: true
+        overwrite: true
+        target_commit: ${{ github.head_ref }}
+        body: Mr.Spawner ${{ env.MRSPAWNER_VERSION }}
+
+    - name: Create Release and Upload Assets QIF installer (macOS)
+      if: runner.os == 'macOS'
+      uses: svenstaro/upload-release-action@v2
+      with:
+        tag: v${{ env.MRSPAWNER_VERSION }}
+        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        file: Distro/${{ env.MRSPAWNER_QTIFW_OUT }}.zip
+        asset_name: ${{ env.MRSPAWNER_QTIFW_OUT }}.zip
         prerelease: true
         overwrite: true
         target_commit: ${{ github.head_ref }}

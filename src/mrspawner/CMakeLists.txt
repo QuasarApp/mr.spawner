@@ -39,29 +39,32 @@ set(MRSPAWNER_DISTRO_FULL_NAME "${MRSPAWNER_DISTRO_NAME}_${CMAKE_SYSTEM_NAME}_${
 
 # The AppImage and the Qt Installer Framework (qtifw) distribution
 # packages (issue #56): both backends are configured through the deploy
-# json (deploy/mrspawner.json.in) via the CMake variables below.
-# - The appimage backend of CQtDeployer creates the AppImage package on
-#   the Linux hosts only (the appimagetool backend is Linux-only).
-# - The qtifw backend creates the .run installer on Linux and the .exe
-#   installer on Windows; the qifOut value must carry the platform-
-#   specific suffix (the binarycreator appends the ".exe" suffix only
-#   when it is missing, and the Linux backend adds no suffix at all).
-# - On the macOS hosts the qtifw backend would create an unsigned .app
-#   bundle (a directory, not a single release asset, and it does not
-#   pass the Gatekeeper check without a signing identity), so the macOS
-#   hosts keep the DMG package only.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(MRSPAWNER_APPIMAGE "true")
-    set(MRSPAWNER_QTIFW "true")
-    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.run")
-elseif(WIN32)
-    set(MRSPAWNER_APPIMAGE "false")
-    set(MRSPAWNER_QTIFW "true")
+# json (deploy/mrspawner.json.in) and BOTH are enabled for EVERY
+# platform - CQtDeployer itself decides what it can create on the
+# current host and skips the rest with a warning (the same way the
+# already enabled "deb" and "dmg" options do: the deb backend is
+# created on the Linux hosts only, the dmg backend on the macOS hosts
+# only, see the ConfigParser::getDistribution() of CQtDeployer).
+# - appimage: the AppImage package of the Linux hosts (the appimage
+#   backend prints a warning and is skipped on the other platforms).
+# - qtifw: the Qt Installer Framework installer - the .run installer on
+#   Linux, the .exe installer on Windows and the .app bundle of the
+#   macOS hosts (the binarycreator and the installerbase tools are
+#   bundled with CQtDeployer for every platform).
+set(MRSPAWNER_APPIMAGE "true")
+set(MRSPAWNER_QTIFW "true")
+
+# The installer file name carries the platform-specific suffix, because
+# the three backends name their output differently: the Linux backend
+# adds NO suffix at all (the ".run" must be in the value), the Windows
+# binarycreator appends the ".exe" suffix only when it is missing and
+# the macOS backend appends the ".app" suffix of the bundle it creates.
+if(WIN32)
     set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.exe")
+elseif(APPLE)
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.app")
 else()
-    set(MRSPAWNER_APPIMAGE "false")
-    set(MRSPAWNER_QTIFW "false")
-    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}")
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.run")
 endif()
 
 if(DEFINED ENV{GITHUB_ENV})
