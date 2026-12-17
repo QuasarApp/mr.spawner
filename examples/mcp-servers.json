@@ -1,0 +1,26 @@
+{
+    "mcpServers": {
+        "filesystem": {
+            "displayName": "Filesystem",
+            "description": "The files of the local workspace.",
+            "purpose": "file",
+            "transport": "stdio",
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"],
+            "roots": ["file:///tmp"],
+            "autoConnect": true
+        },
+        "weather": {
+            "description": "A Streamable HTTP MCP server of the weather data.",
+            "purpose": "web",
+            "transport": "http",
+            "url": "http://127.0.0.1:8765/mcp",
+            "headers": {
+                "X-Example": "replace-it-with-your-own-header"
+            },
+            "autoConnect": false,
+            "requiresApproval": true,
+            "requestTimeoutMs": 30000
+        }
+    }
+}

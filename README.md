@@ -28,6 +28,32 @@ cmake -B build -DMRSPAWNER_TESTS=OFF
 cmake --build build
 ```
 
+## Usage example
+
+The [examples](examples/README.md) directory carries a worked example of
+running the agent: the command line of the `mrspawner` executable, a task with
+an actual AI model (the LlamaCpp plugin installs the llama.cpp runtime and
+starts the local model server with the model of the `-model` option), an
+example skill, an example MCP server configuration and an example llama.cpp
+model recommendation configuration.
+
+```sh
+cd build
+./src/mrspawner/mrspawner -agent agent_loop -model <path-to-a-gguf-model> \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+## Smoke test
+
+The `scripts/smoke-test.sh` script launches the final `mrspawner` executable
+with an actual model and lets the agent perform a very short task with it (the
+`Agent smoke test` workflow runs it on the Linux runner for every pull request
+and nightly and uploads its log as the artifact of the run):
+
+```sh
+scripts/smoke-test.sh
+```
+
 ## Build targets
 
 |   Command or make target   |  Description    |

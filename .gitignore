@@ -82,3 +82,11 @@ Distro
 build
 *.qmlls.ini
 /docs
+
+# The work directories of the agent smoke test (issue #55,
+# scripts/smoke-test.sh): the smoke test log and the isolated configuration of
+# the run, the cached model file and the cached llama.cpp runtime of the CI
+# run.
+.smoke-test
+.smoke-model
+.llamacpp-cache

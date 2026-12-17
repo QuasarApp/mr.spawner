@@ -18,6 +18,7 @@
 #include "units/mcpservertest.h"
 #include "units/mcpserverstest.h"
 #include "units/networkprotocoltest.h"
+#include "units/networkprotocolmanagertest.h"
 #include "units/plugintest.h"
 #include "units/contextstoragetest.h"
 #include "units/agenttest.h"
@@ -56,6 +57,7 @@ private slots:
     TestCase(mcpServerTest, McpServerTest);
     TestCase(mcpServersTest, McpServersTest);
     TestCase(networkProtocolTest, NetworkProtocolTest);
+    TestCase(networkProtocolManagerTest, NetworkProtocolManagerTest);
     TestCase(pluginTest, PluginTest);
     TestCase(contextStorageTest, ContextStorageTest);
     TestCase(agentTest, AgentTest);

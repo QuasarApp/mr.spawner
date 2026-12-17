@@ -89,7 +89,7 @@ namespace MrSpawner {
  * | llamaCppConfigPath     | config       | path of the model recommendation config file
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
- * | llamaCppMaxTokens      | all          | the "n_predict" value of the completions (0: the server default)
+ * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -355,14 +355,15 @@ public:
     /**
      * @brief completion runs a completion against the service
      *
-     * Asynchronous operation of the service: POSTs the prompt to
-     * the /completion endpoint of the (OpenAI compatible) llama.cpp
-     * server with the Bearer token when one is configured and with the
-     * "n_predict" value of the llamaCppMaxTokens setting when it is set.
-     * The request is bounded by its idle (transfer) timeout instead of a
-     * fixed total time, so a long answer of a CPU server is not cut off.
-     * The generated text is reported through completionReady(), the
-     * failure through completionFailed().
+     * Asynchronous operation of the service: POSTs the prompt to the OpenAI
+     * compatible chat endpoint (/v1/chat/completions) of the llama.cpp
+     * server, so the server applies the chat template of the model to the
+     * query and an instruction tuned model answers the task, with the Bearer
+     * token when one is configured and with the "max_tokens" value of the
+     * llamaCppMaxTokens setting when it is set. The request is bounded by
+     * its idle (transfer) timeout instead of a fixed total time, so a long
+     * answer of a CPU server is not cut off. The generated text is reported
+     * through completionReady(), the failure through completionFailed().
      * @param prompt the prompt of the completion
      */
     void completion(const QString &prompt);
