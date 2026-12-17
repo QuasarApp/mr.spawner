@@ -37,9 +37,37 @@ file(MAKE_DIRECTORY ${TARGET_DIR})
 set(MRSPAWNER_DISTRO_NAME "mrspawner_${MRSPAWNER_VERSION}")
 set(MRSPAWNER_DISTRO_FULL_NAME "${MRSPAWNER_DISTRO_NAME}_${CMAKE_SYSTEM_NAME}_${CMAKE_SYSTEM_PROCESSOR}")
 
+# The AppImage and the Qt Installer Framework (qtifw) distribution
+# packages (issue #56): both backends are configured through the deploy
+# json (deploy/mrspawner.json.in) via the CMake variables below.
+# - The appimage backend of CQtDeployer creates the AppImage package on
+#   the Linux hosts only (the appimagetool backend is Linux-only).
+# - The qtifw backend creates the .run installer on Linux and the .exe
+#   installer on Windows; the qifOut value must carry the platform-
+#   specific suffix (the binarycreator appends the ".exe" suffix only
+#   when it is missing, and the Linux backend adds no suffix at all).
+# - On the macOS hosts the qtifw backend would create an unsigned .app
+#   bundle (a directory, not a single release asset, and it does not
+#   pass the Gatekeeper check without a signing identity), so the macOS
+#   hosts keep the DMG package only.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(MRSPAWNER_APPIMAGE "true")
+    set(MRSPAWNER_QTIFW "true")
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.run")
+elseif(WIN32)
+    set(MRSPAWNER_APPIMAGE "false")
+    set(MRSPAWNER_QTIFW "true")
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}.exe")
+else()
+    set(MRSPAWNER_APPIMAGE "false")
+    set(MRSPAWNER_QTIFW "false")
+    set(MRSPAWNER_QTIFW_OUT "${MRSPAWNER_DISTRO_FULL_NAME}")
+endif()
+
 if(DEFINED ENV{GITHUB_ENV})
     file(APPEND $ENV{GITHUB_ENV} "MRSPAWNER_VERSION=${MRSPAWNER_VERSION}\n")
     file(APPEND $ENV{GITHUB_ENV} "MRSPAWNER_DISTRO_FULL_NAME=${MRSPAWNER_DISTRO_FULL_NAME}\n")
+    file(APPEND $ENV{GITHUB_ENV} "MRSPAWNER_QTIFW_OUT=${MRSPAWNER_QTIFW_OUT}\n")
 endif()
 
 configure_file_in(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/deploy/mrspawner.json")

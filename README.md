@@ -41,7 +41,10 @@ cmake --build build
 
 * `pr.yml` - pull request test action for Windows, Linux and macOS.
 * `cmake-multi-platform-build.yml` - release build action, creates a GitHub
-  release with the distribution packages on the `v*` tags.
+  release with the distribution packages on the `v*` tags: the zip/deb/dmg
+  packages on every platform, the AppImage package and the Qt Installer
+  Framework (.run) installer on Linux and the Qt Installer Framework (.exe)
+  installer on Windows (issue #56).
 
 ## License
 

@@ -156,3 +156,39 @@ jobs:
         overwrite: true
         target_commit: ${{ github.head_ref }}
         body: Mr.Spawner ${{ env.MRSPAWNER_VERSION }}
+
+    # The AppImage package of the Linux hosts (issue #56): the appimage
+    # backend of CQtDeployer is enabled for the Linux matrix legs only
+    # (see the MRSPAWNER_APPIMAGE variable of src/mrspawner/CMakeLists.txt).
+    - name: Create Release and Upload Assets AppImage
+      if: runner.os == 'Linux'
+      uses: svenstaro/upload-release-action@v2
+      with:
+        tag: v${{ env.MRSPAWNER_VERSION }}
+        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        file: Distro/${{ env.MRSPAWNER_DISTRO_FULL_NAME }}.AppImage
+        asset_name: ${{ env.MRSPAWNER_DISTRO_FULL_NAME }}.AppImage
+        prerelease: true
+        overwrite: true
+        target_commit: ${{ github.head_ref }}
+        body: Mr.Spawner ${{ env.MRSPAWNER_VERSION }}
+
+    # The Qt Installer Framework installer of the Linux and the Windows
+    # hosts (issue #56): the qtifw backend is enabled for these platforms
+    # only (the macOS hosts keep the DMG package, see the
+    # MRSPAWNER_QTIFW variable of src/mrspawner/CMakeLists.txt). The
+    # installer file name is exported to the GitHub Actions environment
+    # by the configure step (MRSPAWNER_QTIFW_OUT carries the platform-
+    # specific .run/.exe suffix).
+    - name: Create Release and Upload Assets QIF installer
+      if: runner.os != 'macOS'
+      uses: svenstaro/upload-release-action@v2
+      with:
+        tag: v${{ env.MRSPAWNER_VERSION }}
+        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        file: Distro/${{ env.MRSPAWNER_QTIFW_OUT }}
+        asset_name: ${{ env.MRSPAWNER_QTIFW_OUT }}
+        prerelease: true
+        overwrite: true
+        target_commit: ${{ github.head_ref }}
+        body: Mr.Spawner ${{ env.MRSPAWNER_VERSION }}
