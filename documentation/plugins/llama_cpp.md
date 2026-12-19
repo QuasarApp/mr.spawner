@@ -107,10 +107,12 @@ llamaCppMaxTokens=512
 ```
 
 The same mode is available from the command line of the agent with the `-host`
-and `-port` options (the address of the service) and the `-m` option (the
-model of it): the agent injects the manual mode with the address of the
-service into its configuration for the run (the command line options of the
-agent are documented in [usage.md](../usage.md)):
+and `-port` options (the address of the service), the `-token` option (the
+API token of a service that protects its endpoint with an API key) and the
+`-m` option (the model of it): the agent injects the manual mode with the
+address and the API token of the service into its configuration for the run
+(the command line options of the agent are documented in
+[usage.md](../usage.md)):
 
 ```sh
 ./src/mrspawner/mrspawner -agent agent_loop \

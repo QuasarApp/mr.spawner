@@ -75,6 +75,11 @@ QList<QCommandLineOption> agentOptions() {
         QCommandLineOption("port", "The port of the model service of the -host option (a "
                                    "port without a host is the service of the local "
                                    "host).", "port"),
+        QCommandLineOption("token", "The API token of an already running model service (the "
+                                    "-host option): the agent sends it to the service as the "
+                                    "Bearer authentication token of its model queries (a "
+                                    "service that protects its endpoint with an API key).",
+                           "token"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -369,17 +374,20 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // The manual mode of the model service (-host/-port): the address of an
-    // already running llama.cpp service (or of any other OpenAI compatible
-    // model server) is taken with the -host and -port options of the agent
-    // (the review of EndrII on PR #58: the command of the usage guide
-    // carries the --host, --port and -m flags of the model service of the
-    // user). The port of the service is validated here, so a bad option
-    // value is reported with the name of the option instead of a failed
-    // connection of the plugin below (the URL of the service is checked by
-    // the plugin at the connection time).
+    // The manual mode of the model service (-host/-port/-token): the address of an
+    // already running llama.cpp service (or of any other OpenAI compatible model
+    // server) is taken with the -host and -port options of the agent (the review
+    // of EndrII on PR #58: the command of the usage guide carries the --host,
+    // --port and -m flags of the model service of the user), and the API token of
+    // a protected service with the -token option (a service that protects its
+    // endpoint with an API key answers the model queries of an agent without a
+    // token with the HTTP 401 status - the review of EndrII on PR #58). The port
+    // is validated here, so a bad option value is reported with the name of the
+    // option instead of a failed connection of the plugin below (the URL of the
+    // service is checked by the plugin at the connection time).
     const QString serviceHost = Params::getArg(QStringLiteral("host")).trimmed();
     const QString servicePort = Params::getArg(QStringLiteral("port")).trimmed();
+    const QString serviceToken = Params::getArg(QStringLiteral("token")).trimmed();
     if (!servicePort.isEmpty()) {
         bool portIsNumber = false;
         const int portNumber = servicePort.toInt(&portIsNumber);
@@ -428,26 +436,39 @@ int main(int argc, char *argv[]) {
 
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
 
-    // The manual mode of the model service (-host/-port): the URL of the
-    // running service is injected into the configuration service with the
-    // Manual save mode: the LlamaCpp plugin reads the llamaCppMode and the
-    // llamaCppUrl settings from the configuration service and connects to
-    // the service of the user instead of installing a runtime and starting
-    // its own model server (the manual mode use case of the usage document).
-    // The Manual save mode keeps the injected settings in the memory of the
-    // run only - a command line option never rewrites the configuration
-    // file of the user, the next run without the -host option runs in the
-    // default mode of the plugin again.
-    if (!serviceHost.isEmpty() || !servicePort.isEmpty()) {
-        const QString serviceUrl = modelServiceUrl(serviceHost, servicePort);
-
+    // The manual mode of the model service (-host/-port/-token): the URL of
+    // the running service and its API token are injected into the
+    // configuration service with the Manual save mode: the LlamaCpp plugin
+    // reads the llamaCppMode, the llamaCppUrl and the llamaCppToken settings
+    // from the configuration service and connects to the service of the user
+    // instead of installing a runtime and starting its own model server (the
+    // manual mode use case of the usage document). The Manual save mode
+    // keeps the injected settings in the memory of the run only - a command
+    // line option never rewrites the configuration file of the user, the
+    // next run without the -host option runs in the default mode of the
+    // plugin again.
+    if (!serviceHost.isEmpty() || !servicePort.isEmpty() || !serviceToken.isEmpty()) {
         config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
-        config->setStrValue(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
-        config->setStrValue(QStringLiteral("llamaCppUrl"), serviceUrl);
 
-        qInfo().noquote() << QStringLiteral("The agent uses the model service at %1 "
-                                            "(the manual mode of the LlamaCpp plugin).")
-                                 .arg(serviceUrl);
+        if (!serviceHost.isEmpty() || !servicePort.isEmpty()) {
+            const QString serviceUrl = modelServiceUrl(serviceHost, servicePort);
+
+            config->setStrValue(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
+            config->setStrValue(QStringLiteral("llamaCppUrl"), serviceUrl);
+
+            qInfo().noquote() << QStringLiteral("The agent uses the model service at %1 "
+                                                "(the manual mode of the LlamaCpp plugin).")
+                                     .arg(serviceUrl);
+        }
+
+        if (!serviceToken.isEmpty()) {
+            // The API token of the service of the manual mode: the plugin
+            // sends it as the Bearer authentication token of the model
+            // queries (the llamaCppToken setting of the configuration file is
+            // overridden by the option of the run, the token stays in the
+            // memory of the run only).
+            config->setStrValue(QStringLiteral("llamaCppToken"), serviceToken);
+        }
     }
 
     // The tool system of the agent: the tool manager is the registry and

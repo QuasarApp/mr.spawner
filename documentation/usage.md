@@ -45,6 +45,11 @@ mrspawner [options]
                          service (the manual mode of the LlamaCpp plugin,
                          the use case of section 5)
   -port <port>           the port of the model service of the -host option
+  -token <token>         the API token of an already running model service
+                         (the -host option): the agent sends it to the
+                         service as the Bearer authentication token of the
+                         model queries (a service that protects its endpoint
+                         with an API key)
   -h, -help              the help message
   -verbose <level>       the verbose level of the debug log of the run
   -fileLog <path>        the path of the log file of the run
@@ -63,15 +68,18 @@ option aborts the run with an error that lists the unknown options and the
 help hint (the exit code 1, the agent is not started) - a valid option of the
 command line is never silently dropped together with an unknown one.
 
-The `-host`, `-port` and `-m` options take the address and the model of an
-**already running** model service (the manual mode use case of section 5):
-they are the flags the user knows from the `llama-server` program of llama.cpp,
-but here they are options of the `mrspawner` agent - the agent does not run the
-`llama-server` program, it connects to the service that the user started.
-Every other flag of the `llama-server` program is NOT an option of the agent,
-and the full configuration of the plugin (the API token of a protected service,
-the token bound of the answers, ...) is available with the `llamaCpp*` settings
-of the configuration file
+The `-host`, `-port`, `-token` and `-m` options take the address, the API
+token and the model of an **already running** model service (the manual mode
+use case of section 5): they are the flags the user knows from the
+`llama-server` program of llama.cpp, but here they are options of the
+`mrspawner` agent - the agent does not run the `llama-server` program, it
+connects to the service that the user started. The `-token` option takes the
+API token of a service that protects its endpoint with an API key (a
+`llama-server` started with an API key): the agent sends it to the service
+as the Bearer authentication token of its model queries. Every other flag of
+the `llama-server` program is NOT an option of the agent, and the rest of
+the configuration of the plugin (the token bound of the answers, ...) is
+available with the `llamaCpp*` settings of the configuration file
 ([plugins/llama_cpp.md](plugins/llama_cpp.md)).
 
 ## 3. The start up report of the agent
@@ -185,9 +193,22 @@ llamaCppMaxTokens=512
 ```
 
 The model of the running service can be selected with the `-m`/`-model` option
-of the agent, and a service that protects its endpoint with an API token is
-used with the `llamaCppToken` setting (the plugin sends it as the
-`Authorization: Bearer` header of the model queries):
+of the agent, and a service that protects its endpoint with an API key (a
+`llama-server` started with an API key) is used with the `-token` option of
+the agent: the plugin sends the token as the `Authorization: Bearer` header
+of the model queries. A protected service answers the model queries of an
+agent without a token with the HTTP 401 status, and the agent reports that
+the service requires an API token and that no token is configured:
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop \
+    -host 127.0.0.1 -port 8080 -token <the API token of the service> \
+    -m qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+The same configuration can be saved in the configuration file of the
+application instead of the command line (the `[General]` section):
 
 ```ini
 [General]

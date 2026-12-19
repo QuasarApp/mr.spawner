@@ -527,11 +527,26 @@ void LlamaCppTest::manualModeAgainstFakeService() {
     QVERIFY(!noPrompt.isSuccessful());
     QVERIFY(noPrompt.error.contains(QStringLiteral("prompt")));
 
-    // A wrong API token is reported as a structured error.
+    // A service that protects its endpoint with an API token rejects the
+    // query of an agent that has no token configured, and the error names
+    // the missing token (the review of the issue #55: the model service of
+    // the reviewer protects its endpoint with an API token and the command
+    // of the usage guide carries no token): the agent reports that the
+    // service requires an API token instead of the misleading "check the
+    // token" error of a token the user never set.
+    setLlamaSetting(QStringLiteral("llamaCppToken"), QString());
+    const MrSpawner::ToolResult noToken = runQuery(QStringLiteral("ping"));
+    QVERIFY2(!noToken.isSuccessful(), qPrintable(noToken.error));
+    QVERIFY2(noToken.error.contains(QStringLiteral("requires an API token")),
+             qPrintable(noToken.error));
+
+    // A wrong API token is reported as a structured error that names the
+    // rejected token.
     setLlamaSetting(QStringLiteral("llamaCppToken"), QStringLiteral("wrong-token"));
     const MrSpawner::ToolResult denied = runQuery(QStringLiteral("ping"));
     QVERIFY2(!denied.isSuccessful(), qPrintable(denied.error));
-    QVERIFY2(denied.error.contains(QStringLiteral("API token")), qPrintable(denied.error));
+    QVERIFY2(denied.error.contains(QStringLiteral("rejected the configured API token")),
+             qPrintable(denied.error));
 
     setLlamaSetting(QStringLiteral("llamaCppToken"), m_fakeToken);
 

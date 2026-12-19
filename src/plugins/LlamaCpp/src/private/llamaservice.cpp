@@ -1746,8 +1746,7 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
 
         QString failure;
         if (httpStatus == 401 || httpStatus == 403) {
-            failure = QStringLiteral("The llama.cpp service rejected the API token "
-                                     "(HTTP %1): check the llamaCppToken setting").arg(httpStatus);
+            failure = authenticationFailureText(httpStatus);
         } else {
             failure = QStringLiteral("The llama.cpp service returned the HTTP status %1: %2")
                               .arg(httpStatus)
@@ -2107,8 +2106,7 @@ void LlamaService::onNetworkFailed(const QString &error) {
 }
 
 void LlamaService::onNetworkAuthenticationRequired() {
-    const QString failure = QStringLiteral("The llama.cpp service rejected the API token "
-                                           "(HTTP 401): check the llamaCppToken setting");
+    const QString failure = authenticationFailureText(401);
 
     switch (m_pendingOperation) {
     case PendingOperation::ResolveRelease:
@@ -2139,6 +2137,30 @@ void LlamaService::onNetworkAuthenticationRequired() {
     case PendingOperation::Stop:
         break;
     }
+}
+
+QString LlamaService::authenticationFailureText(int httpStatus) const {
+    // The two cases of the API authentication challenge of the service are
+    // reported differently (the review of the issue #55: the model service
+    // of the reviewer protects its endpoint with an API token and the agent
+    // command of the usage guide carries no token): a service that requires
+    // an API token answers the unauthenticated model queries of the agent
+    // with the HTTP 401 status, and the message of the old code ("check the
+    // llamaCppToken setting") sent the user to look for a token the user
+    // never set.
+    if (m_config.token.isEmpty()) {
+        return QStringLiteral("The llama.cpp service requires an API token (HTTP %1): no API "
+                              "token is configured, the requests of the agent reach the "
+                              "service without authentication. Provide the API token of the "
+                              "service (the -token option of the agent or the llamaCppToken "
+                              "setting of the configuration).")
+                .arg(httpStatus);
+    }
+
+    return QStringLiteral("The llama.cpp service rejected the configured API token "
+                          "(HTTP %1): check the llamaCppToken setting or the -token "
+                          "option of the agent.")
+            .arg(httpStatus);
 }
 
 } // namespace MrSpawner

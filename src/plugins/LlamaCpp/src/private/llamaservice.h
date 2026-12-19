@@ -604,6 +604,22 @@ private slots:
     void onNetworkAuthenticationRequired();
 
     /**
+     * @brief authenticationFailureText the failure message of an API
+     *  authentication challenge of the service (the HTTP 401/403 answers)
+     *
+     * The message distinguishes the two cases of the challenge: the service
+     * requires an API token and the agent has none configured (the model
+     * queries of the agent reach the service without authentication - the
+     * review of the issue #55: the model service of the reviewer protects
+     * its endpoint with an API token and the command of the usage guide
+     * carries no token), or the configured token was rejected by the
+     * service.
+     * @param httpStatus the HTTP status of the challenge (401 or 403)
+     * @return the failure message of the authentication challenge
+     */
+    QString authenticationFailureText(int httpStatus) const;
+
+    /**
      * @brief onServerProcessStarted the managed llama-server process started
      */
     void onServerProcessStarted();
