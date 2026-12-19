@@ -26,6 +26,7 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
 #include <QHash>
 #include <QList>
 #include <QSharedPointer>
@@ -55,7 +56,7 @@ QList<QCommandLineOption> agentOptions() {
         QCommandLineOption("task", "The task the agent works on. The agent runs the task with "
                                    "the state -> decision -> tool call -> observation cycle and "
                                    "prints the final answer of the model.", "text"),
-        QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption({"m", "model"}, "The name of the AI model that the agent uses.", "name"),
         QCommandLineOption("maxIterations", "The maximum number of the decision steps of one task "
                                             "run (a value below 1 keeps the default of the agent, "
                                             "which is unlimited).", "count"),
@@ -66,7 +67,38 @@ QList<QCommandLineOption> agentOptions() {
                                              "configuration of the McpServers plugin: a JSON file "
                                              "with the server definitions or a directory with "
                                              "*.json configuration files.", "path"),
+        QCommandLineOption("host", "The address of an already running model service (a "
+                                   "host or an http(s) URL): the agent connects to that "
+                                   "service in the manual mode of the LlamaCpp plugin "
+                                   "instead of installing a runtime and starting its own "
+                                   "model server.", "address"),
+        QCommandLineOption("port", "The port of the model service of the -host option (a "
+                                   "port without a host is the service of the local "
+                                   "host).", "port"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
+    };
+}
+
+/**
+ * @brief baseOptions This function returns the base options of the console
+ * applications of the project with the definitions of the help message: the
+ * -verbose and the -fileLog options of the Params class of the QuasarApp
+ * library. The Params class adds the two base options to every parse of the
+ * command line itself, but the library defines them with the description and
+ * the value name swapped (its help prints "--verbose <Shows debug log>
+ * level" for the -verbose option), so the help message of the agent
+ * describes the two base options with the correct definitions here (the
+ * review of EndrII on PR #58: the help of the distribution package carried
+ * the broken option lines).
+ * @return the base options of the agent for the help message.
+ */
+QList<QCommandLineOption> baseOptions() {
+    return {
+        QCommandLineOption("verbose", "Shows the debug log of the run (the verbose level "
+                                      "of the log).", "level"),
+        QCommandLineOption("fileLog", "Sets the path of the log file of the run (the path "
+                                      "of the executable with the '.log' suffix by "
+                                      "default).", "path"),
     };
 }
 
@@ -92,6 +124,101 @@ bool isHelpRequested() {
             return true;
     }
     return false;
+}
+
+/**
+ * @brief programFileName the file name of the executable of the run
+ *
+ * The QCommandLineParser builds the usage line of the help text from the
+ * first argument of the command line - the path the program was started
+ * with: inside the AppImage distribution package that is the temporary
+ * mount path of the runtime (/tmp/.mount_XXXX/bin/mrspawner), which is not
+ * the name the user invokes the program with (the review of EndrII on PR
+ * #58: "help contains incorect path"). The file name of the executable is
+ * the stable part of that path.
+ * @return the file name of the executable (the application name when the
+ *         first argument of the command line is empty).
+ */
+QString programFileName() {
+    const QStringList arguments = QCoreApplication::arguments();
+    if (!arguments.isEmpty()) {
+        const QString fileName = QFileInfo(arguments.first()).fileName();
+        if (!fileName.isEmpty()) {
+            return fileName;
+        }
+    }
+
+    return QCoreApplication::applicationName();
+}
+
+/**
+ * @brief helpTextWithStableUsageLine the help text of the parser with the
+ * usage line rebuilt from the file name of the executable (see
+ * programFileName()): the usage line of the Qt help text carries the path
+ * the program was started with, which is the temporary mount path of the
+ * AppImage runtime instead of the name of the agent.
+ * @param parser the parser the help text is generated from
+ * @return the help text with the stable usage line
+ */
+QString helpTextWithStableUsageLine(const QCommandLineParser &parser) {
+    QString helpText = parser.helpText();
+
+    const int usageLineEnd = helpText.indexOf(QLatin1Char('\n'));
+    if (usageLineEnd >= 0 && helpText.startsWith(QLatin1String("Usage:"))) {
+        helpText.replace(0, usageLineEnd,
+                         QStringLiteral("Usage: %1 [options]").arg(programFileName()));
+    }
+
+    return helpText;
+}
+
+/**
+ * @brief modelServiceUrl builds the URL of the model service of the manual
+ * mode from the -host and -port options of the agent
+ *
+ * The -host option takes a host or an http(s) URL, the -port option the port
+ * of the service (a port without a host is the service of the local host).
+ * The port of the option replaces the port the host address carries, so
+ * "-host http://my-host -port 9931" and "-host http://my-host:9931" build
+ * the same URL of the service.
+ * @param host the address of the model service (a host or an http(s) URL)
+ * @param port the port of the model service (may be empty)
+ * @return the URL of the model service
+ */
+QString modelServiceUrl(const QString &host, const QString &port) {
+    QString url = host.trimmed();
+    if (url.isEmpty()) {
+        // the port of a service of the local host
+        url = QStringLiteral("127.0.0.1");
+    }
+
+    if (!url.contains(QStringLiteral("://"))) {
+        url = QStringLiteral("http://") + url;
+    }
+
+    while (url.endsWith(QLatin1Char('/'))) {
+        url.chop(1);
+    }
+
+    const QString portText = port.trimmed();
+    if (!portText.isEmpty()) {
+        const int schemeEnd = url.indexOf(QStringLiteral("://")) + 3;
+        const int lastColon = url.lastIndexOf(QLatin1Char(':'));
+        const QString existingPort = url.mid(lastColon + 1);
+
+        bool portIsNumber = !existingPort.isEmpty();
+        for (const QChar &character : existingPort) {
+            portIsNumber &= character.isDigit();
+        }
+
+        if (lastColon >= schemeEnd && portIsNumber) {
+            url.chop(existingPort.size() + 1); // the port of the option replaces it
+        }
+
+        url += QLatin1Char(':') + portText;
+    }
+
+    return url;
 }
 
 /**
@@ -175,23 +302,45 @@ int main(int argc, char *argv[]) {
     // exits the application. The help request is checked before the Config
     // parse: the help text is generated with the Qt
     // QCommandLineParser::helpText method from the agent options and the
-    // base options of the Params class, like the QuasarApp library does in
-    // its Params::getHelp method, but without the value read of the flag
-    // help option (the Qt library prints a warning for it). The QuasarApp
-    // single dash form ("-h") and the standard Qt double dash form
-    // ("--help") both work.
+    // base options of the application (the baseOptions() function, the
+    // corrected definitions of the -verbose and the -fileLog options of the
+    // Params class), with the usage line rebuilt from the file name of the
+    // executable (the Qt help text carries the path the program was started
+    // with, which is the temporary mount path inside the AppImage package),
+    // like the QuasarApp library does in its Params::getHelp method, but
+    // without the value read of the flag help option (the Qt library prints
+    // a warning for it). The QuasarApp single dash form ("-h") and the
+    // standard Qt double dash form ("--help") both work.
     if (isHelpRequested()) {
         QList<QCommandLineOption> helpOptions = agentOptions();
-        helpOptions.append(Params::availableArguments());
+        helpOptions.append(baseOptions());
 
         QCommandLineParser helpParser;
         helpParser.addOptions(helpOptions);
 
         std::cout << QCoreApplication::applicationName().toStdString() << ' '
                   << QCoreApplication::applicationVersion().toStdString() << std::endl;
-        std::cout << helpParser.helpText().toStdString() << std::endl;
+        std::cout << helpTextWithStableUsageLine(helpParser).toStdString() << std::endl;
         return 0;
     }
+
+    // The Params class of the QuasarApp library prints the table of the
+    // working options of the command line with the qDebug messages on every
+    // successful parse, before the QALogger installs the message handler
+    // that filters the debug messages by the -verbose level: the Qt message
+    // handler is lowered to the warning level here (the debug messages are
+    // dropped, every other message is printed), so the debug table of the
+    // library does not pollute the output of the run. The QALogger
+    // replaces the handler right after the command line was parsed, and
+    // the -verbose 3 level prints the debug messages of the run again.
+    qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &context,
+                              const QString &message) {
+        if (type == QtDebugMsg) {
+            return;
+        }
+
+        std::cerr << qFormatLogMessage(type, context, message).toStdString() << std::endl;
+    });
 
     // The command line is validated before the Config parse: the Params
     // class of the QuasarApp library parses the command line as a whole, so
@@ -208,13 +357,50 @@ int main(int argc, char *argv[]) {
     // options as the Config parse below, the Params class appends its base
     // options itself) and reports the unknown options (the Params class
     // prints them) with the help hint and a failed exit code instead of the
-    // ignored-value chain.
-    if (!Params::parseParams(QCoreApplication::arguments(), agentOptions(), {})) {
+    // ignored-value chain. The call takes the arguments of the command line
+    // without the executable name (the QStringList overload of the
+    // parseParams method expects the arguments without the executable name,
+    // the Params class prepends the placeholder of it itself), so the
+    // executable name is not collected as a positional argument of the run.
+    if (!Params::parseParams(QCoreApplication::arguments().mid(1), agentOptions(), {})) {
         std::cerr << "The command line was not parsed. Run '"
                   << QCoreApplication::applicationName().toStdString()
                   << " -h' for the list of the available options." << std::endl;
         return 1;
     }
+
+    // The manual mode of the model service (-host/-port): the address of an
+    // already running llama.cpp service (or of any other OpenAI compatible
+    // model server) is taken with the -host and -port options of the agent
+    // (the review of EndrII on PR #58: the command of the usage guide
+    // carries the --host, --port and -m flags of the model service of the
+    // user). The port of the service is validated here, so a bad option
+    // value is reported with the name of the option instead of a failed
+    // connection of the plugin below (the URL of the service is checked by
+    // the plugin at the connection time).
+    const QString serviceHost = Params::getArg(QStringLiteral("host")).trimmed();
+    const QString servicePort = Params::getArg(QStringLiteral("port")).trimmed();
+    if (!servicePort.isEmpty()) {
+        bool portIsNumber = false;
+        const int portNumber = servicePort.toInt(&portIsNumber);
+        if (!portIsNumber || portNumber < 1 || portNumber > 65535) {
+            std::cerr << "The -port option value '" << servicePort.toStdString()
+                      << "' is not a valid port number (1 - 65535). The agent was not started."
+                      << std::endl;
+            return 1;
+        }
+    }
+
+    // The QALogger installs the Qt message handler that writes the
+    // messages to the log file (when the -fileLog option is set) and
+    // filters them by the -verbose level. It is initialized after the
+    // command line was parsed (the validation parse above filled the
+    // values of the -verbose and -fileLog options) and before the Config
+    // parse below, so the debug table of the Params class of the Config
+    // parse is filtered by the -verbose level as well (the -verbose 3
+    // level prints it).
+    QALogger logger;
+    logger.init();
 
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
@@ -231,13 +417,6 @@ int main(int argc, char *argv[]) {
     auto *config = new Config(argc, const_cast<const char **>(argv), agentOptions());
     QuasarAppUtils::ISettings::initService(std::unique_ptr<QuasarAppUtils::ISettings>(config));
 
-    // The QALogger installs the Qt message handler that writes the
-    // messages to the log file (when the -fileLog option is set) and
-    // filters them by the -verbose level. It must be initialized after
-    // the command line was parsed.
-    QALogger logger;
-    logger.init();
-
     if (!MrSpawner::init()) {
         qCritical() << "The MrSpawner core module was not initialized";
         return 1;
@@ -248,6 +427,28 @@ int main(int argc, char *argv[]) {
     const QString model = config->getStrValue("model");
 
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
+
+    // The manual mode of the model service (-host/-port): the URL of the
+    // running service is injected into the configuration service with the
+    // Manual save mode: the LlamaCpp plugin reads the llamaCppMode and the
+    // llamaCppUrl settings from the configuration service and connects to
+    // the service of the user instead of installing a runtime and starting
+    // its own model server (the manual mode use case of the usage document).
+    // The Manual save mode keeps the injected settings in the memory of the
+    // run only - a command line option never rewrites the configuration
+    // file of the user, the next run without the -host option runs in the
+    // default mode of the plugin again.
+    if (!serviceHost.isEmpty() || !servicePort.isEmpty()) {
+        const QString serviceUrl = modelServiceUrl(serviceHost, servicePort);
+
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+        config->setStrValue(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
+        config->setStrValue(QStringLiteral("llamaCppUrl"), serviceUrl);
+
+        qInfo().noquote() << QStringLiteral("The agent uses the model service at %1 "
+                                            "(the manual mode of the LlamaCpp plugin).")
+                                 .arg(serviceUrl);
+    }
 
     // The tool system of the agent: the tool manager is the registry and
     // the executor of the agent tools, the plugin manager loads the

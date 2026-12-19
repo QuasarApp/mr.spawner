@@ -106,6 +106,18 @@ llamaCppMaxTokens=512
     -task "What is 2 + 2? Answer with the number only." -maxIterations 4
 ```
 
+The same mode is available from the command line of the agent with the `-host`
+and `-port` options (the address of the service) and the `-m` option (the
+model of it): the agent injects the manual mode with the address of the
+service into its configuration for the run (the command line options of the
+agent are documented in [usage.md](../usage.md)):
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop \
+    -host 127.0.0.1 -port 8080 -m qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
 The use case of the whole agent run with this mode is documented in
 [usage.md](../usage.md) (the manual mode use case).
 

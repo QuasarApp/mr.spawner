@@ -34,13 +34,20 @@ mrspawner [options]
   -agent <name>          the agent that must be run (the name of the plugin
                          that provides the agent, e.g. agent_loop)
   -task <text>           the task the agent works on
-  -model <name>          the AI model the agent uses (the path of the .gguf
+  -m, -model <name>      the AI model the agent uses (the path of the .gguf
                          model file of the llama.cpp protocol)
   -maxIterations <count> the maximum number of the decision steps of one task
                          run (below 1: the unlimited default of the agent)
   -skillsPath <path>     the directory with the additional agent skills
   -mcpServersPath <path> the MCP server configuration of the McpServers plugin
+  -host <address>        the address of an already running model service (a
+                         host or an http(s) URL): the agent connects to that
+                         service (the manual mode of the LlamaCpp plugin,
+                         the use case of section 5)
+  -port <port>           the port of the model service of the -host option
   -h, -help              the help message
+  -verbose <level>       the verbose level of the debug log of the run
+  -fileLog <path>        the path of the log file of the run
 ```
 
 The QuasarApp library adds the two base options of every console application of
@@ -54,13 +61,18 @@ the priority: **command line > configuration file > default value**.
 The command line is validated before the configuration is parsed: an unknown
 option aborts the run with an error that lists the unknown options and the
 help hint (the exit code 1, the agent is not started) - a valid option of the
-command line is never silently dropped together with an unknown one. The
-`--host`, `--port` and `-m` flags of the `llama-server` command of the use
-cases below are the flags of the model server program of the user, they are
-NOT options of the `mrspawner` agent: the agent takes only the options listed
-above and it learns the address of a running model service with the
-`llamaCppUrl` setting of the configuration file (the manual mode use case of
-section 5).
+command line is never silently dropped together with an unknown one.
+
+The `-host`, `-port` and `-m` options take the address and the model of an
+**already running** model service (the manual mode use case of section 5):
+they are the flags the user knows from the `llama-server` program of llama.cpp,
+but here they are options of the `mrspawner` agent - the agent does not run the
+`llama-server` program, it connects to the service that the user started.
+Every other flag of the `llama-server` program is NOT an option of the agent,
+and the full configuration of the plugin (the API token of a protected service,
+the token bound of the answers, ...) is available with the `llamaCpp*` settings
+of the configuration file
+([plugins/llama_cpp.md](plugins/llama_cpp.md)).
 
 ## 3. The start up report of the agent
 
@@ -124,25 +136,47 @@ the managed server, the backend of the release archive, ...) is documented in
 
 The agent does not have to install and start the model server itself: an
 **already running llama.cpp service** (or any other OpenAI compatible model
-server) is used with the **manual** mode of the plugin. In this mode the plugin
-installs nothing, starts nothing and stops nothing - it health checks the
-service of the user and queries it:
-
-The `llama-server` line of step 1 below is the model server program of the
-user: its `--host`, `--port` and `-m` flags are NOT options of the `mrspawner`
-agent (the agent takes only the options of section 2, and an unknown option
-aborts the run with an error - see section 2). The agent learns the address of
-the running service with the `llamaCppUrl` setting of step 2. The distribution
-packages of the agent (the AppImage, the zip, the deb and the installers of the
-`deploy` target) carry the LlamaCpp plugin, so this use case works with the
-downloaded package as well.
+server) is used with the **manual** mode of the plugin. The agent takes the
+address of the service with its own `-host` and `-port` options (and the model
+of it with `-m`): in this mode the plugin installs nothing, starts nothing and
+stops nothing - it health checks the service of the user and queries it:
 
 ```sh
-# 1. Start the model server yourself (the llama.cpp server of the user).
+# 1. Start the model server yourself (the llama.cpp server of the user; the
+#    --host, --port and -m flags of this line are the flags of the
+#    llama-server program, not options of the agent).
 llama-server --host 127.0.0.1 --port 8080 -m qwen2.5-1.5b-instruct-q4_k_m.gguf
 
-# 2. Tell the agent to use the running service with the configuration file of
-#    the application (the [General] section):
+# 2. Run the agent with the running service: the -host and -port options of
+#    the agent take the address of that service, the -m option the model of it.
+./src/mrspawner/mrspawner -agent agent_loop \
+    -host 127.0.0.1 -port 8080 \
+    -m qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only." \
+    -maxIterations 4
+```
+
+The `-host` option takes a host or an http(s) URL (`-host http://127.0.0.1`
+works as well), the `-port` option the port of the service (without it the
+address carries its own port; a port without a host is the service of the
+local host). The command line options of the manual mode are transient: they
+are not written into the configuration file of the user, the next run without
+the `-host` option runs in the default mode of the plugin again.
+
+The distribution packages of the agent (the AppImage, the zip, the deb and
+the installers of the `deploy` target) carry the LlamaCpp plugin, so this
+use case works with the downloaded package as well:
+
+```sh
+./mrspawner_<version>_Linux_x86_64.AppImage -agent agent_loop \
+    -host 127.0.0.1 -port 8080 -m <model> \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+The same configuration can be saved in the configuration file of the
+application instead of the command line (the `[General]` section):
+
+```ini
 #    ~/.config/QuasarApp/MrSpawner.ini
 [General]
 llamaCppMode=manual
@@ -150,19 +184,10 @@ llamaCppUrl=http://127.0.0.1:8080
 llamaCppMaxTokens=512
 ```
 
-```sh
-# 3. Run the agent with the running service: the agent installs no runtime and
-#    starts no server, it only connects to the service of the user.
-cd build
-./src/mrspawner/mrspawner -agent agent_loop \
-    -task "What is 2 + 2? Answer with the number only." \
-    -maxIterations 4
-```
-
-The model of the running service can be selected with the `-model` option of
-the agent, and a service that protects its endpoint with an API token is used
-with the `llamaCppToken` setting (the plugin sends it as the `Authorization:
-Bearer` header of the model queries):
+The model of the running service can be selected with the `-m`/`-model` option
+of the agent, and a service that protects its endpoint with an API token is
+used with the `llamaCppToken` setting (the plugin sends it as the
+`Authorization: Bearer` header of the model queries):
 
 ```ini
 [General]
@@ -266,6 +291,7 @@ server).
 | Exit code | Meaning |
 |-----------|---------|
 | 1 | The command line carries an unknown option: the run is not started (the error lists the unknown options and the help hint). |
+| 1 | The `-port` option carries a value that is not a port number (1 - 65535): the run is not started. |
 | 0 | The agent completed the task (the answer of the model is in the log). |
 | 0 | No `-agent` option was given: the agent was not started (a warning). |
 | 1 | The task failed, was cancelled or the agent could not be started. |
