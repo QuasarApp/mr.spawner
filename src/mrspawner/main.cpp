@@ -193,6 +193,29 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
+    // The command line is validated before the Config parse: the Params
+    // class of the QuasarApp library parses the command line as a whole, so
+    // a single unknown option makes the parse of the Config fail and the
+    // Config then ignores EVERY command-line value (the "The command-line
+    // values will be ignored." warning). A valid option of the command line
+    // is lost together with the unknown one that way and the run ends with
+    // the misleading "The agent name was not provided" warning although the
+    // agent was named on the command line (the review of EndrII on PR #58:
+    // the command of the usage guide carries the --host, --port and -m flags
+    // of the llama.cpp server of the user, which are not options of the
+    // agent). The validation call parses the command line with the options
+    // of the agent and the base options of the Params class (the same
+    // options as the Config parse below, the Params class appends its base
+    // options itself) and reports the unknown options (the Params class
+    // prints them) with the help hint and a failed exit code instead of the
+    // ignored-value chain.
+    if (!Params::parseParams(QCoreApplication::arguments(), agentOptions(), {})) {
+        std::cerr << "The command line was not parsed. Run '"
+                  << QCoreApplication::applicationName().toStdString()
+                  << " -h' for the list of the available options." << std::endl;
+        return 1;
+    }
+
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
     // Params class) once and resolves the value of a setting with the

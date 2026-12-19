@@ -51,6 +51,17 @@ Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.
 
+The command line is validated before the configuration is parsed: an unknown
+option aborts the run with an error that lists the unknown options and the
+help hint (the exit code 1, the agent is not started) - a valid option of the
+command line is never silently dropped together with an unknown one. The
+`--host`, `--port` and `-m` flags of the `llama-server` command of the use
+cases below are the flags of the model server program of the user, they are
+NOT options of the `mrspawner` agent: the agent takes only the options listed
+above and it learns the address of a running model service with the
+`llamaCppUrl` setting of the configuration file (the manual mode use case of
+section 5).
+
 ## 3. The start up report of the agent
 
 The agent lists the registries it loaded at the start up - one entry per line:
@@ -116,6 +127,15 @@ The agent does not have to install and start the model server itself: an
 server) is used with the **manual** mode of the plugin. In this mode the plugin
 installs nothing, starts nothing and stops nothing - it health checks the
 service of the user and queries it:
+
+The `llama-server` line of step 1 below is the model server program of the
+user: its `--host`, `--port` and `-m` flags are NOT options of the `mrspawner`
+agent (the agent takes only the options of section 2, and an unknown option
+aborts the run with an error - see section 2). The agent learns the address of
+the running service with the `llamaCppUrl` setting of step 2. The distribution
+packages of the agent (the AppImage, the zip, the deb and the installers of the
+`deploy` target) carry the LlamaCpp plugin, so this use case works with the
+downloaded package as well.
 
 ```sh
 # 1. Start the model server yourself (the llama.cpp server of the user).
@@ -245,6 +265,7 @@ server).
 
 | Exit code | Meaning |
 |-----------|---------|
+| 1 | The command line carries an unknown option: the run is not started (the error lists the unknown options and the help hint). |
 | 0 | The agent completed the task (the answer of the model is in the log). |
 | 0 | No `-agent` option was given: the agent was not started (a warning). |
 | 1 | The task failed, was cancelled or the agent could not be started. |

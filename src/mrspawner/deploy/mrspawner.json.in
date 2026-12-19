@@ -21,7 +21,11 @@
         "plugins/mrspawner-mcpservers",
         "plugins/mrspawner-mcpservers.dll",
         "plugins/libmrspawner-mcpservers.so",
-        "plugins/libmrspawner-mcpservers.dylib"
+        "plugins/libmrspawner-mcpservers.dylib",
+        "plugins/mrspawner-llamacpp",
+        "plugins/mrspawner-llamacpp.dll",
+        "plugins/libmrspawner-llamacpp.so",
+        "plugins/libmrspawner-llamacpp.dylib"
     ],
     "name": "mrspawner",
     "publisher": "QuasarApp group",
