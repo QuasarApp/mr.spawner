@@ -274,3 +274,15 @@ scripts/smoke-test.sh
 The `Agent smoke test` workflow (`.github/workflows/smoke-test.yml`) runs the
 same script on the Linux runner for every pull request and nightly, and uploads
 the log of the run as its artifact.
+
+The script verifies the exit code of the executable, the completed state of the
+agent loop, the answer of the model and the clean shutdown of the plugins: the
+expected answer (`MRSPAWNER_SMOKE_EXPECT`, the `4` by default) is matched in
+the answer lines of the log only (`The answer of the agent: ...`), because the
+whole log carries the same text in other lines as well (the `q4_k_m`
+quantization of the model file name).
+
+The script runs on Linux and on macOS: the parallel job count of the build is
+taken from `nproc` or from the POSIX `getconf _NPROCESSORS_ONLN`, and the bound
+of the run from `timeout` or from the Homebrew `gtimeout` - a host without one
+of them builds and runs unbounded instead of failing on a missing tool.

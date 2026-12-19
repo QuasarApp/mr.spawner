@@ -54,6 +54,12 @@
 #                               (default: 900)
 #   CMAKE_PREFIX_PATH           the Qt installation of the build
 #   QT_QMAKE_EXECUTABLE         the qmake of the Qt installation
+#
+# The script runs on Linux and on macOS: the parallel job count of the build
+# is taken from `nproc` or from the POSIX `getconf _NPROCESSORS_ONLN` and the
+# bound of the agent run from `timeout` or from the Homebrew `gtimeout` (both
+# of them optional - a host without them builds and runs unbounded instead of
+# failing with the exit code 127 of a missing tool).
 
 set -euo pipefail
 
@@ -87,6 +93,47 @@ fail() {
     exit 1
 }
 
+# The number of the parallel build jobs: `nproc` is a GNU coreutils tool that
+# stock macOS does not ship, `getconf _NPROCESSORS_ONLN` is POSIX and reports
+# the same count on Linux and on macOS. An empty result means that no tool is
+# available and the build runs with the default job count of CMake.
+cpuJobs() {
+    if command -v nproc > /dev/null 2>&1; then
+        nproc
+        return 0
+    fi
+
+    if command -v getconf > /dev/null 2>&1; then
+        local jobs
+        jobs="$(getconf _NPROCESSORS_ONLN 2> /dev/null)" || return 1
+        case "${jobs}" in
+            '' | *[!0-9]*) return 1 ;;
+        esac
+        echo "${jobs}"
+    fi
+}
+
+# The tool of the run bound: `timeout` is a GNU coreutils tool that stock
+# macOS does not ship, the Homebrew coreutils formula installs it there as
+# `gtimeout`. An empty result means that no tool is available and the agent
+# run is not bounded by the script (the bound of the CI job applies).
+runTimeoutCommand() {
+    if command -v timeout > /dev/null 2>&1; then
+        echo "timeout"
+        return 0
+    fi
+
+    if command -v gtimeout > /dev/null 2>&1; then
+        echo "gtimeout"
+        return 0
+    fi
+
+    return 1
+}
+
+JOBS="$(cpuJobs || true)"
+RUN_TIMEOUT_COMMAND="$(runTimeoutCommand || true)"
+
 mkdir -p "${WORK_DIR}"
 : > "${LOG_FILE}"
 
@@ -101,7 +148,13 @@ if [ ! -x "${MRSPAWNER}" ]; then
         ${CMAKE_PREFIX_PATH:+-DCMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH}"} \
         ${QT_QMAKE_EXECUTABLE:+-DQT_QMAKE_EXECUTABLE="${QT_QMAKE_EXECUTABLE}"} \
         >> "${LOG_FILE}" 2>&1
-    cmake --build "${BUILD_DIR}" --config Release --parallel "$(nproc)" >> "${LOG_FILE}" 2>&1
+    if [ -n "${JOBS}" ]; then
+        cmake --build "${BUILD_DIR}" --config Release --parallel "${JOBS}" >> "${LOG_FILE}" 2>&1
+    else
+        # No `nproc` and no `getconf` on this host: the build runs with the
+        # default job count of CMake instead of failing on a missing tool.
+        cmake --build "${BUILD_DIR}" --config Release >> "${LOG_FILE}" 2>&1
+    fi
 fi
 
 [ -x "${MRSPAWNER}" ] || fail "The mrspawner executable was not built (${MRSPAWNER})"
@@ -147,13 +200,28 @@ mkdir -p "${CONFIG_DIR}/QuasarApp"
 log "The agent ${AGENT} runs the task: ${TASK}"
 RUN_EXIT=0
 (
-    cd "${BUILD_DIR}" && \
-    XDG_CONFIG_HOME="${CONFIG_DIR}" \
-    timeout "${RUN_TIMEOUT}" "${MRSPAWNER}" \
-        -agent "${AGENT}" \
-        -model "${MODEL_FILE}" \
-        -task "${TASK}" \
-        -maxIterations 4
+    cd "${BUILD_DIR}" || exit 1
+    export XDG_CONFIG_HOME="${CONFIG_DIR}"
+
+    if [ -n "${RUN_TIMEOUT_COMMAND}" ]; then
+        # The run is bounded (the exit code 124 of `timeout`/`gtimeout` is the
+        # "did not finish in time" case of the verification below).
+        "${RUN_TIMEOUT_COMMAND}" "${RUN_TIMEOUT}" "${MRSPAWNER}" \
+            -agent "${AGENT}" \
+            -model "${MODEL_FILE}" \
+            -task "${TASK}" \
+            -maxIterations 4
+    else
+        # No `timeout` and no `gtimeout` on this host (stock macOS): the run
+        # is not bounded by the script instead of failing with the exit code
+        # 127 of a missing tool.
+        log "No timeout tool is available, the agent run is not bounded"
+        "${MRSPAWNER}" \
+            -agent "${AGENT}" \
+            -model "${MODEL_FILE}" \
+            -task "${TASK}" \
+            -maxIterations 4
+    fi
 ) >> "${LOG_FILE}" 2>&1 || RUN_EXIT=$?
 
 log "The mrspawner executable exited with the code ${RUN_EXIT}"
@@ -170,11 +238,20 @@ fi
 grep -q "agent completed the task" "${LOG_FILE}" \
     || fail "The agent loop did not report the completed state"
 
-grep -q "The answer of the agent:" "${LOG_FILE}" \
-    || fail "The agent reported no answer of the model"
+# The expected answer is searched in the ANSWER LINES of the log only: the
+# whole log carries the expected text of other lines as well (the `q4_k_m`
+# quantization of the model file name, the `6 plugin(s)` start up report of
+# the plugins), so a `grep` of the whole log passes even when the model never
+# answered the task - the default expected text is a single `4`.
+ANSWER_LINES="$(grep "The answer of the agent:" "${LOG_FILE}" || true)"
 
-grep -Fq "${EXPECT}" "${LOG_FILE}" \
-    || fail "The log does not contain the expected answer text '${EXPECT}'"
+if [ -z "${ANSWER_LINES}" ]; then
+    fail "The agent reported no answer of the model"
+fi
+
+if ! printf '%s\n' "${ANSWER_LINES}" | grep -Fq "${EXPECT}"; then
+    fail "The answer of the agent does not contain the expected text '${EXPECT}' (${ANSWER_LINES})"
+fi
 
 # The shutdown of the agent is clean when no plugin leaves its process behind:
 # the Qt message handler reports a QProcess that is destroyed while its process
