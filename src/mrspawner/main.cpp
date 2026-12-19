@@ -7,9 +7,16 @@
 
 #include "Core/core.h"
 #include "Core/mcpservermanager.h"
+#include "Core/networkprotocolmanager.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 #include "Core/toolskillmanager.h"
+
+#include "Interfaces/IAgent.h"
+#include "Interfaces/IAgentProvider.h"
+#include "Interfaces/IPlugin.h"
+#include "Interfaces/INetworkProtocol.h"
+#include "Interfaces/ToolResult.h"
 
 #include "Params/params.h"
 #include "Settings/config.h"
@@ -19,6 +26,7 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QHash>
 #include <QList>
 #include <QSharedPointer>
 #include <QStringList>
@@ -42,8 +50,15 @@ namespace {
  */
 QList<QCommandLineOption> agentOptions() {
     return {
-        QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
+        QCommandLineOption("agent", "The name of the agent that must be run (the name of the "
+                                    "plugin that provides the agent).", "name"),
+        QCommandLineOption("task", "The task the agent works on. The agent runs the task with "
+                                   "the state -> decision -> tool call -> observation cycle and "
+                                   "prints the final answer of the model.", "text"),
         QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption("maxIterations", "The maximum number of the decision steps of one task "
+                                            "run (a value below 1 keeps the default of the agent, "
+                                            "which is unlimited).", "count"),
         QCommandLineOption("skillsPath", "The directory with the additional agent skills "
                                          "(the md files of the PromptBasedSkills plugin and "
                                          "the binary skill directories of the BinarySkills plugin).", "path"),
@@ -79,6 +94,75 @@ bool isHelpRequested() {
     return false;
 }
 
+/**
+ * @brief logRegistry prints one registry of the agent (the loaded plugins,
+ * the registered tools, ...) with one entry per line.
+ *
+ * The start up report lists the registries of the agent line by line and
+ * does not stream the containers into a single message: a report that
+ * prints the whole QList of the plugins, of the tools, of the skills and
+ * of the MCP servers into one qInfo message is an excessively long string
+ * that can not be read in a terminal and can not be read line by line in
+ * a log file (issue #55).
+ * @param title the title of the registry without its list separator, e.g.
+ *        "The plugin manager loaded 3 plugin(s)"
+ * @param entries the entries of the registry, printed one per line
+ */
+void logRegistry(const QString &title, const QStringList &entries) {
+    if (entries.isEmpty()) {
+        qInfo().noquote() << QStringLiteral("%1: none").arg(title);
+        return;
+    }
+
+    qInfo().noquote() << QStringLiteral("%1:").arg(title);
+    for (const QString &entry : entries) {
+        qInfo().noquote() << QStringLiteral("    - %1").arg(entry);
+    }
+}
+
+/**
+ * @brief agentStateName the display name of an agent loop state
+ * @param state the state of the agent loop
+ * @return the state name used in the messages of the agent run
+ */
+QString agentStateName(MrSpawner::AgentState state) {
+    switch (state) {
+    case MrSpawner::AgentState::Idle:
+        return QStringLiteral("Idle");
+    case MrSpawner::AgentState::Thinking:
+        return QStringLiteral("Thinking");
+    case MrSpawner::AgentState::Acting:
+        return QStringLiteral("Acting");
+    case MrSpawner::AgentState::Observing:
+        return QStringLiteral("Observing");
+    case MrSpawner::AgentState::Completed:
+        return QStringLiteral("Completed");
+    case MrSpawner::AgentState::Failed:
+        return QStringLiteral("Failed");
+    case MrSpawner::AgentState::Cancelled:
+        return QStringLiteral("Cancelled");
+    }
+
+    return QStringLiteral("Unknown");
+}
+
+/**
+ * @brief agentOfPlugin returns the agent an agent provider plugin provides
+ * @param plugin the loaded plugin of the registry
+ * @return the agent of the IAgentProvider interface of the plugin or a
+ *         null smart pointer when the plugin provides no agent
+ */
+QSharedPointer<MrSpawner::IAgent> agentOfPlugin(const QSharedPointer<MrSpawner::IPlugin> &plugin) {
+    // The agent provider interface of the plugin is taken with the object
+    // cast of the Qt smart pointer system (QSharedPointer::objectCast()).
+    const QSharedPointer<MrSpawner::IAgentProvider> provider = plugin.objectCast<MrSpawner::IAgentProvider>();
+    if (provider.isNull()) {
+        return QSharedPointer<MrSpawner::IAgent>();
+    }
+
+    return provider->agent();
+}
+
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -109,6 +193,29 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
+    // The command line is validated before the Config parse: the Params
+    // class of the QuasarApp library parses the command line as a whole, so
+    // a single unknown option makes the parse of the Config fail and the
+    // Config then ignores EVERY command-line value (the "The command-line
+    // values will be ignored." warning). A valid option of the command line
+    // is lost together with the unknown one that way and the run ends with
+    // the misleading "The agent name was not provided" warning although the
+    // agent was named on the command line (the review of EndrII on PR #58:
+    // the command of the usage guide carries the --host, --port and -m flags
+    // of the llama.cpp server of the user, which are not options of the
+    // agent). The validation call parses the command line with the options
+    // of the agent and the base options of the Params class (the same
+    // options as the Config parse below, the Params class appends its base
+    // options itself) and reports the unknown options (the Params class
+    // prints them) with the help hint and a failed exit code instead of the
+    // ignored-value chain.
+    if (!Params::parseParams(QCoreApplication::arguments(), agentOptions(), {})) {
+        std::cerr << "The command line was not parsed. Run '"
+                  << QCoreApplication::applicationName().toStdString()
+                  << " -h' for the list of the available options." << std::endl;
+        return 1;
+    }
+
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
     // Params class) once and resolves the value of a setting with the
@@ -137,6 +244,7 @@ int main(int argc, char *argv[]) {
     }
 
     const QString agent = config->getStrValue("agent");
+    const QString task = config->getStrValue("task");
     const QString model = config->getStrValue("model");
 
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
@@ -161,6 +269,14 @@ int main(int argc, char *argv[]) {
             QSharedPointer<MrSpawner::ToolSkillManager>::create();
     const QSharedPointer<MrSpawner::McpServerManager> mcpServerManager =
             QSharedPointer<MrSpawner::McpServerManager>::create();
+    // The network protocol manager is the registry of the model protocols
+    // of the agent: the protocol plugins (the LlamaCpp plugin provides the
+    // llama.cpp protocol) register their protocols with it and the agents
+    // they provide query their AI model through the default protocol of
+    // the manager (the plugin manager connects the protocol manager with
+    // the agents it takes over from the agent provider plugins).
+    const QSharedPointer<MrSpawner::NetworkProtocolManager> protocolManager =
+            QSharedPointer<MrSpawner::NetworkProtocolManager>::create();
     MrSpawner::PluginManager pluginManager;
     pluginManager.setToolManager(toolManager);
     pluginManager.setSkillManager(skillManager);
@@ -170,6 +286,7 @@ int main(int argc, char *argv[]) {
     // registered with the tool manager through it.
     pluginManager.setMcpServerManager(mcpServerManager);
     mcpServerManager->setToolManager(toolManager);
+    pluginManager.setNetworkProtocolManager(protocolManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -181,13 +298,25 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
-            << "the tool manager registered" << toolManager->tools().size() << "tool(s):"
-            << toolManager->tools()
-            << "the skill manager registered" << skillManager->skills().size() << "skill(s):"
-            << skillManager->skills()
-            << "the MCP server manager registered" << mcpServerManager->servers().size() << "MCP server(s):"
-            << mcpServerManager->servers();
+    // The start up report of the agent: every registry of the agent is
+    // printed with one entry per line (issue #55) - the streamed containers
+    // of a single message are replaced by the logRegistry() list of every
+    // registry.
+    logRegistry(QStringLiteral("The plugin manager loaded %1 plugin(s)")
+                        .arg(pluginManager.plugins().size()),
+                pluginManager.plugins());
+    logRegistry(QStringLiteral("The tool manager registered %1 tool(s)")
+                        .arg(toolManager->tools().size()),
+                toolManager->tools());
+    logRegistry(QStringLiteral("The skill manager registered %1 skill(s)")
+                        .arg(skillManager->skills().size()),
+                skillManager->skills());
+    logRegistry(QStringLiteral("The MCP server manager registered %1 MCP server(s)")
+                        .arg(mcpServerManager->servers().size()),
+                mcpServerManager->servers());
+    logRegistry(QStringLiteral("The protocol manager registered %1 protocol(s)")
+                        .arg(protocolManager->protocols().size()),
+                protocolManager->protocols());
 
     // The plugins of the agent can defer the start up work that needs the
     // event loop of the host application: the McpServers plugin connects the
@@ -207,19 +336,122 @@ int main(int argc, char *argv[]) {
 
     // The agent functionality is provided by the agent plugins (the
     // AgentLoop plugin implements the IAgentProvider interface): the
-    // plugin manager provides the agents of the agent loop.
-    if (!pluginManager.agents().isEmpty()) {
-        qInfo() << "The plugin manager provides" << pluginManager.agents().size()
-                << "agent(s) (the agent loop plugins).";
+    // plugin manager provides the agents of the agent loop. The agent of
+    // the run is the agent of the plugin that is named with the -agent
+    // option, so the agents are collected with the names of the plugins
+    // that provide them.
+    QHash<QString, QSharedPointer<MrSpawner::IAgent>> providedAgents;
+    for (const QString &pluginName : pluginManager.plugins()) {
+        const QSharedPointer<MrSpawner::IAgent> providedAgent = agentOfPlugin(pluginManager.plugin(pluginName));
+        if (!providedAgent.isNull()) {
+            providedAgents.insert(pluginName, providedAgent);
+        }
+    }
+
+    if (!providedAgents.isEmpty()) {
+        logRegistry(QStringLiteral("The plugin manager provides %1 agent(s)")
+                            .arg(providedAgents.size()),
+                    providedAgents.keys());
     }
 
     if (agent.isEmpty()) {
-        qWarning() << "The agent name was not provided (the -agent option). "
-                     "The agent was not started.";
-    } else {
-        qInfo() << "The" << agent << "agent was started with the"
-                << (model.isEmpty() ? QStringLiteral("default") : model) << "model.";
+        qWarning().noquote() << QStringLiteral("The agent name was not provided (the -agent option). "
+                                                "The agent was not started.");
+        return 0;
     }
 
-    return 0;
+    const QSharedPointer<MrSpawner::IAgent> selectedAgent = providedAgents.value(agent);
+    if (selectedAgent.isNull()) {
+        qWarning().noquote() << QStringLiteral("The agent '%1' is not provided by the loaded plugins. "
+                                                "The agents of the plugin manager are: %2")
+                                     .arg(agent, providedAgents.keys().join(QStringLiteral(", ")));
+        return 1;
+    }
+
+    if (task.isEmpty()) {
+        qWarning().noquote() << QStringLiteral("The task was not provided (the -task option). "
+                                                "The agent '%1' was not started.").arg(agent);
+        return 1;
+    }
+
+    // The model connection of the agent: the default protocol of the
+    // protocol manager connects to the model provider before the task runs
+    // (the llama.cpp protocol of the LlamaCpp plugin installs the llama.cpp
+    // runtime and starts the local model server in its auto mode) and it
+    // selects the model of the -model option. The connection of the
+    // protocol is NOT part of the agent loop: the loop queries the model
+    // and expects a connected protocol.
+    const QSharedPointer<MrSpawner::INetworkProtocol> modelProtocol = protocolManager->defaultProtocol();
+    if (modelProtocol.isNull()) {
+        qWarning().noquote() << QStringLiteral("The protocol manager registered no model protocol: "
+                                                "the agent '%1' has no model connection.").arg(agent);
+        return 1;
+    }
+
+    if (!model.isEmpty() && !modelProtocol->selectModel(model)) {
+        // The model selection is not fatal on its own: a protocol that can
+        // not run the selected model reports its failure when its connection
+        // is established below.
+        qWarning().noquote() << QStringLiteral("The protocol '%1' did not accept the model '%2'.")
+                                     .arg(modelProtocol->name(), model);
+    }
+
+    const MrSpawner::ToolResult connection = modelProtocol->connect();
+    if (!connection.isSuccessful()) {
+        qCritical().noquote() << QStringLiteral("The model protocol '%1' was not connected: %2")
+                                      .arg(modelProtocol->name(), connection.error);
+        return 1;
+    }
+
+    const int maxIterations = config->getStrValue(QStringLiteral("maxIterations")).trimmed().toInt();
+    if (maxIterations > 0) {
+        selectedAgent->setMaxIterations(maxIterations);
+    }
+
+    qInfo().noquote() << QStringLiteral("The %1 agent runs the task with the %2 model: %3")
+                              .arg(agent, model.isEmpty() ? QStringLiteral("default") : model, task);
+
+    // The outcome of the agent loop: the finished() signal of the agent
+    // reports the result of the run (the final answer of the model of a
+    // completed task, the failure message or the cancellation message). The
+    // loop of the agent runs synchronously inside start(), so this direct
+    // connection delivers the result before start() returns.
+    MrSpawner::ToolResult agentResult;
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::finished,
+                     [&agentResult](const MrSpawner::ToolResult &result) {
+                         agentResult = result;
+                     });
+
+    // The decision steps of the agent loop are logged as they are made: the
+    // answer of the model of every step (a tool call or the final answer) is
+    // the work log of the run of the agent.
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::decisionMade,
+                     [](const QString &decision) {
+                         qInfo().noquote() << QStringLiteral("The decision of the agent:")
+                                           << decision.trimmed();
+                     });
+
+    if (!selectedAgent->start(task)) {
+        qCritical().noquote() << QStringLiteral("The agent '%1' did not start the task.").arg(agent);
+        return 1;
+    }
+
+    if (selectedAgent->state() == MrSpawner::AgentState::Completed && agentResult.isSuccessful()) {
+        qInfo().noquote() << QStringLiteral("The %1 agent completed the task.").arg(agent);
+
+        const QString answer = agentResult.output.trimmed();
+        if (!answer.isEmpty()) {
+            qInfo().noquote() << QStringLiteral("The answer of the agent:") << answer;
+        }
+
+        return 0;
+    }
+
+    qCritical().noquote() << QStringLiteral("The %1 agent did not complete the task (%2 state): %3")
+                                  .arg(agent,
+                                       agentStateName(selectedAgent->state()),
+                                       agentResult.error.isEmpty()
+                                               ? QStringLiteral("the agent reported no error")
+                                               : agentResult.error);
+    return 1;
 }

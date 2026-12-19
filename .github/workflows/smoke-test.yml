@@ -1,0 +1,79 @@
+name: Agent smoke test
+
+# The smoke test of the agent (issue #55): it launches the final mrspawner
+# executable with an actual AI model and lets the agent perform a very short
+# task with it. The run needs a model file and the llama.cpp runtime the
+# LlamaCpp plugin installs, so it runs on the Linux runner only (the model and
+# the runtime are cached between the runs) and its whole log is uploaded as
+# the artifact of the run.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+  schedule:
+    # The nightly run of the smoke test (03:30 UTC).
+    - cron: '30 3 * * *'
+
+jobs:
+  smoke-test:
+    name: The mrspawner executable with an actual model
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # Checkout main repository with submodules
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-tags: true
+          # The full history is required to compute the
+          # 0.<commit-count>.<short-sha> project version.
+          fetch-depth: 0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4.3.0
+        with:
+          version: '6.12.1'
+          target: 'desktop'
+          arch: 'linux_gcc_64'
+          cache: true
+          # The smoke test builds the project without the tests module, so the
+          # Qt Core component of the installation is enough.
+
+      - name: Prepare the cache directories of the run
+        run: |
+          mkdir -p "${{ github.workspace }}/.smoke-model"
+          mkdir -p "${{ github.workspace }}/.llamacpp-cache"
+
+      - name: Cache the model of the smoke test
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.smoke-model
+          key: ${{ runner.os }}-smoke-model-qwen2.5-1.5b-instruct-q4_k_m
+
+      # The llama.cpp runtime of the LlamaCpp plugin is installed into the
+      # install directory of its configuration (the llamaCppInstallDir
+      # setting of the smoke test run): the cached runtime of the previous run
+      # is reused, so the run does not download the release archive of the
+      # llama.cpp project and does not query its release API again.
+      - name: Cache the llama.cpp runtime of the plugin
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.llamacpp-cache
+          key: ${{ runner.os }}-llamacpp-runtime
+
+      - name: Run the smoke test
+        env:
+          MRSPAWNER_SMOKE_MODEL: ${{ github.workspace }}/.smoke-model/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          MRSPAWNER_SMOKE_INSTALL_DIR: ${{ github.workspace }}/.llamacpp-cache
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+          QT_QMAKE_EXECUTABLE: ${{ env.QT_ROOT_DIR }}/bin/qmake
+        run: scripts/smoke-test.sh
+
+      - name: Upload the smoke test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-log
+          path: ${{ github.workspace }}/.smoke-test/smoke-test.log
+          if-no-files-found: ignore

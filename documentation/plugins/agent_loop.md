@@ -1,0 +1,113 @@
+# The `agent_loop` plugin
+
+The agent loop of the Mr.Spawner agent: the plugin library that provides the
+agent functionality (the state -> decision -> tool call -> observation cycle of
+the `IAgent` interface) as a plugin.
+
+| | |
+|---|---|
+| Plugin name | `agent_loop` |
+| Library | `src/plugins/AgentLoop` (the `AgentLoop` target) |
+| Interfaces | `IPlugin`, `IAgentProvider` |
+| Configuration | none (the agent reads its systems from the plugin manager) |
+| Provides | the agent of the project (the `Agent` class of the Core module) |
+
+The plugin implements the `IAgentProvider` interface: the plugin manager loads
+the library, initializes the plugin, takes over the provided agent
+(`PluginManager::agent()`) and connects the tool manager, the skill manager,
+the MCP server manager and the network protocol manager of the agent with it
+automatically. The agent itself is the `Agent` class of the Core module - the
+plugin is the plugin-system entry point of the agent loop functionality, so the
+agent can be replaced by another agent plugin without touching the host
+application.
+
+## The use cases of the plugin
+
+### 1. Run a task with the agent (the `-agent agent_loop` option)
+
+The agent of the run is selected with the name of the plugin that provides it
+(`IAgent` has no name of its own, the registry key of the plugin manager is the
+plugin name):
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop -model <model> \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+The agent drives the loop until the task is completed, failed or cancelled and
+prints the decisions and the answer of the model (the exit code of the
+executable is 0 for a completed task and 1 otherwise - see
+[usage.md](../usage.md)).
+
+### 2. Bound the run with the iteration limit
+
+The default iteration limit of the agent is unlimited (`Agent::DefaultMaxIterations`):
+the agent works on the task until the task is done. A concrete limit bounds one
+run:
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop -model <model> \
+    -task "..." -maxIterations 4
+```
+
+The loop stops with the `Failed` state only when the caller set a concrete limit
+and the model does not complete the task within those steps, or when the model
+answers with a malformed tool call in every step (`Agent::MaxInvalidDecisions`,
+3 steps).
+
+### 3. Run the agent with the tools, the skills and the MCP servers of the agent
+
+The plugin manager connects the registries of the agent with the agent of the
+plugin automatically: the tool calls of the model decisions are executed with
+the tool manager (the tools of the BaseTools plugin and the tools the MCP
+servers discovered), the skills are registered with the skill manager and the
+model queries run through the default protocol of the network protocol manager.
+
+### 4. Approve the tools that need the approval of the user
+
+A tool that reports `ITool::requiresApproval()` (the destructive tools of the
+BaseTools plugin: `write_file`, `edit_file`, `delete_file`, `run_command`, and
+the MCP servers configured with `requiresApproval`) runs only with the approval
+of the user: the agent emits the `approvalRequested` signal before the tool call
+step and a tool call without the approval is rejected (`ToolStatus::Rejected`,
+the tool does not run) and the rejection is reported to the model as the
+observation of the next decision step. The host application grants the approval
+with `IAgent::setToolApproved(toolName, true)`.
+
+### 5. Cancel a running task
+
+`IAgent::cancel()` stops a RUNNING loop: the in-flight model query and tool call
+are aborted and the loop ends with the `Cancelled` state. A cancel that arrives
+when no loop runs is ignored, so it never affects a later run.
+
+### 6. Retry the failed model calls and recover from the failed tool calls
+
+A failed model query is retried up to `maxRetries()` times (3 by default); a
+failed tool call (including an unknown tool), a rejected tool call and a
+malformed tool call decision are reported to the model as the observation, so
+the model self-corrects in the next decision step.
+
+## The configuration of the plugin
+
+The plugin reads no configuration settings: the agent of the plugin takes its
+systems (the tool manager, the skill manager, the MCP server manager and the
+network protocol manager) from the plugin manager of the host application, and
+the run of the agent is configured with the options of the executable (the
+`-agent`, the `-task` and the `-maxIterations` options - see
+[usage.md](../usage.md)).
+
+## The plugin metadata
+
+The `data()` method of the plugin reports the name, the version, the description,
+the current iteration limit (`maxIterations`) and the retry limit of the agent
+(`maxRetries`) of the plugin.
+
+## The verification of this documentation
+
+The `agentTest` slot of the test suite (`tests/units/agenttest.cpp`) verifies
+the agent of the plugin: the states of the loop, the task run until the task is
+done, the iteration limit, the cancellation of a running loop, the tool approval
+gate, the retries and the error recovery, the metatype registration of the
+decision signals and the plugin wiring of the plugin manager. The
+`documentationTest` slot verifies that this document exists and that the plugin
+it documents is a plugin of the project.

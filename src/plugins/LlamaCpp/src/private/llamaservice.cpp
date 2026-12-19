@@ -10,6 +10,7 @@
 #include "Settings/settings.h"
 
 #include <QCryptographicHash>
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -284,11 +285,27 @@ LlamaService::LlamaService(QObject *parent) : QObject(parent) {
 
 LlamaService::~LlamaService() {
     // The plugin dispatches the stop of the managed server
-    // (stopServer()) before the service is destroyed, so no blocking call
-    // is made here. The defensive kill below covers the case the service
-    // is destroyed while the managed server still runs.
+    // (stopServer()) before the service is destroyed, so the normal path of
+    // the shutdown makes no blocking call here. The defensive stop below
+    // covers the case the service is destroyed while the managed server
+    // still runs - the host application that runs one agent task ends right
+    // after the task, so the asynchronous stop of the plugin has no time to
+    // finish: the process is killed AND waited for with a bounded timeout.
+    // A QProcess that is destroyed while it runs is killed by the Qt
+    // library without reaping it and the Qt message handler reports it with
+    // the "QProcess: Destroyed while process (...) is still running."
+    // warning of every run of the agent.
     if (!m_process.isNull() && m_process->state() != QProcess::NotRunning) {
         m_process->kill();
+
+        // The bounded wait of the killed process runs only while the host
+        // application is alive: the wait of an application that is already
+        // gone blocks its finalization forever (the plugin never creates a
+        // nested event loop of its own).
+        if (QCoreApplication::instance() != nullptr) {
+            constexpr int defensiveStopTimeoutMs = 5000;
+            m_process->waitForFinished(defensiveStopTimeoutMs);
+        }
     }
 }
 
@@ -1683,23 +1700,39 @@ void LlamaService::reportHealthProbe(bool healthy, const QString &text) {
 void LlamaService::completion(const QString &prompt) {
     beginOperation(PendingOperation::Completion);
 
+    // The model query is sent to the OpenAI compatible chat endpoint of the
+    // llama.cpp server (/v1/chat/completions): the server applies the chat
+    // template of the model to the messages, so an instruction tuned model
+    // (the .gguf instruct models) answers the query of the agent. The raw
+    // /completion endpoint sends the prompt to the model as is, without the
+    // chat template, and an instruct model completes the document of the
+    // agent prompt with more instructions and with invented tool results
+    // instead of answering the task (issue #55, the smoke test of the agent
+    // run of the mrspawner CLI).
+    QJsonObject message;
+    message.insert(QStringLiteral("role"), QStringLiteral("user"));
+    message.insert(QStringLiteral("content"), prompt);
+
+    QJsonArray messages;
+    messages.append(message);
+
     QJsonObject body;
-    body.insert(QStringLiteral("prompt"), prompt);
+    body.insert(QStringLiteral("messages"), messages);
     body.insert(QStringLiteral("stream"), false);
 
     if (m_config.maxTokens > 0) {
-        // The "n_predict" value of the llamaCppMaxTokens setting: without
+        // The "max_tokens" value of the llamaCppMaxTokens setting: without
         // it the server generates until the model stops or the context
         // fills, which a CPU server may do for longer than any fixed total
         // time of a request.
-        body.insert(QStringLiteral("n_predict"), m_config.maxTokens);
+        body.insert(QStringLiteral("max_tokens"), m_config.maxTokens);
     }
 
     // The completion runs as an asynchronous QNetworkReply of the
     // QNetworkAccessManager of the service, bounded by its idle (transfer)
     // timeout instead of a fixed total time (the answer arrives through the
     // signals, no blocking wait is made).
-    if (!sendRequest(QStringLiteral("POST"), effectiveUrl() + QStringLiteral("/completion"),
+    if (!sendRequest(QStringLiteral("POST"), effectiveUrl() + QStringLiteral("/v1/chat/completions"),
                      body, m_config.token, requestIdleTimeoutMs, 0, QString())) {
         endOperation();
         emit completionFailed(QStringLiteral("The completion request to %1 can not be started")
@@ -1735,6 +1768,26 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
     }
 
     const QJsonObject root = document.object();
+
+    // The OpenAI compatible chat answer of the llama.cpp server carries the
+    // generated text in the "message" object of its first choice; the chat
+    // style completions of the server answer with the "content" field and
+    // the prompt completions with the "completion" field - all three answer
+    // shapes are accepted.
+    const QJsonArray choices = root.value(QStringLiteral("choices")).toArray();
+    if (!choices.isEmpty()) {
+        const QString chatText = choices.first().toObject()
+                                         .value(QStringLiteral("message"))
+                                         .toObject()
+                                         .value(QStringLiteral("content"))
+                                         .toString();
+        if (!chatText.isEmpty()) {
+            endOperation();
+            emit completionReady(chatText);
+            return;
+        }
+    }
+
     // The llama.cpp server answers with the "content" field for the chat
     // style completions and with the "completion" field for the prompt
     // completions; both are accepted.

@@ -34,12 +34,18 @@ namespace {
  *
  * A minimal local HTTP service that mimics the llama.cpp server for
  * the tests: it answers the /health endpoint with the health JSON and
- * the /completion endpoint with the generated text. The /completion
- * endpoint requires the "Authorization: Bearer <token>" header when a
- * token is configured and answers the HTTP 401 status otherwise. When
- * a fixture archive is set (setArchive()), every other request is
- * answered with the archive bytes (the release archive download of the
- * auto mode install).
+ * the model query endpoints (the OpenAI compatible
+ * /v1/chat/completions endpoint of the plugin and the /completion
+ * endpoint of the server) with the OpenAI compatible chat answer of
+ * the server - the generated text of its first choice, the only answer
+ * shape the fake carries. The model query
+ * endpoints require the "Authorization: Bearer <token>" header when a
+ * token is configured and answer the HTTP 401 status otherwise. The
+ * paths of the answered requests are recorded (requestPaths()), so a
+ * test can verify the endpoint the plugin queries. When a fixture
+ * archive is set (setArchive()), every other request is answered with
+ * the archive bytes (the release archive download of the auto mode
+ * install).
  */
 class FakeLlamaService : public QObject {
     Q_OBJECT
@@ -68,6 +74,10 @@ public:
 
     void setReleaseInfo(const QByteArray &data) {
         m_releaseInfo = data;
+    }
+
+    QStringList requestPaths() const {
+        return m_requestPaths;
     }
 
 private slots:
@@ -106,6 +116,7 @@ private:
         }
 
         const QByteArray path = requestLine.at(1);
+        m_requestPaths.append(QString::fromUtf8(path));
 
         // Qt sends the 100-continue expectation with the POST requests;
         // acknowledge it before the final response.
@@ -118,7 +129,7 @@ private:
         int status = 200;
         if (path.startsWith("/health")) {
             body = "{\"status\":\"ok\"}";
-        } else if (path.startsWith("/completion")) {
+        } else if (path.startsWith("/completion") || path.startsWith("/v1/chat/completions")) {
             bool authorized = m_token.isEmpty();
             for (const QByteArray &line : lines.mid(1)) {
                 if (line.startsWith(QByteArray("Authorization:"))) {
@@ -132,7 +143,17 @@ private:
                 status = 401;
                 body = "{\"error\":\"invalid api key\"}";
             } else {
-                body = "{\"completion\":\"pong from fake llama.cpp\",\"content\":\"pong from fake llama.cpp\"}";
+                // The answer carries the OpenAI compatible chat shape of the
+                // llama.cpp server ONLY (the generated text of the first
+                // choice): a fake that also carried the "content" and the
+                // "completion" fields of the other answer shapes of the
+                // server would let a broken "choices" parse of the plugin
+                // pass the query assertions through those fallbacks (the
+                // review of issue #55). The fallback shapes are answered by
+                // a real llama.cpp server (the agent smoke test), never by
+                // this fake.
+                body = "{\"choices\":[{\"message\":{\"role\":\"assistant\","
+                       "\"content\":\"pong from fake llama.cpp\"}}]}";
             }
         } else if (!m_releaseInfo.isEmpty() && path.startsWith("/releases/latest")) {
             // The latest release API answer of the dynamic release
@@ -164,6 +185,7 @@ private:
     QString m_token;
     QByteArray m_archive;
     QByteArray m_releaseInfo;
+    QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
 };
 
 /**
@@ -490,6 +512,15 @@ void LlamaCppTest::manualModeAgainstFakeService() {
     const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
     QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
     QVERIFY(pong.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    // The model query runs through the OpenAI compatible chat endpoint of
+    // the service: the server applies the chat template of the model to the
+    // query, so an instruction tuned model answers the task instead of
+    // continuing the prompt text (issue #55).
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/v1/chat/completions")),
+             qPrintable(QStringLiteral("The model query paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+    QVERIFY(!fakeService->requestPaths().contains(QStringLiteral("/completion")));
 
     // A query without the prompt parameter is a structured error.
     const MrSpawner::ToolResult noPrompt = runQuery();

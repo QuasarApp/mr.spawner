@@ -1,0 +1,7 @@
+{
+    "name": "Qwen 2.5 1.5B instruct (CPU)",
+    "model": "/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "backend": "cpu",
+    "port": 9931,
+    "args": ["--ctx-size", "4096"]
+}

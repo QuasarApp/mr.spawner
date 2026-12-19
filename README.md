@@ -28,6 +28,45 @@ cmake -B build -DMRSPAWNER_TESTS=OFF
 cmake --build build
 ```
 
+## Documentation
+
+The [documentation](documentation/README.md) directory carries the documentation
+of the project:
+
+* [documentation/usage.md](documentation/usage.md) - the usage of the agent with
+  **every use case** of running it: the command line of the `mrspawner`
+  executable, the configuration file, a task with the model server of the agent
+  (the auto mode of the LlamaCpp plugin), a task with an **already running
+  llama.cpp service** (the manual mode), a task with a model recommendation
+  configuration (the config mode), the skills, the MCP servers, the bounds of a
+  run, the exit codes and the logging;
+* [documentation/plugins/](documentation/plugins/) - the documentation of every
+  plugin of the project (the `agent_loop`, the `base_tools`, the
+  `prompt_based_skills`, the `binary_skills`, the `llama_cpp` and the
+  `mcp_servers` plugins) with every use case of the plugin, every setting of it
+  and the test that verifies it.
+
+The [examples](examples/README.md) directory carries the example files of the
+agent (an example skill, an example MCP server configuration and an example
+llama.cpp model recommendation configuration).
+
+The documentation is verified by the `documentationTest` slot of the test suite:
+the test checks that every plugin has a documentation file, that every documented
+setting is a setting the plugin really reads, that every documented command line
+option is an option the executable really accepts and that every example file of
+the documentation exists.
+
+## Smoke test
+
+The `scripts/smoke-test.sh` script launches the final `mrspawner` executable
+with an actual model and lets the agent perform a very short task with it (the
+`Agent smoke test` workflow runs it on the Linux runner for every pull request
+and nightly and uploads its log as the artifact of the run):
+
+```sh
+scripts/smoke-test.sh
+```
+
 ## Build targets
 
 |   Command or make target   |  Description    |
