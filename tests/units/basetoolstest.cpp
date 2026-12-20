@@ -124,18 +124,30 @@ private:
  * @brief createSymlink creates a symbolic link with the platform tool
  * ('ln -s' on the Unix platforms, the 'mklink' builtin of cmd.exe on
  * Windows - the test executable has no Qt API for the symlink creation)
- * @param target the file the symlink points to
+ * @param target the file (or the directory) the symlink points to
  * @param linkPath the path of the symlink to create
+ * @param directory true when the symlink points to a directory (the
+ *                  'mklink /D' flag of the Windows backend; 'ln -s'
+ *                  creates the symlink of a file and of a directory the
+ *                  same way on the Unix platforms)
  * @return true when the symlink was created, false when the platform can
  * not create symlinks (e.g. Windows without the developer mode) and the
  * symlink cases of the test are not verified in this run
  */
-bool createSymlink(const QString &target, const QString &linkPath) {
+bool createSymlink(const QString &target, const QString &linkPath, bool directory = false) {
 #if defined(Q_OS_WIN)
     // mklink is a cmd.exe builtin: the /c flag runs it and exits with it.
+    // The /D flag creates the symlink of a directory (a file symlink of a
+    // directory target is not a directory link on Windows).
     QProcess process;
-    process.start(QStringLiteral("cmd"),
-                  {QStringLiteral("/c"), QStringLiteral("mklink"), linkPath, target});
+    if (directory) {
+        process.start(QStringLiteral("cmd"),
+                      {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/D"),
+                       linkPath, target});
+    } else {
+        process.start(QStringLiteral("cmd"),
+                      {QStringLiteral("/c"), QStringLiteral("mklink"), linkPath, target});
+    }
 #else
     QProcess process;
     process.start(QStringLiteral("ln"), {QStringLiteral("-s"), target, linkPath});
@@ -990,6 +1002,34 @@ void BaseToolsTest::workDirBoundary() {
             result = runTool(QStringLiteral("write_file"), innerWrite);
             QVERIFY2(result.isSuccessful(), qPrintable(result.error));
             QCOMPARE(readTestFile(innerTarget), QStringLiteral("written through the inner link\n"));
+        }
+
+        // A missing file under a symlinked DIRECTORY ancestor (the
+        // canonical resolution fix of the review cycle): the file does not
+        // exist yet and its parent chain carries a missing component behind
+        // the symlink - the kernel resolves the symlink of the ancestor, so
+        // the write would create the file OUTSIDE the whitelist through it;
+        // the canonical resolution of the missing tail follows the symlink
+        // too (the deepest existing ancestor is canonicalized), so the
+        // mutation is rejected and the outside target stays untouched.
+        const QString dirLink = m_project->filePath(QStringLiteral("escape-dir-link"));
+        if (createSymlink(m_outside->path(), dirLink, true)) {
+            QJsonObject throughDirLink;
+            throughDirLink.insert(QStringLiteral("path"),
+                                  dirLink + QLatin1String("/")
+                                          + QStringLiteral("nested-deep/new-file.txt"));
+            throughDirLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
+            result = runTool(QStringLiteral("write_file"), throughDirLink);
+            QVERIFY(!result.isSuccessful());
+            QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
+                     qPrintable(result.error));
+            QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("nested-deep/new-file.txt"))));
+        } else {
+            // Windows without the developer mode can not create the
+            // directory symlink: the missing-file escape case is not
+            // verified in this run.
+            qWarning() << "The platform can not create the directory symlink: the missing-file"
+                          " escape case of the work dir boundary is not verified in this run.";
         }
     } else {
         // Windows without the developer mode can not create the symlinks:

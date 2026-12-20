@@ -255,25 +255,59 @@ protected:
 
         // The target does not exist: the deepest existing ancestor of it
         // is resolved canonically and the missing tail components are
-        // appended (the walk stops at the file system root, so a target
-        // under a missing root is resolved lexically).
-        QDir directory(absolute);
+        // appended. The climb cuts the path component by component
+        // (string-wise, BOTH separators are recognized): QDir::cdUp() is
+        // existence-checked and it stops at the first missing component of
+        // the tail, and QFileInfo::absolutePath() collapses the ".."
+        // components lexically - both would lose the tail (the duplicated
+        // tail of the missing components) or the physical ".." resolution
+        // behind a symlink component. The preserved components are
+        // canonicalized with the deepest existing ancestor below, so the
+        // result matches the path the file system really resolves (the
+        // symlinks of the tail included). The walk stops at the file
+        // system root, so a target under a missing root is resolved
+        // lexically.
+        QString current = absolute;
         QStringList missing;
-        while (!QFileInfo(directory.path()).exists()) {
-            missing.prepend(directory.dirName());
-            if (!directory.cdUp()) {
+        while (!QFileInfo(current).exists()) {
+            int separator = -1;
+            for (int i = current.size() - 1; i >= 0; --i) {
+                const QChar character = current.at(i);
+                if (character == QLatin1Char('/') || character == QLatin1Char('\\')) {
+                    separator = i;
+                    break;
+                }
+            }
+
+            if (separator < 0) {
+                // No parent component (the file system root or a drive
+                // root that does not exist): the tail is lexical.
                 break;
+            }
+
+            const QString component = current.mid(separator + 1);
+            if (component.isEmpty()) {
+                // A trailing separator: the directory itself is the
+                // missing component, drop the separator and re-check it.
+                current.chop(1);
+                continue;
+            }
+
+            missing.prepend(component);
+            current = current.left(separator);
+            if (current.isEmpty()) {
+                current = QStringLiteral("/");
             }
         }
 
         QString base;
-        const QFileInfo baseInfo(directory.path());
+        const QFileInfo baseInfo(current);
         if (baseInfo.exists()) {
             const QString canonical = baseInfo.canonicalFilePath();
-            base = canonical.isEmpty() ? QDir::cleanPath(directory.absolutePath())
+            base = canonical.isEmpty() ? QDir::cleanPath(current)
                                        : QDir::cleanPath(canonical);
         } else {
-            base = QDir::cleanPath(directory.absolutePath());
+            base = QDir::cleanPath(current);
         }
 
         if (missing.isEmpty()) {
