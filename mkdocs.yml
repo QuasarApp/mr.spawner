@@ -38,16 +38,25 @@ theme:
   # The light/dark theme of the site: the toggle of the header switches
   # between the two schemes (the scheme follows the system preference on the
   # first load).
+  # The main color of the site: #26c1b6 (the review of the site). The
+  # Material theme applies the palette through the named color schemes of
+  # its palette stylesheet only, so the brand color is carried in the
+  # data-md-color-primary / data-md-color-accent attributes of the theme and
+  # implemented as the CSS variables of the theme in
+  # documentation/site/assets/mrspawner.css (the customization mechanism of
+  # Material for custom colors: the variables of the light and the dark
+  # scheme - the primary color of the header, the tabs, the action buttons
+  # and the text links, and the accent color of the interactive elements).
   palette:
     - scheme: default
-      primary: indigo
-      accent: indigo
+      primary: "#26c1b6"
+      accent: "#26c1b6"
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: "#26c1b6"
+      accent: "#26c1b6"
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
