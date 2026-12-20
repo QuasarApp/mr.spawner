@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.18.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>MrSpawner: Mr.Spawner</title>
+<title>MrSpawner: MrSpawner</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="dynsections.js"></script>
 <script type="text/javascript" src="codefolding.js"></script>
@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.147.09529b9</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.148.21b4bb8</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -115,12 +115,14 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 <div id="container">
 <div id="doc-content">
 <div><div class="header">
-  <div class="headertitle"><div class="title">Mr.Spawner </div></div>
+  <div class="headertitle"><div class="title"><a class="el" href="namespaceMrSpawner.html">MrSpawner</a> </div></div>
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="md_README"></a></p>
+<p><a href="https://github.com/user-attachments/assets/2643d9ff-1416-4996-8b6d-fb30689bc24f">https://github.com/user-attachments/assets/2643d9ff-1416-4996-8b6d-fb30689bc24f</a></p>
+<h1>Mr.Spawner</h1>
 <p>Light and fast AI agent written in modern C++.</p>
-<h1>Project structure</h1>
+<h2>Project structure</h2>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Module  </th><th class="markdownTableHeadNone">Description  </th></tr>
@@ -133,14 +135,14 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><b>tests</b> (<span class="tt">tests</span>)  </td><td class="markdownTableBodyNone">The testing tool based on QtTest. Depends on Core and Qt.  </td></tr>
 </table>
-<h1>Building</h1>
+<h2>Building</h2>
 <p>The project is built with CMake (3.19+). Qt6 is required for the whole project (the Core component for every module, the Test, the Network and the HttpServer components for the tests module).</p>
 <div class="fragment"><div class="line">cmake -B build -DCMAKE_PREFIX_PATH=&lt;path-to-Qt6&gt; -DCMAKE_BUILD_TYPE=Release</div>
 <div class="line">cmake --build build --config Release</div>
 </div><!-- fragment --><p>To build without the tests module (Qt Test not required):</p>
 <div class="fragment"><div class="line">cmake -B build -DMRSPAWNER_TESTS=OFF</div>
 <div class="line">cmake --build build</div>
-</div><!-- fragment --><h1>Documentation</h1>
+</div><!-- fragment --><h2>Documentation</h2>
 <p>The documentation directory carries the documentation of the project:</p>
 <ul>
 <li>documentation/usage.md - the usage of the agent with <b>every use case</b> of running it: the command line of the <span class="tt">mrspawner</span> executable, the configuration file, a task with the model server of the agent (the auto mode of the LlamaCpp plugin), a task with an <b>already running llama.cpp service</b> (the manual mode), a task with a model recommendation configuration (the config mode), the skills, the MCP servers, the bounds of a run, the exit codes and the logging;</li>
@@ -150,10 +152,10 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 <p>The documentation is published as a Material-style website: <a href="https://quasarapp.github.io/mr.spawner/">https://quasarapp.github.io/mr.spawner/</a> (issue #63). The <span class="tt">Deploy
 Documentation</span> workflow of the repository builds the site with the <span class="tt">scripts/build-docs.sh</span> script (the MkDocs Material theme of the <a href="mkdocs.yml">mkdocs.yml</a> configuration): the theme gives every page the sidebar navigation, the search, the responsive layout and the light/dark theme, and the header of the site carries two action buttons - the <b>Download</b> button (the latest release of the project) and the <b>Read API</b> button (the Doxygen API reference, which the build embeds in the <span class="tt">api/</span> directory of the site).</p>
 <p>The documentation is verified by the <span class="tt">documentationTest</span> slot of the test suite: the test checks that every plugin has a documentation file, that every documented setting is a setting the plugin really reads, that every documented command line option is an option the executable really accepts, that every example file of the documentation exists and that every documentation page is navigable on the documentation site.</p>
-<h1>Smoke test</h1>
+<h2>Smoke test</h2>
 <p>The <span class="tt">scripts/smoke-test.sh</span> script launches the final <span class="tt">mrspawner</span> executable with an actual model and lets the agent perform a very short task with it (the <span class="tt">Agent smoke test</span> workflow runs it on the Linux runner for every pull request and nightly and uploads its log as the artifact of the run):</p>
 <div class="fragment"><div class="line">scripts/smoke-test.sh</div>
-</div><!-- fragment --><h1>Build targets</h1>
+</div><!-- fragment --><h2>Build targets</h2>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Command or make target  </th><th class="markdownTableHeadNone">Description  </th></tr>
@@ -166,12 +168,12 @@ Documentation</span> workflow of the repository builds the site with the <span c
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><b>make release</b>  </td><td class="markdownTableBodyNone">Prepares the release of the project (needs CQtDeployer)  </td></tr>
 </table>
-<h1>CI</h1>
+<h2>CI</h2>
 <ul>
 <li><span class="tt">pr.yml</span> - pull request test action for Windows, Linux and macOS.</li>
 <li><span class="tt">cmake-multi-platform-build.yml</span> - release build action, creates a GitHub release with the distribution packages on the <span class="tt">v*</span> tags (issue #56): the zip package on every platform, the deb package and the AppImage package on Linux, the dmg package and the Qt Installer Framework installer (the .app bundle of the macOS hosts, uploaded as its zip archive) on macOS and the Qt Installer Framework installer on Linux (.run) and Windows (.exe). Every deploy backend is enabled for every platform - CQtDeployer creates the packages its host platform supports and skips the rest with a warning.</li>
 </ul>
-<h1>License</h1>
+<h2>License</h2>
 <p>GPLv3 - see the [LICENSE](LICENSE) file. </p>
 </div></div><!-- PageDoc -->
 <a href="doxygen_crawl.html"></a>
