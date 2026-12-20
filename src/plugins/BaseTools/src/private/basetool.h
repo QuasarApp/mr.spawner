@@ -293,9 +293,14 @@ protected:
         }
 
         const QString canonical = canonicalPath(path);
-        const QString prefix = m_workDir.endsWith(QDir::separator())
+        // The canonical paths are in the Qt internal form (QDir::cleanPath
+        // converts the native separators to "/"), so the separator-qualified
+        // prefix is built with "/" as well - QDir::separator() is "\" on
+        // Windows and no canonical path would ever match the boundary there
+        // (every mutation inside the working directory would be rejected).
+        const QString prefix = m_workDir.endsWith(QLatin1Char('/'))
                 ? m_workDir
-                : m_workDir + QDir::separator();
+                : m_workDir + QLatin1Char('/');
         if (canonical == m_workDir || canonical.startsWith(prefix)) {
             return QString();
         }

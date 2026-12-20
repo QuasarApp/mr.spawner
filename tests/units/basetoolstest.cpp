@@ -85,6 +85,42 @@ void warningCollector(QtMsgType type, const QMessageLogContext &context, const Q
 }
 
 /**
+ * @brief The messageHandlerGuard installs the warningCollector() handler
+ * for the lifetime of the object and restores the previous handler of the
+ * run in its destructor.
+ *
+ * The QVERIFY/QCOMPARE assertions of the test RETURN from the test
+ * function on a failure, so the restore of the handler can not depend on
+ * the normal end of the test function: a handler that stays installed
+ * after its collection target (a stack object of the test function) is
+ * gone crashes the process with an access violation on the next qWarning()
+ * of the run (the dangling target of the windows-2025 CI leg - the crash
+ * of the test executable turned the single failing assertion of the
+ * work dir boundary into a failed build).
+ */
+class MessageHandlerGuard {
+public:
+    explicit MessageHandlerGuard(QStringList *target) {
+        // The collection target is set before the handler is installed:
+        // the handler never sees a stale target.
+        warningCollectorTarget = target;
+        m_previousHandler = qInstallMessageHandler(warningCollector);
+    }
+
+    ~MessageHandlerGuard() {
+        // The handler is restored before the target is cleared.
+        qInstallMessageHandler(m_previousHandler);
+        warningCollectorTarget = nullptr;
+    }
+
+    MessageHandlerGuard(const MessageHandlerGuard &) = delete;
+    MessageHandlerGuard &operator=(const MessageHandlerGuard &) = delete;
+
+private:
+    QtMessageHandler m_previousHandler;
+};
+
+/**
  * @brief createSymlink creates a symbolic link with the platform tool
  * ('ln -s' on the Unix platforms, the 'mklink' builtin of cmd.exe on
  * Windows - the test executable has no Qt API for the symlink creation)
@@ -731,11 +767,12 @@ void BaseToolsTest::workDirBoundary() {
     QVERIFY(m_toolManager->hasTool(QStringLiteral("write_file")));
 
     // The audit log collector of the rejected mutations (issue #60): the
-    // qInstallMessageHandler returns the previous handler, so the handler
-    // of the run is restored at the end of the window.
+    // guard installs the warningCollector() handler and restores the
+    // handler of the run when the window leaves the scope - also when an
+    // assertion of the test returns from the function early (the handler
+    // must not stay installed with a dangling collection target).
     QStringList loggedWarnings;
-    warningCollectorTarget = &loggedWarnings;
-    const QtMessageHandler previousHandler = qInstallMessageHandler(warningCollector);
+    const MessageHandlerGuard handlerGuard(&loggedWarnings);
 
     // ---- 3. The mutations inside the working directory succeed.
     QJsonObject insideWrite;
@@ -898,9 +935,8 @@ void BaseToolsTest::workDirBoundary() {
 
     // ---- 9. The audit log of the rejected mutations (issue #60): the
     // rejection is logged with qWarning() for the observability of the
-    // run, naming the tool and the boundary.
-    qInstallMessageHandler(previousHandler);
-    warningCollectorTarget = nullptr;
+    // run, naming the tool and the boundary. (The handler window is
+    // restored by the MessageHandlerGuard when the test function leaves.)
 
     bool loggedRejection = false;
     for (const QString &warning : loggedWarnings) {
