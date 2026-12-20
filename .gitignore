@@ -93,3 +93,10 @@ build
 .smoke-test
 .smoke-model
 .llamacpp-cache
+
+# The work directories of the Safe C static analysis (issue #69,
+# scripts/safe-c-analysis.sh): the cached Safe C compiler package, the report
+# of the run and the configure directory of the analysis.
+.safe-c
+.safe-c-analysis
+.safe-c-build

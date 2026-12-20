@@ -1,0 +1,77 @@
+name: Safe C static analysis
+
+# The memory safety static analysis of issue #69: the Ubuntu runner runs the
+# Safe C compiler (https://safe-c-project.github.io/) in its check mode over
+# every source file of the project (scripts/safe-c-analysis.sh). The project
+# keeps building with its own toolchain - the Safe C checkers (safecc/safec++)
+# run next to it ("check only, keep your compiler" mode of the Safe C
+# project) - and the full diagnostic report of the run is uploaded as the
+# artifact of the run. The Safe C checkers refuse the constructs that are not
+# on the memory safe subset of C/C++, so the report is the memory safety debt
+# of the project; the Safe C project recommends working through the errors at
+# your own pace, so the run fails only when the analysis could not run (the
+# findings of the project sources fail it only with the strict input of the
+# manual run).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Fail the run when the project sources carry Safe C errors'
+        type: boolean
+        default: false
+
+jobs:
+  safe-c-analysis:
+    name: The Safe C compiler as a static analyzer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # Checkout main repository with submodules
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-tags: true
+          # The full history is required to compute the
+          # 0.<commit-count>.<short-sha> project version.
+          fetch-depth: 0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4.3.0
+        with:
+          version: '6.12.1'
+          target: 'desktop'
+          arch: 'linux_gcc_64'
+          cache: true
+          # The analysis configures the project with the tests module, so the
+          # Qt HttpServer module of the MCP fixture server and its WebSockets
+          # dependency are installed next to the desktop target (aqtinstall
+          # does not resolve the dependencies of a module by itself).
+          modules: 'qthttpserver qtwebsockets'
+
+      # The Safe C package of the analysis (~250 MB) is cached between the
+      # runs: the script unpacks the pinned release into the directory only
+      # on a cache miss.
+      - name: Cache the Safe C compiler package
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.safe-c
+          key: ${{ runner.os }}-safe-c-0.5.25
+
+      - name: Run the Safe C static analysis
+        env:
+          MRSPAWNER_SAFE_C_DIR: ${{ github.workspace }}/.safe-c
+          MRSPAWNER_SAFE_C_STRICT: ${{ github.event.inputs.strict == 'true' && '1' || '' }}
+          CMAKE_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
+          QT_QMAKE_EXECUTABLE: ${{ env.QT_ROOT_DIR }}/bin/qmake
+        run: scripts/safe-c-analysis.sh
+
+      - name: Upload the analysis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-c-analysis-report
+          path: ${{ github.workspace }}/.safe-c-analysis/safe-c-analysis.log
+          if-no-files-found: ignore
