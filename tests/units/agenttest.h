@@ -44,6 +44,8 @@ protected:
     void agentUnknownToolRecovery();
     void agentToolRequiresApproval();
     void agentToolApprovalRunsTheTool();
+    void agentYoloModeRunsTheApprovalToolWithoutApproval();
+    void agentObservationSignalReportsTheToolResult();
     void agentMalformedToolCallIsFedBack();
     void agentInvalidDecisionsFailTheTask();
     void agentIterationLimit();

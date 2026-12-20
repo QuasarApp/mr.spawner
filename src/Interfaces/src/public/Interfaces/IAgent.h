@@ -63,15 +63,19 @@ enum class AgentState {
  *  - tool approval: a tool that reports ITool::requiresApproval() runs
  *    only with the approval of the user (setToolApproved()); without the
  *    approval the tool call is rejected and the rejection is reported to
- *    the model as the observation.
+ *    the model as the observation. The agent runs in the yolo mode by
+ *    default (setYoloMode()): in the yolo mode a tool that requires the
+ *    approval runs without asking the user, and with the yolo mode
+ *    disabled the approvalRequested signal asks the host for the consent
+ *    of the user before the tool runs;
  *
  * The Core module provides the concrete implementation of this interface
  * (the Agent class), and the AgentLoop plugin of the project provides the
  * agent functionality as a plugin (see the IAgentProvider interface).
  *
  * IAgent is a QObject, the Qt base class of the project: the loop
- * progress is announced through the stateChanged, decisionMade, response
- * and finished signals.
+ * progress is announced through the stateChanged, decisionMade,
+ * observationMade, approvalRequested, response and finished signals.
  */
 class INTERFACES_EXPORT IAgent : public QObject {
     Q_OBJECT
@@ -156,6 +160,32 @@ public:
      *         (the default of every tool)
      */
     virtual bool isToolApproved(const QString &toolName) const = 0;
+
+    /**
+     * @brief setYoloMode enables or disables the yolo mode of the agent
+     * @param yoloMode true enables the yolo mode, false disables it
+     *
+     * The yolo mode is the approval policy of the tools that report
+     * ITool::requiresApproval() (the destructive tools of the project and
+     * the tools of the MCP servers that need the approval): in the yolo
+     * mode the agent runs such a tool without asking the user (the tool
+     * call is executed directly), with the yolo mode disabled the agent
+     * emits the approvalRequested signal before the tool call step and
+     * the tool runs only when the connected slot grants the approval with
+     * setToolApproved() (without the approval the tool call is rejected).
+     *
+     * The yolo mode is enabled by default: the agent works on the task
+     * without waiting for an approval that may never come.
+     */
+    virtual void setYoloMode(bool yoloMode) = 0;
+
+    /**
+     * @brief isYoloMode the yolo mode state of the agent
+     * @return true when the yolo mode is enabled (the default of a new
+     *         agent), false when the agent asks for the approval of the
+     *         tools that report ITool::requiresApproval()
+     */
+    virtual bool isYoloMode() const = 0;
 
     /**
      * @brief setProtocol connects the network protocol to the agent
@@ -258,6 +288,24 @@ signals:
      *        answer text
      */
     void decisionMade(const QString &decision);
+
+    /**
+     * @brief observationMade the agent appended the result of a tool call
+     *        to the context of the run as the observation of the next
+     *        decision step
+     * @param toolName the name of the tool that the model decided to call
+     *        (the tool that ran or that was rejected)
+     * @param result the result of the tool call: the successful result
+     *        with the output of the tool, the error message of a failed
+     *        tool call or the rejection message of a tool call that ran
+     *        without the approval of the user
+     *
+     * The signal is emitted before the observation step of the tool call,
+     * so the host of the agent can report the work of the tools (the
+     * output, the failure or the rejection of every tool call) as it
+     * happens instead of seeing the decisions of the model only.
+     */
+    void observationMade(const QString &toolName, const MrSpawner::ToolResult &result);
 
     /**
      * @brief approvalRequested the agent needs the approval of a tool

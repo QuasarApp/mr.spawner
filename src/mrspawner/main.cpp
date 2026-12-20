@@ -28,6 +28,10 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QList>
 #include <QSharedPointer>
 #include <QStringList>
@@ -80,6 +84,17 @@ QList<QCommandLineOption> agentOptions() {
                                     "Bearer authentication token of its model queries (a "
                                     "service that protects its endpoint with an API key).",
                            "token"),
+        QCommandLineOption("yolo", "Enables the yolo mode of the agent (the default of every "
+                                   "run): the tools that require the approval of the user (the "
+                                   "destructive tools of the project and the tools of the MCP "
+                                   "servers) run without asking. The -no-yolo option disables "
+                                   "the mode."),
+        QCommandLineOption("no-yolo", "Disables the yolo mode of the agent (the yolo mode is "
+                                      "enabled by default): the agent asks on the console "
+                                      "(Allow the tool call? [y/N]) before it runs a tool that "
+                                      "requires the approval of the user; an answer without 'y' "
+                                      "rejects the tool call and the rejection is reported to "
+                                      "the model."),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -249,6 +264,306 @@ void logRegistry(const QString &title, const QStringList &entries) {
     qInfo().noquote() << QStringLiteral("%1:").arg(title);
     for (const QString &entry : entries) {
         qInfo().noquote() << QStringLiteral("    - %1").arg(entry);
+    }
+}
+
+/**
+ * @brief The ToolCallDecision struct
+ *
+ * The tool call decision of a model answer of the agent loop, parsed for
+ * the display of the decision: the tool call JSON object of the answer
+ * (the "tool" key and the "parameters" object of it).
+ */
+struct ToolCallDecision {
+    bool isToolCall{false};      //!< true when the answer is a tool call JSON object
+    QString tool;                //!< the name of the tool of the call
+    QJsonObject parameters;      //!< the parameters of the call (empty when none)
+};
+
+/**
+ * @brief parseToolCallDecision parses the tool call decision of a model
+ * answer with the same rule as the agent loop: the whole answer is tried
+ * first, then the JSON object inside the answer text (the model may wrap
+ * the JSON in markdown fences or add explanatory text around it).
+ * @param decision the raw model answer of a decision step
+ * @return the parsed tool call decision (isToolCall false for an answer
+ *         that is not a tool call)
+ */
+ToolCallDecision parseToolCallDecision(const QString &decision) {
+    ToolCallDecision call;
+
+    auto parseObject = [](const QString &text, ToolCallDecision &parsed) -> bool {
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            return false;
+        }
+
+        const QJsonObject object = document.object();
+        if (!object.contains(QStringLiteral("tool"))
+                || !object.value(QStringLiteral("tool")).isString()) {
+            return false;
+        }
+
+        parsed.tool = object.value(QStringLiteral("tool")).toString();
+        const QJsonValue parameters = object.value(QStringLiteral("parameters"));
+        if (parameters.isObject()) {
+            parsed.parameters = parameters.toObject();
+        }
+        parsed.isToolCall = !parsed.tool.isEmpty();
+        return parsed.isToolCall;
+    };
+
+    const QString trimmed = decision.trimmed();
+    if (parseObject(trimmed, call)) {
+        return call;
+    }
+
+    const int begin = trimmed.indexOf(QLatin1Char('{'));
+    const int end = trimmed.lastIndexOf(QLatin1Char('}'));
+    if (begin >= 0 && end > begin && parseObject(trimmed.mid(begin, end - begin + 1), call)) {
+        return call;
+    }
+
+    call.isToolCall = false;
+    return call;
+}
+
+/**
+ * @brief toolCallParameterValueText the display text of a tool call
+ * parameter value: the text of a string value, the compact JSON of an
+ * object or an array value and the value text of every other value.
+ * @param value the parameter value of the tool call decision
+ * @return the display text of the value
+ */
+QString toolCallParameterValueText(const QJsonValue &value) {
+    switch (value.type()) {
+    case QJsonValue::String:
+        return value.toString();
+    case QJsonValue::Object:
+        return QString::fromUtf8(QJsonDocument(value.toObject())
+                                         .toJson(QJsonDocument::Compact));
+    case QJsonValue::Array:
+        return QString::fromUtf8(QJsonDocument(value.toArray())
+                                         .toJson(QJsonDocument::Compact));
+    case QJsonValue::Null:
+        return QStringLiteral("null");
+    case QJsonValue::Undefined:
+        return QString();
+    default:
+        return value.toVariant().toString();
+    }
+}
+
+/**
+ * @brief logAgentDecision logs one decision step of the agent loop with
+ * a readable format (the review of EndrII on PR #58: "the output must be
+ * formated better").
+ *
+ * A tool call decision is logged as the name of the tool and the
+ * parameters of the call, one parameter per line with the continuation
+ * lines of a multi-line value indented - the raw JSON of the model answer
+ * on a single line (the escaped newlines and quotes of it) can not be
+ * read in a terminal and can not be read line by line in a log file. An
+ * answer that is not a tool call is the decision text of the step (the
+ * final answer of the task or a free text answer of the model).
+ * @param decision the raw model answer of the decision step
+ */
+void logAgentDecision(const QString &decision) {
+    const ToolCallDecision call = parseToolCallDecision(decision);
+    if (call.isToolCall) {
+        qInfo().noquote() << QStringLiteral("The decision of the agent: the tool call '%1'")
+                                 .arg(call.tool);
+
+        const QStringList keys = call.parameters.keys();
+        if (!keys.isEmpty()) {
+            qInfo().noquote() << QStringLiteral("    parameters:");
+            for (const QString &key : keys) {
+                const QStringList lines =
+                        toolCallParameterValueText(call.parameters.value(key))
+                                .split(QLatin1Char('\n'));
+                qInfo().noquote() << QStringLiteral("        %1: %2").arg(key, lines.first());
+                for (int i = 1; i < lines.size(); ++i) {
+                    qInfo().noquote() << QStringLiteral("            ") + lines.at(i);
+                }
+            }
+        }
+        return;
+    }
+
+    qInfo().noquote() << QStringLiteral("The decision of the agent:") << decision.trimmed();
+}
+/**
+ * @brief logAgentObservation logs the result of a tool call of the agent
+ * loop as it happens (the observationMade signal of the agent): the
+ * output of a successful tool call, the error of a failed tool call or
+ * the rejection message of a tool call that ran without the approval of
+ * the user - the work of the tools is visible in the log of the run, not
+ * only the decisions of the model.
+ * @param toolName the name of the tool that the model decided to call
+ * @param result the result of the tool call
+ */
+void logAgentObservation(const QString &toolName, const MrSpawner::ToolResult &result) {
+    if (result.isSuccessful()) {
+        const QString output = result.output.trimmed();
+        if (output.isEmpty()) {
+            qInfo().noquote() << QStringLiteral("The tool '%1' finished without an output.")
+                                     .arg(toolName);
+            return;
+        }
+
+        qInfo().noquote() << QStringLiteral("The tool '%1' finished with the result:")
+                                 .arg(toolName);
+        const QStringList lines = output.split(QLatin1Char('\n'));
+        for (const QString &line : lines) {
+            qInfo().noquote() << QStringLiteral("    ") + line;
+        }
+        return;
+    }
+
+    if (result.status == MrSpawner::ToolStatus::Rejected) {
+        qWarning().noquote() << QStringLiteral("The tool call '%1' was rejected: %2")
+                                    .arg(toolName, result.error);
+    } else {
+        qWarning().noquote() << QStringLiteral("The tool '%1' failed: %2")
+                                    .arg(toolName, result.error);
+    }
+}
+
+/**
+ * @brief logAgentAnswer logs the final answer of the agent with one log
+ * line per answer line (the continuation lines of a multi-line answer are
+ * indented), so the answer of the model is readable in the log of the run
+ * instead of streaming into the lines of the terminal without a log
+ * prefix.
+ * @param answer the final answer of the model (trimmed)
+ */
+void logAgentAnswer(const QString &answer) {
+    const QStringList lines = answer.split(QLatin1Char('\n'));
+    qInfo().noquote() << QStringLiteral("The answer of the agent:") << lines.first();
+    for (int i = 1; i < lines.size(); ++i) {
+        qInfo().noquote() << QStringLiteral("    ") + lines.at(i);
+    }
+}
+/**
+ * @brief The YoloCommandLine the yolo mode state of the command line
+ *
+ * The three states of the yolo mode of a command line: no yolo flag of
+ * the command line (the default of the agent decides), the --yolo flag
+ * (the yolo mode is enabled) and the --no-yolo flag (the yolo mode is
+ * disabled).
+ */
+enum class YoloCommandLine {
+    NotSet,   //!< no yolo flag on the command line
+    Enabled,  //!< the --yolo flag is the last yolo flag of the command line
+    Disabled  //!< the --no-yolo flag is the last yolo flag of the command line
+};
+
+/**
+ * @brief yoloFromCommandLine reads the yolo mode flags of the command
+ * line (--yolo / -yolo and --no-yolo / -no-yolo, the last one wins). The
+ * flags are read from the command line directly (like the help option):
+ * a flag option carries no value in the parameters of the QuasarApp
+ * Params class, so the presence of the flag is the state of it.
+ * @return the yolo mode state of the command line
+ */
+YoloCommandLine yoloFromCommandLine() {
+    YoloCommandLine state = YoloCommandLine::NotSet;
+
+    const QStringList arguments = QCoreApplication::arguments();
+    for (int i = 1; i < arguments.size(); ++i) {
+        const QString &argument = arguments.at(i);
+        if (argument == QLatin1String("--")) {
+            break; // the "--" separator ends the options parsing
+        }
+        if (argument == QLatin1String("--yolo") || argument == QLatin1String("-yolo")) {
+            state = YoloCommandLine::Enabled;
+        } else if (argument == QLatin1String("--no-yolo")
+                   || argument == QLatin1String("-no-yolo")) {
+            state = YoloCommandLine::Disabled;
+        }
+    }
+
+    return state;
+}
+
+/**
+ * @brief askToolApproval asks the user on the console for the approval of
+ * a tool call of the agent (the interactive console question of the
+ * review of EndrII on PR #58).
+ *
+ * The question carries the name of the tool, the description of it (when
+ * the tool manager knows the tool) and the parameters of the call (when
+ * the last decision of the model is the call of the tool), so the user
+ * sees what runs with the approval. An answer that is "y" or "yes"
+ * (case-insensitive) grants the approval of the tool with
+ * setToolApproved() - the agent runs the tool call; every other answer
+ * (and a closed input) leaves the approval ungranted - the agent rejects
+ * the tool call and reports the rejection to the model. The outcome of
+ * the question is logged (the question itself is the interactive channel
+ * of the console).
+ * @param agent the agent that runs the loop
+ * @param toolManager the tool manager of the agent (the descriptions of
+ *        the tools of the question)
+ * @param lastDecision the last decision of the model (the parameters of
+ *        the call of the question)
+ * @param toolName the name of the tool that the model decided to call
+ */
+void askToolApproval(MrSpawner::IAgent *agent, MrSpawner::IToolManager *toolManager,
+                     const QString &lastDecision, const QString &toolName) {
+    std::cout << std::endl;
+    std::cout << "The agent wants to run the tool '" << toolName.toStdString() << "'."
+              << std::endl;
+
+    if (toolManager != nullptr) {
+        const auto tool = toolManager->tool(toolName);
+        if (!tool.isNull() && !tool->description().isEmpty()) {
+            std::cout << "    " << tool->description().toStdString() << std::endl;
+        }
+    }
+
+    const ToolCallDecision call = parseToolCallDecision(lastDecision);
+    if (call.isToolCall && call.tool == toolName && !call.parameters.isEmpty()) {
+        std::cout << "    parameters:" << std::endl;
+        const QStringList keys = call.parameters.keys();
+        for (const QString &key : keys) {
+            const QStringList lines =
+                    toolCallParameterValueText(call.parameters.value(key))
+                            .split(QLatin1Char('\n'));
+            std::cout << "        " << key.toStdString() << ": " << lines.first().toStdString()
+                      << std::endl;
+            for (int i = 1; i < lines.size(); ++i) {
+                std::cout << "            " << lines.at(i).toStdString() << std::endl;
+            }
+        }
+    }
+
+    std::cout << "Allow the tool call? [y/N]: " << std::flush;
+
+    // The answer of the question is read from the standard input of the
+    // run (the console of the user); a closed input (a run without a
+    // terminal, a piped empty input) answers the question with no answer.
+    std::string answerLine;
+    const bool answerWasRead = static_cast<bool>(std::getline(std::cin, answerLine));
+    const QString answer = QString::fromStdString(answerLine);
+    const QString trimmedAnswer = answer.trimmed().toLower();
+    const bool approved = trimmedAnswer == QLatin1String("y")
+            || trimmedAnswer == QLatin1String("yes");
+
+    if (approved) {
+        agent->setToolApproved(toolName, true);
+        qInfo().noquote() << QStringLiteral("The user approved the tool call '%1' (the console "
+                                            "question of the approval).").arg(toolName);
+    } else if (answerWasRead) {
+        qWarning().noquote() << QStringLiteral("The user did not approve the tool call '%1' (the "
+                                               "console question of the approval): the agent "
+                                               "rejects the tool call and reports the rejection "
+                                               "to the model.").arg(toolName);
+    } else {
+        qWarning().noquote() << QStringLiteral("The console question of the tool call '%1' got no "
+                                               "answer (the input is closed): the agent rejects "
+                                               "the tool call and reports the rejection to the "
+                                               "model.").arg(toolName);
     }
 }
 
@@ -630,6 +945,40 @@ int main(int argc, char *argv[]) {
         selectedAgent->setMaxIterations(maxIterations);
     }
 
+    // The yolo mode of the agent (the approval policy of the tools that
+    // report ITool::requiresApproval()): enabled by default (the review of
+    // EndrII on PR #58: "the yolo mode must be enabled by default"), the
+    // configuration file can disable it (the yolo setting with a false
+    // value) and the command line flags (--yolo / --no-yolo) override the
+    // configuration file (command line > configuration file > default).
+    // With the yolo mode disabled the agent asks on the console before it
+    // runs a tool that requires the approval of the user (the approval
+    // question of the review of EndrII on PR #58).
+    bool yoloMode = true;
+    const QString yoloSetting = config->getStrValue(QStringLiteral("yolo")).trimmed().toLower();
+    if (yoloSetting == QLatin1String("false") || yoloSetting == QLatin1String("0")
+            || yoloSetting == QLatin1String("no") || yoloSetting == QLatin1String("off")) {
+        yoloMode = false;
+    }
+
+    switch (yoloFromCommandLine()) {
+    case YoloCommandLine::Enabled:
+        yoloMode = true;
+        break;
+    case YoloCommandLine::Disabled:
+        yoloMode = false;
+        break;
+    case YoloCommandLine::NotSet:
+        break;
+    }
+
+    selectedAgent->setYoloMode(yoloMode);
+    if (!yoloMode) {
+        qInfo().noquote() << QStringLiteral("The agent runs with the yolo mode disabled: the "
+                                            "agent asks on the console before it runs a tool "
+                                            "that requires the approval of the user.");
+    }
+
     qInfo().noquote() << QStringLiteral("The %1 agent runs the task with the %2 model: %3")
                               .arg(agent, model.isEmpty() ? QStringLiteral("default") : model, task);
 
@@ -644,13 +993,48 @@ int main(int argc, char *argv[]) {
                          agentResult = result;
                      });
 
-    // The decision steps of the agent loop are logged as they are made: the
-    // answer of the model of every step (a tool call or the final answer) is
-    // the work log of the run of the agent.
+    // The last decision of the model of the run: the approval question of
+    // the console carries the parameters of the tool call of it (the
+    // approvalRequested signal carries the name of the tool only).
+    const auto lastDecision = std::make_shared<QString>();
+
+    // The decision steps of the agent loop are logged as they are made:
+    // the answer of the model of every step (a tool call or the final
+    // answer) is the work log of the run of the agent. The tool call
+    // decisions are logged with the readable format of logAgentDecision()
+    // (the name of the tool and the parameters of the call, one parameter
+    // per line) instead of the raw JSON of the model answer on a single
+    // line (the review of EndrII on PR #58: "the output must be formated
+    // better").
     QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::decisionMade,
-                     [](const QString &decision) {
-                         qInfo().noquote() << QStringLiteral("The decision of the agent:")
-                                           << decision.trimmed();
+                     [lastDecision](const QString &decision) {
+                         *lastDecision = decision.trimmed();
+                         logAgentDecision(*lastDecision);
+                     });
+
+    // The result of every tool call of the loop is logged as it happens
+    // (the output, the failure or the rejection of the tool call), so the
+    // work of the tools is visible in the log of the run and not only the
+    // decisions of the model.
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::observationMade,
+                     [](const QString &toolName, const MrSpawner::ToolResult &result) {
+                         logAgentObservation(toolName, result);
+                     });
+
+    // The approval of the tools that require it: with the yolo mode
+    // disabled the agent asks with the approvalRequested signal before it
+    // runs a tool that reports ITool::requiresApproval() (the destructive
+    // tools of the project and the tools of the MCP servers), and the CLI
+    // host answers the request with the interactive console question of
+    // askToolApproval() (the review of EndrII on PR #58: "we need to add
+    // interactive console question and yolo option for approval"). In the
+    // yolo mode (the default) the signal is not emitted and the tools run
+    // without asking.
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::approvalRequested,
+                     [agent = selectedAgent.data(),
+                      toolManager = toolManager.data(),
+                      lastDecision](const QString &toolName) {
+                         askToolApproval(agent, toolManager, *lastDecision, toolName);
                      });
 
     if (!selectedAgent->start(task)) {
@@ -663,7 +1047,7 @@ int main(int argc, char *argv[]) {
 
         const QString answer = agentResult.output.trimmed();
         if (!answer.isEmpty()) {
-            qInfo().noquote() << QStringLiteral("The answer of the agent:") << answer;
+            logAgentAnswer(answer);
         }
 
         return 0;

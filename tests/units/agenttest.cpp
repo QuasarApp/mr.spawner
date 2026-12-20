@@ -316,6 +316,8 @@ void AgentTest::test() {
     agentUnknownToolRecovery();
     agentToolRequiresApproval();
     agentToolApprovalRunsTheTool();
+    agentYoloModeRunsTheApprovalToolWithoutApproval();
+    agentObservationSignalReportsTheToolResult();
     agentMalformedToolCallIsFedBack();
     agentInvalidDecisionsFailTheTask();
     agentIterationLimit();
@@ -598,8 +600,15 @@ void AgentTest::agentToolRequiresApproval() {
     MrSpawner::Agent agent;
     agent.setToolManager(&toolManager);
     agent.setProtocol(&protocol);
+    // The yolo mode of the agent is disabled: the agent asks for the
+    // approval of the tool with the approvalRequested signal and, without
+    // the approval, the tool call is rejected (the approval path of the
+    // tool call; the yolo mode of the default runs the tool without
+    // asking - see agentYoloModeRunsTheApprovalToolWithoutApproval).
+    agent.setYoloMode(false);
 
     QSignalSpy approvalSpy(&agent, &MrSpawner::IAgent::approvalRequested);
+    QSignalSpy observationSpy(&agent, &MrSpawner::IAgent::observationMade);
 
     QVERIFY(agent.start(QStringLiteral("destructive task")));
 
@@ -615,6 +624,15 @@ void AgentTest::agentToolRequiresApproval() {
     QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("requires the approval")));
     QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("not executed")));
     QCOMPARE(agent.messages().at(3).content, QString("done"));
+
+    // The rejection of the tool call is reported with the observationMade
+    // signal as well: the name of the tool and the rejected result of the
+    // call (the rejection message).
+    QCOMPARE(observationSpy.count(), 1);
+    QCOMPARE(observationSpy.at(0).at(0).toString(), QString("run_command"));
+    const auto rejectedResult = observationSpy.at(0).at(1).value<MrSpawner::ToolResult>();
+    QCOMPARE(rejectedResult.status, MrSpawner::ToolStatus::Rejected);
+    QVERIFY(rejectedResult.error.contains(QStringLiteral("requires the approval")));
 }
 
 void AgentTest::agentToolApprovalRunsTheTool() {
@@ -636,6 +654,10 @@ void AgentTest::agentToolApprovalRunsTheTool() {
     MrSpawner::Agent agent;
     agent.setToolManager(&toolManager);
     agent.setProtocol(&protocol);
+    // The yolo mode of the agent is disabled: the agent asks for the
+    // approval of the tool with the approvalRequested signal and the
+    // connected slot grants it (the approval path of the tool call).
+    agent.setYoloMode(false);
 
     // The approval of the user is granted through the approvalRequested
     // signal: the connected slot approves the tool synchronously, so the
@@ -660,6 +682,97 @@ void AgentTest::agentToolApprovalRunsTheTool() {
 
     agent.setToolApproved(QStringLiteral("run_command"), false);
     QVERIFY(!agent.isToolApproved(QStringLiteral("run_command")));
+}
+
+void AgentTest::agentYoloModeRunsTheApprovalToolWithoutApproval() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create(QStringLiteral("run_command"));
+    tool->setRequiresApproval(true);
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("run_command"),
+                                                    QStringLiteral("rm -rf /"))});
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    // The yolo mode of the agent is enabled by default (the review of
+    // EndrII on PR #58: "the yolo mode must be enabled by default"): the
+    // agent works on the task without waiting for an approval that may
+    // never come, so the tool that requires the approval runs without
+    // asking the user.
+    QVERIFY(agent.isYoloMode());
+
+    QSignalSpy approvalSpy(&agent, &MrSpawner::IAgent::approvalRequested);
+
+    QVERIFY(agent.start(QStringLiteral("destructive task")));
+
+    // The tool ran without an approval request: the approval state of the
+    // tool stays ungranted and the tool result is the observation of the
+    // next decision step.
+    QCOMPARE(approvalSpy.count(), 0);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(tool->lastInput(), QString("rm -rf /"));
+    QVERIFY(!agent.isToolApproved(QStringLiteral("run_command")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 4);
+    QCOMPARE(agent.messages().at(2).content, QString("echo:rm -rf /"));
+    QCOMPARE(agent.messages().at(3).content, QString("done"));
+
+    // The yolo mode can be disabled: with it the agent asks for the
+    // approval of the tool again (the approvalRequested signal) and,
+    // without an approval, the tool call is rejected.
+    agent.setYoloMode(false);
+    QVERIFY(!agent.isYoloMode());
+
+    FakeProtocol secondProtocol;
+    secondProtocol.queueStep({false, {}, toolCallDecision(QStringLiteral("run_command"),
+                                                          QStringLiteral("ls"))});
+    secondProtocol.queueStep({false, {}, QStringLiteral("done again")});
+    agent.setProtocol(&secondProtocol);
+
+    QVERIFY(agent.start(QStringLiteral("destructive task again")));
+
+    QCOMPARE(approvalSpy.count(), 1);
+    QCOMPARE(approvalSpy.at(0).at(0).toString(), QString("run_command"));
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 4);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("requires the approval")));
+    QCOMPARE(agent.messages().at(3).content, QString("done again"));
+}
+
+void AgentTest::agentObservationSignalReportsTheToolResult() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QSignalSpy observationSpy(&agent, &MrSpawner::IAgent::observationMade);
+
+    QVERIFY(agent.start(QStringLiteral("observation task")));
+
+    // The result of the tool call is reported with the observationMade
+    // signal before the observation step: the name of the tool and the
+    // successful result of it (the host of the agent logs the work of the
+    // tools with it - the output, the failure or the rejection of every
+    // tool call as it happens).
+    QCOMPARE(observationSpy.count(), 1);
+    QCOMPARE(observationSpy.at(0).at(0).toString(), QString("echo"));
+    const auto result = observationSpy.at(0).at(1).value<MrSpawner::ToolResult>();
+    QVERIFY(result.isSuccessful());
+    QCOMPARE(result.output, QString("echo:hi"));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 }
 
 void AgentTest::agentMalformedToolCallIsFedBack() {

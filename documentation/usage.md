@@ -50,6 +50,12 @@ mrspawner [options]
                          service as the Bearer authentication token of the
                          model queries (a service that protects its endpoint
                          with an API key)
+  -yolo                  the yolo mode of the agent (the default of every
+                         run): the tools that require the approval of the
+                         user run without asking
+  -no-yolo               disables the yolo mode: the agent asks on the
+                         console (Allow the tool call? [y/N]) before it
+                         runs a tool that requires the approval of the user
   -h, -help              the help message
   -verbose <level>       the verbose level of the debug log of the run
   -fileLog <path>        the path of the log file of the run
@@ -62,6 +68,23 @@ file of the run).
 Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.
+
+The `-yolo` and `-no-yolo` flags control the **yolo mode** of the agent - the
+approval policy of the tools that require the approval of the user (the
+destructive tools of the project - `write_file`, `edit_file`, `delete_file`,
+`run_command` - and the tools of the MCP servers that report
+`requiresApproval`):
+
+* **the yolo mode is enabled by default**: such a tool runs without asking the
+  user, the agent works on the task without waiting for an approval that may
+  never come;
+* `-no-yolo` disables the mode: the agent asks on the console
+  (`Allow the tool call? [y/N]`, carrying the name, the description and the
+  parameters of the call) before it runs such a tool - an answer of `y`/`yes`
+  runs the tool, every other answer (and a closed input) rejects the tool call
+  and the rejection is reported to the model as the observation;
+* the mode can also be set in the configuration file (the `yolo` setting with
+  a `false` value), the command line flags override the configuration file.
 
 The command line is validated before the configuration is parsed: an unknown
 option aborts the run with an error that lists the unknown options and the
@@ -351,7 +374,17 @@ server).
 * `-fileLog <path>` writes the log into a file (the path of the executable with
   the `.log` suffix by default),
 * the decisions of the agent are logged as they are made (`The decision of the
-  agent: ...`), so the log of the run is the work log of the agent.
+  agent: ...`), so the log of the run is the work log of the agent. The tool
+  call decisions carry the readable format of the decision: the name of the
+  tool and the parameters of the call, one parameter per line
+  (`The decision of the agent: the tool call 'write_file'` +
+  `    parameters:` + `        path: ...`),
+* the result of every tool call is logged as it happens too (`The tool 'X'
+  finished with the result:`, `The tool 'X' failed: ...`, `The tool call 'X'
+  was rejected: ...`), so the work of the tools is visible in the log of the
+  run, not only the decisions of the model,
+* the final answer is logged with one log line per answer line (`The answer of
+  the agent: ...`, the continuation lines of a multi-line answer indented).
 
 ## 12. The smoke test of the agent
 

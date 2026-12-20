@@ -92,7 +92,7 @@ const QRegularExpression pluginNameConstantRegex(
  *  command line code block and the second option of the "-h, -help" line).
  */
 const QRegularExpression optionRegex(
-        QStringLiteral("(?:^|[\\s,])-([A-Za-z][A-Za-z0-9]*)"));
+        QStringLiteral("(?:^|[\\s,])-([A-Za-z][A-Za-z0-9-]*)"));
 
 /**
  * @brief declaredOptionRegex the regular expression of a command line option
@@ -100,7 +100,7 @@ const QRegularExpression optionRegex(
  *  the agent options and the {"h", "help"} pair of the help option).
  */
 const QRegularExpression declaredOptionRegex(
-        QStringLiteral("QCommandLineOption\\(\\s*\\{?\\s*\\\"([A-Za-z][A-Za-z0-9]*)\\\""));
+        QStringLiteral("QCommandLineOption\\(\\s*\\{?\\s*\\\"([A-Za-z][A-Za-z0-9-]*)\\\""));
 
 /**
  * @brief helpOptionPairRegex the regular expression of the help option pair

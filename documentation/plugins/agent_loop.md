@@ -63,16 +63,29 @@ the tool manager (the tools of the BaseTools plugin and the tools the MCP
 servers discovered), the skills are registered with the skill manager and the
 model queries run through the default protocol of the network protocol manager.
 
-### 4. Approve the tools that need the approval of the user
+### 4. Approve the tools that need the approval of the user (the yolo mode)
 
 A tool that reports `ITool::requiresApproval()` (the destructive tools of the
 BaseTools plugin: `write_file`, `edit_file`, `delete_file`, `run_command`, and
-the MCP servers configured with `requiresApproval`) runs only with the approval
-of the user: the agent emits the `approvalRequested` signal before the tool call
-step and a tool call without the approval is rejected (`ToolStatus::Rejected`,
-the tool does not run) and the rejection is reported to the model as the
-observation of the next decision step. The host application grants the approval
-with `IAgent::setToolApproved(toolName, true)`.
+the MCP servers configured with `requiresApproval`) is subject to the approval
+of the user. The agent runs in the **yolo mode by default**
+(`IAgent::setYoloMode()`): in the yolo mode such a tool runs without asking the
+user, so the agent works on the task without waiting for an approval that may
+never come.
+
+With the yolo mode disabled (the `-no-yolo` option of the executable or the
+`yolo` configuration setting with a `false` value), the agent emits the
+`approvalRequested` signal before the tool call step and the host application
+asks the user. The `mrspawner` CLI answers the request with an interactive
+console question (`Allow the tool call? [y/N]`, carrying the name, the
+description and the parameters of the call): an answer of `y`/`yes` grants the
+approval with `IAgent::setToolApproved(toolName, true)` and the tool runs;
+every other answer (and a closed input) leaves the approval ungranted - the
+tool call is rejected (`ToolStatus::Rejected`, the tool does not run) and the
+rejection is reported to the model as the observation of the next decision
+step. The result of every tool call (the output, the failure or the rejection
+of it) is reported with the `observationMade` signal, so the work of the tools
+is visible in the log of the run.
 
 ### 5. Cancel a running task
 
@@ -107,7 +120,9 @@ the current iteration limit (`maxIterations`) and the retry limit of the agent
 The `agentTest` slot of the test suite (`tests/units/agenttest.cpp`) verifies
 the agent of the plugin: the states of the loop, the task run until the task is
 done, the iteration limit, the cancellation of a running loop, the tool approval
-gate, the retries and the error recovery, the metatype registration of the
-decision signals and the plugin wiring of the plugin manager. The
-`documentationTest` slot verifies that this document exists and that the plugin
-it documents is a plugin of the project.
+gate and the yolo mode (the tool that needs the approval runs without asking in
+the yolo mode of the default, and the approval gate asks with it disabled), the
+`observationMade` report of the tool results, the retries and the error
+recovery, the metatype registration of the decision signals and the plugin
+wiring of the plugin manager. The `documentationTest` slot verifies that this
+document exists and that the plugin it documents is a plugin of the project.
