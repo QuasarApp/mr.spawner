@@ -734,4 +734,45 @@ void DocumentationTest::siteCoversTheDocumentationPages() {
              qPrintable(QStringLiteral("The Deploy Documentation workflow does not run the build script of the site")));
     QVERIFY2(workflow.contains(QLatin1String("build/docs-site")),
              qPrintable(QStringLiteral("The Deploy Documentation workflow does not deploy the site directory")));
+
+    // The line shape of the site pages: a line that begins with the '#'
+    // character without a following space is an H1 heading of Python-Markdown
+    // (the markdown library of MkDocs), so it splits the paragraph of the page
+    // in two and renders the rest of the sentence as a heading of the page (the
+    // wrapped "#63" reference of the site paragraph did exactly that on the
+    // home page of the site: the paragraph ended at "(issue" and the rest of
+    // the sentence became a heading of its own). The lines inside the fenced
+    // code blocks of the pages are not markdown text (the renderer keeps them
+    // verbatim), so they are skipped.
+    const QRegularExpression brokenHeadingRegex(QStringLiteral("^\\s*#[^ \\t#]"),
+                                                QRegularExpression::MultilineOption);
+    const QStringList sitePageDirectories{QStringLiteral("documentation"),
+                                          QStringLiteral("examples")};
+    for (const QString &pageDirectory : sitePageDirectories) {
+        QDirIterator iterator(repositoryPath(pageDirectory), {QStringLiteral("*.md")},
+                              QDir::Files, QDirIterator::Subdirectories);
+        while (iterator.hasNext()) {
+            iterator.next();
+            QString page = repositoryRoot.relativeFilePath(iterator.filePath());
+            page.replace(QLatin1Char('\\'), QLatin1Char('/'));
+            const QStringList lines = readText(page).split(QLatin1Char('\n'));
+            bool insideCodeBlock = false;
+            for (int i = 0; i < lines.size(); ++i) {
+                const QString line = lines.at(i).trimmed();
+                if (line.startsWith(QStringLiteral("```"))) {
+                    insideCodeBlock = !insideCodeBlock;
+                    continue;
+                }
+                if (insideCodeBlock) {
+                    continue;
+                }
+                QVERIFY2(!brokenHeadingRegex.match(lines.at(i)).hasMatch(),
+                         qPrintable(QStringLiteral("The line begins with '#' without a space - "
+                                                   "Python-Markdown renders it as a heading of the page "
+                                                   "and splits the paragraph: %1:%2")
+                                        .arg(page)
+                                        .arg(i + 1)));
+            }
+        }
+    }
 }

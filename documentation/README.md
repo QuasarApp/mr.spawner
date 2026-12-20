@@ -1,8 +1,10 @@
 # The documentation of Mr.Spawner
 
-The documentation of the Mr.Spawner agent: the usage of the agent (every use
-case of running it) and the documentation of every plugin of the project
-(again with every use case of the plugin).
+Mr.Spawner is a light and fast AI agent written in modern C++ (see the
+[repository](https://github.com/QuasarApp/mr.spawner)). This documentation
+describes the agent and its plugins: the usage guide with every use case of
+running the agent, and one page per plugin of the project with its use cases,
+its settings and the test that verifies it.
 
 | Document | Description |
 |----------|-------------|
@@ -15,25 +17,29 @@ case of running it) and the documentation of every plugin of the project
 | [plugins/mcp_servers.md](plugins/mcp_servers.md) | The `mcp_servers` plugin: the Model Context Protocol (MCP) servers of the agent, their configuration and the use cases of the plugin. |
 
 The [examples](../examples/README.md) directory of the repository carries the
-example files of the agent (an example skill, an example MCP server
-configuration and an example llama.cpp model recommendation configuration).
+example files of the agent: an example skill, an example MCP server
+configuration and an example llama.cpp model recommendation configuration.
 
-The documentation is published as a Material-style documentation site (issue
-#63): the `scripts/build-docs.sh` script of the repository builds the site
-(the MkDocs Material theme: every documentation page with the sidebar
-navigation, the search, the responsive layout and the light/dark theme, the
-Download button of the latest release and the Read API button of the Doxygen
-API reference) and the `Deploy Documentation` workflow deploys it to
-https://quasarapp.github.io/mr.spawner/.
+## The documentation site
+
+The documentation is published as a Material-style website:
+<https://quasarapp.github.io/mr.spawner/> (issue #63). The `Deploy
+Documentation` workflow of the repository builds the site with the
+`scripts/build-docs.sh` script: the MkDocs Material theme gives every page the
+sidebar navigation, the search, the responsive layout and the light/dark
+theme, and the header of the site carries two action buttons - the Download
+button (the latest release of the project) and the Read API button (the
+Doxygen API reference, which the build embeds in the `api/` directory of the
+site).
 
 ## The verification of the documentation
 
-The documentation is verified by the `documentationTest` slot of the test suite
-(`tests/units/documentationtest.cpp`): the test checks that every plugin of the
-project has a documentation file, that every configuration setting documented
+The `documentationTest` slot of the test suite
+(`tests/units/documentationtest.cpp`) verifies the documentation: every plugin
+of the project has a documentation file, every configuration setting documented
 for a plugin is a setting the plugin really reads (and the other way around),
-that every command line option documented in the usage document is an option
-the `mrspawner` executable really accepts, that every example file of the
-documentation exists and carries the documented content, and that every test
-slot the documentation names as the verification of a use case is a real slot
-of the test runner.
+every command line option documented in the usage document is an option the
+`mrspawner` executable really accepts, every example file of the documentation
+exists and carries the documented content, every test slot that the
+documentation names as the verification of a use case is a real slot of the
+test runner, and every documentation page is navigable on the site.
