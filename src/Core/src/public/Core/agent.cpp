@@ -389,8 +389,29 @@ ToolResult Agent::callModel(const QString &prompt) {
             // manager keeps the protocol alive during the query).
             const auto queryProtocol = m_protocolManager->defaultProtocol();
             m_activeProtocol = queryProtocol.isNull() ? nullptr : queryProtocol.get();
+
+            // The chunks of the model reasoning (the chain of thought of
+            // the model) are relayed to the reasoning signal of the agent
+            // on this path too: the agents that the plugin manager
+            // provides (PluginManager::agent()) are connected with the
+            // protocol manager with setProtocolManager() and run their
+            // queries here, so without this relay the host of such an
+            // agent would never see the reasoning of the model (the live
+            // reasoning display of the issue #59) even when the protocol
+            // emits it.
+            QMetaObject::Connection reasoningRelay;
+            if (m_activeProtocol != nullptr) {
+                reasoningRelay = connect(m_activeProtocol, &INetworkProtocol::reasoning,
+                                         this, &IAgent::reasoning);
+            }
+
             result = m_protocolManager->query(request);
+
             m_activeProtocol = nullptr;
+            // The relay belongs to the query that is in flight: it is
+            // removed with the query, so the reasoning chunks a protocol
+            // emits outside a model query are not relayed to the host.
+            disconnect(reasoningRelay);
         }
 
         if (result.isSuccessful()) {

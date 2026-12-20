@@ -103,6 +103,13 @@ public:
         return result;
     }
 
+    void emitReasoning(const QString &chunk) {
+        // The reasoning chunk of a query that is NOT running: the
+        // reasoning relay test uses it to pin that the relay of the
+        // agent is removed after the model query.
+        emit reasoning(chunk);
+    }
+
     void abort() override {
         ++m_aborts;
     }
@@ -315,6 +322,7 @@ void AgentTest::test() {
     agentLoopCompletes();
     agentStreamingOutput();
     agentReasoningOutput();
+    agentProtocolManagerReasoningOutput();
     agentCancellationDuringToolCall();
     agentCancelWhenNoLoopRunsIsIgnored();
     agentCancelledRunDoesNotCancelTheNextRun();
@@ -431,6 +439,46 @@ void AgentTest::agentReasoningOutput() {
     QCOMPARE(reasoningSpy.at(0).at(0).toString(), QString("Let "));
     QCOMPARE(reasoningSpy.at(1).at(0).toString(), QString("think"));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+}
+
+void AgentTest::agentProtocolManagerReasoningOutput() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {QStringLiteral("Hello "), QStringLiteral("world!")},
+                        QStringLiteral("Hello world!"),
+                        {QStringLiteral("Let "), QStringLiteral("think")}});
+
+    FakeProtocolManager protocolManager;
+    // The protocol object is stack allocated in the test: the manager
+    // keeps a non-owning reference of it.
+    QVERIFY(protocolManager.registerProtocol(
+            QSharedPointer<MrSpawner::INetworkProtocol>(&protocol,
+                                                        [](MrSpawner::INetworkProtocol *) {})));
+
+    MrSpawner::Agent agent;
+    // The agent runs its model queries through the protocol manager (the
+    // path of the agents the PluginManager provides, they are connected
+    // with the protocol manager of the plugin manager), not through a
+    // directly connected protocol.
+    agent.setProtocolManager(&protocolManager);
+
+    QSignalSpy reasoningSpy(&agent, &MrSpawner::IAgent::reasoning);
+    QVERIFY(agent.start(QStringLiteral("say hello")));
+
+    // The reasoning chunks of the DEFAULT protocol of the manager are
+    // relayed to the reasoning signal of the agent while the query runs
+    // (the live reasoning display of the issue #59): the relay of the
+    // agent covers the protocol manager path too, not only the directly
+    // connected protocol.
+    QCOMPARE(reasoningSpy.count(), 2);
+    QCOMPARE(reasoningSpy.at(0).at(0).toString(), QString("Let "));
+    QCOMPARE(reasoningSpy.at(1).at(0).toString(), QString("think"));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    // The relay belongs to the query in flight and is removed after it:
+    // a reasoning chunk the protocol emits outside a model query does not
+    // reach the host of the agent.
+    protocol.emitReasoning(QStringLiteral("outside of a query"));
+    QCOMPARE(reasoningSpy.count(), 2);
 }
 
 void AgentTest::agentCancellationDuringToolCall() {
@@ -1088,14 +1136,24 @@ void AgentTest::agentPluginProvidesAgent() {
     {
         FakeProtocol protocol;
         protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"),
-                                                        QStringLiteral("plugin"))});
+                                                        QStringLiteral("plugin")),
+                            {QStringLiteral("Let "), QStringLiteral("think")}});
         protocol.queueStep({false, {}, QStringLiteral("plugin done")});
         QVERIFY(protocolManager->registerProtocol(
                 QSharedPointer<MrSpawner::INetworkProtocol>(&protocol,
                                                             [](MrSpawner::INetworkProtocol *) {})));
 
+        // The provided agent runs its queries through the protocol manager
+        // of the plugin manager (the setProtocolManager() path), so the
+        // reasoning chunks of the model are relayed to its reasoning signal
+        // on that path too (the live reasoning display of the issue #59).
+        QSignalSpy reasoningSpy(agent.data(), &MrSpawner::IAgent::reasoning);
+
         QVERIFY(agent->start(QStringLiteral("run through the plugin")));
         QCOMPARE(agent->state(), MrSpawner::AgentState::Completed);
+        QCOMPARE(reasoningSpy.count(), 2);
+        QCOMPARE(reasoningSpy.at(0).at(0).toString(), QString("Let "));
+        QCOMPARE(reasoningSpy.at(1).at(0).toString(), QString("think"));
         QCOMPARE(tool->executions(), 1);
         QCOMPARE(protocol.calls(), 2);
     }
