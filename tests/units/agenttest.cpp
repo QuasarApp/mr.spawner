@@ -38,6 +38,8 @@ public:
         bool fail{false};             //!< the query fails with a model error
         QStringList chunks;           //!< the streamed answer chunks
         QString answer;               //!< the complete answer of the step
+        QStringList reasoning;        //!< the streamed reasoning chunks of the step
+                                      //!< (the chain of thought of the model, issue #59)
     };
 
     explicit FakeProtocol(QObject *parent = nullptr)
@@ -86,7 +88,12 @@ public:
         }
 
         // The streaming protocols announce the answer chunks through the
-        // response signal during the query.
+        // response signal during the query, and the reasoning chunks of the
+        // model (the chain of thought of the model, issue #59) through the
+        // reasoning signal during the query.
+        for (const QString &chunk : step.reasoning) {
+            emit reasoning(chunk);
+        }
         for (const QString &chunk : step.chunks) {
             emit response(chunk);
         }
@@ -307,6 +314,7 @@ QString toolCallDecision(const QString &toolName, const QString &input) {
 void AgentTest::test() {
     agentLoopCompletes();
     agentStreamingOutput();
+    agentReasoningOutput();
     agentCancellationDuringToolCall();
     agentCancelWhenNoLoopRunsIsIgnored();
     agentCancelledRunDoesNotCancelTheNextRun();
@@ -400,6 +408,28 @@ void AgentTest::agentStreamingOutput() {
     QCOMPARE(responseSpy.count(), 2);
     QCOMPARE(responseSpy.at(0).at(0).toString(), QString("Hello "));
     QCOMPARE(responseSpy.at(1).at(0).toString(), QString("world!"));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+}
+
+void AgentTest::agentReasoningOutput() {
+    FakeProtocol protocol;
+    protocol.queueStep({false, {QStringLiteral("Hello "), QStringLiteral("world!")},
+                        QStringLiteral("Hello world!"),
+                        {QStringLiteral("Let "), QStringLiteral("think")}});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QSignalSpy reasoningSpy(&agent, &MrSpawner::IAgent::reasoning);
+    QVERIFY(agent.start(QStringLiteral("say hello")));
+
+    // The reasoning chunks of the model protocol are relayed to the
+    // reasoning signal of the agent (the live reasoning display of the
+    // issue #59): the host of the agent displays them as a separate section
+    // of the run, before the final answer of the model.
+    QCOMPARE(reasoningSpy.count(), 2);
+    QCOMPARE(reasoningSpy.at(0).at(0).toString(), QString("Let "));
+    QCOMPARE(reasoningSpy.at(1).at(0).toString(), QString("think"));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 }
 

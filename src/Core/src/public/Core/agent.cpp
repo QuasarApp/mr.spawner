@@ -369,14 +369,20 @@ ToolResult Agent::callModel(const QString &prompt) {
         if (m_protocol != nullptr) {
             // The streamed chunks of the model answer are relayed to
             // the response signal of the agent (the streaming output of
-            // the agent responses).
+            // the agent responses) and the chunks of the model reasoning
+            // (the chain of thought of the model) are relayed to the
+            // reasoning signal of the agent (the live reasoning display
+            // of the issue #59).
             const auto relay = connect(m_protocol, &INetworkProtocol::response,
                                        this, &IAgent::response);
+            const auto reasoningRelay = connect(m_protocol, &INetworkProtocol::reasoning,
+                                                this, &IAgent::reasoning);
             // The connected protocol runs the query: cancel() aborts it.
             m_activeProtocol = m_protocol;
             result = m_protocol->query(request);
             m_activeProtocol = nullptr;
             disconnect(relay);
+            disconnect(reasoningRelay);
         } else {
             // The protocol manager answers the query with its default
             // protocol: that protocol is the one cancel() aborts (the

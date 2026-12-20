@@ -61,6 +61,10 @@ private:
     void manualModeAgainstFakeService();
     void chatRequestCarriesTheModelOfTheService();
     void rejectedQueryReportsTheReasonOfTheService();
+    void streamedReasoningAndGenerationMetrics();
+    void streamedReasoningContentFieldShape();
+    void nonStreamAnswerCarriesTheMetrics();
+    void contextWindowTrackingWithoutContextReport();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

@@ -35,6 +35,7 @@ public:
 protected:
     void agentLoopCompletes();
     void agentStreamingOutput();
+    void agentReasoningOutput();
     void agentCancellationDuringToolCall();
     void agentCancelWhenNoLoopRunsIsIgnored();
     void agentCancelledRunDoesNotCancelTheNextRun();
