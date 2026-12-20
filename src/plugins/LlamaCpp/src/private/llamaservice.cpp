@@ -1461,6 +1461,13 @@ QProcessEnvironment LlamaService::serverEnvironment() const {
 void LlamaService::startServer() {
     beginOperation(PendingOperation::Start);
 
+    // The work status of the agent belongs to the running server session:
+    // the counters of the previous session (the context window size, the
+    // used tokens and the generated/prefilled token counters) are cleared
+    // here, the /props probe of the connection fills the context window
+    // size of the new server session.
+    resetWorkStatus();
+
     // The config mode with the "url" field and the manual mode connect
     // to an existing service: only the health check is required.
     if (m_startWaitsForExistingService) {
@@ -1783,6 +1790,163 @@ QString LlamaService::serviceModel() const {
     return m_serviceModel;
 }
 
+qint64 LlamaService::contextSize() const {
+    return m_contextSize;
+}
+
+qint64 LlamaService::contextTokensUsed() const {
+    return m_contextTokensUsed;
+}
+
+qint64 LlamaService::tokensGenerated() const {
+    return m_tokensGenerated;
+}
+
+qint64 LlamaService::tokensPrefilled() const {
+    return m_tokensPrefilled;
+}
+
+void LlamaService::resetWorkStatus() {
+    // The work status of the agent (the context window size, the used
+    // tokens and the generated/prefilled token counters) belongs to the
+    // running server session: a new server start clears the report of the
+    // previous session, so the status of the work never mixes the numbers
+    // of two different servers or of two different runs.
+    m_contextSize = 0;
+    m_contextTokensUsed = 0;
+    m_tokensGenerated = 0;
+    m_tokensPrefilled = 0;
+}
+
+void LlamaService::fetchContextInfo() {
+    beginOperation(PendingOperation::ContextInfo);
+
+    // The /props endpoint of the llama.cpp server carries the properties
+    // of the running server, including the context window size of the
+    // model ("default_generation_settings.n_ctx"). The probe is a best
+    // effort report of the work status of the agent: it uses the short
+    // health request timeout (as its idle AND as its total timeout) so an
+    // unreachable or a slow service fails fast, and its failure never
+    // fails the connection of the protocol. The API token is sent to the
+    // llama.cpp service itself.
+    if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/props"),
+                     QJsonObject(), m_config.token,
+                     healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
+        endOperation();
+        emit contextInfoFailed(QStringLiteral("The context info request to %1 can not be started")
+                                       .arg(effectiveUrl()));
+    }
+}
+
+void LlamaService::handleContextInfoResponse(int httpStatus, const QByteArray &body) {
+    if (httpStatus != 200) {
+        endOperation();
+        emit contextInfoFailed(QStringLiteral("The context info endpoint of %1 returned the "
+                                              "HTTP status %2")
+                                       .arg(effectiveUrl())
+                                       .arg(httpStatus));
+        return;
+    }
+
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        endOperation();
+        emit contextInfoFailed(QStringLiteral("The llama.cpp service returned an invalid JSON "
+                                              "context info response: %1")
+                                       .arg(parseError.errorString()));
+        return;
+    }
+
+    const QJsonObject root = document.object();
+
+    // The context window size of the model: the "n_ctx" value of the
+    // "default_generation_settings" object of the /props answer (the
+    // verified shape of the llama.cpp server), with the older fallbacks
+    // (the "n_ctx" field of the "params" object of the default generation
+    // settings and the top level "n_ctx" field).
+    qint64 contextSize = 0;
+
+    const QJsonValue settingsValue = root.value(QStringLiteral("default_generation_settings"));
+    if (settingsValue.isObject()) {
+        const QJsonObject settings = settingsValue.toObject();
+        contextSize = static_cast<qint64>(settings.value(QStringLiteral("n_ctx")).toDouble());
+
+        const QJsonValue paramsValue = settings.value(QStringLiteral("params"));
+        if (contextSize <= 0 && paramsValue.isObject()) {
+            contextSize = static_cast<qint64>(paramsValue.toObject()
+                                                      .value(QStringLiteral("n_ctx"))
+                                                      .toDouble());
+        }
+    }
+
+    if (contextSize <= 0) {
+        contextSize = static_cast<qint64>(root.value(QStringLiteral("n_ctx")).toDouble());
+    }
+
+    if (contextSize <= 0) {
+        // A /props answer without a context window size does not fail the
+        // connection: the work status of the agent reports the unknown
+        // size (0) instead of a wrong number.
+        endOperation();
+        emit contextInfoFailed(QStringLiteral("The context info answer of %1 carries no context "
+                                              "window size (the 'n_ctx' field is missing)")
+                                       .arg(effectiveUrl()));
+        return;
+    }
+
+    m_contextSize = contextSize;
+    endOperation();
+    emit contextInfoReady(contextSize);
+}
+
+void LlamaService::trackTokenUsage(const QJsonObject &response) {
+    // The token counts of the model query of the work status of the agent
+    // (issue #72): the OpenAI compatible "usage" object of the chat answer
+    // ("prompt_tokens" - the prefilled prompt tokens - and
+    // "completion_tokens" - the generated tokens), with the "timings"
+    // object of the llama.cpp server answers ("prompt_n" and
+    // "predicted_n") as the fallback for the services that report the
+    // token counts in their timings only.
+    qint64 promptTokens = 0;
+    qint64 completionTokens = 0;
+    bool reported = false;
+
+    const QJsonValue usageValue = response.value(QStringLiteral("usage"));
+    if (usageValue.isObject()) {
+        const QJsonObject usage = usageValue.toObject();
+        promptTokens = static_cast<qint64>(usage.value(QStringLiteral("prompt_tokens")).toDouble());
+        completionTokens = static_cast<qint64>(usage.value(QStringLiteral("completion_tokens")).toDouble());
+        reported = usage.contains(QStringLiteral("prompt_tokens"))
+                || usage.contains(QStringLiteral("completion_tokens"));
+    }
+
+    if (!reported) {
+        const QJsonValue timingsValue = response.value(QStringLiteral("timings"));
+        if (timingsValue.isObject()) {
+            const QJsonObject timings = timingsValue.toObject();
+            promptTokens = static_cast<qint64>(timings.value(QStringLiteral("prompt_n")).toDouble());
+            completionTokens = static_cast<qint64>(timings.value(QStringLiteral("predicted_n")).toDouble());
+            reported = timings.contains(QStringLiteral("prompt_n"))
+                    || timings.contains(QStringLiteral("predicted_n"));
+        }
+    }
+
+    if (!reported) {
+        // A service that reports no token counts leaves the work status
+        // untouched: an invented number is never reported.
+        return;
+    }
+
+    m_tokensPrefilled += promptTokens;
+    m_tokensGenerated += completionTokens;
+
+    // The agent resends the whole conversation with every query, so the
+    // last query carries the context window the work uses now: its
+    // prefilled prompt tokens plus its generated tokens.
+    m_contextTokensUsed = promptTokens + completionTokens;
+}
+
 void LlamaService::sendCompletionRequest() {
     // The model query is sent to the OpenAI compatible chat endpoint of the
     // llama.cpp server (/v1/chat/completions): the server applies the chat
@@ -1875,6 +2039,12 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
     }
 
     const QJsonObject root = document.object();
+
+    // The token counts of the query are recorded for the work status of
+    // the agent (the context window usage, the generated and the prefilled
+    // token counters of the run) before the answer text is extracted: the
+    // counts are reported for every accepted answer shape of the service.
+    trackTokenUsage(root);
 
     // The OpenAI compatible chat answer of the llama.cpp server carries the
     // generated text in the "message" object of its first choice; the chat
@@ -2189,6 +2359,10 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
         }
         break;
 
+    case PendingOperation::ContextInfo:
+        handleContextInfoResponse(httpStatus, body);
+        break;
+
     case PendingOperation::None:
     case PendingOperation::Install:
     case PendingOperation::Stop:
@@ -2240,6 +2414,14 @@ void LlamaService::onNetworkFailed(const QString &error) {
         emit completionFailed(error);
         break;
 
+    case PendingOperation::ContextInfo:
+        // The /props probe did not reach the service: the work status of
+        // the agent reports the failure, the connection is never failed by
+        // the best effort probe.
+        endOperation();
+        emit contextInfoFailed(error);
+        break;
+
     case PendingOperation::None:
     case PendingOperation::Stop:
         break;
@@ -2281,6 +2463,11 @@ void LlamaService::onNetworkAuthenticationRequired() {
 
         endOperation();
         emit completionFailed(failure);
+        break;
+
+    case PendingOperation::ContextInfo:
+        endOperation();
+        emit contextInfoFailed(failure);
         break;
 
     case PendingOperation::None:

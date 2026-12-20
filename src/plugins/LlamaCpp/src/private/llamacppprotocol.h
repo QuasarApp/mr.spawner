@@ -92,6 +92,11 @@ public:
     ToolResult disconnect() override;
     bool isConnected() const override;
 
+    qint64 contextTokensUsed() const override;
+    qint64 contextTokensAvailable() const override;
+    qint64 tokensGenerated() const override;
+    qint64 tokensPrefilled() const override;
+
     ToolResult query(const ToolRequest &request) override;
     void abort() override;
 
@@ -105,7 +110,8 @@ private:
         Start,      //!< startServer() of the service
         Health,     //!< healthCheck() of the service
         Stop,       //!< stopServer() of the service
-        Completion  //!< completion() of the service
+        Completion, //!< completion() of the service
+        Props       //!< fetchContextInfo() of the service (the /props probe)
     };
 
     /**
@@ -202,6 +208,20 @@ private slots:
      * @param error the failure message
      */
     void onCompletionFailed(const QString &error);
+
+    /**
+     * @brief onContextInfoSucceeded the context window size of the service
+     *  was read (the /props probe of the work status of the agent)
+     * @param contextSize the size of the context window of the model in tokens
+     */
+    void onContextInfoSucceeded(qint64 contextSize);
+
+    /**
+     * @brief onContextInfoFailed the context window size of the service
+     *  could not be read (the /props probe of the work status of the agent)
+     * @param error the failure message
+     */
+    void onContextInfoFailed(const QString &error);
 
     /**
      * @brief onStopSucceeded the server started by the plugin was stopped

@@ -61,6 +61,9 @@ private:
     void manualModeAgainstFakeService();
     void chatRequestCarriesTheModelOfTheService();
     void rejectedQueryReportsTheReasonOfTheService();
+    void workStatusTracksTheContextAndTheTokens();
+    void workStatusWithoutTheServiceReport();
+    void workStatusReadsTheTimingsFallback();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

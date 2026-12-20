@@ -444,6 +444,100 @@ void logAgentAnswer(const QString &answer) {
         qInfo().noquote() << QStringLiteral("    ") + lines.at(i);
     }
 }
+
+/**
+ * @brief statusLine the aligned "label: value" line of the work status
+ * display of the agent run
+ * @param label the name of the status value (left justified, so the
+ *        colons of the lines of the display are aligned)
+ * @param value the value of the status value
+ * @return the display line of the value
+ */
+QString statusLine(const QString &label, const QString &value) {
+    return label.leftJustified(30) + QStringLiteral(": ") + value;
+}
+
+/**
+ * @brief logWorkStatus displays the status of the work of the agent run
+ * (issue #72) with the text borders of its display box.
+ *
+ * The four values of the work status of the run are read from the model
+ * protocol of the agent (the INetworkProtocol work status methods: the
+ * tokens the current context window uses, the total context tokens
+ * available, the total tokens generated and the total tokens prefilled)
+ * and are displayed as ONE separated block: the top and the bottom text
+ * borders of the box and the side borders of every line visualize the
+ * status of the work apart from the rest of the output of the run. A
+ * value the protocol does not report (0) is displayed as unknown instead
+ * of a wrong number.
+ * @param protocol the model protocol of the agent run (the default
+ *        protocol of the protocol manager)
+ */
+void logWorkStatus(const QSharedPointer<MrSpawner::INetworkProtocol> &protocol) {
+    if (protocol.isNull()) {
+        return;
+    }
+
+    const qint64 used = protocol->contextTokensUsed();
+    const qint64 available = protocol->contextTokensAvailable();
+    const qint64 generated = protocol->tokensGenerated();
+    const qint64 prefilled = protocol->tokensPrefilled();
+
+    // The context window line: the used tokens over the available tokens
+    // with the used percentage when the protocol reports the context
+    // window size, the used tokens alone when it does not.
+    QString contextValue;
+    if (available > 0) {
+        const double percent = static_cast<double>(used) * 100.0
+                / static_cast<double>(available);
+        contextValue = QStringLiteral("%1 / %2 tokens (%3%)")
+                .arg(used).arg(available).arg(percent, 0, 'f', 1);
+    } else {
+        contextValue = QStringLiteral("%1 tokens (the context window size is unknown)").arg(used);
+    }
+
+    const QString availableValue = available > 0
+            ? QStringLiteral("%1 tokens").arg(available)
+            : QStringLiteral("unknown (the service does not report the context window size)");
+
+    const QStringList lines = {
+        QStringLiteral("The status of the work of the agent run:"),
+        statusLine(QStringLiteral("Context window tokens used"), contextValue),
+        statusLine(QStringLiteral("Total context tokens available"), availableValue),
+        statusLine(QStringLiteral("Total tokens generated"),
+                   QStringLiteral("%1 tokens").arg(generated)),
+        statusLine(QStringLiteral("Total tokens prefilled"),
+                   QStringLiteral("%1 tokens").arg(prefilled)),
+    };
+
+    // The text borders of the display: the content width of the box
+    // follows the longest line of it, so every line of the status of the
+    // work is separated by the side borders and the whole block by the
+    // top and the bottom borders.
+    int contentWidth = 0;
+    for (const QString &line : lines) {
+        contentWidth = qMax(contentWidth, static_cast<int>(line.size()));
+    }
+
+    const QString border = QLatin1Char('+')
+            + QString(static_cast<size_t>(contentWidth) + 2, QLatin1Char('-'))
+            + QLatin1Char('+');
+
+    qInfo().noquote() << border;
+    for (const QString &line : lines) {
+        const QString padding = QString(static_cast<size_t>(contentWidth - line.size()),
+                                        QLatin1Char(' '));
+        QString boxLine;
+        boxLine += QLatin1Char('|');
+        boxLine += QLatin1Char(' ');
+        boxLine += line;
+        boxLine += padding;
+        boxLine += QLatin1Char(' ');
+        boxLine += QLatin1Char('|');
+        qInfo().noquote() << boxLine;
+    }
+    qInfo().noquote() << border;
+}
 /**
  * @brief askToolApproval asks the user on the console for the approval of
  * a tool call of the agent (the interactive console question of the
@@ -1020,7 +1114,18 @@ int main(int argc, char *argv[]) {
                          askToolApproval(agent, toolManager, *lastDecision, toolName);
                      });
 
-    if (!selectedAgent->start(task)) {
+    const bool started = selectedAgent->start(task);
+
+    // The status of the work of the agent run (issue #72): the four values
+    // of the work status - the tokens the current context window uses, the
+    // total context tokens available, the total tokens generated and the
+    // total tokens prefilled - are read from the model protocol and are
+    // displayed separated with the text borders of the display box on
+    // every exit path of the run (the work status of a failed run reports
+    // the work that was done before the failure).
+    logWorkStatus(modelProtocol);
+
+    if (!started) {
         qCritical().noquote() << QStringLiteral("The agent '%1' did not start the task.").arg(agent);
         return 1;
     }

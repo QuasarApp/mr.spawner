@@ -100,6 +100,46 @@ public:
         m_chatFailureBody = body;
     }
 
+    /**
+     * @brief setContextSize the context window size of the fake service
+     *
+     * A size above 0 makes the fake answer the /props endpoint of the
+     * llama.cpp server with the "default_generation_settings.n_ctx" shape
+     * of the server (the work status probe of issue #72); 0 keeps the fake
+     * without the /props endpoint (it answers the path with the 404 status
+     * of an unknown path), so the probe of the plugin fails gracefully.
+     */
+    void setContextSize(qint64 size) {
+        m_contextSize = size;
+    }
+
+    /**
+     * @brief setChatUsage the token counts the chat answers of the fake carry
+     *
+     * The "usage" object of the OpenAI compatible chat answer (the
+     * "prompt_tokens" and the "completion_tokens" of the work status of
+     * issue #72). A negative value keeps the chat answers without the
+     * "usage" field (the shape of the fake without the token counts).
+     */
+    void setChatUsage(qint64 promptTokens, qint64 completionTokens) {
+        m_chatUsagePrompt = promptTokens;
+        m_chatUsageCompletion = completionTokens;
+    }
+
+    /**
+     * @brief setChatTimings the timings object the chat answers of the fake carry
+     *
+     * The "timings" object of the llama.cpp server answers (the
+     * "prompt_n" and the "predicted_n" token counts), the fallback shape
+     * of the work status of issue #72 for the services that report the
+     * token counts in their timings only. A negative value keeps the chat
+     * answers without the "timings" field.
+     */
+    void setChatTimings(qint64 promptN, qint64 predictedN) {
+        m_chatTimingsPromptN = promptN;
+        m_chatTimingsPredictedN = predictedN;
+    }
+
     QStringList requestPaths() const {
         return m_requestPaths;
     }
@@ -174,6 +214,12 @@ private:
             // service serves (the OpenAI compatible "data"/"id" shape).
             body = "{\"object\":\"list\",\"data\":[{\"id\":\"" +
                     m_serviceModelId.toUtf8() + "\",\"object\":\"model\"}]}";
+        } else if (path.startsWith("/props") && m_contextSize > 0) {
+            // The props endpoint of the llama.cpp server: the context
+            // window size of the model in the "default_generation_settings"
+            // shape of the server (the work status probe of issue #72).
+            body = "{\"default_generation_settings\":{\"n_ctx\":"
+                    + QByteArray::number(m_contextSize) + "}}";
         } else if (path.startsWith("/completion") || path.startsWith("/v1/chat/completions")) {
             // The body of the chat request is recorded: the query assertions
             // check the shape of the request the plugin sends (the "model"
@@ -205,9 +251,32 @@ private:
                     // pass the query assertions through those fallbacks (the
                     // review of issue #55). The fallback shapes are answered by
                     // a real llama.cpp server (the agent smoke test), never by
-                    // this fake.
+                    // this fake. The token counts of the work status of
+                    // issue #72 (the "usage" object of the chat answer and
+                    // its "timings" fallback - the root level fields of the
+                    // answer, siblings of the "choices" array) are carried by
+                    // the answer only when the test configures them: the
+                    // closing "}" of the answer object is re-added after them,
+                    // so the answer object stays open while they are appended.
                     body = "{\"choices\":[{\"message\":{\"role\":\"assistant\","
                            "\"content\":\"pong from fake llama.cpp\"}}]}";
+                    body.chop(1); // the closing "}" of the answer object
+
+                    if (m_chatUsagePrompt >= 0 && m_chatUsageCompletion >= 0) {
+                        body += ",\"usage\":{\"prompt_tokens\":"
+                                + QByteArray::number(m_chatUsagePrompt)
+                                + ",\"completion_tokens\":"
+                                + QByteArray::number(m_chatUsageCompletion) + "}";
+                    }
+
+                    if (m_chatTimingsPromptN >= 0 && m_chatTimingsPredictedN >= 0) {
+                        body += ",\"timings\":{\"prompt_n\":"
+                                + QByteArray::number(m_chatTimingsPromptN)
+                                + ",\"predicted_n\":"
+                                + QByteArray::number(m_chatTimingsPredictedN) + "}";
+                    }
+
+                    body += "}"; // the closing "}" of the answer object
                 }
             }
         } else if (!m_releaseInfo.isEmpty() && path.startsWith("/releases/latest")) {
@@ -247,6 +316,11 @@ private:
     QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
     QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
     QList<QByteArray> m_chatBodies; //!< the bodies of the answered chat requests (the request shape assertions)
+    qint64 m_contextSize = 0; //!< the context window size of the fake (0: the fake has no /props endpoint)
+    qint64 m_chatUsagePrompt = -1; //!< the "prompt_tokens" of the chat answers (-1: no "usage" field)
+    qint64 m_chatUsageCompletion = -1; //!< the "completion_tokens" of the chat answers (-1: no "usage" field)
+    qint64 m_chatTimingsPromptN = -1; //!< the "prompt_n" of the chat answers (-1: no "timings" field)
+    qint64 m_chatTimingsPredictedN = -1; //!< the "predicted_n" of the chat answers (-1: no "timings" field)
 };
 
 /**
@@ -373,6 +447,9 @@ void LlamaCppTest::test() {
     manualModeAgainstFakeService();
     chatRequestCarriesTheModelOfTheService();
     rejectedQueryReportsTheReasonOfTheService();
+    workStatusTracksTheContextAndTheTokens();
+    workStatusWithoutTheServiceReport();
+    workStatusReadsTheTimingsFallback();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -766,6 +843,177 @@ void LlamaCppTest::rejectedQueryReportsTheReasonOfTheService() {
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
 
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::workStatusTracksTheContextAndTheTokens() {
+    // The work status of the agent (issue #72): the connection of the
+    // protocol reads the context window size of the service with its
+    // /props probe and the model queries record the token counts of their
+    // answers (the "usage" object of the OpenAI compatible chat contract):
+    // the tokens the current context window uses, the total context tokens
+    // available, the total tokens generated and the total tokens prefilled.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service reports the context window size of its model and the
+    // token counts of its chat answers.
+    fakeService->setContextSize(4096);
+    fakeService->setChatUsage(100, 20);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The connection probes the /props endpoint of the service: the
+    // context window size of the work status is the reported "n_ctx"
+    // value and the protocol configuration reports it as well.
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props")),
+             qPrintable(QStringLiteral("The connection request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+    QCOMPARE(protocol->contextTokensAvailable(), static_cast<qint64>(4096));
+    QCOMPARE(protocol->configuration().value(QStringLiteral("contextSize")).toVariant().toLongLong(),
+             static_cast<qint64>(4096));
+
+    // Before the first query the work status reports no used, generated
+    // and prefilled tokens.
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
+    // The first model query records the token counts of its answer: the
+    // context window uses the prefilled prompt tokens plus the generated
+    // tokens of the query and the work counters carry them.
+    const MrSpawner::ToolResult first = runQuery(QStringLiteral("ping"));
+    QVERIFY2(first.isSuccessful(), qPrintable(first.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(120));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(20));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(100));
+
+    // The second query adds its token counts to the work counters and
+    // replaces the used context window with the one of the last query.
+    fakeService->setChatUsage(150, 30);
+    const MrSpawner::ToolResult second = runQuery(QStringLiteral("ping"));
+    QVERIFY2(second.isSuccessful(), qPrintable(second.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(180));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(50));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(250));
+
+    // The work status belongs to the running server session: a repeated
+    // connection clears the counters of the previous session and probes
+    // the context window size of the service again.
+    const MrSpawner::ToolResult stopped = protocol->disconnect();
+    QVERIFY2(stopped.isSuccessful(), qPrintable(stopped.error));
+    const MrSpawner::ToolResult connectedAgain = protocol->connect();
+    QVERIFY2(connectedAgain.isSuccessful(), qPrintable(connectedAgain.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+    QCOMPARE(protocol->contextTokensAvailable(), static_cast<qint64>(4096));
+
+    QVERIFY2(protocol->disconnect().isSuccessful(),
+             qPrintable(QStringLiteral("The disconnect of the work status test failed")));
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::workStatusWithoutTheServiceReport() {
+    // A service that does not report the context window size (its /props
+    // path is unknown to it) and no token counts (its chat answers carry
+    // neither the "usage" nor the "timings" field) never fails the
+    // connection of the protocol: the work status of the agent reports the
+    // unknown values (0) instead of wrong numbers.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The /props probe of the connection fails (the fake answers the path
+    // with the 404 status) and the connection is still established.
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QVERIFY(protocol->isConnected());
+    QCOMPARE(protocol->contextTokensAvailable(), static_cast<qint64>(0));
+
+    // The model query works and the work status reports no invented token
+    // counts for the answers that carry none.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+    QVERIFY(pong.output.contains(QStringLiteral("pong from fake llama.cpp")));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
+    QVERIFY2(protocol->disconnect().isSuccessful(),
+             qPrintable(QStringLiteral("The disconnect of the work status test failed")));
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::workStatusReadsTheTimingsFallback() {
+    // The "timings" object of the llama.cpp server answers ("prompt_n" and
+    // "predicted_n") is the fallback of the work status of the agent for
+    // the services that report the token counts of their queries in their
+    // timings only (no "usage" object).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    fakeService->setChatTimings(80, 12);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    // The work status carries the token counts of the "timings" object of
+    // the answer: the used context window is the prefilled prompt tokens
+    // plus the generated tokens of the query.
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(92));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(12));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(80));
+
+    QVERIFY2(protocol->disconnect().isSuccessful(),
+             qPrintable(QStringLiteral("The disconnect of the work status test failed")));
     fakeService->stop();
     m_fakeService = nullptr;
     clearLlamaSettings();

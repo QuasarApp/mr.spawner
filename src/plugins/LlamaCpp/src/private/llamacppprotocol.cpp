@@ -139,6 +139,10 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                          this, &LlamaCppProtocol::onCompletionSucceeded);
         QObject::connect(m_service.get(), &LlamaService::completionFailed,
                          this, &LlamaCppProtocol::onCompletionFailed);
+        QObject::connect(m_service.get(), &LlamaService::contextInfoReady,
+                         this, &LlamaCppProtocol::onContextInfoSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::contextInfoFailed,
+                         this, &LlamaCppProtocol::onContextInfoFailed);
         QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
     }
@@ -193,6 +197,10 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
+    // The work status of the agent (issue #72): the context window size of
+    // the service is reported with the configuration (0: the service does
+    // not report it - the /props probe of the connection).
+    json.insert(QStringLiteral("contextSize"), m_service->contextSize());
 
     if (!valid) {
         json.insert(QStringLiteral("configurationError"), configError);
@@ -300,6 +308,17 @@ ToolResult LlamaCppProtocol::connect() {
         return start;
     }
 
+    // The work status of the agent (issue #72): the context window size of
+    // the service is read with a best effort /props probe after the
+    // connection. The probe NEVER fails the connection: a service that does
+    // not provide the endpoint or the field reports the unknown size (0) in
+    // the work status of the agent and the reason is logged.
+    const ToolResult props = runServiceOperation(Operation::Props);
+    if (props.status == ToolStatus::Error) {
+        qWarning().noquote() << QStringLiteral("The context window size of the llama.cpp service "
+                                               "could not be read: %1").arg(props.error);
+    }
+
     m_connected = true;
     return start;
 }
@@ -318,6 +337,51 @@ ToolResult LlamaCppProtocol::disconnect() {
 
 bool LlamaCppProtocol::isConnected() const {
     return m_connected;
+}
+
+qint64 LlamaCppProtocol::contextTokensUsed() const {
+    // The work status of the agent (issue #72): the tokens the current
+    // context window uses - the prefilled prompt tokens of the last model
+    // query plus the tokens it generated (the agent resends the whole
+    // conversation with every query, so the last query carries the used
+    // window). The counters of the service are cleared when its server
+    // starts again.
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->contextTokensUsed();
+}
+
+qint64 LlamaCppProtocol::contextTokensAvailable() const {
+    // The total number of the context tokens available: the "n_ctx" value
+    // of the /props endpoint of the llama.cpp server, read with the best
+    // effort probe of the connection (0: the service does not report it).
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->contextSize();
+}
+
+qint64 LlamaCppProtocol::tokensGenerated() const {
+    // The total number of the tokens the model generated in the current
+    // work session (the sum of the completion tokens of every query).
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->tokensGenerated();
+}
+
+qint64 LlamaCppProtocol::tokensPrefilled() const {
+    // The total number of the tokens prefilled for the model in the
+    // current work session (the sum of the prompt tokens of every query).
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->tokensPrefilled();
 }
 
 ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
@@ -395,6 +459,9 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         break;
     case Operation::Completion:
         m_service->completion(m_pendingPrompt);
+        break;
+    case Operation::Props:
+        m_service->fetchContextInfo();
         break;
     case Operation::None:
         break;
@@ -528,6 +595,26 @@ void LlamaCppProtocol::onCompletionSucceeded(const QString &text) {
 
 void LlamaCppProtocol::onCompletionFailed(const QString &error) {
     if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onContextInfoSucceeded(qint64 contextSize) {
+    if (m_pendingOperation != Operation::Props) {
+        return;
+    }
+
+    // The context window size of the service is stored by the service
+    // (the /props probe of the work status of the agent); the bridged
+    // operation only reports that the probe settled.
+    Q_UNUSED(contextSize);
+    finishOperation(QString(), QString(), false, false);
+}
+
+void LlamaCppProtocol::onContextInfoFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Props) {
         return;
     }
 
