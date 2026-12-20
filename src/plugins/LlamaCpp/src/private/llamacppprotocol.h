@@ -150,7 +150,7 @@ private:
      * The log of the run reports which model-specific reasoning level the
      * abstract llamaCppReasoningLevel selection of the plugin maps to for
      * the reasoning levels the model exposes (the transparency of the
-     * mapping): the resolved level of the "low", "mid" and "max"
+     * mapping): the resolved level of the "low", "middle" and "maximum"
      * levels and the disabled reasoning of the "off" level, with the
      * reasoning levels the model exposes.
      */

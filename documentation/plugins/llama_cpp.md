@@ -48,7 +48,7 @@ value):
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
 | `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
-| `llamaCppReasoningLevel` | all | the abstract reasoning level of the model queries (`off`, `low`, `mid` - the default - or `max`; `medium` is an alias of `mid`) |
+| `llamaCppReasoningLevel` | all | the abstract reasoning level of the model queries (`off`, `low`, `middle` - the default - or `maximum`; `medium` is an alias of `middle`) |
 | `llamaCppReasoningLevels` | all | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities) |
 
 The API token is sent to the llama.cpp service only: the release API probe and
@@ -210,8 +210,8 @@ model/template of the llama.cpp server exposes (issue #61):
 |-------|------------|
 | `off` | the reasoning of the queries is disabled (the `enable_thinking: false` thinking switch of the chat template, the `chat_template_kwargs` field of the request) |
 | `low` | the lowest/first reasoning level the model exposes |
-| `mid` (the default) | the level closest to the arithmetic mean of the reasoning levels of the model (a tie is broken deterministically to the weaker level) |
-| `max` | the highest/last reasoning level the model exposes |
+| `middle` (the default) | the level closest to the arithmetic mean of the reasoning levels of the model (a tie is broken deterministically to the weaker level) |
+| `maximum` | the highest/last reasoning level the model exposes |
 
 The available reasoning levels of the model are detected at the connection
 time with the `/props` endpoint of the llama.cpp server (the
@@ -238,7 +238,7 @@ that switch.
 
 ```ini
 [General]
-llamaCppReasoningLevel=max
+llamaCppReasoningLevel=maximum
 ```
 
 ```sh
@@ -269,7 +269,7 @@ service), the `model` field of the chat request (the model of the model list of
 the service, the model of the agent over it and the query without the field when
 the service provides no model list), the reason of a rejected query (the error
 body of the service reported with the HTTP status of the answer), the reasoning
-level mapping (the `off`/`low`/`mid`/`max` resolution against the
+level mapping (the `off`/`low`/`middle`/`maximum` resolution against the
 reasoning levels of the model - the top, the bottom and the level closest to the
 arithmetic mean with the deterministic tie-breaking - and the detection of the
 levels from the `/props` capabilities of the service), the `off` level (the
