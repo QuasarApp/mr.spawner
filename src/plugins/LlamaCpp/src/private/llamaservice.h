@@ -233,6 +233,22 @@ public:
     const Config &config() const;
 
     /**
+     * @brief serviceModel the identifier of the model the service serves
+     * @return the "id" of the model of the model list of the service
+     *         (empty when the model list was not resolved or the service
+     *         does not provide one)
+     *
+     * The OpenAI compatible chat request of the plugin carries the
+     * identifier of the model of the query in its "model" field: the
+     * llama.cpp server serves one model and ignores the field, but the
+     * other OpenAI compatible model services reject a request without it
+     * with the HTTP 400 status. The identifier is resolved with the model
+     * list of the service (GET /v1/models) when the agent did not select a
+     * model of its own.
+     */
+    QString serviceModel() const;
+
+    /**
      * @brief effectiveUrl the base URL of the service
      *
      * The llamaCppUrl (or the "url" field of the recommendation config)
@@ -359,8 +375,12 @@ public:
      * compatible chat endpoint (/v1/chat/completions) of the llama.cpp
      * server, so the server applies the chat template of the model to the
      * query and an instruction tuned model answers the task, with the Bearer
-     * token when one is configured and with the "max_tokens" value of the
-     * llamaCppMaxTokens setting when it is set. The request is bounded by
+     * token when one is configured, with the identifier of the model of the
+     * query in its "model" field (the model of the agent, otherwise the
+     * model of the model list of the service - resolved with one
+     * GET /v1/models probe inside this operation when the agent has none)
+     * and with the "max_tokens" value of the llamaCppMaxTokens setting when
+     * it is set. The request is bounded by
      * its idle (transfer) timeout instead of a fixed total time, so a long
      * answer of a CPU server is not cut off. The generated text is reported
      * through completionReady(), the failure through completionFailed().
@@ -492,6 +512,24 @@ private:
     void startInstallDownload(const QString &url);
     void handleInstallDownload(int httpStatus);
     void handleCompletionResponse(int httpStatus, const QByteArray &body);
+    void sendCompletionRequest();
+    void resolveServiceModels();
+    void handleModelsResponse(int httpStatus, const QByteArray &body);
+
+    /**
+     * @brief serviceErrorMessage the reason of a rejected request of the service
+     * @param body the answer body of the service
+     * @return the message of the OpenAI compatible "error" object of the
+     *         answer (empty when the body carries no reason)
+     *
+     * The llama.cpp server answers a rejected request with its reason in
+     * the "error" object of the answer body
+     * ({"error":{"message":"...","type":"..."}}), and the older services
+     * with a plain "error" string. The reason is the only part of a failed
+     * query that says WHAT the service did not accept - the network stack
+     * reports the HTTP status text only ("server replied: Bad Request").
+     */
+    static QString serviceErrorMessage(const QByteArray &body);
 
     /**
      * @brief sendRequest starts one asynchronous HTTP request of the plugin
@@ -550,6 +588,9 @@ private:
     QString m_archivePath; //!< the final path of the downloaded release archive
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
+    QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
+    bool m_awaitingModels = false; //!< the model list request of the running completion is in flight
+    QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
 
 private slots:
     /**

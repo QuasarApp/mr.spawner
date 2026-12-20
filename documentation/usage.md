@@ -217,6 +217,27 @@ llamaCppUrl=https://my-model-server.example.com
 llamaCppToken=<the API token of the service>
 ```
 
+The model query of the agent carries the identifier of the model of the run in
+the `model` field of the OpenAI compatible chat request: the model of the `-m`
+option (or of the `llamaCppModel` setting) when the agent selected one,
+otherwise the model the service itself serves - resolved with one
+`GET /v1/models` probe of the plugin, so a service that requires the field of
+the OpenAI compatible contract answers the query as well. A service that
+provides no model list answers the query without the field.
+
+When the service rejects the model query, the agent reports the reason of the
+service instead of the transport error of the network stack: the service
+answers its reason in the `error` object of its answer body
+(`{"error":{"message":"...","type":"..."}}` of the llama.cpp server), and the
+plugin reports it with the HTTP status of the answer:
+
+```
+[Error] The agent_loop agent did not complete the task (Failed state): The model
+query failed after 4 attempt(s): The llama.cpp service rejected the model query
+(HTTP 400): request (60030 tokens) exceeds the available context size (32768
+tokens), try increasing it
+```
+
 The disconnect of the manual mode leaves the external service untouched: the
 plugin stops only the server it started itself (the auto mode and the config
 mode without the `url` field of the recommendation configuration).
@@ -224,7 +245,11 @@ mode without the `url` field of the recommendation configuration).
 This use case is verified by the `llamaCppTest` slot of the test suite
 (`manualModeAgainstFakeService()`: the plugin connects to the fake service of
 the test, queries its `/v1/chat/completions` endpoint and leaves the external
-service untouched at the disconnect) and by the `documentationTest` slot
+service untouched at the disconnect;
+`chatRequestCarriesTheModelOfTheService()`: the chat request carries the model
+of the service and the model of the agent wins over it;
+`rejectedQueryReportsTheReasonOfTheService()`: the error of a rejected query
+carries the reason of the service) and by the `documentationTest` slot
 (`documentedManualModeUseCase()`: the configuration of this use case is applied
 to the plugin and the plugin resolves it to the manual mode with the documented
 URL).

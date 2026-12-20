@@ -123,7 +123,30 @@ address and the API token of the service into its configuration for the run
 The use case of the whole agent run with this mode is documented in
 [usage.md](../usage.md) (the manual mode use case).
 
-### 3. The config mode: the model server from a recommendation configuration
+The model query of the plugin carries the identifier of the model of the run in
+the `model` field of the OpenAI compatible chat request: the `llamaCppModel`
+setting (the `-m` option of the agent) when the agent selected a model,
+otherwise the model the service itself serves - resolved with one
+`GET /v1/models` probe of the plugin. The llama.cpp server serves one model and
+ignores the field, while the other OpenAI compatible model services reject a
+request without it; a service that provides no model list answers the query
+without the field.
+
+### 3. The reason of a rejected model query
+
+A model service that rejects the query answers its reason in the `error` object
+of its answer body (`{"error":{"message":"...","type":"..."}}` of the llama.cpp
+server - for example
+`request (60030 tokens) exceeds the available context size (32768 tokens), try
+increasing it`). The plugin reports that reason with the HTTP status of the
+answer (`The llama.cpp service rejected the model query (HTTP 400): ...`), so
+the log of the run says what the service did not accept: the network stack
+reports the status text of the request only (`server replied: Bad Request`),
+which says nothing about the rejected request. The authentication challenges of
+the service are reported with their own two-case message (the API token of the
+service is missing or rejected).
+
+### 4. The config mode: the model server from a recommendation configuration
 
 The model recommendation configuration file of `llamaCppConfigPath` is read; it
 contains the startup arguments of the llama.cpp server including the backend
@@ -159,14 +182,14 @@ maps to `-ngl 0`, every GPU backend maps to `-ngl 999` (the full offload) and
 [../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
 the example recommendation configuration of this use case.
 
-### 4. Select the model of the run
+### 5. Select the model of the run
 
 The `-model` option of the agent selects the model of the protocol
 (`INetworkProtocol::selectModel()`): the protocol stores it as the
 `llamaCppModel` setting and reports it with its `models()`/`activeModel()`
 accessors.
 
-### 5. Bound the answer of the model
+### 6. Bound the answer of the model
 
 The `llamaCppMaxTokens` setting bounds the length of the generated answer (the
 `max_tokens` field of the model query). Without it the server generates until the
@@ -174,7 +197,7 @@ model stops or its context fills, which a CPU server may do for longer than any
 fixed total time of a request; the model query of the plugin is bounded by its
 idle (transfer) timeout instead, so a long answer is not cut off.
 
-### 6. The protocol API of a host application
+### 7. The protocol API of a host application
 
 A host application that embeds the agent uses the protocol through the
 `INetworkProtocol` interface: `configuration()` (the resolved configuration of
@@ -193,7 +216,11 @@ verifies every mode of the plugin against the fake llama.cpp service of the test
 the plugin load and the protocol registration, the default auto mode, the
 validation of the manual mode, the manual mode against a running service (the
 `/v1/chat/completions` endpoint, the API token and the untouched external
-service), the install failure, the install and the extraction of a fixture
+service), the `model` field of the chat request (the model of the model list of
+the service, the model of the agent over it and the query without the field when
+the service provides no model list), the reason of a rejected query (the error
+body of the service reported with the HTTP status of the answer), the install
+failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
