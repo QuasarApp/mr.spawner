@@ -717,21 +717,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#7-the-reasoning-level-of-the-model-queries" class="md-nav__link">
+  <a href="#7-the-protocol-api-of-a-host-application" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. The reasoning level of the model queries
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#8-the-protocol-api-of-a-host-application" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        8. The protocol API of a host application
+        7. The protocol API of a host application
       
     </span>
   </a>
@@ -1057,21 +1046,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#7-the-reasoning-level-of-the-model-queries" class="md-nav__link">
+  <a href="#7-the-protocol-api-of-a-host-application" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. The reasoning level of the model queries
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#8-the-protocol-api-of-a-host-application" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        8. The protocol API of a host application
+        7. The protocol API of a host application
       
     </span>
   </a>
@@ -1255,16 +1233,6 @@ value):</p>
 <td>all</td>
 <td>the <code>max_tokens</code> value of the model queries (0: the server default)</td>
 </tr>
-<tr>
-<td><code>llamaCppReasoningLevel</code></td>
-<td>all</td>
-<td>the abstract reasoning level of the model queries (<code>off</code>, <code>low</code>, <code>mid</code> - the default - or <code>max</code>; <code>medium</code> is an alias of <code>mid</code>)</td>
-</tr>
-<tr>
-<td><code>llamaCppReasoningLevels</code></td>
-<td>all</td>
-<td>the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)</td>
-</tr>
 </tbody>
 </table>
 <p>The API token is sent to the llama.cpp service only: the release API probe and
@@ -1382,65 +1350,7 @@ accessors.</p>
 model stops or its context fills, which a CPU server may do for longer than any
 fixed total time of a request; the model query of the plugin is bounded by its
 idle (transfer) timeout instead, so a long answer is not cut off.</p>
-<h3 id="7-the-reasoning-level-of-the-model-queries">7. The reasoning level of the model queries<a class="headerlink" href="#7-the-reasoning-level-of-the-model-queries" title="Permanent link">&para;</a></h3>
-<p>The depth of the reasoning (the thinking) of the AI model is an abstract
-selection (<code>llamaCppReasoningLevel</code>, the <code>-reasoning</code> option of the agent)
-with four levels, resolved against the reasoning levels the active
-model/template of the llama.cpp server exposes (issue #61):</p>
-<table>
-<thead>
-<tr>
-<th>Level</th>
-<th>Resolution</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>off</code></td>
-<td>the reasoning of the queries is disabled (the <code>enable_thinking: false</code> thinking switch of the chat template, the <code>chat_template_kwargs</code> field of the request)</td>
-</tr>
-<tr>
-<td><code>low</code></td>
-<td>the lowest/first reasoning level the model exposes</td>
-</tr>
-<tr>
-<td><code>mid</code> (the default)</td>
-<td>the level closest to the arithmetic mean of the reasoning levels of the model (a tie is broken deterministically to the weaker level)</td>
-</tr>
-<tr>
-<td><code>max</code></td>
-<td>the highest/last reasoning level the model exposes</td>
-</tr>
-</tbody>
-</table>
-<p>The available reasoning levels of the model are detected at the connection
-time with the <code>/props</code> endpoint of the llama.cpp server (the
-<code>chat_template_caps.reasoning_effort_levels</code> field of the answer - the
-reasoning effort levels the chat template of the model supports). The
-detected levels are mapped onto an ordered scale (the llama.cpp reasoning
-effort scale: <code>off</code>/<code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>,
-<code>max</code>; the levels outside the scale are ordered after the known ones) and
-the resolved level is sent with every model query in the <code>reasoning_effort</code>
-field of the OpenAI compatible chat request. The resolved model-specific
-level is logged next to the abstract selection of it (the transparency of
-the mapping) and the protocol configuration reports it with the
-<code>reasoningLevel</code>, <code>availableReasoningLevels</code> and <code>reasoningEffort</code> fields.</p>
-<p>A model that exposes no reasoning levels (the capabilities probe of an
-older llama.cpp server or of a non llama.cpp OpenAI compatible service)
-falls back to the explicit <code>llamaCppReasoningLevels</code> setting (a
-comma-separated list of the levels of the model); without any level the
-query runs with the default of the model and the plugin reports that the
-reasoning level has no effect on it. The <code>off</code> level of a model that does
-not expose an <code>off</code>/<code>none</code> level disables the reasoning with the thinking
-switch of the chat template and reports that the model may not support
-that switch.</p>
-<div class="highlight"><pre><span></span><code><span class="k">[General]</span>
-<span class="na">llamaCppReasoningLevel</span><span class="o">=</span><span class="s">max</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span>-reasoning<span class="w"> </span>low<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-task<span class="w"> </span><span class="s2">"What is 2 + 2? Answer with the number only."</span>
-</code></pre></div>
-<h3 id="8-the-protocol-api-of-a-host-application">8. The protocol API of a host application<a class="headerlink" href="#8-the-protocol-api-of-a-host-application" title="Permanent link">&para;</a></h3>
+<h3 id="7-the-protocol-api-of-a-host-application">7. The protocol API of a host application<a class="headerlink" href="#7-the-protocol-api-of-a-host-application" title="Permanent link">&para;</a></h3>
 <p>A host application that embeds the agent uses the protocol through the
 <code>INetworkProtocol</code> interface: <code>configuration()</code> (the resolved configuration of
 the plugin as a JSON object - the API token is never reported in plain text, its
@@ -1459,14 +1369,7 @@ validation of the manual mode, the manual mode against a running service (the
 service), the <code>model</code> field of the chat request (the model of the model list of
 the service, the model of the agent over it and the query without the field when
 the service provides no model list), the reason of a rejected query (the error
-body of the service reported with the HTTP status of the answer), the reasoning
-level mapping (the <code>off</code>/<code>low</code>/<code>mid</code>/<code>max</code> resolution against the
-reasoning levels of the model - the top, the bottom and the level closest to the
-arithmetic mean with the deterministic tie-breaking - and the detection of the
-levels from the <code>/props</code> capabilities of the service), the <code>off</code> level (the
-reasoning disabled with the thinking switch of the chat template, with and
-without the levels of the model) and the query of a model without reasoning
-levels (no reasoning field, the default of the model), the install
+body of the service reported with the HTTP status of the answer), the install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema

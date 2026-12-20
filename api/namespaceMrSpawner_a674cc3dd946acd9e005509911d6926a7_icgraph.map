@@ -1,8 +1,0 @@
-<map id="MrSpawner::reasoningLevelToString" name="MrSpawner::reasoningLevelToString">
-<area shape="rect" id="Node000001" title="reasoningLevelToString the name of an abstract reasoning level" alt="" coords="542,29,743,74"/>
-<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="683,14,669,10,643,8,618,10,603,15,597,21,598,30,594,27,592,19,600,10,617,5,643,3,671,5,689,15"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,29,494,74"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="524,52,494,54,494,49,529,52"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8" title="configure applies a new configuration to the protocol" alt="" coords="5,29,226,74"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="256,52,226,54,226,49,261,52"/>
-</map>

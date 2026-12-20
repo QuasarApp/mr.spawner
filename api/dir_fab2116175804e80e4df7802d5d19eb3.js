@@ -20,7 +20,6 @@ var dir_fab2116175804e80e4df7802d5d19eb3 =
     [ "IToolProvider.h", "IToolProvider_8h.html", "IToolProvider_8h" ],
     [ "IToolSkillManager.h", "IToolSkillManager_8h.html", "IToolSkillManager_8h" ],
     [ "McpServer.h", "McpServer_8h.html", "McpServer_8h" ],
-    [ "ReasoningLevel.h", "ReasoningLevel_8h.html", "ReasoningLevel_8h" ],
     [ "Skill.h", "Skill_8h.html", "Skill_8h" ],
     [ "ToolRequest.h", "ToolRequest_8h.html", "ToolRequest_8h" ],
     [ "ToolResult.h", "ToolResult_8h.html", "ToolResult_8h" ]

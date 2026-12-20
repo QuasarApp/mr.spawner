@@ -1,7 +1,5 @@
 var NAVTREEINDEX2 =
 {
-"classMrSpawner_1_1INetworkProtocol.html#a98abe09605d3274a38b4ab2e9a7b1289":[1,0,0,18,12],
-"classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6":[0,0,0,19,4],
 "classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6":[1,0,0,18,4],
 "classMrSpawner_1_1INetworkProtocol.html#aa20c043b268e4b5e4346bdc3fb096e59":[0,0,0,19,8],
 "classMrSpawner_1_1INetworkProtocol.html#aa20c043b268e4b5e4346bdc3fb096e59":[1,0,0,18,8],
@@ -249,5 +247,7 @@ var NAVTREEINDEX2 =
 "classMrSpawner_1_1LlamaCppPlugin.html#ac5c30d7aff37dc46d27d540dd2676423":[1,0,0,29,3],
 "classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f":[0,0,0,30,4],
 "classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f":[1,0,0,29,4],
-"classMrSpawner_1_1LlamaCppPlugin.html#afa90c5d6d9a5a15ea4a3c68e0142484f":[0,0,0,30,1]
+"classMrSpawner_1_1LlamaCppPlugin.html#afa90c5d6d9a5a15ea4a3c68e0142484f":[0,0,0,30,1],
+"classMrSpawner_1_1LlamaCppPlugin.html#afa90c5d6d9a5a15ea4a3c68e0142484f":[1,0,0,29,1],
+"classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9":[0,0,0,30,5]
 };

@@ -1,7 +1,5 @@
 var NAVTREEINDEX1 =
 {
-"classMrSpawner_1_1ContextStorage.html":[1,0,0,8],
-"classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d":[0,0,0,9,4],
 "classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d":[1,0,0,8,4],
 "classMrSpawner_1_1ContextStorage.html#a1fa099f3e340e3685a59203f07ac3dc7":[0,0,0,9,7],
 "classMrSpawner_1_1ContextStorage.html#a1fa099f3e340e3685a59203f07ac3dc7":[1,0,0,8,7],
@@ -249,5 +247,7 @@ var NAVTREEINDEX1 =
 "classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0":[1,0,0,18,15],
 "classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498":[0,0,0,19,2],
 "classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498":[1,0,0,18,2],
-"classMrSpawner_1_1INetworkProtocol.html#a98abe09605d3274a38b4ab2e9a7b1289":[0,0,0,19,12]
+"classMrSpawner_1_1INetworkProtocol.html#a98abe09605d3274a38b4ab2e9a7b1289":[0,0,0,19,12],
+"classMrSpawner_1_1INetworkProtocol.html#a98abe09605d3274a38b4ab2e9a7b1289":[1,0,0,18,12],
+"classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6":[0,0,0,19,4]
 };

@@ -1,9 +1,0 @@
-<map id="MrSpawner::reasoningLevelFromString" name="MrSpawner::reasoningLevelFromString">
-<area shape="rect" id="Node000001" title="reasoningLevelFromString parses the name of an abstract reasoning level (the value of the reasoning l..." alt="" coords="244,48,445,93"/>
-<area shape="poly" id="edge4_Node000001_Node000001" title=" " alt="" coords="383,33,369,29,344,27,322,29,307,33,302,39,303,49,298,46,296,38,304,29,320,23,344,21,371,24,388,33"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#a9dd3106bdc7b5c6b6eb0d3be9dfed0f9" title="loadConfig reads and validates the configuration" alt="" coords="5,5,196,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,50,196,47,196,42,231,50"/>
-<area shape="rect" id="Node000003" href="$main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="73,98,128,126"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="231,90,128,110,128,105,226,90"/>
-<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="139,94,144,88,140,83,125,78,101,76,72,79,59,85,59,92,76,103,70,104,55,95,54,83,70,74,100,71,127,73,143,79,149,88,143,99"/>
-</map>

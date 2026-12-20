@@ -1,5 +1,0 @@
-<map id="MrSpawner::LlamaService::availableReasoningLevels" name="MrSpawner::LlamaService::availableReasoningLevels">
-<area shape="rect" id="Node000001" title="availableReasoningLevels the reasoning levels of the model" alt="" coords="244,5,443,50"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#ab1ec2252808f22d6fe3c29654879ce21" title="effectiveReasoningEffort the resolved reasoning level of the queries" alt="" coords="5,5,196,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="226,28,196,30,196,25,231,27"/>
-</map>
