@@ -113,3 +113,12 @@ add_dependencies(deployTest${PROJECT_NAME} McpServers)
 # a compile definition.
 target_compile_definitions(${TEST_EXEC} PRIVATE
     LLAMACPP_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
+# The documentation test verifies the documentation of the project (the
+# documentation/ directory) against the code of the project: it reads the
+# documentation files, the plugin sources and the mrspawner main function from
+# the source tree, so the path of the source directory of the project is passed
+# to the test as a compile definition (the same pattern as the fixtures
+# directory of the llama.cpp plugin test above).
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    MRSPAWNER_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

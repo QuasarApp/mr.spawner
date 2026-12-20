@@ -1,0 +1,231 @@
+# The `llama_cpp` plugin
+
+The llama.cpp inference support of the Mr.Spawner agent: the `llama_cpp` network
+protocol with the auto, the manual and the config operating modes and the full
+service lifecycle (install, start, health check, stop, cleanup).
+
+| | |
+|---|---|
+| Plugin name | `llama_cpp` |
+| Library | `src/plugins/LlamaCpp` (the `LlamaCpp` target) |
+| Interfaces | `IPlugin`, `IProtocolProvider` |
+| Protocol | `llama_cpp` (`ProtocolType::LlamaCpp`) |
+| Configuration | the `llamaCpp*` settings (the table below) |
+| Provides | the model protocol of the agent (the model queries) |
+
+The plugin registers its `llama_cpp` protocol with the network protocol manager
+of the plugin manager, so the agents of the agent plugins query their model
+through it. The model query runs against the OpenAI compatible
+`/v1/chat/completions` endpoint of the llama.cpp server: the server applies the
+chat template of the model to the messages, so an instruction tuned model
+answers the task of the agent instead of continuing the document of the agent
+prompt. All three answer shapes of the server are accepted (the OpenAI compatible
+chat answer, the chat style `content` field and the prompt style `completion`
+field).
+
+## The configuration of the plugin
+
+Every setting is a key of the QuasarApp configuration of the host application
+(the command line option, the `[General]` section of the configuration file or
+the default value - the priority: command line > configuration file > default
+value):
+
+| Setting | Modes | Description |
+|---------|-------|-------------|
+| `llamaCppMode` | all | `auto` (the default), `manual` or `config` |
+| `llamaCppUrl` | manual, all | the base URL of the service |
+| `llamaCppToken` | all | the API token sent as the `Authorization: Bearer` header (only to the llama.cpp service) |
+| `llamaCppBinaryPath` | auto | the explicit path of the llama-server binary |
+| `llamaCppInstallDir` | auto | the install directory of the runtime (default `~/.mrspawner/llamacpp`) |
+| `llamaCppDownloadUrl` | auto | the explicit release archive URL override |
+| `llamaCppRelease` | auto | the pinned llama.cpp release tag of the download (empty: the latest published release is resolved dynamically) |
+| `llamaCppLatestReleaseUrl` | auto | the URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp) |
+| `llamaCppChecksum` | auto | the expected SHA-256 checksum of the release archive (optional) |
+| `llamaCppBackend` | auto | the backend of the release archive (`auto`, `cpu`, `cuda`, `vulkan`, ...) |
+| `llamaCppCudaVersion` | auto | the CUDA version of the cuda backend archive |
+| `llamaCppModel` | auto, config | the path of the `.gguf` model file |
+| `llamaCppConfigPath` | config | the path of the model recommendation config file |
+| `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
+| `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
+| `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
+
+The API token is sent to the llama.cpp service only: the release API probe and
+the release archive download never carry it, so the token is never leaked to
+GitHub or to its release CDN.
+
+## The use cases of the plugin
+
+### 1. The auto mode: the agent installs the runtime and starts the model server
+
+The default mode of the plugin. The protocol locates the llama-server binary (the
+explicit `llamaCppBinaryPath`, the install directory or the `PATH`); when it is
+missing the runtime is installed with the pre-built release archive of the
+official llama.cpp GitHub releases and the server is started with the model of
+the `-model` option:
+
+```ini
+[General]
+llamaCppModel=/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf
+llamaCppInstallDir=/path/to/the/runtime/directory
+```
+
+The install follows the install patterns of the official llama.cpp install
+script: the runtime is not downloaded when it is already installed, the archive
+is streamed into a temporary file of the install directory and is moved into its
+final name only after the whole answer arrived and its checksum was verified,
+the archive is extracted with libarchive (the tar/tar.gz archives of the
+Linux/macOS releases and the zip archives of the Windows releases), the
+extracted binary is made executable, the symbolic links of the archive (the
+shared libraries of the releases) are recreated and the managed server is
+started with the library directories of the install tree in its library path.
+
+When neither `llamaCppDownloadUrl` nor `llamaCppRelease` is set the plugin does
+not hardcode the llama.cpp version: the latest published release that provides
+the release archive of the current platform is resolved dynamically at the
+install time through the releases list API of the project (the binary releases
+of llama.cpp are pre-releases and the stable tagged releases carry no binary
+archives).
+
+### 2. The manual mode: an already running llama.cpp service
+
+The plugin connects to the existing service at the user provided `llamaCppUrl`
+with the optional `llamaCppToken` API token; nothing is installed or started, the
+service is only health checked and queried, and the disconnect leaves the
+external service untouched:
+
+```ini
+[General]
+llamaCppMode=manual
+llamaCppUrl=http://127.0.0.1:8080
+llamaCppToken=<the API token of the service>
+llamaCppMaxTokens=512
+```
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop \
+    -task "What is 2 + 2? Answer with the number only." -maxIterations 4
+```
+
+The same mode is available from the command line of the agent with the `-host`
+and `-port` options (the address of the service), the `-token` option (the
+API token of a service that protects its endpoint with an API key) and the
+`-m` option (the model of it): the agent injects the manual mode with the
+address and the API token of the service into its configuration for the run
+(the command line options of the agent are documented in
+[usage.md](../usage.md)):
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop \
+    -host 127.0.0.1 -port 8080 -m qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+The use case of the whole agent run with this mode is documented in
+[usage.md](../usage.md) (the manual mode use case).
+
+The model query of the plugin carries the identifier of the model of the run in
+the `model` field of the OpenAI compatible chat request: the `llamaCppModel`
+setting (the `-m` option of the agent) when the agent selected a model,
+otherwise the model the service itself serves - resolved with one
+`GET /v1/models` probe of the plugin. The llama.cpp server serves one model and
+ignores the field, while the other OpenAI compatible model services reject a
+request without it; a service that provides no model list answers the query
+without the field.
+
+### 3. The reason of a rejected model query
+
+A model service that rejects the query answers its reason in the `error` object
+of its answer body (`{"error":{"message":"...","type":"..."}}` of the llama.cpp
+server - for example
+`request (60030 tokens) exceeds the available context size (32768 tokens), try
+increasing it`). The plugin reports that reason with the HTTP status of the
+answer (`The llama.cpp service rejected the model query (HTTP 400): ...`), so
+the log of the run says what the service did not accept: the network stack
+reports the status text of the request only (`server replied: Bad Request`),
+which says nothing about the rejected request. The authentication challenges of
+the service are reported with their own two-case message (the API token of the
+service is missing or rejected).
+
+### 4. The config mode: the model server from a recommendation configuration
+
+The model recommendation configuration file of `llamaCppConfigPath` is read; it
+contains the startup arguments of the llama.cpp server including the backend
+selection, and the server is started accordingly:
+
+```ini
+[General]
+llamaCppMode=config
+llamaCppConfigPath=/path/to/my-model.json
+```
+
+```json
+{
+    "name": "Qwen 2.5 1.5B instruct (CPU)",
+    "model": "/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "backend": "cpu",
+    "port": 9931,
+    "args": ["--ctx-size", "4096"],
+    "url": "http://127.0.0.1:8080",
+    "token": "<the API token of an external service>"
+}
+```
+
+The fields of the recommendation configuration: `name` (optional display name),
+`model` (the required `.gguf` model file), `backend` (`auto`, `cpu`, `gpu`,
+`cuda`, `vulkan` or `metal`, the default `auto`), `args` (the extra llama-server
+arguments), `url` (connect to an existing service instead of launching one),
+`token` (the API token) and `port` (the port of the launched server). The
+backend is mapped to the GPU layer offload argument of the llama-server: `cpu`
+maps to `-ngl 0`, every GPU backend maps to `-ngl 999` (the full offload) and
+`auto` adds no offload argument.
+
+[../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
+the example recommendation configuration of this use case.
+
+### 5. Select the model of the run
+
+The `-model` option of the agent selects the model of the protocol
+(`INetworkProtocol::selectModel()`): the protocol stores it as the
+`llamaCppModel` setting and reports it with its `models()`/`activeModel()`
+accessors.
+
+### 6. Bound the answer of the model
+
+The `llamaCppMaxTokens` setting bounds the length of the generated answer (the
+`max_tokens` field of the model query). Without it the server generates until the
+model stops or its context fills, which a CPU server may do for longer than any
+fixed total time of a request; the model query of the plugin is bounded by its
+idle (transfer) timeout instead, so a long answer is not cut off.
+
+### 7. The protocol API of a host application
+
+A host application that embeds the agent uses the protocol through the
+`INetworkProtocol` interface: `configuration()` (the resolved configuration of
+the plugin as a JSON object - the API token is never reported in plain text, its
+presence is reported with the `hasToken` field), `configure()` (the JSON
+configuration applied to the `llamaCpp*` settings), `models()`/`activeModel()`/
+`selectModel()`, `connect()`/`disconnect()`/`isConnected()`, `query()` (the model
+query with the `prompt` parameter) and `abort()` (the cancellation of an in-flight
+query - the managed model server is NOT touched, so aborting one query does not
+throw away the loaded model).
+
+## The verification of this documentation
+
+The `llamaCppTest` slot of the test suite (`tests/units/llamacppstest.cpp`)
+verifies every mode of the plugin against the fake llama.cpp service of the test:
+the plugin load and the protocol registration, the default auto mode, the
+validation of the manual mode, the manual mode against a running service (the
+`/v1/chat/completions` endpoint, the API token and the untouched external
+service), the `model` field of the chat request (the model of the model list of
+the service, the model of the agent over it and the query without the field when
+the service provides no model list), the reason of a rejected query (the error
+body of the service reported with the HTTP status of the answer), the install
+failure, the install and the extraction of a fixture
+release archive (including the symbolic links of the archive), the dynamic latest
+release resolution, the lifecycle of the managed server, the configuration schema
+validation, the config mode with and without the `url` field of the recommendation
+configuration and the errors of the config mode. The `networkProtocolManagerTest`
+slot verifies the registry the protocol is registered with, and the agent smoke
+test (`scripts/smoke-test.sh`) runs the whole chain with an actual model.
+The `documentationTest` slot verifies that this document exists and that every
+setting it documents is a setting the plugin really reads.

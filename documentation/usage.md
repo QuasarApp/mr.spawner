@@ -1,0 +1,421 @@
+# The usage of the Mr.Spawner agent
+
+Every use case of running the Mr.Spawner agent: the build of the project, the
+command line of the `mrspawner` executable, the configuration file and the use
+cases of the agent - a task with the model server of the agent, a task with an
+**already running llama.cpp service**, a task with a model recommendation
+configuration, the skills, the MCP servers, the bounds of a run, the exit codes
+and the logging.
+
+The documentation of every plugin of the project (with every use case of the
+plugin) is in the [plugins](plugins/) directory; the example files of the agent
+are in the [examples](../examples/README.md) directory.
+
+## 1. Build the agent
+
+```sh
+git submodule update --init --recursive
+cmake -B build -DCMAKE_PREFIX_PATH=<path-to-Qt6> -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+```
+
+The build produces the agent executable in `build/src/mrspawner/mrspawner`
+(`mrspawner.exe` on Windows) and the plugin libraries of the agent in
+`build/plugins/`. The executable loads the plugins of the `plugins` directory
+next to it, so run it from the build directory (or copy the executable and the
+`plugins` directory together, like the distribution packages of the `deploy`
+target do).
+
+## 2. The command line of the agent
+
+```
+mrspawner [options]
+
+  -agent <name>          the agent that must be run (the name of the plugin
+                         that provides the agent, e.g. agent_loop)
+  -task <text>           the task the agent works on
+  -m, -model <name>      the AI model the agent uses (the path of the .gguf
+                         model file of the llama.cpp protocol)
+  -maxIterations <count> the maximum number of the decision steps of one task
+                         run (below 1: the unlimited default of the agent)
+  -skillsPath <path>     the directory with the additional agent skills
+  -mcpServersPath <path> the MCP server configuration of the McpServers plugin
+  -host <address>        the address of an already running model service (a
+                         host or an http(s) URL): the agent connects to that
+                         service (the manual mode of the LlamaCpp plugin,
+                         the use case of section 5)
+  -port <port>           the port of the model service of the -host option
+  -token <token>         the API token of an already running model service
+                         (the -host option): the agent sends it to the
+                         service as the Bearer authentication token of the
+                         model queries (a service that protects its endpoint
+                         with an API key)
+  -yolo <bool>           the yolo mode of the agent as ONE bool state
+                         (enabled/disabled, the default of every run is
+                         enabled): with the enabled state the tools that
+                         require the approval of the user run without
+                         asking, with the disabled state the agent asks on
+                         the console (Allow the tool call? [y/N]) before
+                         it runs such a tool
+  -h, -help              the help message
+  -verbose <level>       the verbose level of the debug log of the run
+  -fileLog <path>        the path of the log file of the run
+```
+
+The QuasarApp library adds the two base options of every console application of
+the project: `-verbose <level>` (the debug log) and `-fileLog <path>` (the log
+file of the run).
+
+Every option can also be set in the configuration file of the application
+(`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
+the priority: **command line > configuration file > default value**.
+
+The `-yolo` option carries the **yolo mode** of the agent as ONE bool state
+(enabled/disabled) - the approval policy of the tools that require the
+approval of the user (the destructive tools of the project - `write_file`,
+`edit_file`, `delete_file`, `run_command` - and the tools of the MCP servers
+that report `requiresApproval`):
+
+* the option takes the bool state of the mode: `true`/`false`, `1`/`0`,
+  `yes`/`no`, `on`/`off` or `enabled`/`disabled` (case-insensitive), as in
+  `mrspawner -agent agent_loop -task "..." -yolo false`; a value that is not
+  a bool state aborts the run with an error (the exit code 1);
+* **the yolo mode is enabled by default**: with the enabled state (the
+  default of every run) such a tool runs without asking the user, the agent
+  works on the task without waiting for an approval that may never come;
+* with the **disabled state** the agent asks on the console
+  (`Allow the tool call? [y/N]`, carrying the name, the description and the
+  parameters of the call) before it runs such a tool - an answer of `y`/`yes`
+  runs the tool, every other answer (and a closed input) rejects the tool call
+  and the rejection is reported to the model as the observation;
+* the mode can also be set in the configuration file (the `yolo` setting with
+  the same bool state), the command line option overrides the configuration
+  file (command line > configuration file > default).
+
+The command line is validated before the configuration is parsed: an unknown
+option aborts the run with an error that lists the unknown options and the
+help hint (the exit code 1, the agent is not started) - a valid option of the
+command line is never silently dropped together with an unknown one.
+
+The `-host`, `-port`, `-token` and `-m` options take the address, the API
+token and the model of an **already running** model service (the manual mode
+use case of section 5): they are the flags the user knows from the
+`llama-server` program of llama.cpp, but here they are options of the
+`mrspawner` agent - the agent does not run the `llama-server` program, it
+connects to the service that the user started. The `-token` option takes the
+API token of a service that protects its endpoint with an API key (a
+`llama-server` started with an API key): the agent sends it to the service
+as the Bearer authentication token of its model queries. Every other flag of
+the `llama-server` program is NOT an option of the agent, and the rest of
+the configuration of the plugin (the token bound of the answers, ...) is
+available with the `llamaCpp*` settings of the configuration file
+([plugins/llama_cpp.md](plugins/llama_cpp.md)).
+
+## 3. The start up report of the agent
+
+The agent lists the registries it loaded at the start up - one entry per line:
+
+```
+[Info] The plugin manager loaded 6 plugin(s):
+[Info]     - agent_loop
+[Info]     - base_tools
+...
+[Info] The tool manager registered 13 tool(s):
+[Info]     - read_file
+...
+[Info] The protocol manager registered 1 protocol(s):
+[Info]     - llama_cpp
+[Info] The plugin manager provides 1 agent(s):
+[Info]     - agent_loop
+```
+
+## 4. Use case: a task with the model server of the agent (the auto mode)
+
+The agent needs a model connection. The LlamaCpp plugin provides the
+`llama_cpp` protocol, which installs the llama.cpp runtime and starts the local
+model server with the model of the `-model` option (its **auto** mode, the
+default mode of the plugin):
+
+```sh
+# 1. Get a model of the Hugging Face (an instruction tuned GGUF model).
+curl -L -o qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+
+# 2. Run the agent with the model and a short task.
+cd build
+./src/mrspawner/mrspawner -agent agent_loop \
+    -model ../qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only." \
+    -maxIterations 4
+```
+
+The agent starts the model server, drives the state -> decision -> tool call
+-> observation cycle with the model and prints the decisions and the answer of
+the agent:
+
+```
+[Info] The agent_loop agent runs the task with the ... model: What is 2 + 2? ...
+[Info] The decision of the agent: 4
+[Info] The agent_loop agent completed the task.
+[Info] The answer of the agent: 4
+```
+
+The model query runs through the OpenAI compatible `/v1/chat/completions`
+endpoint of the llama.cpp server, so the server applies the chat template of the
+model to the prompt: an instruction tuned model answers the task instead of
+continuing the document of the agent prompt.
+
+Every setting of the plugin (the install directory of the runtime, the port of
+the managed server, the backend of the release archive, ...) is documented in
+[plugins/llama_cpp.md](plugins/llama_cpp.md).
+
+## 5. Use case: a task with an already running llama.cpp service (the manual mode)
+
+The agent does not have to install and start the model server itself: an
+**already running llama.cpp service** (or any other OpenAI compatible model
+server) is used with the **manual** mode of the plugin. The agent takes the
+address of the service with its own `-host` and `-port` options (and the model
+of it with `-m`): in this mode the plugin installs nothing, starts nothing and
+stops nothing - it health checks the service of the user and queries it:
+
+```sh
+# 1. Start the model server yourself (the llama.cpp server of the user; the
+#    --host, --port and -m flags of this line are the flags of the
+#    llama-server program, not options of the agent).
+llama-server --host 127.0.0.1 --port 8080 -m qwen2.5-1.5b-instruct-q4_k_m.gguf
+
+# 2. Run the agent with the running service: the -host and -port options of
+#    the agent take the address of that service, the -m option the model of it.
+./src/mrspawner/mrspawner -agent agent_loop \
+    -host 127.0.0.1 -port 8080 \
+    -m qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only." \
+    -maxIterations 4
+```
+
+The `-host` option takes a host or an http(s) URL (`-host http://127.0.0.1`
+works as well), the `-port` option the port of the service (without it the
+address carries its own port; a port without a host is the service of the
+local host). The command line options of the manual mode are transient: they
+are not written into the configuration file of the user, the next run without
+the `-host` option runs in the default mode of the plugin again.
+
+The distribution packages of the agent (the AppImage, the zip, the deb and
+the installers of the `deploy` target) carry the LlamaCpp plugin, so this
+use case works with the downloaded package as well:
+
+```sh
+./mrspawner_<version>_Linux_x86_64.AppImage -agent agent_loop \
+    -host 127.0.0.1 -port 8080 -m <model> \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+The same configuration can be saved in the configuration file of the
+application instead of the command line (the `[General]` section):
+
+```ini
+#    ~/.config/QuasarApp/MrSpawner.ini
+[General]
+llamaCppMode=manual
+llamaCppUrl=http://127.0.0.1:8080
+llamaCppMaxTokens=512
+```
+
+The model of the running service can be selected with the `-m`/`-model` option
+of the agent, and a service that protects its endpoint with an API key (a
+`llama-server` started with an API key) is used with the `-token` option of
+the agent: the plugin sends the token as the `Authorization: Bearer` header
+of the model queries. A protected service answers the model queries of an
+agent without a token with the HTTP 401 status, and the agent reports that
+the service requires an API token and that no token is configured:
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop \
+    -host 127.0.0.1 -port 8080 -token <the API token of the service> \
+    -m qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+The same configuration can be saved in the configuration file of the
+application instead of the command line (the `[General]` section):
+
+```ini
+[General]
+llamaCppMode=manual
+llamaCppUrl=https://my-model-server.example.com
+llamaCppToken=<the API token of the service>
+```
+
+The model query of the agent carries the identifier of the model of the run in
+the `model` field of the OpenAI compatible chat request: the model of the `-m`
+option (or of the `llamaCppModel` setting) when the agent selected one,
+otherwise the model the service itself serves - resolved with one
+`GET /v1/models` probe of the plugin, so a service that requires the field of
+the OpenAI compatible contract answers the query as well. A service that
+provides no model list answers the query without the field.
+
+When the service rejects the model query, the agent reports the reason of the
+service instead of the transport error of the network stack: the service
+answers its reason in the `error` object of its answer body
+(`{"error":{"message":"...","type":"..."}}` of the llama.cpp server), and the
+plugin reports it with the HTTP status of the answer:
+
+```
+[Error] The agent_loop agent did not complete the task (Failed state): The model
+query failed after 4 attempt(s): The llama.cpp service rejected the model query
+(HTTP 400): request (60030 tokens) exceeds the available context size (32768
+tokens), try increasing it
+```
+
+The disconnect of the manual mode leaves the external service untouched: the
+plugin stops only the server it started itself (the auto mode and the config
+mode without the `url` field of the recommendation configuration).
+
+This use case is verified by the `llamaCppTest` slot of the test suite
+(`manualModeAgainstFakeService()`: the plugin connects to the fake service of
+the test, queries its `/v1/chat/completions` endpoint and leaves the external
+service untouched at the disconnect;
+`chatRequestCarriesTheModelOfTheService()`: the chat request carries the model
+of the service and the model of the agent wins over it;
+`rejectedQueryReportsTheReasonOfTheService()`: the error of a rejected query
+carries the reason of the service) and by the `documentationTest` slot
+(`documentedManualModeUseCase()`: the configuration of this use case is applied
+to the plugin and the plugin resolves it to the manual mode with the documented
+URL).
+
+## 6. Use case: a task with a model recommendation configuration (the config mode)
+
+The **config** mode of the plugin starts the model server from a model
+recommendation configuration file: the file carries the model, the backend
+(cpu, gpu, cuda, vulkan, metal or auto) and the extra arguments of the
+llama-server:
+
+```ini
+[General]
+llamaCppMode=config
+llamaCppConfigPath=/path/to/my-model.json
+```
+
+```json
+{
+    "name": "Qwen 2.5 1.5B instruct (CPU)",
+    "model": "/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "backend": "cpu",
+    "port": 9931,
+    "args": ["--ctx-size", "4096"]
+}
+```
+
+[../examples/llama-cpp-model.json](../examples/llama-cpp-model.json) is the
+example recommendation configuration of this use case. A recommendation
+configuration with a `url` field connects to the service of that URL instead of
+launching a server (the config mode with an external service).
+
+## 7. Use case: give the agent skills
+
+A skill is an instruction the agent loads with its prompt.
+
+* The **PromptBasedSkills** plugin reads the `*.md` files of the skills
+  directories: the directory of the `-skillsPath` option, the `skills` directory
+  next to the executable and `~/.agents/skills`.
+* The **BinarySkills** plugin reads the skill DIRECTORIES (a `SKILL.md` document
+  with the executables of the skill) from the `-skillsPath` directory and from
+  `~/.agents/skills`.
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop -model <model> \
+    -task "Review the code style of the project." \
+    -skillsPath ../examples/skills
+```
+
+[../examples/skills/code_style.md](../examples/skills/code_style.md) is the
+example skill of this use case.
+
+## 8. Use case: connect MCP servers
+
+The McpServers plugin connects the Model Context Protocol (MCP) servers of the
+configuration of the `-mcpServersPath` option (a JSON file with the server
+definitions or a directory with `*.json` files; the standard `~/.agents/mcp`
+directory is scanned too) and registers the tools the servers discovered with
+the tool bus of the agent.
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop -model <model> \
+    -task "List the files of the /tmp directory." \
+    -mcpServersPath ../examples/mcp-servers.json
+```
+
+[../examples/mcp-servers.json](../examples/mcp-servers.json) is the example
+configuration of this use case (one stdio server and one Streamable HTTP
+server).
+
+## 9. Use case: bound the run of the agent
+
+* `-maxIterations <count>` bounds the number of the decision steps of one task
+  run (below 1: the unlimited default of the agent),
+* the `llamaCppMaxTokens` setting bounds the length of the answer of the model
+  (without it a CPU server generates until the model stops or its context
+  fills),
+* the `llamaCppStartTimeoutMs` setting bounds the start health check of the
+  managed model server (default 60000 ms),
+* the `requestTimeoutMs` field of an MCP server configuration bounds one MCP
+  request (default 30000 ms).
+
+## 10. The exit codes of the agent
+
+| Exit code | Meaning |
+|-----------|---------|
+| 1 | The command line carries an unknown option: the run is not started (the error lists the unknown options and the help hint). |
+| 1 | The `-port` option carries a value that is not a port number (1 - 65535): the run is not started. |
+| 1 | The `-yolo` option (or the `yolo` setting of the configuration file) carries a value that is not a bool state (enabled/disabled): the run is not started. |
+| 0 | The agent completed the task (the answer of the model is in the log). |
+| 0 | No `-agent` option was given: the agent was not started (a warning). |
+| 1 | The task failed, was cancelled or the agent could not be started. |
+| 1 | The `-agent` option names an agent no loaded plugin provides. |
+| 1 | No `-task` option was given. |
+| 1 | No model protocol is registered, or the protocol was not connected. |
+
+## 11. The log of the run
+
+* `-verbose <level>` writes the debug log of the run,
+* `-fileLog <path>` writes the log into a file (the path of the executable with
+  the `.log` suffix by default),
+* the decisions of the agent are logged as they are made (`The decision of the
+  agent: ...`), so the log of the run is the work log of the agent. The tool
+  call decisions carry the readable format of the decision: the name of the
+  tool and the parameters of the call, one parameter per line
+  (`The decision of the agent: the tool call 'write_file'` +
+  `    parameters:` + `        path: ...`),
+* the result of every tool call is logged as it happens too (`The tool 'X'
+  finished with the result:`, `The tool 'X' failed: ...`, `The tool call 'X'
+  was rejected: ...`), so the work of the tools is visible in the log of the
+  run, not only the decisions of the model,
+* the final answer is logged with one log line per answer line (`The answer of
+  the agent: ...`, the continuation lines of a multi-line answer indented).
+
+## 12. The smoke test of the agent
+
+`scripts/smoke-test.sh` runs the whole chain of the agent with an actual model
+(the build, the model download, the model server of the LlamaCpp plugin, the
+agent loop and the verification of the answer) and writes its whole log into
+`.smoke-test/smoke-test.log`:
+
+```sh
+scripts/smoke-test.sh
+```
+
+The `Agent smoke test` workflow (`.github/workflows/smoke-test.yml`) runs the
+same script on the Linux runner for every pull request and nightly, and uploads
+the log of the run as its artifact.
+
+The script verifies the exit code of the executable, the completed state of the
+agent loop, the answer of the model and the clean shutdown of the plugins: the
+expected answer (`MRSPAWNER_SMOKE_EXPECT`, the `4` by default) is matched in
+the answer lines of the log only (`The answer of the agent: ...`), because the
+whole log carries the same text in other lines as well (the `q4_k_m`
+quantization of the model file name).
+
+The script runs on Linux and on macOS: the parallel job count of the build is
+taken from `nproc` or from the POSIX `getconf _NPROCESSORS_ONLN`, and the bound
+of the run from `timeout` or from the Homebrew `gtimeout` - a host without one
+of them builds and runs unbounded instead of failing on a missing tool.

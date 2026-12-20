@@ -34,12 +34,18 @@ namespace {
  *
  * A minimal local HTTP service that mimics the llama.cpp server for
  * the tests: it answers the /health endpoint with the health JSON and
- * the /completion endpoint with the generated text. The /completion
- * endpoint requires the "Authorization: Bearer <token>" header when a
- * token is configured and answers the HTTP 401 status otherwise. When
- * a fixture archive is set (setArchive()), every other request is
- * answered with the archive bytes (the release archive download of the
- * auto mode install).
+ * the model query endpoints (the OpenAI compatible
+ * /v1/chat/completions endpoint of the plugin and the /completion
+ * endpoint of the server) with the OpenAI compatible chat answer of
+ * the server - the generated text of its first choice, the only answer
+ * shape the fake carries. The model query
+ * endpoints require the "Authorization: Bearer <token>" header when a
+ * token is configured and answer the HTTP 401 status otherwise. The
+ * paths of the answered requests are recorded (requestPaths()), so a
+ * test can verify the endpoint the plugin queries. When a fixture
+ * archive is set (setArchive()), every other request is answered with
+ * the archive bytes (the release archive download of the auto mode
+ * install).
  */
 class FakeLlamaService : public QObject {
     Q_OBJECT
@@ -68,6 +74,50 @@ public:
 
     void setReleaseInfo(const QByteArray &data) {
         m_releaseInfo = data;
+    }
+
+    /**
+     * @brief setServiceModel the model of the model list of the fake service
+     *
+     * An empty id keeps the fake without a model list (it answers the
+     * /v1/models path with the 404 status of an unknown path), so the
+     * probe of the plugin falls back to the query without the "model"
+     * field.
+     */
+    void setServiceModel(const QString &id) {
+        m_serviceModelId = id;
+    }
+
+    /**
+     * @brief setChatFailure the answer of the chat endpoint of the fake service
+     *
+     * The rejected-request answer of the service (its status and its error
+     * body): the health endpoint keeps answering with the 200 status, so
+     * the query reaches the chat endpoint and is rejected there.
+     */
+    void setChatFailure(int status, const QByteArray &body) {
+        m_chatFailureStatus = status;
+        m_chatFailureBody = body;
+    }
+
+    QStringList requestPaths() const {
+        return m_requestPaths;
+    }
+
+    /**
+     * @brief chatRequestBodies the bodies of the chat requests of the fake service
+     * @return the parsed JSON body of every answered /v1/chat/completions request
+     */
+    QList<QJsonObject> chatRequestBodies() const {
+        QList<QJsonObject> bodies;
+        for (const QByteArray &rawBody : m_chatBodies) {
+            const QJsonDocument document = QJsonDocument::fromJson(rawBody);
+            if (document.isObject()) {
+                bodies.append(document.object());
+            }
+        }
+
+        return bodies;
     }
 
 private slots:
@@ -106,6 +156,7 @@ private:
         }
 
         const QByteArray path = requestLine.at(1);
+        m_requestPaths.append(QString::fromUtf8(path));
 
         // Qt sends the 100-continue expectation with the POST requests;
         // acknowledge it before the final response.
@@ -118,21 +169,46 @@ private:
         int status = 200;
         if (path.startsWith("/health")) {
             body = "{\"status\":\"ok\"}";
-        } else if (path.startsWith("/completion")) {
-            bool authorized = m_token.isEmpty();
-            for (const QByteArray &line : lines.mid(1)) {
-                if (line.startsWith(QByteArray("Authorization:"))) {
-                    const QByteArray value = line.mid(14).trimmed();
-                    authorized = value == QByteArray("Bearer ") + m_token.toUtf8();
-                    break;
-                }
-            }
+        } else if (path.startsWith("/v1/models") && !m_serviceModelId.isEmpty()) {
+            // The model list of the service: the identifier of the model the
+            // service serves (the OpenAI compatible "data"/"id" shape).
+            body = "{\"object\":\"list\",\"data\":[{\"id\":\"" +
+                    m_serviceModelId.toUtf8() + "\",\"object\":\"model\"}]}";
+        } else if (path.startsWith("/completion") || path.startsWith("/v1/chat/completions")) {
+            // The body of the chat request is recorded: the query assertions
+            // check the shape of the request the plugin sends (the "model"
+            // field of the OpenAI compatible chat contract).
+            m_chatBodies.append(data.mid(headerEnd + 4));
 
-            if (!authorized) {
-                status = 401;
-                body = "{\"error\":\"invalid api key\"}";
+            if (m_chatFailureStatus != 0) {
+                status = m_chatFailureStatus;
+                body = m_chatFailureBody;
             } else {
-                body = "{\"completion\":\"pong from fake llama.cpp\",\"content\":\"pong from fake llama.cpp\"}";
+                bool authorized = m_token.isEmpty();
+                for (const QByteArray &line : lines.mid(1)) {
+                    if (line.startsWith(QByteArray("Authorization:"))) {
+                        const QByteArray value = line.mid(14).trimmed();
+                        authorized = value == QByteArray("Bearer ") + m_token.toUtf8();
+                        break;
+                    }
+                }
+
+                if (!authorized) {
+                    status = 401;
+                    body = "{\"error\":\"invalid api key\"}";
+                } else {
+                    // The answer carries the OpenAI compatible chat shape of the
+                    // llama.cpp server ONLY (the generated text of the first
+                    // choice): a fake that also carried the "content" and the
+                    // "completion" fields of the other answer shapes of the
+                    // server would let a broken "choices" parse of the plugin
+                    // pass the query assertions through those fallbacks (the
+                    // review of issue #55). The fallback shapes are answered by
+                    // a real llama.cpp server (the agent smoke test), never by
+                    // this fake.
+                    body = "{\"choices\":[{\"message\":{\"role\":\"assistant\","
+                           "\"content\":\"pong from fake llama.cpp\"}}]}";
+                }
             }
         } else if (!m_releaseInfo.isEmpty() && path.startsWith("/releases/latest")) {
             // The latest release API answer of the dynamic release
@@ -148,8 +224,10 @@ private:
 
         QByteArray response;
         response += "HTTP/1.1 " + QByteArray::number(status) +
-                (status == 200 ? " OK\r\n" : (status == 401 ? " Unauthorized\r\n"
-                                                            : " Not Found\r\n"));
+                (status == 200 ? " OK\r\n"
+                 : (status == 400 ? " Bad Request\r\n"
+                    : (status == 401 ? " Unauthorized\r\n"
+                       : " Not Found\r\n")));
         response += "Content-Type: application/json\r\n";
         response += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
         response += "Connection: close\r\n\r\n";
@@ -164,6 +242,11 @@ private:
     QString m_token;
     QByteArray m_archive;
     QByteArray m_releaseInfo;
+    QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
+    int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
+    QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
+    QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
+    QList<QByteArray> m_chatBodies; //!< the bodies of the answered chat requests (the request shape assertions)
 };
 
 /**
@@ -288,6 +371,8 @@ void LlamaCppTest::test() {
     defaultAutoModeProtocol();
     manualModeValidation();
     manualModeAgainstFakeService();
+    chatRequestCarriesTheModelOfTheService();
+    rejectedQueryReportsTheReasonOfTheService();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -491,16 +576,54 @@ void LlamaCppTest::manualModeAgainstFakeService() {
     QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
     QVERIFY(pong.output.contains(QStringLiteral("pong from fake llama.cpp")));
 
+    // The model query runs through the OpenAI compatible chat endpoint of
+    // the service: the server applies the chat template of the model to the
+    // query, so an instruction tuned model answers the task instead of
+    // continuing the prompt text (issue #55).
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/v1/chat/completions")),
+             qPrintable(QStringLiteral("The model query paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+    QVERIFY(!fakeService->requestPaths().contains(QStringLiteral("/completion")));
+
+    // The fake provides no model list (its /v1/models path is unknown to
+    // it), so the chat request of the query carries no "model" field: the
+    // plugin falls back to the request without it instead of failing the
+    // query of the agent.
+    const QList<QJsonObject> noModelListBodies = fakeService->chatRequestBodies();
+    QVERIFY2(!noModelListBodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!noModelListBodies.first().contains(QStringLiteral("model")),
+             qPrintable(QStringLiteral("The chat request without a model list of the service "
+                                       "carries the unexpected model '%1'")
+                                .arg(noModelListBodies.first()
+                                             .value(QStringLiteral("model"))
+                                             .toString())));
+
     // A query without the prompt parameter is a structured error.
     const MrSpawner::ToolResult noPrompt = runQuery();
     QVERIFY(!noPrompt.isSuccessful());
     QVERIFY(noPrompt.error.contains(QStringLiteral("prompt")));
 
-    // A wrong API token is reported as a structured error.
+    // A service that protects its endpoint with an API token rejects the
+    // query of an agent that has no token configured, and the error names
+    // the missing token (the review of the issue #55: the model service of
+    // the reviewer protects its endpoint with an API token and the command
+    // of the usage guide carries no token): the agent reports that the
+    // service requires an API token instead of the misleading "check the
+    // token" error of a token the user never set.
+    setLlamaSetting(QStringLiteral("llamaCppToken"), QString());
+    const MrSpawner::ToolResult noToken = runQuery(QStringLiteral("ping"));
+    QVERIFY2(!noToken.isSuccessful(), qPrintable(noToken.error));
+    QVERIFY2(noToken.error.contains(QStringLiteral("requires an API token")),
+             qPrintable(noToken.error));
+
+    // A wrong API token is reported as a structured error that names the
+    // rejected token.
     setLlamaSetting(QStringLiteral("llamaCppToken"), QStringLiteral("wrong-token"));
     const MrSpawner::ToolResult denied = runQuery(QStringLiteral("ping"));
     QVERIFY2(!denied.isSuccessful(), qPrintable(denied.error));
-    QVERIFY2(denied.error.contains(QStringLiteral("API token")), qPrintable(denied.error));
+    QVERIFY2(denied.error.contains(QStringLiteral("rejected the configured API token")),
+             qPrintable(denied.error));
 
     setLlamaSetting(QStringLiteral("llamaCppToken"), m_fakeToken);
 
@@ -518,6 +641,134 @@ void LlamaCppTest::manualModeAgainstFakeService() {
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
     QVERIFY(stop.output.contains(QStringLiteral("No llama.cpp server was started")));
     QVERIFY(!protocol->isConnected());
+}
+
+void LlamaCppTest::chatRequestCarriesTheModelOfTheService() {
+    // The OpenAI compatible chat contract carries the identifier of the
+    // model of the query in its "model" field: the llama.cpp server serves
+    // one model and ignores the field, but the other OpenAI compatible model
+    // services - the already running service of the manual mode of the usage
+    // guide - answer a request without it with the HTTP 400 status (the
+    // review of the issue #55).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service serves a model of its own and the agent selected none.
+    fakeService->setServiceModel(QStringLiteral("fake-service-model:Q4_K_M"));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+    QVERIFY(pong.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    // The plugin resolved the model of the service with its model list and
+    // carried that identifier in the "model" field of the chat request.
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/v1/models")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.first().value(QStringLiteral("model")).toString()
+                     == QStringLiteral("fake-service-model:Q4_K_M"),
+             qPrintable(QStringLiteral("The chat request carries the model '%1' instead of the "
+                                       "model of the service")
+                                .arg(bodies.first().value(QStringLiteral("model")).toString())));
+
+    // The model of the agent wins over the model of the service.
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
+    const MrSpawner::ToolResult secondPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(secondPong.isSuccessful(), qPrintable(secondPong.error));
+
+    const QList<QJsonObject> allBodies = fakeService->chatRequestBodies();
+    QVERIFY2(allBodies.size() >= 2,
+             qPrintable(QStringLiteral("The two queries sent %1 chat request(s)")
+                                .arg(allBodies.size())));
+    QVERIFY2(allBodies.last().value(QStringLiteral("model")).toString()
+                     == QStringLiteral("the-model-of-the-agent"),
+             qPrintable(QStringLiteral("The chat request carries the model '%1' instead of the "
+                                       "model of the agent")
+                                .arg(allBodies.last().value(QStringLiteral("model")).toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::rejectedQueryReportsTheReasonOfTheService() {
+    // A service that rejects the model query answers its reason in the
+    // "error" object of its answer body (the OpenAI compatible error shape
+    // of the llama.cpp server). The plugin reports that reason: the network
+    // stack flags an HTTP error status ALSO as a network error of the reply
+    // and reports the status text of the request only ("server replied: Bad
+    // Request"), which says nothing about the request the service rejected
+    // (the review of the issue #55: the model query of the reviewer failed
+    // with that message and the reason of the service never reached the log
+    // of the run).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The reason of a real llama.cpp server answer of the HTTP 400 status.
+    fakeService->setChatFailure(
+                400,
+                "{\"error\":{\"code\":400,\"message\":\"request (60030 tokens) "
+                "exceeds the available context size (32768 tokens), "
+                "try increasing it\",\"type\":\"exceed_context_size_error\"}}");
+
+    const MrSpawner::ToolResult rejected = runQuery(QStringLiteral("ping"));
+    QVERIFY2(!rejected.isSuccessful(),
+             qPrintable(QStringLiteral("The rejected query was answered as a success")));
+    QVERIFY2(rejected.error.contains(QStringLiteral("exceeds the available context size")),
+             qPrintable(QStringLiteral("The error of the rejected query does not carry the "
+                                       "reason of the service: %1").arg(rejected.error)));
+    QVERIFY2(rejected.error.contains(QStringLiteral("HTTP 400")),
+             qPrintable(QStringLiteral("The error of the rejected query does not carry the HTTP "
+                                       "status of the service: %1").arg(rejected.error)));
+    QVERIFY2(!rejected.error.contains(QStringLiteral("Bad Request")),
+             qPrintable(QStringLiteral("The error of the rejected query is the transport error "
+                                       "of the network stack instead of the reason of the "
+                                       "service: %1").arg(rejected.error)));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
 }
 
 void LlamaCppTest::autoModeInstallFailure() {

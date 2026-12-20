@@ -59,6 +59,8 @@ private:
     void defaultAutoModeProtocol();
     void manualModeValidation();
     void manualModeAgainstFakeService();
+    void chatRequestCarriesTheModelOfTheService();
+    void rejectedQueryReportsTheReasonOfTheService();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

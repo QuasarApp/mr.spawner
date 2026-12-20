@@ -7,9 +7,16 @@
 
 #include "Core/core.h"
 #include "Core/mcpservermanager.h"
+#include "Core/networkprotocolmanager.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 #include "Core/toolskillmanager.h"
+
+#include "Interfaces/IAgent.h"
+#include "Interfaces/IAgentProvider.h"
+#include "Interfaces/IPlugin.h"
+#include "Interfaces/INetworkProtocol.h"
+#include "Interfaces/ToolResult.h"
 
 #include "Params/params.h"
 #include "Settings/config.h"
@@ -19,6 +26,12 @@
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
+#include <QFileInfo>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QList>
 #include <QSharedPointer>
 #include <QStringList>
@@ -42,8 +55,15 @@ namespace {
  */
 QList<QCommandLineOption> agentOptions() {
     return {
-        QCommandLineOption("agent", "The name of the agent that must be run.", "name"),
-        QCommandLineOption("model", "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption("agent", "The name of the agent that must be run (the name of the "
+                                    "plugin that provides the agent).", "name"),
+        QCommandLineOption("task", "The task the agent works on. The agent runs the task with "
+                                   "the state -> decision -> tool call -> observation cycle and "
+                                   "prints the final answer of the model.", "text"),
+        QCommandLineOption({"m", "model"}, "The name of the AI model that the agent uses.", "name"),
+        QCommandLineOption("maxIterations", "The maximum number of the decision steps of one task "
+                                            "run (a value below 1 keeps the default of the agent, "
+                                            "which is unlimited).", "count"),
         QCommandLineOption("skillsPath", "The directory with the additional agent skills "
                                          "(the md files of the PromptBasedSkills plugin and "
                                          "the binary skill directories of the BinarySkills plugin).", "path"),
@@ -51,7 +71,53 @@ QList<QCommandLineOption> agentOptions() {
                                              "configuration of the McpServers plugin: a JSON file "
                                              "with the server definitions or a directory with "
                                              "*.json configuration files.", "path"),
+        QCommandLineOption("host", "The address of an already running model service (a "
+                                   "host or an http(s) URL): the agent connects to that "
+                                   "service in the manual mode of the LlamaCpp plugin "
+                                   "instead of installing a runtime and starting its own "
+                                   "model server.", "address"),
+        QCommandLineOption("port", "The port of the model service of the -host option (a "
+                                   "port without a host is the service of the local "
+                                   "host).", "port"),
+        QCommandLineOption("token", "The API token of an already running model service (the "
+                                    "-host option): the agent sends it to the service as the "
+                                    "Bearer authentication token of its model queries (a "
+                                    "service that protects its endpoint with an API key).",
+                           "token"),
+        QCommandLineOption("yolo", "The yolo mode of the agent as ONE bool state "
+                                   "(enabled/disabled): with the enabled state (the default of "
+                                   "every run) the tools that require the approval of the user "
+                                   "(the destructive tools of the project and the tools of the "
+                                   "MCP servers) run without asking; with the disabled state "
+                                   "the agent asks on the console (Allow the tool call? [y/N]) "
+                                   "before it runs such a tool. The value of the option is the "
+                                   "bool state of the mode (true/false, 1/0, yes/no, on/off or "
+                                   "enabled/disabled).",
+                           "bool"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
+    };
+}
+
+/**
+ * @brief baseOptions This function returns the base options of the console
+ * applications of the project with the definitions of the help message: the
+ * -verbose and the -fileLog options of the Params class of the QuasarApp
+ * library. The Params class adds the two base options to every parse of the
+ * command line itself, but the library defines them with the description and
+ * the value name swapped (its help prints "--verbose <Shows debug log>
+ * level" for the -verbose option), so the help message of the agent
+ * describes the two base options with the correct definitions here (the
+ * review of EndrII on PR #58: the help of the distribution package carried
+ * the broken option lines).
+ * @return the base options of the agent for the help message.
+ */
+QList<QCommandLineOption> baseOptions() {
+    return {
+        QCommandLineOption("verbose", "Shows the debug log of the run (the verbose level "
+                                      "of the log).", "level"),
+        QCommandLineOption("fileLog", "Sets the path of the log file of the run (the path "
+                                      "of the executable with the '.log' suffix by "
+                                      "default).", "path"),
     };
 }
 
@@ -79,6 +145,428 @@ bool isHelpRequested() {
     return false;
 }
 
+/**
+ * @brief programFileName the file name of the executable of the run
+ *
+ * The QCommandLineParser builds the usage line of the help text from the
+ * first argument of the command line - the path the program was started
+ * with: inside the AppImage distribution package that is the temporary
+ * mount path of the runtime (/tmp/.mount_XXXX/bin/mrspawner), which is not
+ * the name the user invokes the program with (the review of EndrII on PR
+ * #58: "help contains incorect path"). The file name of the executable is
+ * the stable part of that path.
+ * @return the file name of the executable (the application name when the
+ *         first argument of the command line is empty).
+ */
+QString programFileName() {
+    const QStringList arguments = QCoreApplication::arguments();
+    if (!arguments.isEmpty()) {
+        const QString fileName = QFileInfo(arguments.first()).fileName();
+        if (!fileName.isEmpty()) {
+            return fileName;
+        }
+    }
+
+    return QCoreApplication::applicationName();
+}
+
+/**
+ * @brief helpTextWithStableUsageLine the help text of the parser with the
+ * usage line rebuilt from the file name of the executable (see
+ * programFileName()): the usage line of the Qt help text carries the path
+ * the program was started with, which is the temporary mount path of the
+ * AppImage runtime instead of the name of the agent.
+ * @param parser the parser the help text is generated from
+ * @return the help text with the stable usage line
+ */
+QString helpTextWithStableUsageLine(const QCommandLineParser &parser) {
+    QString helpText = parser.helpText();
+
+    const int usageLineEnd = helpText.indexOf(QLatin1Char('\n'));
+    if (usageLineEnd >= 0 && helpText.startsWith(QLatin1String("Usage:"))) {
+        helpText.replace(0, usageLineEnd,
+                         QStringLiteral("Usage: %1 [options]").arg(programFileName()));
+    }
+
+    return helpText;
+}
+
+/**
+ * @brief modelServiceUrl builds the URL of the model service of the manual
+ * mode from the -host and -port options of the agent
+ *
+ * The -host option takes a host or an http(s) URL, the -port option the port
+ * of the service (a port without a host is the service of the local host).
+ * The port of the option replaces the port the host address carries, so
+ * "-host http://my-host -port 9931" and "-host http://my-host:9931" build
+ * the same URL of the service.
+ * @param host the address of the model service (a host or an http(s) URL)
+ * @param port the port of the model service (may be empty)
+ * @return the URL of the model service
+ */
+QString modelServiceUrl(const QString &host, const QString &port) {
+    QString url = host.trimmed();
+    if (url.isEmpty()) {
+        // the port of a service of the local host
+        url = QStringLiteral("127.0.0.1");
+    }
+
+    if (!url.contains(QStringLiteral("://"))) {
+        url = QStringLiteral("http://") + url;
+    }
+
+    while (url.endsWith(QLatin1Char('/'))) {
+        url.chop(1);
+    }
+
+    const QString portText = port.trimmed();
+    if (!portText.isEmpty()) {
+        const int schemeEnd = url.indexOf(QStringLiteral("://")) + 3;
+        const int lastColon = url.lastIndexOf(QLatin1Char(':'));
+        const QString existingPort = url.mid(lastColon + 1);
+
+        bool portIsNumber = !existingPort.isEmpty();
+        for (const QChar &character : existingPort) {
+            portIsNumber &= character.isDigit();
+        }
+
+        if (lastColon >= schemeEnd && portIsNumber) {
+            url.chop(existingPort.size() + 1); // the port of the option replaces it
+        }
+
+        url += QLatin1Char(':') + portText;
+    }
+
+    return url;
+}
+
+/**
+ * @brief logRegistry prints one registry of the agent (the loaded plugins,
+ * the registered tools, ...) with one entry per line.
+ *
+ * The start up report lists the registries of the agent line by line and
+ * does not stream the containers into a single message: a report that
+ * prints the whole QList of the plugins, of the tools, of the skills and
+ * of the MCP servers into one qInfo message is an excessively long string
+ * that can not be read in a terminal and can not be read line by line in
+ * a log file (issue #55).
+ * @param title the title of the registry without its list separator, e.g.
+ *        "The plugin manager loaded 3 plugin(s)"
+ * @param entries the entries of the registry, printed one per line
+ */
+void logRegistry(const QString &title, const QStringList &entries) {
+    if (entries.isEmpty()) {
+        qInfo().noquote() << QStringLiteral("%1: none").arg(title);
+        return;
+    }
+
+    qInfo().noquote() << QStringLiteral("%1:").arg(title);
+    for (const QString &entry : entries) {
+        qInfo().noquote() << QStringLiteral("    - %1").arg(entry);
+    }
+}
+
+/**
+ * @brief The ToolCallDecision struct
+ *
+ * The tool call decision of a model answer of the agent loop, parsed for
+ * the display of the decision: the tool call JSON object of the answer
+ * (the "tool" key and the "parameters" object of it).
+ */
+struct ToolCallDecision {
+    bool isToolCall{false};      //!< true when the answer is a tool call JSON object
+    QString tool;                //!< the name of the tool of the call
+    QJsonObject parameters;      //!< the parameters of the call (empty when none)
+};
+
+/**
+ * @brief parseToolCallDecision parses the tool call decision of a model
+ * answer with the same rule as the agent loop: the whole answer is tried
+ * first, then the JSON object inside the answer text (the model may wrap
+ * the JSON in markdown fences or add explanatory text around it).
+ * @param decision the raw model answer of a decision step
+ * @return the parsed tool call decision (isToolCall false for an answer
+ *         that is not a tool call)
+ */
+ToolCallDecision parseToolCallDecision(const QString &decision) {
+    ToolCallDecision call;
+
+    auto parseObject = [](const QString &text, ToolCallDecision &parsed) -> bool {
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            return false;
+        }
+
+        const QJsonObject object = document.object();
+        if (!object.contains(QStringLiteral("tool"))
+                || !object.value(QStringLiteral("tool")).isString()) {
+            return false;
+        }
+
+        parsed.tool = object.value(QStringLiteral("tool")).toString();
+        const QJsonValue parameters = object.value(QStringLiteral("parameters"));
+        if (parameters.isObject()) {
+            parsed.parameters = parameters.toObject();
+        }
+        parsed.isToolCall = !parsed.tool.isEmpty();
+        return parsed.isToolCall;
+    };
+
+    const QString trimmed = decision.trimmed();
+    if (parseObject(trimmed, call)) {
+        return call;
+    }
+
+    const int begin = trimmed.indexOf(QLatin1Char('{'));
+    const int end = trimmed.lastIndexOf(QLatin1Char('}'));
+    if (begin >= 0 && end > begin && parseObject(trimmed.mid(begin, end - begin + 1), call)) {
+        return call;
+    }
+
+    call.isToolCall = false;
+    return call;
+}
+
+/**
+ * @brief toolCallParameterValueText the display text of a tool call
+ * parameter value: the text of a string value, the compact JSON of an
+ * object or an array value and the value text of every other value.
+ * @param value the parameter value of the tool call decision
+ * @return the display text of the value
+ */
+QString toolCallParameterValueText(const QJsonValue &value) {
+    switch (value.type()) {
+    case QJsonValue::String:
+        return value.toString();
+    case QJsonValue::Object:
+        return QString::fromUtf8(QJsonDocument(value.toObject())
+                                         .toJson(QJsonDocument::Compact));
+    case QJsonValue::Array:
+        return QString::fromUtf8(QJsonDocument(value.toArray())
+                                         .toJson(QJsonDocument::Compact));
+    case QJsonValue::Null:
+        return QStringLiteral("null");
+    case QJsonValue::Undefined:
+        return QString();
+    default:
+        return value.toVariant().toString();
+    }
+}
+
+/**
+ * @brief logAgentDecision logs one decision step of the agent loop with
+ * a readable format (the review of EndrII on PR #58: "the output must be
+ * formated better").
+ *
+ * A tool call decision is logged as the name of the tool and the
+ * parameters of the call, one parameter per line with the continuation
+ * lines of a multi-line value indented - the raw JSON of the model answer
+ * on a single line (the escaped newlines and quotes of it) can not be
+ * read in a terminal and can not be read line by line in a log file. An
+ * answer that is not a tool call is the decision text of the step (the
+ * final answer of the task or a free text answer of the model).
+ * @param decision the raw model answer of the decision step
+ */
+void logAgentDecision(const QString &decision) {
+    const ToolCallDecision call = parseToolCallDecision(decision);
+    if (call.isToolCall) {
+        qInfo().noquote() << QStringLiteral("The decision of the agent: the tool call '%1'")
+                                 .arg(call.tool);
+
+        const QStringList keys = call.parameters.keys();
+        if (!keys.isEmpty()) {
+            qInfo().noquote() << QStringLiteral("    parameters:");
+            for (const QString &key : keys) {
+                const QStringList lines =
+                        toolCallParameterValueText(call.parameters.value(key))
+                                .split(QLatin1Char('\n'));
+                qInfo().noquote() << QStringLiteral("        %1: %2").arg(key, lines.first());
+                for (int i = 1; i < lines.size(); ++i) {
+                    qInfo().noquote() << QStringLiteral("            ") + lines.at(i);
+                }
+            }
+        }
+        return;
+    }
+
+    qInfo().noquote() << QStringLiteral("The decision of the agent:") << decision.trimmed();
+}
+/**
+ * @brief logAgentObservation logs the result of a tool call of the agent
+ * loop as it happens (the observationMade signal of the agent): the
+ * output of a successful tool call, the error of a failed tool call or
+ * the rejection message of a tool call that ran without the approval of
+ * the user - the work of the tools is visible in the log of the run, not
+ * only the decisions of the model.
+ * @param toolName the name of the tool that the model decided to call
+ * @param result the result of the tool call
+ */
+void logAgentObservation(const QString &toolName, const MrSpawner::ToolResult &result) {
+    if (result.isSuccessful()) {
+        const QString output = result.output.trimmed();
+        if (output.isEmpty()) {
+            qInfo().noquote() << QStringLiteral("The tool '%1' finished without an output.")
+                                     .arg(toolName);
+            return;
+        }
+
+        qInfo().noquote() << QStringLiteral("The tool '%1' finished with the result:")
+                                 .arg(toolName);
+        const QStringList lines = output.split(QLatin1Char('\n'));
+        for (const QString &line : lines) {
+            qInfo().noquote() << QStringLiteral("    ") + line;
+        }
+        return;
+    }
+
+    if (result.status == MrSpawner::ToolStatus::Rejected) {
+        qWarning().noquote() << QStringLiteral("The tool call '%1' was rejected: %2")
+                                    .arg(toolName, result.error);
+    } else {
+        qWarning().noquote() << QStringLiteral("The tool '%1' failed: %2")
+                                    .arg(toolName, result.error);
+    }
+}
+
+/**
+ * @brief logAgentAnswer logs the final answer of the agent with one log
+ * line per answer line (the continuation lines of a multi-line answer are
+ * indented), so the answer of the model is readable in the log of the run
+ * instead of streaming into the lines of the terminal without a log
+ * prefix.
+ * @param answer the final answer of the model (trimmed)
+ */
+void logAgentAnswer(const QString &answer) {
+    const QStringList lines = answer.split(QLatin1Char('\n'));
+    qInfo().noquote() << QStringLiteral("The answer of the agent:") << lines.first();
+    for (int i = 1; i < lines.size(); ++i) {
+        qInfo().noquote() << QStringLiteral("    ") + lines.at(i);
+    }
+}
+/**
+ * @brief askToolApproval asks the user on the console for the approval of
+ * a tool call of the agent (the interactive console question of the
+ * review of EndrII on PR #58).
+ *
+ * The question carries the name of the tool, the description of it (when
+ * the tool manager knows the tool) and the parameters of the call (when
+ * the last decision of the model is the call of the tool), so the user
+ * sees what runs with the approval. An answer that is "y" or "yes"
+ * (case-insensitive) grants the approval of the tool with
+ * setToolApproved() - the agent runs the tool call; every other answer
+ * (and a closed input) leaves the approval ungranted - the agent rejects
+ * the tool call and reports the rejection to the model. The outcome of
+ * the question is logged (the question itself is the interactive channel
+ * of the console).
+ * @param agent the agent that runs the loop
+ * @param toolManager the tool manager of the agent (the descriptions of
+ *        the tools of the question)
+ * @param lastDecision the last decision of the model (the parameters of
+ *        the call of the question)
+ * @param toolName the name of the tool that the model decided to call
+ */
+void askToolApproval(MrSpawner::IAgent *agent, MrSpawner::IToolManager *toolManager,
+                     const QString &lastDecision, const QString &toolName) {
+    std::cout << std::endl;
+    std::cout << "The agent wants to run the tool '" << toolName.toStdString() << "'."
+              << std::endl;
+
+    if (toolManager != nullptr) {
+        const auto tool = toolManager->tool(toolName);
+        if (!tool.isNull() && !tool->description().isEmpty()) {
+            std::cout << "    " << tool->description().toStdString() << std::endl;
+        }
+    }
+
+    const ToolCallDecision call = parseToolCallDecision(lastDecision);
+    if (call.isToolCall && call.tool == toolName && !call.parameters.isEmpty()) {
+        std::cout << "    parameters:" << std::endl;
+        const QStringList keys = call.parameters.keys();
+        for (const QString &key : keys) {
+            const QStringList lines =
+                    toolCallParameterValueText(call.parameters.value(key))
+                            .split(QLatin1Char('\n'));
+            std::cout << "        " << key.toStdString() << ": " << lines.first().toStdString()
+                      << std::endl;
+            for (int i = 1; i < lines.size(); ++i) {
+                std::cout << "            " << lines.at(i).toStdString() << std::endl;
+            }
+        }
+    }
+
+    std::cout << "Allow the tool call? [y/N]: " << std::flush;
+
+    // The answer of the question is read from the standard input of the
+    // run (the console of the user); a closed input (a run without a
+    // terminal, a piped empty input) answers the question with no answer.
+    std::string answerLine;
+    const bool answerWasRead = static_cast<bool>(std::getline(std::cin, answerLine));
+    const QString answer = QString::fromStdString(answerLine);
+    const QString trimmedAnswer = answer.trimmed().toLower();
+    const bool approved = trimmedAnswer == QLatin1String("y")
+            || trimmedAnswer == QLatin1String("yes");
+
+    if (approved) {
+        agent->setToolApproved(toolName, true);
+        qInfo().noquote() << QStringLiteral("The user approved the tool call '%1' (the console "
+                                            "question of the approval).").arg(toolName);
+    } else if (answerWasRead) {
+        qWarning().noquote() << QStringLiteral("The user did not approve the tool call '%1' (the "
+                                               "console question of the approval): the agent "
+                                               "rejects the tool call and reports the rejection "
+                                               "to the model.").arg(toolName);
+    } else {
+        qWarning().noquote() << QStringLiteral("The console question of the tool call '%1' got no "
+                                               "answer (the input is closed): the agent rejects "
+                                               "the tool call and reports the rejection to the "
+                                               "model.").arg(toolName);
+    }
+}
+
+/**
+ * @brief agentStateName the display name of an agent loop state
+ * @param state the state of the agent loop
+ * @return the state name used in the messages of the agent run
+ */
+QString agentStateName(MrSpawner::AgentState state) {
+    switch (state) {
+    case MrSpawner::AgentState::Idle:
+        return QStringLiteral("Idle");
+    case MrSpawner::AgentState::Thinking:
+        return QStringLiteral("Thinking");
+    case MrSpawner::AgentState::Acting:
+        return QStringLiteral("Acting");
+    case MrSpawner::AgentState::Observing:
+        return QStringLiteral("Observing");
+    case MrSpawner::AgentState::Completed:
+        return QStringLiteral("Completed");
+    case MrSpawner::AgentState::Failed:
+        return QStringLiteral("Failed");
+    case MrSpawner::AgentState::Cancelled:
+        return QStringLiteral("Cancelled");
+    }
+
+    return QStringLiteral("Unknown");
+}
+
+/**
+ * @brief agentOfPlugin returns the agent an agent provider plugin provides
+ * @param plugin the loaded plugin of the registry
+ * @return the agent of the IAgentProvider interface of the plugin or a
+ *         null smart pointer when the plugin provides no agent
+ */
+QSharedPointer<MrSpawner::IAgent> agentOfPlugin(const QSharedPointer<MrSpawner::IPlugin> &plugin) {
+    // The agent provider interface of the plugin is taken with the object
+    // cast of the Qt smart pointer system (QSharedPointer::objectCast()).
+    const QSharedPointer<MrSpawner::IAgentProvider> provider = plugin.objectCast<MrSpawner::IAgentProvider>();
+    if (provider.isNull()) {
+        return QSharedPointer<MrSpawner::IAgent>();
+    }
+
+    return provider->agent();
+}
+
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -91,23 +579,108 @@ int main(int argc, char *argv[]) {
     // exits the application. The help request is checked before the Config
     // parse: the help text is generated with the Qt
     // QCommandLineParser::helpText method from the agent options and the
-    // base options of the Params class, like the QuasarApp library does in
-    // its Params::getHelp method, but without the value read of the flag
-    // help option (the Qt library prints a warning for it). The QuasarApp
-    // single dash form ("-h") and the standard Qt double dash form
-    // ("--help") both work.
+    // base options of the application (the baseOptions() function, the
+    // corrected definitions of the -verbose and the -fileLog options of the
+    // Params class), with the usage line rebuilt from the file name of the
+    // executable (the Qt help text carries the path the program was started
+    // with, which is the temporary mount path inside the AppImage package),
+    // like the QuasarApp library does in its Params::getHelp method, but
+    // without the value read of the flag help option (the Qt library prints
+    // a warning for it). The QuasarApp single dash form ("-h") and the
+    // standard Qt double dash form ("--help") both work.
     if (isHelpRequested()) {
         QList<QCommandLineOption> helpOptions = agentOptions();
-        helpOptions.append(Params::availableArguments());
+        helpOptions.append(baseOptions());
 
         QCommandLineParser helpParser;
         helpParser.addOptions(helpOptions);
 
         std::cout << QCoreApplication::applicationName().toStdString() << ' '
                   << QCoreApplication::applicationVersion().toStdString() << std::endl;
-        std::cout << helpParser.helpText().toStdString() << std::endl;
+        std::cout << helpTextWithStableUsageLine(helpParser).toStdString() << std::endl;
         return 0;
     }
+
+    // The Params class of the QuasarApp library prints the table of the
+    // working options of the command line with the qDebug messages on every
+    // successful parse, before the QALogger installs the message handler
+    // that filters the debug messages by the -verbose level: the Qt message
+    // handler is lowered to the warning level here (the debug messages are
+    // dropped, every other message is printed), so the debug table of the
+    // library does not pollute the output of the run. The QALogger
+    // replaces the handler right after the command line was parsed, and
+    // the -verbose 3 level prints the debug messages of the run again.
+    qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &context,
+                              const QString &message) {
+        if (type == QtDebugMsg) {
+            return;
+        }
+
+        std::cerr << qFormatLogMessage(type, context, message).toStdString() << std::endl;
+    });
+
+    // The command line is validated before the Config parse: the Params
+    // class of the QuasarApp library parses the command line as a whole, so
+    // a single unknown option makes the parse of the Config fail and the
+    // Config then ignores EVERY command-line value (the "The command-line
+    // values will be ignored." warning). A valid option of the command line
+    // is lost together with the unknown one that way and the run ends with
+    // the misleading "The agent name was not provided" warning although the
+    // agent was named on the command line (the review of EndrII on PR #58:
+    // the command of the usage guide carries the --host, --port and -m flags
+    // of the llama.cpp server of the user, which are not options of the
+    // agent). The validation call parses the command line with the options
+    // of the agent and the base options of the Params class (the same
+    // options as the Config parse below, the Params class appends its base
+    // options itself) and reports the unknown options (the Params class
+    // prints them) with the help hint and a failed exit code instead of the
+    // ignored-value chain. The call takes the arguments of the command line
+    // without the executable name (the QStringList overload of the
+    // parseParams method expects the arguments without the executable name,
+    // the Params class prepends the placeholder of it itself), so the
+    // executable name is not collected as a positional argument of the run.
+    if (!Params::parseParams(QCoreApplication::arguments().mid(1), agentOptions(), {})) {
+        std::cerr << "The command line was not parsed. Run '"
+                  << QCoreApplication::applicationName().toStdString()
+                  << " -h' for the list of the available options." << std::endl;
+        return 1;
+    }
+
+    // The manual mode of the model service (-host/-port/-token): the address of an
+    // already running llama.cpp service (or of any other OpenAI compatible model
+    // server) is taken with the -host and -port options of the agent (the review
+    // of EndrII on PR #58: the command of the usage guide carries the --host,
+    // --port and -m flags of the model service of the user), and the API token of
+    // a protected service with the -token option (a service that protects its
+    // endpoint with an API key answers the model queries of an agent without a
+    // token with the HTTP 401 status - the review of EndrII on PR #58). The port
+    // is validated here, so a bad option value is reported with the name of the
+    // option instead of a failed connection of the plugin below (the URL of the
+    // service is checked by the plugin at the connection time).
+    const QString serviceHost = Params::getArg(QStringLiteral("host")).trimmed();
+    const QString servicePort = Params::getArg(QStringLiteral("port")).trimmed();
+    const QString serviceToken = Params::getArg(QStringLiteral("token")).trimmed();
+    if (!servicePort.isEmpty()) {
+        bool portIsNumber = false;
+        const int portNumber = servicePort.toInt(&portIsNumber);
+        if (!portIsNumber || portNumber < 1 || portNumber > 65535) {
+            std::cerr << "The -port option value '" << servicePort.toStdString()
+                      << "' is not a valid port number (1 - 65535). The agent was not started."
+                      << std::endl;
+            return 1;
+        }
+    }
+
+    // The QALogger installs the Qt message handler that writes the
+    // messages to the log file (when the -fileLog option is set) and
+    // filters them by the -verbose level. It is initialized after the
+    // command line was parsed (the validation parse above filled the
+    // values of the -verbose and -fileLog options) and before the Config
+    // parse below, so the debug table of the Params class of the Config
+    // parse is filtered by the -verbose level as well (the -verbose 3
+    // level prints it).
+    QALogger logger;
+    logger.init();
 
     // The Config class is the main system of configuration of the
     // mrspawner application. It parses the command line (with the
@@ -124,22 +697,97 @@ int main(int argc, char *argv[]) {
     auto *config = new Config(argc, const_cast<const char **>(argv), agentOptions());
     QuasarAppUtils::ISettings::initService(std::unique_ptr<QuasarAppUtils::ISettings>(config));
 
-    // The QALogger installs the Qt message handler that writes the
-    // messages to the log file (when the -fileLog option is set) and
-    // filters them by the -verbose level. It must be initialized after
-    // the command line was parsed.
-    QALogger logger;
-    logger.init();
-
     if (!MrSpawner::init()) {
         qCritical() << "The MrSpawner core module was not initialized";
         return 1;
     }
 
     const QString agent = config->getStrValue("agent");
+    const QString task = config->getStrValue("task");
     const QString model = config->getStrValue("model");
 
+    // The yolo mode of the agent (the approval policy of the tools that
+    // report ITool::requiresApproval()) is ONE bool state (enabled/
+    // disabled) - the review of EndrII on PR #58: "the yolo mode must be
+    // enabled by default" and "for this option use just one bool state
+    // enabled/disabled". The -yolo option of the command line carries the
+    // bool state of the mode (true/false, 1/0, yes/no, on/off or
+    // enabled/disabled) and the yolo setting of the configuration file
+    // carries the same state with the priority command line > configuration
+    // file > default (the Config service resolves the value with that
+    // priority, so the single read below carries the state of the command
+    // line, the state of the configuration file or the enabled default of
+    // the run). A value that is not a bool state aborts the run before the
+    // plugins are loaded and the model protocol is connected (the same
+    // pattern as the -port option above). With the yolo mode disabled the
+    // agent asks on the console before it runs a tool that requires the
+    // approval of the user (the approval question of the review of EndrII
+    // on PR #58).
+    bool yoloMode = true;
+    const QString yoloSetting = config->getStrValue(QStringLiteral("yolo")).trimmed().toLower();
+    if (!yoloSetting.isEmpty()) {
+        const bool disabledState = yoloSetting == QLatin1String("false")
+                || yoloSetting == QLatin1String("0")
+                || yoloSetting == QLatin1String("no")
+                || yoloSetting == QLatin1String("off")
+                || yoloSetting == QLatin1String("disabled");
+        const bool enabledState = yoloSetting == QLatin1String("true")
+                || yoloSetting == QLatin1String("1")
+                || yoloSetting == QLatin1String("yes")
+                || yoloSetting == QLatin1String("on")
+                || yoloSetting == QLatin1String("enabled");
+
+        if (disabledState) {
+            yoloMode = false;
+        } else if (!enabledState) {
+            qCritical().noquote() << QStringLiteral("The yolo value '%1' is not a bool state "
+                                                    "(true/false, 1/0, yes/no, on/off or "
+                                                    "enabled/disabled): the -yolo option of the "
+                                                    "command line and the yolo setting of the "
+                                                    "configuration file carry ONE bool state "
+                                                    "(enabled/disabled) of the yolo mode of the "
+                                                    "agent. The agent was not started.")
+                                         .arg(yoloSetting);
+            return 1;
+        }
+    }
+
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
+
+    // The manual mode of the model service (-host/-port/-token): the URL of
+    // the running service and its API token are injected into the
+    // configuration service with the Manual save mode: the LlamaCpp plugin
+    // reads the llamaCppMode, the llamaCppUrl and the llamaCppToken settings
+    // from the configuration service and connects to the service of the user
+    // instead of installing a runtime and starting its own model server (the
+    // manual mode use case of the usage document). The Manual save mode
+    // keeps the injected settings in the memory of the run only - a command
+    // line option never rewrites the configuration file of the user, the
+    // next run without the -host option runs in the default mode of the
+    // plugin again.
+    if (!serviceHost.isEmpty() || !servicePort.isEmpty() || !serviceToken.isEmpty()) {
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+
+        if (!serviceHost.isEmpty() || !servicePort.isEmpty()) {
+            const QString serviceUrl = modelServiceUrl(serviceHost, servicePort);
+
+            config->setStrValue(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
+            config->setStrValue(QStringLiteral("llamaCppUrl"), serviceUrl);
+
+            qInfo().noquote() << QStringLiteral("The agent uses the model service at %1 "
+                                                "(the manual mode of the LlamaCpp plugin).")
+                                     .arg(serviceUrl);
+        }
+
+        if (!serviceToken.isEmpty()) {
+            // The API token of the service of the manual mode: the plugin
+            // sends it as the Bearer authentication token of the model
+            // queries (the llamaCppToken setting of the configuration file is
+            // overridden by the option of the run, the token stays in the
+            // memory of the run only).
+            config->setStrValue(QStringLiteral("llamaCppToken"), serviceToken);
+        }
+    }
 
     // The tool system of the agent: the tool manager is the registry and
     // the executor of the agent tools, the plugin manager loads the
@@ -161,6 +809,14 @@ int main(int argc, char *argv[]) {
             QSharedPointer<MrSpawner::ToolSkillManager>::create();
     const QSharedPointer<MrSpawner::McpServerManager> mcpServerManager =
             QSharedPointer<MrSpawner::McpServerManager>::create();
+    // The network protocol manager is the registry of the model protocols
+    // of the agent: the protocol plugins (the LlamaCpp plugin provides the
+    // llama.cpp protocol) register their protocols with it and the agents
+    // they provide query their AI model through the default protocol of
+    // the manager (the plugin manager connects the protocol manager with
+    // the agents it takes over from the agent provider plugins).
+    const QSharedPointer<MrSpawner::NetworkProtocolManager> protocolManager =
+            QSharedPointer<MrSpawner::NetworkProtocolManager>::create();
     MrSpawner::PluginManager pluginManager;
     pluginManager.setToolManager(toolManager);
     pluginManager.setSkillManager(skillManager);
@@ -170,6 +826,7 @@ int main(int argc, char *argv[]) {
     // registered with the tool manager through it.
     pluginManager.setMcpServerManager(mcpServerManager);
     mcpServerManager->setToolManager(toolManager);
+    pluginManager.setNetworkProtocolManager(protocolManager);
 
     const QString applicationDir = QCoreApplication::applicationDirPath();
     for (const QString &pluginDirectory : {applicationDir,
@@ -181,13 +838,25 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    qInfo() << "The plugin manager loaded" << pluginManager.plugins().size() << "plugin(s), "
-            << "the tool manager registered" << toolManager->tools().size() << "tool(s):"
-            << toolManager->tools()
-            << "the skill manager registered" << skillManager->skills().size() << "skill(s):"
-            << skillManager->skills()
-            << "the MCP server manager registered" << mcpServerManager->servers().size() << "MCP server(s):"
-            << mcpServerManager->servers();
+    // The start up report of the agent: every registry of the agent is
+    // printed with one entry per line (issue #55) - the streamed containers
+    // of a single message are replaced by the logRegistry() list of every
+    // registry.
+    logRegistry(QStringLiteral("The plugin manager loaded %1 plugin(s)")
+                        .arg(pluginManager.plugins().size()),
+                pluginManager.plugins());
+    logRegistry(QStringLiteral("The tool manager registered %1 tool(s)")
+                        .arg(toolManager->tools().size()),
+                toolManager->tools());
+    logRegistry(QStringLiteral("The skill manager registered %1 skill(s)")
+                        .arg(skillManager->skills().size()),
+                skillManager->skills());
+    logRegistry(QStringLiteral("The MCP server manager registered %1 MCP server(s)")
+                        .arg(mcpServerManager->servers().size()),
+                mcpServerManager->servers());
+    logRegistry(QStringLiteral("The protocol manager registered %1 protocol(s)")
+                        .arg(protocolManager->protocols().size()),
+                protocolManager->protocols());
 
     // The plugins of the agent can defer the start up work that needs the
     // event loop of the host application: the McpServers plugin connects the
@@ -207,19 +876,171 @@ int main(int argc, char *argv[]) {
 
     // The agent functionality is provided by the agent plugins (the
     // AgentLoop plugin implements the IAgentProvider interface): the
-    // plugin manager provides the agents of the agent loop.
-    if (!pluginManager.agents().isEmpty()) {
-        qInfo() << "The plugin manager provides" << pluginManager.agents().size()
-                << "agent(s) (the agent loop plugins).";
+    // plugin manager provides the agents of the agent loop. The agent of
+    // the run is the agent of the plugin that is named with the -agent
+    // option, so the agents are collected with the names of the plugins
+    // that provide them.
+    QHash<QString, QSharedPointer<MrSpawner::IAgent>> providedAgents;
+    for (const QString &pluginName : pluginManager.plugins()) {
+        const QSharedPointer<MrSpawner::IAgent> providedAgent = agentOfPlugin(pluginManager.plugin(pluginName));
+        if (!providedAgent.isNull()) {
+            providedAgents.insert(pluginName, providedAgent);
+        }
+    }
+
+    if (!providedAgents.isEmpty()) {
+        logRegistry(QStringLiteral("The plugin manager provides %1 agent(s)")
+                            .arg(providedAgents.size()),
+                    providedAgents.keys());
     }
 
     if (agent.isEmpty()) {
-        qWarning() << "The agent name was not provided (the -agent option). "
-                     "The agent was not started.";
-    } else {
-        qInfo() << "The" << agent << "agent was started with the"
-                << (model.isEmpty() ? QStringLiteral("default") : model) << "model.";
+        qWarning().noquote() << QStringLiteral("The agent name was not provided (the -agent option). "
+                                                "The agent was not started.");
+        return 0;
     }
 
-    return 0;
+    const QSharedPointer<MrSpawner::IAgent> selectedAgent = providedAgents.value(agent);
+    if (selectedAgent.isNull()) {
+        qWarning().noquote() << QStringLiteral("The agent '%1' is not provided by the loaded plugins. "
+                                                "The agents of the plugin manager are: %2")
+                                     .arg(agent, providedAgents.keys().join(QStringLiteral(", ")));
+        return 1;
+    }
+
+    if (task.isEmpty()) {
+        qWarning().noquote() << QStringLiteral("The task was not provided (the -task option). "
+                                                "The agent '%1' was not started.").arg(agent);
+        return 1;
+    }
+
+    // The model connection of the agent: the default protocol of the
+    // protocol manager connects to the model provider before the task runs
+    // (the llama.cpp protocol of the LlamaCpp plugin installs the llama.cpp
+    // runtime and starts the local model server in its auto mode) and it
+    // selects the model of the -model option. The connection of the
+    // protocol is NOT part of the agent loop: the loop queries the model
+    // and expects a connected protocol.
+    const QSharedPointer<MrSpawner::INetworkProtocol> modelProtocol = protocolManager->defaultProtocol();
+    if (modelProtocol.isNull()) {
+        qWarning().noquote() << QStringLiteral("The protocol manager registered no model protocol: "
+                                                "the agent '%1' has no model connection.").arg(agent);
+        return 1;
+    }
+
+    if (!model.isEmpty() && !modelProtocol->selectModel(model)) {
+        // The model selection is not fatal on its own: a protocol that can
+        // not run the selected model reports its failure when its connection
+        // is established below.
+        qWarning().noquote() << QStringLiteral("The protocol '%1' did not accept the model '%2'.")
+                                     .arg(modelProtocol->name(), model);
+    }
+
+    const MrSpawner::ToolResult connection = modelProtocol->connect();
+    if (!connection.isSuccessful()) {
+        qCritical().noquote() << QStringLiteral("The model protocol '%1' was not connected: %2")
+                                      .arg(modelProtocol->name(), connection.error);
+        return 1;
+    }
+
+    const int maxIterations = config->getStrValue(QStringLiteral("maxIterations")).trimmed().toInt();
+    if (maxIterations > 0) {
+        selectedAgent->setMaxIterations(maxIterations);
+    }
+
+    // The ONE bool state (enabled/disabled) of the yolo mode of the agent
+    // (resolved above from the -yolo option of the command line and the
+    // yolo setting of the configuration file, enabled by default) is
+    // applied to the selected agent: with the yolo mode disabled the agent
+    // asks on the console before it runs a tool that requires the approval
+    // of the user (the approval question of the review of EndrII on PR
+    // #58).
+    selectedAgent->setYoloMode(yoloMode);
+    if (!yoloMode) {
+        qInfo().noquote() << QStringLiteral("The agent runs with the yolo mode disabled: the "
+                                            "agent asks on the console before it runs a tool "
+                                            "that requires the approval of the user.");
+    }
+
+    qInfo().noquote() << QStringLiteral("The %1 agent runs the task with the %2 model: %3")
+                              .arg(agent, model.isEmpty() ? QStringLiteral("default") : model, task);
+
+    // The outcome of the agent loop: the finished() signal of the agent
+    // reports the result of the run (the final answer of the model of a
+    // completed task, the failure message or the cancellation message). The
+    // loop of the agent runs synchronously inside start(), so this direct
+    // connection delivers the result before start() returns.
+    MrSpawner::ToolResult agentResult;
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::finished,
+                     [&agentResult](const MrSpawner::ToolResult &result) {
+                         agentResult = result;
+                     });
+
+    // The last decision of the model of the run: the approval question of
+    // the console carries the parameters of the tool call of it (the
+    // approvalRequested signal carries the name of the tool only).
+    const auto lastDecision = std::make_shared<QString>();
+
+    // The decision steps of the agent loop are logged as they are made:
+    // the answer of the model of every step (a tool call or the final
+    // answer) is the work log of the run of the agent. The tool call
+    // decisions are logged with the readable format of logAgentDecision()
+    // (the name of the tool and the parameters of the call, one parameter
+    // per line) instead of the raw JSON of the model answer on a single
+    // line (the review of EndrII on PR #58: "the output must be formated
+    // better").
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::decisionMade,
+                     [lastDecision](const QString &decision) {
+                         *lastDecision = decision.trimmed();
+                         logAgentDecision(*lastDecision);
+                     });
+
+    // The result of every tool call of the loop is logged as it happens
+    // (the output, the failure or the rejection of the tool call), so the
+    // work of the tools is visible in the log of the run and not only the
+    // decisions of the model.
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::observationMade,
+                     [](const QString &toolName, const MrSpawner::ToolResult &result) {
+                         logAgentObservation(toolName, result);
+                     });
+
+    // The approval of the tools that require it: with the yolo mode
+    // disabled the agent asks with the approvalRequested signal before it
+    // runs a tool that reports ITool::requiresApproval() (the destructive
+    // tools of the project and the tools of the MCP servers), and the CLI
+    // host answers the request with the interactive console question of
+    // askToolApproval() (the review of EndrII on PR #58: "we need to add
+    // interactive console question and yolo option for approval"). In the
+    // yolo mode (the default) the signal is not emitted and the tools run
+    // without asking.
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::approvalRequested,
+                     [agent = selectedAgent.data(),
+                      toolManager = toolManager.data(),
+                      lastDecision](const QString &toolName) {
+                         askToolApproval(agent, toolManager, *lastDecision, toolName);
+                     });
+
+    if (!selectedAgent->start(task)) {
+        qCritical().noquote() << QStringLiteral("The agent '%1' did not start the task.").arg(agent);
+        return 1;
+    }
+
+    if (selectedAgent->state() == MrSpawner::AgentState::Completed && agentResult.isSuccessful()) {
+        qInfo().noquote() << QStringLiteral("The %1 agent completed the task.").arg(agent);
+
+        const QString answer = agentResult.output.trimmed();
+        if (!answer.isEmpty()) {
+            logAgentAnswer(answer);
+        }
+
+        return 0;
+    }
+
+    qCritical().noquote() << QStringLiteral("The %1 agent did not complete the task (%2 state): %3")
+                                  .arg(agent,
+                                       agentStateName(selectedAgent->state()),
+                                       agentResult.error.isEmpty()
+                                               ? QStringLiteral("the agent reported no error")
+                                               : agentResult.error);
+    return 1;
 }

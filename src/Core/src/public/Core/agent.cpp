@@ -50,6 +50,14 @@ bool Agent::isToolApproved(const QString &toolName) const {
     return m_approvedTools.contains(toolName);
 }
 
+void Agent::setYoloMode(bool yoloMode) {
+    m_yoloMode = yoloMode;
+}
+
+bool Agent::isYoloMode() const {
+    return m_yoloMode;
+}
+
 void Agent::setProtocol(INetworkProtocol *protocol) {
     m_protocol = protocol;
 }
@@ -239,20 +247,31 @@ void Agent::runLoop() {
         } else if (toolRequiresApproval(request.tool) && !isToolApproved(request.tool)) {
             // The tool needs the approval of the user (the destructive
             // tools of the project and the tools of the servers that
-            // report ITool::requiresApproval()): the approval is
-            // requested with the approvalRequested signal (a connected
-            // slot can grant it synchronously) and, without the
-            // approval, the tool call is rejected - the tool does not
-            // run. The rejection is the observation of the next decision
-            // step, so the model can pick another way.
-            emit approvalRequested(request.tool);
-            if (isToolApproved(request.tool)) {
+            // report ITool::requiresApproval()). In the yolo mode of the
+            // agent (the default, setYoloMode) the tool runs without
+            // asking the user, so the agent never waits for an approval
+            // that may never come (the review of EndrII on PR #58: the
+            // agent repeated the rejected tool call of the model because
+            // the approval was never granted). With the yolo mode
+            // disabled the approval is requested with the
+            // approvalRequested signal (a connected slot can grant it
+            // synchronously, the CLI host asks the user with an
+            // interactive console question) and, without the approval,
+            // the tool call is rejected - the tool does not run. The
+            // rejection is the observation of the next decision step, so
+            // the model can pick another way.
+            if (m_yoloMode) {
                 toolResult = m_toolManager->execute(request);
             } else {
-                toolResult.status = ToolStatus::Rejected;
-                toolResult.error = QStringLiteral("The tool '%1' requires the approval of the user "
-                                                  "and the approval was not granted: the tool was "
-                                                  "not executed").arg(request.tool);
+                emit approvalRequested(request.tool);
+                if (isToolApproved(request.tool)) {
+                    toolResult = m_toolManager->execute(request);
+                } else {
+                    toolResult.status = ToolStatus::Rejected;
+                    toolResult.error = QStringLiteral("The tool '%1' requires the approval of the user "
+                                                      "and the approval was not granted: the tool was "
+                                                      "not executed").arg(request.tool);
+                }
             }
         } else {
             toolResult = m_toolManager->execute(request);
@@ -270,7 +289,11 @@ void Agent::runLoop() {
         // error message of a failed or rejected call) is appended to the
         // context as the tool message, so the model can decide the next
         // step with the observation (the error recovery of the failed
-        // tool calls).
+        // tool calls). The result is reported with the observationMade
+        // signal before the step, so the host of the agent can log the
+        // work of the tool as it happens.
+        emit observationMade(request.tool, toolResult);
+
         setState(AgentState::Observing);
         QJsonObject metadata;
         metadata.insert(QStringLiteral("tool"), request.tool);

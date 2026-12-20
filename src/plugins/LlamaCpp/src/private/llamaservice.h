@@ -89,7 +89,7 @@ namespace MrSpawner {
  * | llamaCppConfigPath     | config       | path of the model recommendation config file
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
- * | llamaCppMaxTokens      | all          | the "n_predict" value of the completions (0: the server default)
+ * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -233,6 +233,22 @@ public:
     const Config &config() const;
 
     /**
+     * @brief serviceModel the identifier of the model the service serves
+     * @return the "id" of the model of the model list of the service
+     *         (empty when the model list was not resolved or the service
+     *         does not provide one)
+     *
+     * The OpenAI compatible chat request of the plugin carries the
+     * identifier of the model of the query in its "model" field: the
+     * llama.cpp server serves one model and ignores the field, but the
+     * other OpenAI compatible model services reject a request without it
+     * with the HTTP 400 status. The identifier is resolved with the model
+     * list of the service (GET /v1/models) when the agent did not select a
+     * model of its own.
+     */
+    QString serviceModel() const;
+
+    /**
      * @brief effectiveUrl the base URL of the service
      *
      * The llamaCppUrl (or the "url" field of the recommendation config)
@@ -355,14 +371,19 @@ public:
     /**
      * @brief completion runs a completion against the service
      *
-     * Asynchronous operation of the service: POSTs the prompt to
-     * the /completion endpoint of the (OpenAI compatible) llama.cpp
-     * server with the Bearer token when one is configured and with the
-     * "n_predict" value of the llamaCppMaxTokens setting when it is set.
-     * The request is bounded by its idle (transfer) timeout instead of a
-     * fixed total time, so a long answer of a CPU server is not cut off.
-     * The generated text is reported through completionReady(), the
-     * failure through completionFailed().
+     * Asynchronous operation of the service: POSTs the prompt to the OpenAI
+     * compatible chat endpoint (/v1/chat/completions) of the llama.cpp
+     * server, so the server applies the chat template of the model to the
+     * query and an instruction tuned model answers the task, with the Bearer
+     * token when one is configured, with the identifier of the model of the
+     * query in its "model" field (the model of the agent, otherwise the
+     * model of the model list of the service - resolved with one
+     * GET /v1/models probe inside this operation when the agent has none)
+     * and with the "max_tokens" value of the llamaCppMaxTokens setting when
+     * it is set. The request is bounded by
+     * its idle (transfer) timeout instead of a fixed total time, so a long
+     * answer of a CPU server is not cut off. The generated text is reported
+     * through completionReady(), the failure through completionFailed().
      * @param prompt the prompt of the completion
      */
     void completion(const QString &prompt);
@@ -491,6 +512,24 @@ private:
     void startInstallDownload(const QString &url);
     void handleInstallDownload(int httpStatus);
     void handleCompletionResponse(int httpStatus, const QByteArray &body);
+    void sendCompletionRequest();
+    void resolveServiceModels();
+    void handleModelsResponse(int httpStatus, const QByteArray &body);
+
+    /**
+     * @brief serviceErrorMessage the reason of a rejected request of the service
+     * @param body the answer body of the service
+     * @return the message of the OpenAI compatible "error" object of the
+     *         answer (empty when the body carries no reason)
+     *
+     * The llama.cpp server answers a rejected request with its reason in
+     * the "error" object of the answer body
+     * ({"error":{"message":"...","type":"..."}}), and the older services
+     * with a plain "error" string. The reason is the only part of a failed
+     * query that says WHAT the service did not accept - the network stack
+     * reports the HTTP status text only ("server replied: Bad Request").
+     */
+    static QString serviceErrorMessage(const QByteArray &body);
 
     /**
      * @brief sendRequest starts one asynchronous HTTP request of the plugin
@@ -549,6 +588,9 @@ private:
     QString m_archivePath; //!< the final path of the downloaded release archive
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
+    QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
+    bool m_awaitingModels = false; //!< the model list request of the running completion is in flight
+    QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
 
 private slots:
     /**
@@ -601,6 +643,22 @@ private slots:
      * @brief onNetworkAuthenticationRequired the service challenged the API token
      */
     void onNetworkAuthenticationRequired();
+
+    /**
+     * @brief authenticationFailureText the failure message of an API
+     *  authentication challenge of the service (the HTTP 401/403 answers)
+     *
+     * The message distinguishes the two cases of the challenge: the service
+     * requires an API token and the agent has none configured (the model
+     * queries of the agent reach the service without authentication - the
+     * review of the issue #55: the model service of the reviewer protects
+     * its endpoint with an API token and the command of the usage guide
+     * carries no token), or the configured token was rejected by the
+     * service.
+     * @param httpStatus the HTTP status of the challenge (401 or 403)
+     * @return the failure message of the authentication challenge
+     */
+    QString authenticationFailureText(int httpStatus) const;
 
     /**
      * @brief onServerProcessStarted the managed llama-server process started

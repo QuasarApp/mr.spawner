@@ -57,7 +57,10 @@ namespace MrSpawner {
  *     only with the approval of the user (setToolApproved, the
  *     approvalRequested signal asks for it), the destructive tools of
  *     the project and the tools of the servers that need the approval
- *     never run without it,
+ *     never run without it; the agent runs in the yolo mode by default
+ *     (setYoloMode): in the yolo mode such a tool runs without asking
+ *     the user, with the yolo mode disabled the approvalRequested signal
+ *     asks the host for the consent of the user before the tool runs,
  *  - iteration limit: the loop runs until the task is done - the default
  *     limit is unlimited (DefaultMaxIterations) and the loop stops with
  *     the Failed state only when the caller set a concrete limit
@@ -94,6 +97,9 @@ public:
 
     void setToolApproved(const QString &toolName, bool approved) override;
     bool isToolApproved(const QString &toolName) const override;
+
+    void setYoloMode(bool yoloMode) override;
+    bool isYoloMode() const override;
 
     void setProtocol(INetworkProtocol *protocol) override;
     INetworkProtocol *protocol() const override;
@@ -170,6 +176,11 @@ private:
     // the protocol that runs the query.
     INetworkProtocol *m_activeProtocol{nullptr};
     QSet<QString> m_approvedTools;
+    // The yolo mode of the agent (the approval policy of the tools that
+    // report ITool::requiresApproval()): enabled by default, so the agent
+    // works on the task without waiting for an approval that may never
+    // come (the review of EndrII on PR #58).
+    bool m_yoloMode{true};
     int m_invalidDecisions{0};
 };
 

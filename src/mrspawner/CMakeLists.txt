@@ -80,7 +80,12 @@ addDeployFromCustomFile(${CURRENT_PROJECT} "${CMAKE_CURRENT_SOURCE_DIR}/deploy/m
 # The distribution bundle contains the project plugins next to the
 # mrspawner CLI (see the "bin" list of deploy/mrspawner.json), so the
 # deploy target must build the plugin libraries before running
-# CQtDeployer.
+# CQtDeployer. The LlamaCpp plugin is in the bundle too: the manual
+# mode use case of the usage guide (a task with an already running
+# llama.cpp service) needs the llama_cpp protocol of the plugin, and
+# without the plugin the distributed agent registers no model protocol
+# at all (the review of EndrII on PR #58: the AppImage of the branch
+# loaded 5 plugins and reported "0 protocol(s)").
 if(TARGET deploy${CURRENT_PROJECT})
-    add_dependencies(deploy${CURRENT_PROJECT} mrspawner BaseTools PromptBasedSkills AgentLoop BinarySkills McpServers)
+    add_dependencies(deploy${CURRENT_PROJECT} mrspawner BaseTools PromptBasedSkills AgentLoop BinarySkills McpServers LlamaCpp)
 endif()

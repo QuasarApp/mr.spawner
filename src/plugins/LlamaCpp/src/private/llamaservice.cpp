@@ -10,6 +10,7 @@
 #include "Settings/settings.h"
 
 #include <QCryptographicHash>
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -284,11 +285,27 @@ LlamaService::LlamaService(QObject *parent) : QObject(parent) {
 
 LlamaService::~LlamaService() {
     // The plugin dispatches the stop of the managed server
-    // (stopServer()) before the service is destroyed, so no blocking call
-    // is made here. The defensive kill below covers the case the service
-    // is destroyed while the managed server still runs.
+    // (stopServer()) before the service is destroyed, so the normal path of
+    // the shutdown makes no blocking call here. The defensive stop below
+    // covers the case the service is destroyed while the managed server
+    // still runs - the host application that runs one agent task ends right
+    // after the task, so the asynchronous stop of the plugin has no time to
+    // finish: the process is killed AND waited for with a bounded timeout.
+    // A QProcess that is destroyed while it runs is killed by the Qt
+    // library without reaping it and the Qt message handler reports it with
+    // the "QProcess: Destroyed while process (...) is still running."
+    // warning of every run of the agent.
     if (!m_process.isNull() && m_process->state() != QProcess::NotRunning) {
         m_process->kill();
+
+        // The bounded wait of the killed process runs only while the host
+        // application is alive: the wait of an application that is already
+        // gone blocks its finalization forever (the plugin never creates a
+        // nested event loop of its own).
+        if (QCoreApplication::instance() != nullptr) {
+            constexpr int defensiveStopTimeoutMs = 5000;
+            m_process->waitForFinished(defensiveStopTimeoutMs);
+        }
     }
 }
 
@@ -510,6 +527,10 @@ void LlamaService::endOperation() {
     // answer of a reply is matched to the operation through the in-flight
     // reply of the service).
     cancelActiveRequest();
+
+    // The model list probe of an ended completion never answers the next
+    // operation (its late answer is dropped with its reply).
+    m_awaitingModels = false;
 
     m_pendingOperation = PendingOperation::None;
 }
@@ -1683,23 +1704,125 @@ void LlamaService::reportHealthProbe(bool healthy, const QString &text) {
 void LlamaService::completion(const QString &prompt) {
     beginOperation(PendingOperation::Completion);
 
+    m_pendingPrompt = prompt;
+
+    // The OpenAI compatible chat contract carries the identifier of the
+    // model of the query in its "model" field: the llama.cpp server serves
+    // one model and ignores the field, but the other OpenAI compatible model
+    // services - the already running service of the manual mode of the usage
+    // guide - answer a request without it with the HTTP 400 status. The
+    // model of the agent wins; when the agent selected no model, the model
+    // list of the service is resolved first (one probe that runs inside the
+    // completion operation, so the query is answered as soon as the model is
+    // known).
+    if (m_config.model.isEmpty() && m_serviceModel.isEmpty()) {
+        resolveServiceModels();
+        return;
+    }
+
+    sendCompletionRequest();
+}
+
+void LlamaService::resolveServiceModels() {
+    m_awaitingModels = true;
+
+    // The model list probe uses the short health request timeout: a service
+    // that does not provide a model list (or that does not provide the
+    // endpoint) must not delay the query of the agent.
+    if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/v1/models"),
+                     QJsonObject(), m_config.token,
+                     healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
+        // A model list that can not be requested does not stop the query:
+        // the chat request runs without the "model" field.
+        m_awaitingModels = false;
+        sendCompletionRequest();
+    }
+}
+
+void LlamaService::handleModelsResponse(int httpStatus, const QByteArray &body) {
+    m_awaitingModels = false;
+
+    if (httpStatus == 200) {
+        QJsonParseError parseError{};
+        const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
+        if (parseError.error == QJsonParseError::NoError && document.isObject()) {
+            const QJsonArray models = document.object().value(QStringLiteral("data")).toArray();
+            for (const QJsonValue &modelValue : models) {
+                if (!modelValue.isObject()) {
+                    continue;
+                }
+
+                const QJsonObject model = modelValue.toObject();
+
+                // The OpenAI compatible "id" field of the model list, with
+                // the "name" and the "model" fields of the model lists of
+                // the other OpenAI compatible services.
+                QString modelId = model.value(QStringLiteral("id")).toString().trimmed();
+                if (modelId.isEmpty()) {
+                    modelId = model.value(QStringLiteral("name")).toString().trimmed();
+                }
+                if (modelId.isEmpty()) {
+                    modelId = model.value(QStringLiteral("model")).toString().trimmed();
+                }
+
+                if (!modelId.isEmpty()) {
+                    m_serviceModel = modelId;
+                    break;
+                }
+            }
+        }
+    }
+
+    // The query runs with or without the resolved model: a model list that
+    // is missing, that is not a valid JSON or that carries no model does not
+    // stop the query of the agent.
+    sendCompletionRequest();
+}
+
+QString LlamaService::serviceModel() const {
+    return m_serviceModel;
+}
+
+void LlamaService::sendCompletionRequest() {
+    // The model query is sent to the OpenAI compatible chat endpoint of the
+    // llama.cpp server (/v1/chat/completions): the server applies the chat
+    // template of the model to the messages, so an instruction tuned model
+    // (the .gguf instruct models) answers the query of the agent. The raw
+    // /completion endpoint sends the prompt to the model as is, without the
+    // chat template, and an instruct model completes the document of the
+    // agent prompt with more instructions and with invented tool results
+    // instead of answering the task (issue #55, the smoke test of the agent
+    // run of the mrspawner CLI).
+    QJsonObject message;
+    message.insert(QStringLiteral("role"), QStringLiteral("user"));
+    message.insert(QStringLiteral("content"), m_pendingPrompt);
+
+    QJsonArray messages;
+    messages.append(message);
+
     QJsonObject body;
-    body.insert(QStringLiteral("prompt"), prompt);
+
+    const QString model = m_config.model.isEmpty() ? m_serviceModel : m_config.model;
+    if (!model.isEmpty()) {
+        body.insert(QStringLiteral("model"), model);
+    }
+
+    body.insert(QStringLiteral("messages"), messages);
     body.insert(QStringLiteral("stream"), false);
 
     if (m_config.maxTokens > 0) {
-        // The "n_predict" value of the llamaCppMaxTokens setting: without
+        // The "max_tokens" value of the llamaCppMaxTokens setting: without
         // it the server generates until the model stops or the context
         // fills, which a CPU server may do for longer than any fixed total
         // time of a request.
-        body.insert(QStringLiteral("n_predict"), m_config.maxTokens);
+        body.insert(QStringLiteral("max_tokens"), m_config.maxTokens);
     }
 
     // The completion runs as an asynchronous QNetworkReply of the
     // QNetworkAccessManager of the service, bounded by its idle (transfer)
     // timeout instead of a fixed total time (the answer arrives through the
     // signals, no blocking wait is made).
-    if (!sendRequest(QStringLiteral("POST"), effectiveUrl() + QStringLiteral("/completion"),
+    if (!sendRequest(QStringLiteral("POST"), effectiveUrl() + QStringLiteral("/v1/chat/completions"),
                      body, m_config.token, requestIdleTimeoutMs, 0, QString())) {
         endOperation();
         emit completionFailed(QStringLiteral("The completion request to %1 can not be started")
@@ -1713,12 +1836,29 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
 
         QString failure;
         if (httpStatus == 401 || httpStatus == 403) {
-            failure = QStringLiteral("The llama.cpp service rejected the API token "
-                                     "(HTTP %1): check the llamaCppToken setting").arg(httpStatus);
+            failure = authenticationFailureText(httpStatus);
         } else {
-            failure = QStringLiteral("The llama.cpp service returned the HTTP status %1: %2")
+            // The service answers the reason of the rejection in its error
+            // body ({"error":{"message":"...","type":"..."}} of the llama.cpp
+            // server), and that reason is the only part of a failed query
+            // that says WHAT the service did not accept. The network stack
+            // reports the HTTP status text only ("server replied: Bad
+            // Request"), so reporting the transport error of a rejected
+            // request left the user guessing (the review of the issue #55:
+            // the model query of the reviewer failed with "Bad Request" and
+            // nothing said which part of it the service rejected).
+            QString reason = serviceErrorMessage(responseBody);
+            if (reason.isEmpty()) {
+                reason = QString::fromUtf8(responseBody.left(512)).trimmed();
+            }
+            if (reason.isEmpty()) {
+                reason = QStringLiteral("the service reported no reason");
+            }
+
+            failure = QStringLiteral("The llama.cpp service rejected the model query "
+                                     "(HTTP %1): %2")
                               .arg(httpStatus)
-                              .arg(QString::fromUtf8(responseBody.left(512)));
+                              .arg(reason);
         }
 
         emit completionFailed(failure);
@@ -1735,6 +1875,26 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
     }
 
     const QJsonObject root = document.object();
+
+    // The OpenAI compatible chat answer of the llama.cpp server carries the
+    // generated text in the "message" object of its first choice; the chat
+    // style completions of the server answer with the "content" field and
+    // the prompt completions with the "completion" field - all three answer
+    // shapes are accepted.
+    const QJsonArray choices = root.value(QStringLiteral("choices")).toArray();
+    if (!choices.isEmpty()) {
+        const QString chatText = choices.first().toObject()
+                                         .value(QStringLiteral("message"))
+                                         .toObject()
+                                         .value(QStringLiteral("content"))
+                                         .toString();
+        if (!chatText.isEmpty()) {
+            endOperation();
+            emit completionReady(chatText);
+            return;
+        }
+    }
+
     // The llama.cpp server answers with the "content" field for the chat
     // style completions and with the "completion" field for the prompt
     // completions; both are accepted.
@@ -1926,38 +2086,54 @@ void LlamaService::onReplyFinished() {
 
     reply->deleteLater();
 
-    if (reply->error() == QNetworkReply::AuthenticationRequiredError) {
-        // The HTTP 401 answer of the service is reported as an
-        // authentication challenge by the network stack after its auth
-        // retry loop: translate it into the application level
-        // authentication failure.
+    // The HTTP status of the answer is read FIRST: the network stack flags
+    // an HTTP error status of a 4xx/5xx answer ALSO as a network error of
+    // the reply ("server replied: Bad Request"), so a branch on the network
+    // error alone reports every rejected request as a transport failure and
+    // DROPS the answer body of the service - the only part of a rejected
+    // request that says why the service rejected it (the review of the
+    // issue #55: the model query of the reviewer failed with the
+    // "server replied: Bad Request" message and the reason of the service
+    // never reached the log of the run).
+    const int httpStatus =
+            reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
+    if (httpStatus != 0) {
+        // The service answered: its answer (with its body) is reported to
+        // the operation that runs, whatever the network error of the reply
+        // is.
         if (!downloadTarget.isEmpty()) {
-            QFile::remove(downloadTarget);
+            onNetworkDownloadFinished(httpStatus);
+            return;
         }
 
+        onNetworkResponse(httpStatus, reply->readAll());
+        return;
+    }
+
+    // The reply carries no HTTP status: the service did not answer at all
+    // (the connection was refused, reset or timed out), so the failure of
+    // the request is a transport failure.
+    if (!downloadTarget.isEmpty()) {
+        QFile::remove(downloadTarget);
+    }
+
+    if (reply->error() == QNetworkReply::AuthenticationRequiredError) {
+        // An authentication challenge without an HTTP status (a proxy in
+        // front of the service): translate it into the application level
+        // authentication failure.
         onNetworkAuthenticationRequired();
         return;
     }
 
     if (reply->error() != QNetworkReply::NoError) {
-        if (!downloadTarget.isEmpty()) {
-            QFile::remove(downloadTarget);
-        }
-
         onNetworkFailed(QStringLiteral("The request to %1 failed: %2")
                                 .arg(url, reply->errorString()));
         return;
     }
 
-    const int httpStatus =
-            reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-
-    if (!downloadTarget.isEmpty()) {
-        onNetworkDownloadFinished(httpStatus);
-        return;
-    }
-
-    onNetworkResponse(httpStatus, reply->readAll());
+    onNetworkFailed(QStringLiteral("The service answered the request to %1 without an HTTP status")
+                            .arg(url));
 }
 
 void LlamaService::onReplyReadyRead() {
@@ -2002,7 +2178,15 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
         break;
 
     case PendingOperation::Completion:
-        handleCompletionResponse(httpStatus, body);
+        if (m_awaitingModels) {
+            // The model list probe of the running completion answered: the
+            // chat request of the query runs with the resolved model (or
+            // without the "model" field when the service provides no model
+            // list).
+            handleModelsResponse(httpStatus, body);
+        } else {
+            handleCompletionResponse(httpStatus, body);
+        }
         break;
 
     case PendingOperation::None:
@@ -2043,6 +2227,15 @@ void LlamaService::onNetworkFailed(const QString &error) {
         break;
 
     case PendingOperation::Completion:
+        if (m_awaitingModels) {
+            // The model list probe did not reach the service: the query runs
+            // without the resolved model and the chat request reports its own
+            // failure when the service is not reachable.
+            m_awaitingModels = false;
+            sendCompletionRequest();
+            break;
+        }
+
         endOperation();
         emit completionFailed(error);
         break;
@@ -2054,8 +2247,7 @@ void LlamaService::onNetworkFailed(const QString &error) {
 }
 
 void LlamaService::onNetworkAuthenticationRequired() {
-    const QString failure = QStringLiteral("The llama.cpp service rejected the API token "
-                                           "(HTTP 401): check the llamaCppToken setting");
+    const QString failure = authenticationFailureText(401);
 
     switch (m_pendingOperation) {
     case PendingOperation::ResolveRelease:
@@ -2078,6 +2270,15 @@ void LlamaService::onNetworkAuthenticationRequired() {
         break;
 
     case PendingOperation::Completion:
+        if (m_awaitingModels) {
+            // The model list of the service is protected by the API token:
+            // the query runs without the resolved model and the chat request
+            // reports the authentication failure of the service itself.
+            m_awaitingModels = false;
+            sendCompletionRequest();
+            break;
+        }
+
         endOperation();
         emit completionFailed(failure);
         break;
@@ -2086,6 +2287,52 @@ void LlamaService::onNetworkAuthenticationRequired() {
     case PendingOperation::Stop:
         break;
     }
+}
+
+QString LlamaService::serviceErrorMessage(const QByteArray &body) {
+    // The reason of a rejected request of the service: the OpenAI compatible
+    // "error" object of the llama.cpp server ({"error":{"message":"...","
+    // "type":"..."}}) with its plain string form of the older services.
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        return QString();
+    }
+
+    const QJsonValue error = document.object().value(QStringLiteral("error"));
+    if (error.isObject()) {
+        return error.toObject().value(QStringLiteral("message")).toString().trimmed();
+    }
+
+    if (error.isString()) {
+        return error.toString().trimmed();
+    }
+
+    return QString();
+}
+
+QString LlamaService::authenticationFailureText(int httpStatus) const {
+    // The two cases of the API authentication challenge of the service are
+    // reported differently (the review of the issue #55: the model service
+    // of the reviewer protects its endpoint with an API token and the agent
+    // command of the usage guide carries no token): a service that requires
+    // an API token answers the unauthenticated model queries of the agent
+    // with the HTTP 401 status, and the message of the old code ("check the
+    // llamaCppToken setting") sent the user to look for a token the user
+    // never set.
+    if (m_config.token.isEmpty()) {
+        return QStringLiteral("The llama.cpp service requires an API token (HTTP %1): no API "
+                              "token is configured, the requests of the agent reach the "
+                              "service without authentication. Provide the API token of the "
+                              "service (the -token option of the agent or the llamaCppToken "
+                              "setting of the configuration).")
+                .arg(httpStatus);
+    }
+
+    return QStringLiteral("The llama.cpp service rejected the configured API token "
+                          "(HTTP %1): check the llamaCppToken setting or the -token "
+                          "option of the agent.")
+            .arg(httpStatus);
 }
 
 } // namespace MrSpawner
