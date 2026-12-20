@@ -380,6 +380,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -396,6 +414,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-documentation-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The documentation site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-verification-of-the-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The verification of the documentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -790,6 +849,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-documentation-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The documentation site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-verification-of-the-documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The verification of the documentation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -809,9 +898,11 @@
 
 
 <h1 id="the-documentation-of-mrspawner">The documentation of Mr.Spawner<a class="headerlink" href="#the-documentation-of-mrspawner" title="Permanent link">&para;</a></h1>
-<p>The documentation of the Mr.Spawner agent: the usage of the agent (every use
-case of running it) and the documentation of every plugin of the project
-(again with every use case of the plugin).</p>
+<p>Mr.Spawner is a light and fast AI agent written in modern C++ (see the
+<a href="https://github.com/QuasarApp/mr.spawner">repository</a>). This documentation
+describes the agent and its plugins: the usage guide with every use case of
+running the agent, and one page per plugin of the project with its use cases,
+its settings and the test that verifies it.</p>
 <table>
 <thead>
 <tr>
@@ -851,25 +942,28 @@ case of running it) and the documentation of every plugin of the project
 </tbody>
 </table>
 <p>The <a href="../examples/">examples</a> directory of the repository carries the
-example files of the agent (an example skill, an example MCP server
-configuration and an example llama.cpp model recommendation configuration).</p>
-<p>The documentation is published as a Material-style documentation site (issue</p>
-<h1 id="63-the-scriptsbuild-docssh-script-of-the-repository-builds-the-site">63): the <code>scripts/build-docs.sh</code> script of the repository builds the site<a class="headerlink" href="#63-the-scriptsbuild-docssh-script-of-the-repository-builds-the-site" title="Permanent link">&para;</a></h1>
-<p>(the MkDocs Material theme: every documentation page with the sidebar
-navigation, the search, the responsive layout and the light/dark theme, the
-Download button of the latest release and the Read API button of the Doxygen
-API reference) and the <code>Deploy Documentation</code> workflow deploys it to
-https://quasarapp.github.io/mr.spawner/.</p>
+example files of the agent: an example skill, an example MCP server
+configuration and an example llama.cpp model recommendation configuration.</p>
+<h2 id="the-documentation-site">The documentation site<a class="headerlink" href="#the-documentation-site" title="Permanent link">&para;</a></h2>
+<p>The documentation is published as a Material-style website:
+<a href="https://quasarapp.github.io/mr.spawner/">https://quasarapp.github.io/mr.spawner/</a> (issue #63). The <code>Deploy
+Documentation</code> workflow of the repository builds the site with the
+<code>scripts/build-docs.sh</code> script: the MkDocs Material theme gives every page the
+sidebar navigation, the search, the responsive layout and the light/dark
+theme, and the header of the site carries two action buttons - the Download
+button (the latest release of the project) and the Read API button (the
+Doxygen API reference, which the build embeds in the <code>api/</code> directory of the
+site).</p>
 <h2 id="the-verification-of-the-documentation">The verification of the documentation<a class="headerlink" href="#the-verification-of-the-documentation" title="Permanent link">&para;</a></h2>
-<p>The documentation is verified by the <code>documentationTest</code> slot of the test suite
-(<code>tests/units/documentationtest.cpp</code>): the test checks that every plugin of the
-project has a documentation file, that every configuration setting documented
+<p>The <code>documentationTest</code> slot of the test suite
+(<code>tests/units/documentationtest.cpp</code>) verifies the documentation: every plugin
+of the project has a documentation file, every configuration setting documented
 for a plugin is a setting the plugin really reads (and the other way around),
-that every command line option documented in the usage document is an option
-the <code>mrspawner</code> executable really accepts, that every example file of the
-documentation exists and carries the documented content, and that every test
-slot the documentation names as the verification of a use case is a real slot
-of the test runner.</p>
+every command line option documented in the usage document is an option the
+<code>mrspawner</code> executable really accepts, every example file of the documentation
+exists and carries the documented content, every test slot that the
+documentation names as the verification of a use case is a real slot of the
+test runner, and every documentation page is navigable on the site.</p>
 
 
 
