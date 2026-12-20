@@ -55,6 +55,15 @@ ToolResult EditFileTool::execute(const ToolRequest &request) {
         return errorResult(QStringLiteral("The old_string parameter must not be empty"));
     }
 
+    // The working directory boundary of the agent (issue #60): the file is
+    // modified only inside the working directory, the mutation outside it
+    // is rejected with a permission error before the file is read or
+    // written.
+    const QString boundaryError = checkMutationPath(path);
+    if (!boundaryError.isEmpty()) {
+        return errorResult(boundaryError);
+    }
+
     const QFileInfo fileInfo(resolvePath(path));
     if (!fileInfo.exists() || !fileInfo.isFile()) {
         return errorResult(QStringLiteral("File not found: %1").arg(fileInfo.filePath()));

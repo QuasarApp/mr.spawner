@@ -17,6 +17,8 @@
 
 namespace MrSpawner {
 
+class BaseTool;
+
 /**
  * @brief The BaseToolsPlugin class
  *
@@ -30,6 +32,14 @@ namespace MrSpawner {
  * IToolProvider interface (the tool contract), so the plugin manager
  * loads the library, initializes the plugin and registers the tools of
  * the plugin with the tool manager automatically.
+ *
+ * The plugin reads the "workDir" setting of the host configuration (the
+ * -workDir option of the command line or the workDir setting of the
+ * configuration file, resolved with the priority command line >
+ * configuration file > default): with the setting set, the filesystem
+ * tools modify only the files inside the working directory and the
+ * access outside it is read-only (issue #60); without it the tools run
+ * without a restriction (the default of the run).
  */
 class BaseToolsPlugin : public IPlugin, public IToolProvider {
     Q_OBJECT
@@ -51,7 +61,22 @@ public:
     QList<QSharedPointer<ITool>> tools() const override;
 
 private:
+    /**
+     * @brief appendTool registers a tool of the plugin with the working
+     *        directory boundary of the agent (issue #60)
+     * @param tool the tool object (the plugin owns it through the shared
+     *             pointer of the tool registry)
+     *
+     * The boundary is applied before the tool is registered: the working
+     * directory of the tool becomes the boundary directory, so the
+     * relative paths of the tool resolve inside it. With an empty
+     * boundary (the setting is not set) the tool runs without a
+     * restriction.
+     */
+    void appendTool(BaseTool *tool);
+
     QList<QSharedPointer<ITool>> m_tools;
+    QString m_workDir; //!< the working directory boundary of the tools, empty: no boundary
 };
 
 }

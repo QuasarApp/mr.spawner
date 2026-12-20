@@ -64,6 +64,12 @@ QList<QCommandLineOption> agentOptions() {
         QCommandLineOption("maxIterations", "The maximum number of the decision steps of one task "
                                             "run (a value below 1 keeps the default of the agent, "
                                             "which is unlimited).", "count"),
+        QCommandLineOption("workDir", "The working directory of the agent: the agent modifies "
+                                      "only the files inside this directory (the file tools of "
+                                      "the base tools plugin reject every mutation outside it), "
+                                      "the access outside the working directory is read-only. "
+                                      "Without the option the agent runs without the "
+                                      "restriction.", "path"),
         QCommandLineOption("skillsPath", "The directory with the additional agent skills "
                                          "(the md files of the PromptBasedSkills plugin and "
                                          "the binary skill directories of the BinarySkills plugin).", "path"),

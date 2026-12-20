@@ -21,6 +21,16 @@ ToolResult DeleteFileTool::execute(const ToolRequest &request) {
 
     const QString path = parameters.value(QStringLiteral("path")).toString();
     const bool recursive = paramBool(parameters.value(QStringLiteral("recursive")), false);
+
+    // The working directory boundary of the agent (issue #60): the file or
+    // the directory is deleted only inside the working directory, the
+    // mutation outside it is rejected with a permission error before the
+    // target is inspected or removed.
+    const QString boundaryError = checkMutationPath(path);
+    if (!boundaryError.isEmpty()) {
+        return errorResult(boundaryError);
+    }
+
     const QFileInfo fileInfo(resolvePath(path));
 
     if (!fileInfo.exists()) {

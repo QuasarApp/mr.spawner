@@ -12,7 +12,10 @@
 #include "Interfaces/IPlugin.h"
 #include "Interfaces/ITool.h"
 #include "Interfaces/ToolRequest.h"
+#include "Settings/config.h"
 
+#include <QCommandLineOption>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -20,10 +23,13 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QProcess>
+#include <QSettings>
 #include <QSharedPointer>
 #include <QString>
 #include <QTemporaryDir>
 #include <QTextStream>
+#include <memory>
 
 namespace {
 
@@ -41,6 +47,107 @@ const QStringList baseToolNames = {
     QStringLiteral("run_command"),
     QStringLiteral("todo_write"),
 };
+
+/**
+ * @brief testAgentOptions returns the command-line options of the test
+ * config: the "workDir" option that the mrspawner agent registers in its
+ * agentOptions list (issue #60: the working directory boundary of the
+ * file tools of the BaseTools plugin).
+ * @return the options list of the test config.
+ */
+QList<QCommandLineOption> testAgentOptions() {
+    return {
+        QCommandLineOption(QStringLiteral("workDir"),
+                           QStringLiteral("The working directory of the agent."),
+                           QStringLiteral("path")),
+    };
+}
+
+/**
+ * @brief The collection target of the audit log test of issue #60: the
+ * rejected mutations of the file tools are logged with qWarning(), the
+ * warningCollector() function records them while the test has it
+ * installed (the test executable is single threaded).
+ */
+QStringList *warningCollectorTarget = nullptr;
+
+/**
+ * @brief warningCollector records the qWarning() messages of the run
+ * @param type the message type (only the warnings are recorded)
+ * @param context the message context (ignored)
+ * @param message the message text
+ */
+void warningCollector(QtMsgType type, const QMessageLogContext &context, const QString &message) {
+    Q_UNUSED(context)
+    if (type == QtWarningMsg && warningCollectorTarget) {
+        warningCollectorTarget->append(message);
+    }
+}
+
+/**
+ * @brief createSymlink creates a symbolic link with the platform tool
+ * ('ln -s' on the Unix platforms, the 'mklink' builtin of cmd.exe on
+ * Windows - the test executable has no Qt API for the symlink creation)
+ * @param target the file the symlink points to
+ * @param linkPath the path of the symlink to create
+ * @return true when the symlink was created, false when the platform can
+ * not create symlinks (e.g. Windows without the developer mode) and the
+ * symlink cases of the test are not verified in this run
+ */
+bool createSymlink(const QString &target, const QString &linkPath) {
+#if defined(Q_OS_WIN)
+    // mklink is a cmd.exe builtin: the /c flag runs it and exits with it.
+    QProcess process;
+    process.start(QStringLiteral("cmd"),
+                  {QStringLiteral("/c"), QStringLiteral("mklink"), linkPath, target});
+#else
+    QProcess process;
+    process.start(QStringLiteral("ln"), {QStringLiteral("-s"), target, linkPath});
+#endif
+
+    if (!process.waitForStarted(5000) || !process.waitForFinished(10000)) {
+        return false;
+    }
+
+    return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+}
+
+/**
+ * @brief writeTestFile writes the content to the file with a QFile
+ * (the fixture files outside the project are written directly, not
+ * through the tools)
+ * @param filePath the path of the file
+ * @param content the content of the file
+ * @return true when the file was written
+ */
+bool writeTestFile(const QString &filePath, const QString &content) {
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        return false;
+    }
+
+    QTextStream stream(&file);
+    stream << content;
+    file.close();
+    return true;
+}
+
+/**
+ * @brief readTestFile reads the whole content of the file with a QFile
+ * @param filePath the path of the file
+ * @return the content of the file, empty when it can not be read
+ */
+QString readTestFile(const QString &filePath) {
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return QString();
+    }
+
+    QTextStream stream(&file);
+    const QString content = stream.readAll();
+    file.close();
+    return content;
+}
 
 }
 
@@ -67,6 +174,7 @@ void BaseToolsTest::test() {
     runCommand();
     runCommandTimeoutAndSafety();
     todoWrite();
+    workDirBoundary();
 
     cleanupTestCase();
 }
@@ -95,6 +203,22 @@ void BaseToolsTest::initTestCase() {
     createFile(QStringLiteral(".git/config.txt"), QStringLiteral("ignored\n"));
     createFile(QStringLiteral("node_modules/dep.txt"), QStringLiteral("ignored\n"));
 
+    // The directory outside the work dir boundary of the workDirBoundary()
+    // test (issue #60): a sibling temporary directory (the ".." traversal
+    // of the test reaches it from the project directory) with the files the
+    // read-only access outside the boundary reads and the rejected outside
+    // mutations target.
+    m_outside = new QTemporaryDir;
+    QVERIFY(m_outside->isValid());
+    QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("outside.txt")),
+                          QStringLiteral("outside read content\n")));
+    QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("outside-edit.txt")),
+                          QStringLiteral("outside edit content\n")));
+    QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("outside-delete.txt")),
+                          QStringLiteral("outside delete content\n")));
+    QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("symlink-target.txt")),
+                          QStringLiteral("symlink target content\n")));
+
     // Load the BaseTools plugin with the plugin manager: the plugin is
     // initialized and its tools are registered with the tool manager.
     m_pluginManager = new MrSpawner::PluginManager;
@@ -114,8 +238,26 @@ void BaseToolsTest::cleanupTestCase() {
     m_pluginManager = nullptr;
     m_toolManager.clear();
 
+    // The settings service of the workDirBoundary() test is released (the
+    // next test class registers its own config) and the "workDir" value is
+    // removed from the user-scope config file: the suite must stay
+    // re-runnable - a leftover config value would restrict the file tools
+    // of the next run (the same cleanup as the "skillsPath" value of the
+    // PromptBasedSkillsTest).
+    QuasarAppUtils::ISettings::deinitService();
+    {
+        QSettings configFile(QSettings::IniFormat, QSettings::UserScope,
+                             QCoreApplication::organizationName(),
+                             QCoreApplication::applicationName());
+        configFile.remove(QStringLiteral("workDir"));
+        configFile.sync();
+    }
+
     delete m_project;
     m_project = nullptr;
+
+    delete m_outside;
+    m_outside = nullptr;
 }
 
 void BaseToolsTest::pluginLoadAndToolRegistration() {
@@ -551,4 +693,225 @@ void BaseToolsTest::todoWrite() {
     // The missing todos parameter is reported as an error.
     result = runTool(QStringLiteral("todo_write"), QJsonObject());
     QVERIFY(!result.isSuccessful());
+}
+
+void BaseToolsTest::workDirBoundary() {
+    // The working directory boundary of the file tools (issue #60): with
+    // the "workDir" setting set, the tools modify only the files inside the
+    // working directory and the access outside it is read-only.
+
+    const QString outsideFile = m_outside->filePath(QStringLiteral("outside.txt"));
+    const QString outsideEditFile = m_outside->filePath(QStringLiteral("outside-edit.txt"));
+    const QString outsideDeleteFile = m_outside->filePath(QStringLiteral("outside-delete.txt"));
+
+    // ---- 1. Without the workDir setting the tools run without a
+    // restriction (the plugin was loaded without the ISettings service):
+    // a write outside the project succeeds.
+    QJsonObject parameters;
+    parameters.insert(QStringLiteral("path"), m_outside->filePath(QStringLiteral("baseline.txt")));
+    parameters.insert(QStringLiteral("content"), QStringLiteral("baseline\n"));
+    MrSpawner::ToolResult result = runTool(QStringLiteral("write_file"), parameters);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+
+    // ---- 2. The boundary is set with the "workDir" setting (the -workDir
+    // option of the agent, the config is registered as the ISettings
+    // service like the mrspawner main function does) and the plugin is
+    // reloaded with it.
+    const QByteArray cliOption = QStringLiteral("-workDir").toLocal8Bit();
+    const QByteArray workDirValue = m_project->path().toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), workDirValue.constData()};
+    auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
+    QVERIFY2(QuasarAppUtils::ISettings::initService(
+                 std::unique_ptr<QuasarAppUtils::ISettings>(config)),
+             "The settings service was already initialized by another test");
+
+    QVERIFY(m_pluginManager->unloadPlugin(QStringLiteral("base_tools")));
+    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(BASETOOLS_PLUGIN_PATH)),
+             qPrintable(QStringLiteral("The BaseTools plugin failed to load with the workDir setting")));
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("write_file")));
+
+    // The audit log collector of the rejected mutations (issue #60): the
+    // qInstallMessageHandler returns the previous handler, so the handler
+    // of the run is restored at the end of the window.
+    QStringList loggedWarnings;
+    warningCollectorTarget = &loggedWarnings;
+    const QtMessageHandler previousHandler = qInstallMessageHandler(warningCollector);
+
+    // ---- 3. The mutations inside the working directory succeed.
+    QJsonObject insideWrite;
+    insideWrite.insert(QStringLiteral("path"), m_project->filePath(QStringLiteral("boundary-new.txt")));
+    insideWrite.insert(QStringLiteral("content"), QStringLiteral("created inside the boundary\n"));
+    MrSpawner::ToolResult insideResult = runTool(QStringLiteral("write_file"), insideWrite);
+    QVERIFY2(insideResult.isSuccessful(), qPrintable(insideResult.error));
+    QVERIFY(QFile::exists(m_project->filePath(QStringLiteral("boundary-new.txt"))));
+
+    QJsonObject insideEdit;
+    insideEdit.insert(QStringLiteral("path"), m_project->filePath(QStringLiteral("boundary-new.txt")));
+    insideEdit.insert(QStringLiteral("old_string"), QStringLiteral("inside the boundary"));
+    insideEdit.insert(QStringLiteral("new_string"), QStringLiteral("edited inside the boundary"));
+    insideResult = runTool(QStringLiteral("edit_file"), insideEdit);
+    QVERIFY2(insideResult.isSuccessful(), qPrintable(insideResult.error));
+    QCOMPARE(readTestFile(m_project->filePath(QStringLiteral("boundary-new.txt"))),
+             QStringLiteral("created edited inside the boundary\n"));
+
+    QJsonObject insideDelete;
+    insideDelete.insert(QStringLiteral("path"), m_project->filePath(QStringLiteral("boundary-new.txt")));
+    insideResult = runTool(QStringLiteral("delete_file"), insideDelete);
+    QVERIFY2(insideResult.isSuccessful(), qPrintable(insideResult.error));
+    QVERIFY(!QFile::exists(m_project->filePath(QStringLiteral("boundary-new.txt"))));
+    // ---- 4. The mutations outside the working directory are rejected
+    // with the explicit permission error and the targets stay untouched.
+    QJsonObject outsideWrite;
+    outsideWrite.insert(QStringLiteral("path"), m_outside->filePath(QStringLiteral("outside-new.txt")));
+    outsideWrite.insert(QStringLiteral("content"), QStringLiteral("must not be created\n"));
+    result = runTool(QStringLiteral("write_file"), outsideWrite);
+    QVERIFY(!result.isSuccessful());
+    QCOMPARE(static_cast<int>(result.status), static_cast<int>(MrSpawner::ToolStatus::Error));
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+             qPrintable(result.error));
+    QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("outside-new.txt"))));
+
+    QJsonObject outsideEdit;
+    outsideEdit.insert(QStringLiteral("path"), outsideEditFile);
+    outsideEdit.insert(QStringLiteral("old_string"), QStringLiteral("outside edit content"));
+    outsideEdit.insert(QStringLiteral("new_string"), QStringLiteral("hacked outside"));
+    result = runTool(QStringLiteral("edit_file"), outsideEdit);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+             qPrintable(result.error));
+    QCOMPARE(readTestFile(outsideEditFile), QStringLiteral("outside edit content\n"));
+
+    QJsonObject outsideDelete;
+    outsideDelete.insert(QStringLiteral("path"), outsideDeleteFile);
+    result = runTool(QStringLiteral("delete_file"), outsideDelete);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+             qPrintable(result.error));
+    QVERIFY(QFile::exists(outsideDeleteFile));
+
+    // ---- 5. The ".." traversal out of the working directory is rejected
+    // (the path carries the ".." component, the canonical resolution
+    // resolves it outside the boundary).
+    const QString outsideName = QFileInfo(m_outside->path()).fileName();
+    const QString traversalNew = m_project->filePath(QStringLiteral(".."))
+            + QDir::separator() + outsideName
+            + QStringLiteral("/") + QStringLiteral("traversal-new.txt");
+    QJsonObject traversal;
+    traversal.insert(QStringLiteral("path"), traversalNew);
+    traversal.insert(QStringLiteral("content"), QStringLiteral("traversal must not pass\n"));
+    result = runTool(QStringLiteral("write_file"), traversal);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+             qPrintable(result.error));
+    QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("traversal-new.txt"))));
+
+    // The traversal to an existing file outside is rejected too and the
+    // file stays untouched.
+    const QString traversalExisting = m_project->filePath(QStringLiteral(".."))
+            + QDir::separator() + outsideName
+            + QStringLiteral("/") + QStringLiteral("outside.txt");
+    QJsonObject traversalEdit;
+    traversalEdit.insert(QStringLiteral("path"), traversalExisting);
+    traversalEdit.insert(QStringLiteral("old_string"), QStringLiteral("outside read content"));
+    traversalEdit.insert(QStringLiteral("new_string"), QStringLiteral("traversed hack"));
+    result = runTool(QStringLiteral("edit_file"), traversalEdit);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+             qPrintable(result.error));
+    QCOMPARE(readTestFile(outsideFile), QStringLiteral("outside read content\n"));
+
+    // ---- 6. The prefix bypass is rejected: a sibling directory that
+    // shares the prefix of the working directory is OUTSIDE it (the
+    // boundary comparison is separator-qualified).
+    const QString siblingDir = m_project->path() + QLatin1String("evil-sibling");
+    QVERIFY(QDir().mkpath(siblingDir));
+    QJsonObject sibling;
+    sibling.insert(QStringLiteral("path"), QDir(siblingDir).filePath(QStringLiteral("bypass.txt")));
+    sibling.insert(QStringLiteral("content"), QStringLiteral("bypass must not pass\n"));
+    result = runTool(QStringLiteral("write_file"), sibling);
+    QVERIFY(!result.isSuccessful());
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+             qPrintable(result.error));
+    QVERIFY(!QFile::exists(QDir(siblingDir).filePath(QStringLiteral("bypass.txt"))));
+    QDir(siblingDir).removeRecursively();
+    // ---- 7. The symlink escape is rejected: a symlink inside the working
+    // directory that points to a file outside it is resolved canonically,
+    // so the mutation through the symlink is rejected and the outside file
+    // stays untouched. A symlink that points INSIDE the working directory
+    // allows the mutation (its canonical target is inside the boundary).
+    const QString escapeLink = m_project->filePath(QStringLiteral("escape-link.txt"));
+    if (createSymlink(m_outside->filePath(QStringLiteral("symlink-target.txt")), escapeLink)) {
+        QJsonObject throughLink;
+        throughLink.insert(QStringLiteral("path"), escapeLink);
+        throughLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
+        result = runTool(QStringLiteral("write_file"), throughLink);
+        QVERIFY(!result.isSuccessful());
+        QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+                 qPrintable(result.error));
+        QCOMPARE(readTestFile(m_outside->filePath(QStringLiteral("symlink-target.txt"))),
+                 QStringLiteral("symlink target content\n"));
+
+        // A relative path through the symlink is resolved the same way.
+        QJsonObject relativeLink;
+        relativeLink.insert(QStringLiteral("path"), QStringLiteral("escape-link.txt"));
+        relativeLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
+        result = runTool(QStringLiteral("write_file"), relativeLink);
+        QVERIFY(!result.isSuccessful());
+        QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+                 qPrintable(result.error));
+
+        // The symlink that points inside the working directory allows the
+        // mutation: the canonical target is inside the boundary.
+        const QString innerTarget = m_project->filePath(QStringLiteral("boundary-inner.txt"));
+        QVERIFY(writeTestFile(innerTarget, QStringLiteral("inner target\n")));
+        const QString innerLink = m_project->filePath(QStringLiteral("inner-link.txt"));
+        if (createSymlink(innerTarget, innerLink)) {
+            QJsonObject innerWrite;
+            innerWrite.insert(QStringLiteral("path"), innerLink);
+            innerWrite.insert(QStringLiteral("content"), QStringLiteral("written through the inner link\n"));
+            result = runTool(QStringLiteral("write_file"), innerWrite);
+            QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+            QCOMPARE(readTestFile(innerTarget), QStringLiteral("written through the inner link\n"));
+        }
+    } else {
+        // Windows without the developer mode can not create the symlinks:
+        // the symlink escape cases are not verified in this run (the
+        // traversal and the prefix bypass cases above are).
+        qWarning() << "The platform can not create the symlinks: the symlink escape"
+                      " cases of the work dir boundary are not verified in this run.";
+    }
+
+    // ---- 8. The reads outside the working directory stay functional
+    // (the acceptance criterion of issue #60): read_file and list_dir
+    // answer the files and the directory outside the boundary.
+    QJsonObject readOutside;
+    readOutside.insert(QStringLiteral("path"), outsideFile);
+    result = runTool(QStringLiteral("read_file"), readOutside);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(result.output.contains(QStringLiteral("outside read content")));
+
+    QJsonObject listOutside;
+    listOutside.insert(QStringLiteral("path"), m_outside->path());
+    result = runTool(QStringLiteral("list_dir"), listOutside);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(result.output.contains(QStringLiteral("outside.txt")));
+
+    // ---- 9. The audit log of the rejected mutations (issue #60): the
+    // rejection is logged with qWarning() for the observability of the
+    // run, naming the tool and the boundary.
+    qInstallMessageHandler(previousHandler);
+    warningCollectorTarget = nullptr;
+
+    bool loggedRejection = false;
+    for (const QString &warning : loggedWarnings) {
+        if (warning.contains(QStringLiteral("write_file"))
+                && warning.contains(QStringLiteral("outside the working directory"))) {
+            loggedRejection = true;
+            break;
+        }
+    }
+
+    QVERIFY2(loggedRejection,
+             qPrintable(QStringLiteral("the rejected mutation was not logged: %1")
+                                .arg(loggedWarnings.join(QStringLiteral(" | ")))));
 }

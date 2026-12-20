@@ -7,6 +7,7 @@
 
 #include "basetoolsplugin.h"
 
+#include "private/basetool.h"
 #include "private/tools/deletefiletool.h"
 #include "private/tools/editfiletool.h"
 #include "private/tools/findfilestool.h"
@@ -16,6 +17,8 @@
 #include "private/tools/runcommandtool.h"
 #include "private/tools/todowritetool.h"
 #include "private/tools/writefiletool.h"
+
+#include "Settings/isettings.h"
 
 #include <QJsonArray>
 
@@ -61,19 +64,39 @@ QJsonObject BaseToolsPlugin::data() const {
 
 bool BaseToolsPlugin::initialize() {
     if (m_tools.isEmpty()) {
+        // The working directory boundary of the tools (issue #60): the
+        // "workDir" setting is read from the QuasarAppUtils::Config that
+        // the host application created (parsing the command line once with
+        // the -workDir option, with the priority: command line > config
+        // file > default value) and registered as the global
+        // QuasarAppUtils::ISettings service. With the boundary set the
+        // filesystem tools modify only the files inside the working
+        // directory and the access outside it is read-only; if the host
+        // did not register a config or the setting is empty, the tools run
+        // without a restriction (the default of the run).
+        if (QuasarAppUtils::ISettings *config = QuasarAppUtils::ISettings::instance()) {
+            m_workDir = config->getStrValue(QStringLiteral("workDir")).trimmed();
+        }
+
+        if (!m_workDir.isEmpty()) {
+            qInfo().noquote() << QStringLiteral(
+                        "The base tools modify only the files inside the working directory '%1' "
+                        "(the access outside the working directory is read-only).")
+                    .arg(m_workDir);
+        }
+
         // Create the core toolset of the agent. The tools are recreated
         // on every initialization, so the plugin can be initialized
-        // again after a shutdown. The shared pointers are constructed
-        // from the concrete tool objects (the ITool base is abstract).
-        m_tools.append(QSharedPointer<ITool>(new ReadFileTool));
-        m_tools.append(QSharedPointer<ITool>(new WriteFileTool));
-        m_tools.append(QSharedPointer<ITool>(new EditFileTool));
-        m_tools.append(QSharedPointer<ITool>(new DeleteFileTool));
-        m_tools.append(QSharedPointer<ITool>(new ListDirTool));
-        m_tools.append(QSharedPointer<ITool>(new FindFilesTool));
-        m_tools.append(QSharedPointer<ITool>(new GrepSearchTool));
-        m_tools.append(QSharedPointer<ITool>(new RunCommandTool));
-        m_tools.append(QSharedPointer<ITool>(new TodoWriteTool));
+        // again after a shutdown.
+        appendTool(new ReadFileTool);
+        appendTool(new WriteFileTool);
+        appendTool(new EditFileTool);
+        appendTool(new DeleteFileTool);
+        appendTool(new ListDirTool);
+        appendTool(new FindFilesTool);
+        appendTool(new GrepSearchTool);
+        appendTool(new RunCommandTool);
+        appendTool(new TodoWriteTool);
     }
 
     setInitialized(true);
@@ -81,8 +104,22 @@ bool BaseToolsPlugin::initialize() {
     return true;
 }
 
+void BaseToolsPlugin::appendTool(BaseTool *tool) {
+    // The working directory boundary is applied before the tool is
+    // registered: the boundary becomes the working directory the tool
+    // resolves its relative paths against (issue #60).
+    if (!m_workDir.isEmpty()) {
+        tool->setWorkDir(m_workDir);
+    }
+
+    // The shared pointer is constructed from the concrete tool object
+    // (the ITool base is abstract).
+    m_tools.append(QSharedPointer<ITool>(tool));
+}
+
 void BaseToolsPlugin::shutdown() {
     m_tools.clear();
+    m_workDir.clear();
     setInitialized(false);
 }
 

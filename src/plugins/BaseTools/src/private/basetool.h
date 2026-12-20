@@ -12,11 +12,13 @@
 #include "Interfaces/ToolRequest.h"
 #include "Interfaces/ToolResult.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
+#include <QStringList>
 
 namespace MrSpawner {
 
@@ -49,6 +51,59 @@ public:
      */
     void setWorkingDirectory(const QDir &dir) {
         m_workingDirectory = dir;
+    }
+
+    /**
+     * @brief workDir the working directory boundary of the tool (issue #60)
+     * @return the canonical working directory of the boundary, empty when
+     *         the tool runs without a boundary (the default of the run)
+     *
+     * With a boundary set the tool modifies only the files inside the
+     * working directory: the mutations (the writes, the edits and the
+     * deletes) outside it are rejected with a permission error, the access
+     * outside it stays read-only (the reads work everywhere). The boundary
+     * is the canonical form of the workDir value (the symlinks and the
+     * ".." components resolved, the path made absolute).
+     */
+    QString workDir() const {
+        return m_workDir;
+    }
+
+    /**
+     * @brief setWorkDir sets the working directory boundary of the tool
+     * @param workDir the working directory of the agent (the "workDir"
+     *                setting of the host configuration, issue #60)
+     *
+     * The boundary becomes the working directory the tool resolves its
+     * relative paths against, so the relative paths of the tool stay
+     * inside the boundary. An empty value clears the boundary: the tool
+     * runs without a restriction (the default of the run).
+     */
+    void setWorkDir(const QString &workDir) {
+        const QString trimmed = workDir.trimmed();
+        if (trimmed.isEmpty()) {
+            m_workDir.clear();
+            return;
+        }
+
+        // The boundary is made absolute against the current working
+        // directory of the tool; the ".." components are preserved until
+        // the canonical resolution below (the file system resolves a ".."
+        // behind a symlink component the POSIX way, a lexical cleanup
+        // would cancel the symlink instead of following it).
+        QString absolute = trimmed;
+        if (!QFileInfo(absolute).isAbsolute()) {
+            absolute = m_workingDirectory.absolutePath() + QDir::separator() + trimmed;
+        }
+
+        // The working directory of the tool becomes the boundary: the
+        // relative paths of the tool resolve inside it.
+        m_workingDirectory = QDir(absolute);
+
+        // The boundary itself is canonicalized (the symlinks and the ".."
+        // components resolved), so a boundary that carries a symlink does
+        // not leak the mutations outside of it.
+        m_workDir = canonicalPath(absolute);
     }
 
 protected:
@@ -149,7 +204,113 @@ protected:
         return result;
     }
 
+    /**
+     * @brief canonicalPath resolves a path canonically (issue #60)
+     * @param path the path to resolve, absolute or relative to the working
+     *             directory of the tool
+     * @return the canonical path of the parameter
+     *
+     * The resolution is symlink-aware and it prevents the boundary
+     * bypasses of the mutations: an existing path is resolved with
+     * QFileInfo::canonicalFilePath() (the file system resolves the
+     * symlinks and the ".." components, the POSIX way), a path that does
+     * not exist yet (the file a write creates, for example) is resolved
+     * through its deepest existing ancestor - the ancestor is canonicalized
+     * and the missing tail is appended and lexically cleaned. The ".."
+     * components are preserved until the canonical resolution of an
+     * existing path, so a ".." behind a symlink follows the symlink
+     * instead of cancelling it lexically.
+     */
+    QString canonicalPath(const QString &path) const {
+        QString absolute = path;
+        if (!QFileInfo(absolute).isAbsolute()) {
+            absolute = m_workingDirectory.absolutePath() + QDir::separator() + path;
+        }
+
+        // An existing path is resolved by the file system (the symlinks
+        // and the ".." components included).
+        const QFileInfo wholeInfo(absolute);
+        if (wholeInfo.exists()) {
+            const QString canonical = wholeInfo.canonicalFilePath();
+            if (!canonical.isEmpty()) {
+                return QDir::cleanPath(canonical);
+            }
+        }
+
+        // The target does not exist: the deepest existing ancestor of it
+        // is resolved canonically and the missing tail components are
+        // appended (the walk stops at the file system root, so a target
+        // under a missing root is resolved lexically).
+        QDir directory(absolute);
+        QStringList missing;
+        while (!QFileInfo(directory.path()).exists()) {
+            missing.prepend(directory.dirName());
+            if (!directory.cdUp()) {
+                break;
+            }
+        }
+
+        QString base;
+        const QFileInfo baseInfo(directory.path());
+        if (baseInfo.exists()) {
+            const QString canonical = baseInfo.canonicalFilePath();
+            base = canonical.isEmpty() ? QDir::cleanPath(directory.absolutePath())
+                                       : QDir::cleanPath(canonical);
+        } else {
+            base = QDir::cleanPath(directory.absolutePath());
+        }
+
+        if (missing.isEmpty()) {
+            return base;
+        }
+
+        return QDir::cleanPath(base + QDir::separator()
+                               + missing.join(QString(QDir::separator())));
+    }
+
+    /**
+     * @brief checkMutationPath validates a mutation target against the
+     *        working directory boundary (issue #60)
+     * @param path the target path of the mutation (the raw parameter
+     *             value, absolute or relative to the working directory of
+     *             the tool)
+     * @return an empty QString when the mutation is allowed, otherwise the
+     *         permission error message of the rejection
+     *
+     * With a working directory boundary set (see setWorkDir()), the
+     * mutation is allowed only inside the boundary: the canonical path of
+     * the target (see canonicalPath()) must be the boundary itself or must
+     * live inside it - the separator-qualified prefix comparison rejects
+     * the prefix bypasses (a sibling directory that shares the prefix of
+     * the boundary), the canonical resolution rejects the ".." traversals
+     * and the symlink escapes. Every rejection is logged with qWarning()
+     * (the audit log of the rejected mutations of the run). Without a
+     * boundary (the default of the run) every mutation is allowed.
+     */
+    QString checkMutationPath(const QString &path) const {
+        if (m_workDir.isEmpty()) {
+            return QString();
+        }
+
+        const QString canonical = canonicalPath(path);
+        const QString prefix = m_workDir.endsWith(QDir::separator())
+                ? m_workDir
+                : m_workDir + QDir::separator();
+        if (canonical == m_workDir || canonical.startsWith(prefix)) {
+            return QString();
+        }
+
+        const QString message = QStringLiteral(
+                    "The %1 operation was blocked: the target path '%2' is outside the working "
+                    "directory '%3'. The agent modifies only the files inside the working "
+                    "directory, the access outside it is read-only.")
+                .arg(name(), canonical, m_workDir);
+        qWarning().noquote() << message;
+        return message;
+    }
+
     QDir m_workingDirectory{QDir::currentPath()};
+    QString m_workDir; //!< the working directory boundary, empty: no boundary (issue #60)
 };
 
 }
