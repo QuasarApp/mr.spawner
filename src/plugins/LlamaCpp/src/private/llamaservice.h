@@ -92,7 +92,7 @@ namespace MrSpawner {
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
- * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "middle" - the default - or "maximum"; "medium" is an alias of "middle")
+ * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "mid" - the default - or "max"; "medium" is an alias of "mid")
  * | llamaCppReasoningLevels | all         | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)
  *
  * The install of the auto mode takes the pre-built release archive of the
@@ -169,7 +169,7 @@ namespace MrSpawner {
  *
  * The reasoning level of the model queries (issue #61): the abstract
  * reasoning level of the llamaCppReasoningLevel setting ("off", "low",
- * "middle" - the default - or "maximum") is resolved against the
+ * "mid" - the default - or "max") is resolved against the
  * reasoning levels the active model/template exposes. The available
  * levels are detected at the connection time with the /props endpoint of
  * the llama.cpp server (the chat_template_caps.reasoning_effort_levels
@@ -177,8 +177,8 @@ namespace MrSpawner {
  * llamaCppReasoningLevels setting is the fallback of the detection for a
  * service that exposes no capabilities. The resolved level is sent with
  * every model query in the "reasoning_effort" field of the OpenAI
- * compatible chat request ("maximum" -> the highest/last level of the
- * model, "low" -> the lowest/first level, "middle" -> the level closest
+ * compatible chat request ("max" -> the highest/last level of the
+ * model, "low" -> the lowest/first level, "mid" -> the level closest
  * to the arithmetic mean of the levels with a deterministic tie-breaking;
  * see resolveReasoningEffort()) and the "off" level disables the
  * reasoning with the thinking switch of the chat template
@@ -317,12 +317,11 @@ public:
      * ordered scale (orderedReasoningLevels(): the llama.cpp reasoning
      * effort scale, unknown levels after the known ones) and the abstract
      * level is resolved on that scale:
-     *  - Maximum -> the highest/last available level,
-     *  - Low     -> the lowest/first available level,
-     *  - Middle  -> the level closest to the arithmetic mean of the
-     *               indices of the ordered levels (the 1-based indices;
-     *               a tie is broken deterministically to the weaker /
-     *               lower level),
+     *  - Max -> the highest/last available level,
+     *  - Low -> the lowest/first available level,
+     *  - Mid -> the level closest to the arithmetic mean of the indices
+     *         of the ordered levels (the 1-based indices; a tie is broken
+     *         deterministically to the weaker / lower level),
      *  - Off     -> no effort level: the reasoning of the query is
      *               disabled with the thinking switch of the chat
      *               template (the caller sends the chat_template_kwargs

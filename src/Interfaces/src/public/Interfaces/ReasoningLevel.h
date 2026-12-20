@@ -25,9 +25,9 @@ namespace MrSpawner {
  *
  * - Off: the reasoning of the queries is disabled;
  * - Low: the weakest (lowest) reasoning level the model exposes;
- * - Middle: the level closest to the arithmetic mean of the reasoning
+ * - Mid: the level closest to the arithmetic mean of the reasoning
  *   levels the model exposes (the default);
- * - Maximum: the strongest (highest) reasoning level the model exposes.
+ * - Max: the strongest (highest) reasoning level the model exposes.
  *
  * The enum is a plain header contract (no QObject, no metatable): the
  * consumers (the executable, the plugins, the host applications) use the
@@ -37,32 +37,32 @@ namespace MrSpawner {
 enum class ReasoningLevel {
     Off,     //!< the reasoning of the model queries is disabled
     Low,     //!< the weakest (lowest) reasoning level the model exposes
-    Middle,  //!< the level closest to the arithmetic mean of the model levels (the default)
-    Maximum  //!< the strongest (highest) reasoning level the model exposes
+    Mid,     //!< the level closest to the arithmetic mean of the model levels (the default)
+    Max      //!< the strongest (highest) reasoning level the model exposes
 };
 
 /**
  * @brief DefaultReasoningLevel the default abstract reasoning level of
- *  the model queries of the agent: Middle (the level closest to the
+ *  the model queries of the agent: Mid (the level closest to the
  *  arithmetic mean of the reasoning levels the model exposes).
  */
-inline constexpr ReasoningLevel DefaultReasoningLevel = ReasoningLevel::Middle;
+inline constexpr ReasoningLevel DefaultReasoningLevel = ReasoningLevel::Mid;
 
 /**
  * @brief reasoningLevelNames the names of the abstract reasoning levels
  *  (the setting values of the plugins and the command line values of the
- *  agent): "off", "low", "middle" and "maximum".
+ *  agent): "off", "low", "mid" and "max".
  * @return the names of the four reasoning levels
  */
 inline QStringList reasoningLevelNames() {
     return {QStringLiteral("off"), QStringLiteral("low"),
-            QStringLiteral("middle"), QStringLiteral("maximum")};
+            QStringLiteral("mid"), QStringLiteral("max")};
 }
 
 /**
  * @brief reasoningLevelToString the name of an abstract reasoning level
  * @param level the reasoning level
- * @return "off", "low", "middle" or "maximum"
+ * @return "off", "low", "mid" or "max"
  */
 inline QString reasoningLevelToString(ReasoningLevel level) {
     switch (level) {
@@ -70,13 +70,13 @@ inline QString reasoningLevelToString(ReasoningLevel level) {
         return QStringLiteral("off");
     case ReasoningLevel::Low:
         return QStringLiteral("low");
-    case ReasoningLevel::Middle:
-        return QStringLiteral("middle");
-    case ReasoningLevel::Maximum:
-        return QStringLiteral("maximum");
+    case ReasoningLevel::Mid:
+        return QStringLiteral("mid");
+    case ReasoningLevel::Max:
+        return QStringLiteral("max");
     }
 
-    return QStringLiteral("middle");
+    return QStringLiteral("mid");
 }
 
 /**
@@ -84,8 +84,8 @@ inline QString reasoningLevelToString(ReasoningLevel level) {
  *  level (the value of the reasoning level setting of a plugin, of the
  *  -reasoning option of the agent or of the JSON configuration of a
  *  protocol): the name is case-insensitive and is trimmed; "medium" is
- *  accepted as the alias of "middle" (the llama.cpp reasoning effort scale
- *  names the middle level "medium").
+ *  accepted as the alias of "mid" (the llama.cpp reasoning effort scale
+ *  names that level "medium").
  * @param value the name of the reasoning level
  * @param level the parsed reasoning level (assigned on success)
  * @return true when the value is one of the four reasoning levels
@@ -107,16 +107,16 @@ inline bool reasoningLevelFromString(const QString &value, ReasoningLevel *level
         return true;
     }
 
-    if (normalized == QLatin1String("middle") || normalized == QLatin1String("medium")) {
+    if (normalized == QLatin1String("mid") || normalized == QLatin1String("medium")) {
         if (level != nullptr) {
-            *level = ReasoningLevel::Middle;
+            *level = ReasoningLevel::Mid;
         }
         return true;
     }
 
-    if (normalized == QLatin1String("maximum")) {
+    if (normalized == QLatin1String("max")) {
         if (level != nullptr) {
-            *level = ReasoningLevel::Maximum;
+            *level = ReasoningLevel::Max;
         }
         return true;
     }

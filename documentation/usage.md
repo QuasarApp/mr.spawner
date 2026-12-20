@@ -51,8 +51,8 @@ mrspawner [options]
                          model queries (a service that protects its endpoint
                          with an API key)
   -reasoning <level>     the abstract reasoning level of the AI model
-                         ('off', 'low', 'middle' - the default - or
-                         'maximum'): the agent resolves it against the
+                         ('off', 'low', 'mid' - the default - or
+                         'max'): the agent resolves it against the
                          reasoning levels the model exposes and sends the
                          resolved level with the model queries
   -yolo <bool>           the yolo mode of the agent as ONE bool state
