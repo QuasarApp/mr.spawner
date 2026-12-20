@@ -50,11 +50,22 @@ The [examples](examples/README.md) directory carries the example files of the
 agent (an example skill, an example MCP server configuration and an example
 llama.cpp model recommendation configuration).
 
+The documentation is published as a Material-style documentation site (issue
+#63): the `scripts/build-docs.sh` script builds the site (the MkDocs Material
+theme of the [mkdocs.yml](mkdocs.yml) configuration: every documentation page
+with the sidebar navigation, the search, the responsive layout and the
+light/dark theme, the **Download** button of the latest release and the
+**Read API** button of the Doxygen API reference, which the build embeds in
+the `api/` directory of the site) and the `Deploy Documentation` workflow
+deploys it to the GitHub Pages site of the project
+(https://quasarapp.github.io/mr.spawner/).
+
 The documentation is verified by the `documentationTest` slot of the test suite:
 the test checks that every plugin has a documentation file, that every documented
 setting is a setting the plugin really reads, that every documented command line
-option is an option the executable really accepts and that every example file of
-the documentation exists.
+option is an option the executable really accepts, that every example file of
+the documentation exists and that every documentation page is navigable on the
+documentation site.
 
 ## Smoke test
 
