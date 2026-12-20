@@ -100,12 +100,13 @@ private:
      * @brief The Operation enum of the bridged service operation
      */
     enum class Operation {
-        None,       //!< no operation is running
-        Install,    //!< ensureInstalled() of the service
-        Start,      //!< startServer() of the service
-        Health,     //!< healthCheck() of the service
-        Stop,       //!< stopServer() of the service
-        Completion  //!< completion() of the service
+        None,        //!< no operation is running
+        Install,     //!< ensureInstalled() of the service
+        Start,       //!< startServer() of the service
+        Health,      //!< healthCheck() of the service
+        Stop,        //!< stopServer() of the service
+        Capabilities, //!< detectReasoning() of the service (the /props probe)
+        Completion   //!< completion() of the service
     };
 
     /**
@@ -141,6 +142,19 @@ private:
      */
     void finishOperation(const QString &value, const QString &error,
                          bool failed, bool timedOut);
+
+    /**
+     * @brief logReasoningResolution logs the resolved reasoning level of
+     *  the model queries next to the abstract selection of it (issue #61)
+     *
+     * The log of the run reports which model-specific reasoning level the
+     * abstract llamaCppReasoningLevel selection of the plugin maps to for
+     * the reasoning levels the model exposes (the transparency of the
+     * mapping): the resolved level of the "low", "middle" and "maximum"
+     * levels and the disabled reasoning of the "off" level, with the
+     * reasoning levels the model exposes.
+     */
+    void logReasoningResolution();
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
@@ -213,6 +227,18 @@ private slots:
      * @brief onOperationTimedOut the running operation did not answer in time
      */
     void onOperationTimedOut();
+
+    /**
+     * @brief onReasoningDetected the reasoning capabilities of the model were detected
+     * @param summary the summary of the detection of the service
+     */
+    void onReasoningDetected(const QString &summary);
+
+    /**
+     * @brief onReasoningDetectionFailed the reasoning capabilities of the model could not be detected
+     * @param error the failure message of the probe
+     */
+    void onReasoningDetectionFailed(const QString &error);
 };
 
 }

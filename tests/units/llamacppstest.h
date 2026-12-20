@@ -61,6 +61,10 @@ private:
     void manualModeAgainstFakeService();
     void chatRequestCarriesTheModelOfTheService();
     void rejectedQueryReportsTheReasonOfTheService();
+    void reasoningLevelMapping();
+    void reasoningLevelsDetectedFromTheService();
+    void reasoningOffDisablesTheReasoning();
+    void reasoningWithoutLevelsFallsBack();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();
