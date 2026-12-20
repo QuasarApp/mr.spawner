@@ -67,7 +67,7 @@ include(submodules/QuasarAppLib/CMake/QuasarApp.cmake)
 
 updateGitVarsWithHash("f1ede5ed149fe706e1426e2c76c8fc6172bf349c")
 
-set(MRSPAWNER_VERSION "0.${GIT_COMMIT_COUNT}.${GIT_COMMIT_HASH}")
+set(MRSPAWNER_VERSION "0.0.${GIT_COMMIT_COUNT}.${GIT_COMMIT_HASH}")
 
 set(MRSPAWNER_PACKAGE_ID "quasarapp.core.MrSpawner")
 
