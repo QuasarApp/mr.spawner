@@ -144,6 +144,7 @@ void DocumentationTest::test() {
     documentedOptionsMatchTheExecutable();
     documentedExamplesExist();
     documentedManualModeUseCase();
+    siteCoversTheDocumentationPages();
 }
 
 QString DocumentationTest::repositoryPath(const QString &relativePath) const {
@@ -633,5 +634,145 @@ void DocumentationTest::documentedManualModeUseCase() {
 
     for (auto it = documentedConfiguration.constBegin(); it != documentedConfiguration.constEnd(); ++it) {
         settings->setStrValue(it.key(), QString());
+    }
+}
+
+void DocumentationTest::siteCoversTheDocumentationPages() {
+    // The Material-style documentation site of the project (issue #63): the
+    // mkdocs.yml configuration of the repository root builds the site of the
+    // documentation pages of the repository (the Material theme with the
+    // sidebar navigation, the search, the responsive layout and the
+    // light/dark theme), the header of the site carries the two primary
+    // action buttons (the Download button of the latest release and the Read
+    // API button of the Doxygen API reference) and the build script of the
+    // site (scripts/build-docs.sh, run by the Deploy Documentation workflow)
+    // embeds the Doxygen API reference in the site and redirects the legacy
+    // Doxygen URLs of the GitHub Pages deployment.
+    const QString siteConfig = readText(QStringLiteral("mkdocs.yml"));
+    QVERIFY2(!siteConfig.isEmpty(),
+             qPrintable(QStringLiteral("The documentation site configuration could not be read: mkdocs.yml")));
+    QVERIFY2(siteConfig.contains(QLatin1String("name: material")),
+             qPrintable(QStringLiteral("The documentation site is not built with the Material theme: mkdocs.yml")));
+
+    // The pages of the site navigation: the documentation and the example
+    // pages of the mkdocs.yml navigation. Every page of the navigation is a
+    // page the repository has, and the navigation can not drift from the
+    // documentation of the repository.
+    const QRegularExpression navPageRegex(
+            QStringLiteral("^\\s*-\\s+[^:]+:\\s*((?:documentation|examples)/[A-Za-z0-9_./-]+\\.md)\\s*$"),
+            QRegularExpression::MultilineOption);
+    QSet<QString> sitePages;
+    auto navMatch = navPageRegex.globalMatch(siteConfig);
+    while (navMatch.hasNext()) {
+        const QString page = navMatch.next().captured(1);
+        QVERIFY2(QFile::exists(repositoryPath(page)),
+                 qPrintable(QStringLiteral("The site navigation lists a page the repository does not have: %1")
+                                    .arg(page)));
+        sitePages.insert(page);
+    }
+
+    // Every documentation page of the repository is a page of the site: a new
+    // document of the documentation/ directory fails the test until it is
+    // navigable on the site.
+    QDirIterator iterator(repositoryPath(QStringLiteral("documentation")), {QStringLiteral("*.md")},
+                          QDir::Files, QDirIterator::Subdirectories);
+    const QDir repositoryRoot(QString::fromLatin1(MRSPAWNER_SOURCE_DIR));
+    QStringList missing;
+    while (iterator.hasNext()) {
+        iterator.next();
+        QString page = repositoryRoot.relativeFilePath(iterator.filePath());
+        page.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        if (!sitePages.contains(page)) {
+            missing.append(page);
+        }
+    }
+
+    QVERIFY2(missing.isEmpty(),
+             qPrintable(QStringLiteral("The documentation pages are not navigable on the site: %1")
+                                .arg(missing.join(QStringLiteral(", ")))));
+
+    // The examples index of the repository is a page of the site as well.
+    QVERIFY2(sitePages.contains(QStringLiteral("examples/README.md")),
+             qPrintable(QStringLiteral("The examples index is not a page of the site: mkdocs.yml")));
+
+    // The two primary action buttons of the site header: the header template
+    // override of the Material theme renders the Download button (the extra
+    // download_url of mkdocs.yml, the latest release of the project) and the
+    // Read API button (the extra api_url of mkdocs.yml, the Doxygen API
+    // reference embedded in the site).
+    const QString header = readText(QStringLiteral("documentation/site/partials/header.html"));
+    QVERIFY2(!header.isEmpty(),
+             qPrintable(QStringLiteral("The site header template could not be read: "
+                                       "documentation/site/partials/header.html")));
+    QVERIFY2(header.contains(QLatin1String("mrspawner-header-button")),
+             qPrintable(QStringLiteral("The site header carries no primary action buttons")));
+    QVERIFY2(header.contains(QLatin1String("config.extra.download_url")),
+             qPrintable(QStringLiteral("The site header carries no Download button")));
+    QVERIFY2(header.contains(QLatin1String("config.extra.api_url")),
+             qPrintable(QStringLiteral("The site header carries no Read API button")));
+
+    // The build script of the site: the Material site of the mkdocs.yml
+    // configuration, the Doxygen API reference embedded in it and the redirect
+    // of the legacy Doxygen URLs of the GitHub Pages deployment.
+    const QString buildScript = readText(QStringLiteral("scripts/build-docs.sh"));
+    QVERIFY2(!buildScript.isEmpty(),
+             qPrintable(QStringLiteral("The build script of the site could not be read: scripts/build-docs.sh")));
+    QVERIFY2(buildScript.contains(QLatin1String("mkdocs.yml")),
+             qPrintable(QStringLiteral("The build script of the site does not build the mkdocs.yml site")));
+    QVERIFY2(buildScript.contains(QLatin1String("doxygen")),
+             qPrintable(QStringLiteral("The build script of the site does not generate the Doxygen API reference")));
+    QVERIFY2(buildScript.contains(QLatin1String("404.html")),
+             qPrintable(QStringLiteral("The build script of the site writes no legacy Doxygen URL redirect")));
+
+    // The Deploy Documentation workflow deploys the site (the build directory
+    // of the site, not the Doxygen-only output of the repository) to GitHub
+    // Pages.
+    const QString workflow = readText(QStringLiteral(".github/workflows/deploy-docs.yml"));
+    QVERIFY2(!workflow.isEmpty(),
+             qPrintable(QStringLiteral("The Deploy Documentation workflow could not be read")));
+    QVERIFY2(workflow.contains(QLatin1String("scripts/build-docs.sh")),
+             qPrintable(QStringLiteral("The Deploy Documentation workflow does not run the build script of the site")));
+    QVERIFY2(workflow.contains(QLatin1String("build/docs-site")),
+             qPrintable(QStringLiteral("The Deploy Documentation workflow does not deploy the site directory")));
+
+    // The line shape of the site pages: a line that begins with the '#'
+    // character without a following space is an H1 heading of Python-Markdown
+    // (the markdown library of MkDocs), so it splits the paragraph of the page
+    // in two and renders the rest of the sentence as a heading of the page (the
+    // wrapped "#63" reference of the site paragraph did exactly that on the
+    // home page of the site: the paragraph ended at "(issue" and the rest of
+    // the sentence became a heading of its own). The lines inside the fenced
+    // code blocks of the pages are not markdown text (the renderer keeps them
+    // verbatim), so they are skipped.
+    const QRegularExpression brokenHeadingRegex(QStringLiteral("^\\s*#[^ \\t#]"),
+                                                QRegularExpression::MultilineOption);
+    const QStringList sitePageDirectories{QStringLiteral("documentation"),
+                                          QStringLiteral("examples")};
+    for (const QString &pageDirectory : sitePageDirectories) {
+        QDirIterator iterator(repositoryPath(pageDirectory), {QStringLiteral("*.md")},
+                              QDir::Files, QDirIterator::Subdirectories);
+        while (iterator.hasNext()) {
+            iterator.next();
+            QString page = repositoryRoot.relativeFilePath(iterator.filePath());
+            page.replace(QLatin1Char('\\'), QLatin1Char('/'));
+            const QStringList lines = readText(page).split(QLatin1Char('\n'));
+            bool insideCodeBlock = false;
+            for (int i = 0; i < lines.size(); ++i) {
+                const QString line = lines.at(i).trimmed();
+                if (line.startsWith(QStringLiteral("```"))) {
+                    insideCodeBlock = !insideCodeBlock;
+                    continue;
+                }
+                if (insideCodeBlock) {
+                    continue;
+                }
+                QVERIFY2(!brokenHeadingRegex.match(lines.at(i)).hasMatch(),
+                         qPrintable(QStringLiteral("The line begins with '#' without a space - "
+                                                   "Python-Markdown renders it as a heading of the page "
+                                                   "and splits the paragraph: %1:%2")
+                                        .arg(page)
+                                        .arg(i + 1)));
+            }
+        }
     }
 }

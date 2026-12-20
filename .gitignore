@@ -29,6 +29,9 @@ ui_*.h
 *.jsc
 Makefile*
 *build-*
+# The build script of the documentation site (issue #63): the `*build-*`
+# pattern above (the toolchain build directories) must not ignore it.
+!scripts/build-docs.sh
 tests/build/
 src/build/
 *.qm
