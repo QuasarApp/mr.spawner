@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#the-documentation-of-mrspawner" class="md-skip">
+        <a href="#mrspawner-documentation" class="md-skip">
           Skip to content
         </a>
       
@@ -431,21 +431,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#the-documentation-site" class="md-nav__link">
+  <a href="#sections" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The documentation site
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-verification-of-the-documentation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The verification of the documentation
+        Sections
       
     </span>
   </a>
@@ -856,21 +845,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#the-documentation-site" class="md-nav__link">
+  <a href="#sections" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The documentation site
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-verification-of-the-documentation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The verification of the documentation
+        Sections
       
     </span>
   </a>
@@ -897,73 +875,96 @@
   
 
 
-<h1 id="the-documentation-of-mrspawner">The documentation of Mr.Spawner<a class="headerlink" href="#the-documentation-of-mrspawner" title="Permanent link">&para;</a></h1>
-<p>Mr.Spawner is a light and fast AI agent written in modern C++ (see the
+<h1 id="mrspawner-documentation">Mr.Spawner Documentation<a class="headerlink" href="#mrspawner-documentation" title="Permanent link">&para;</a></h1>
+<p>Mr.Spawner is a lightweight, fast AI agent written in modern C++ (see the
 <a href="https://github.com/QuasarApp/mr.spawner">repository</a>). This documentation
-describes the agent and its plugins: the usage guide with every use case of
-running the agent, and one page per plugin of the project with its use cases,
-its settings and the test that verifies it.</p>
+covers the agent and its plugins: a usage guide detailing every way to run the
+agent, and a dedicated page for each plugin covering its use cases, settings,
+and verification tests.</p>
+<h2 id="sections">Sections<a class="headerlink" href="#sections" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Document</th>
-<th>Description</th>
+<th style="text-align: center;"><a href="usage/">Usage Guide</a></th>
+<th style="text-align: center;"><a href="plugins/agent_loop/">agent_loop</a></th>
+<th style="text-align: center;"><a href="plugins/base_tools/">base_tools</a></th>
+<th style="text-align: center;"><a href="plugins/prompt_based_skills/">prompt_based_skills</a></th>
+<th style="text-align: center;"><a href="plugins/binary_skills/">binary_skills</a></th>
+<th style="text-align: center;"><a href="plugins/llama_cpp/">llama_cpp</a></th>
+<th style="text-align: center;"><a href="plugins/mcp_servers/">mcp_servers</a></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="usage/">usage.md</a></td>
-<td>The usage of the agent: the build, the command line, the configuration file and <strong>every use case</strong> of running the agent - a task with the model server of the agent (the auto mode of the LlamaCpp plugin), a task with an <strong>already running llama.cpp service</strong> (the manual mode), a task with a model recommendation configuration (the config mode), the skills, the MCP servers, the bounds of a run, the exit codes and the logging.</td>
-</tr>
-<tr>
-<td><a href="plugins/agent_loop/">plugins/agent_loop.md</a></td>
-<td>The <code>agent_loop</code> plugin: the agent of the project (the state -&gt; decision -&gt; tool call -&gt; observation cycle) and its use cases.</td>
-</tr>
-<tr>
-<td><a href="plugins/base_tools/">plugins/base_tools.md</a></td>
-<td>The <code>base_tools</code> plugin: the tools of the agent (the filesystem, the project search, the terminal and the task tracking) and the use case of every tool.</td>
-</tr>
-<tr>
-<td><a href="plugins/prompt_based_skills/">plugins/prompt_based_skills.md</a></td>
-<td>The <code>prompt_based_skills</code> plugin: the text (md) skills of the agent and its use cases.</td>
-</tr>
-<tr>
-<td><a href="plugins/binary_skills/">plugins/binary_skills.md</a></td>
-<td>The <code>binary_skills</code> plugin: the binary skills of the agent (a skill directory with the documentation and the executables) and its use cases.</td>
-</tr>
-<tr>
-<td><a href="plugins/llama_cpp/">plugins/llama_cpp.md</a></td>
-<td>The <code>llama_cpp</code> plugin: the llama.cpp model protocol (the auto, the manual and the config modes), every setting of the plugin and the use case of every mode.</td>
-</tr>
-<tr>
-<td><a href="plugins/mcp_servers/">plugins/mcp_servers.md</a></td>
-<td>The <code>mcp_servers</code> plugin: the Model Context Protocol (MCP) servers of the agent, their configuration and the use cases of the plugin.</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table>
-<p>The <a href="../examples/">examples</a> directory of the repository carries the
-example files of the agent: an example skill, an example MCP server
-configuration and an example llama.cpp model recommendation configuration.</p>
-<h2 id="the-documentation-site">The documentation site<a class="headerlink" href="#the-documentation-site" title="Permanent link">&para;</a></h2>
-<p>The documentation is published as a Material-style website:
-<a href="https://quasarapp.github.io/mr.spawner/">https://quasarapp.github.io/mr.spawner/</a> (issue #63). The <code>Deploy
-Documentation</code> workflow of the repository builds the site with the
-<code>scripts/build-docs.sh</code> script: the MkDocs Material theme gives every page the
-sidebar navigation, the search, the responsive layout and the light/dark
-theme, and the header of the site carries two action buttons - the Download
-button (the latest release of the project) and the Read API button (the
-Doxygen API reference, which the build embeds in the <code>api/</code> directory of the
-site).</p>
-<h2 id="the-verification-of-the-documentation">The verification of the documentation<a class="headerlink" href="#the-verification-of-the-documentation" title="Permanent link">&para;</a></h2>
-<p>The <code>documentationTest</code> slot of the test suite
-(<code>tests/units/documentationtest.cpp</code>) verifies the documentation: every plugin
-of the project has a documentation file, every configuration setting documented
-for a plugin is a setting the plugin really reads (and the other way around),
-every command line option documented in the usage document is an option the
-<code>mrspawner</code> executable really accepts, every example file of the documentation
-exists and carries the documented content, every test slot that the
-documentation names as the verification of a use case is a real slot of the
-test runner, and every documentation page is navigable on the site.</p>
+<details open>
+<summary><strong>Usage Guide</strong> — <code>usage.md</code></summary>
+
+Building, CLI options, configuration file, and **all run modes**: using the agent's built-in model server (LlamaCpp `auto` mode), connecting to an **already running llama.cpp service** (`manual` mode), or using a model recommendation config (`config` mode). Also covers skills, MCP servers, run bounds, exit codes, and logging.
+
+[Open usage.md](usage.md)
+</details>
+
+<details>
+<summary><strong>Agent Loop Plugin</strong> — <code>plugins/agent_loop.md</code></summary>
+
+Core agent execution cycle (`state -> decision -> tool call -> observation`) and its use cases.
+
+[Open plugins/agent_loop.md](plugins/agent_loop.md)
+</details>
+
+<details>
+<summary><strong>Base Tools Plugin</strong> — <code>plugins/base_tools.md</code></summary>
+
+Built-in tools available to the agent (filesystem, project search, terminal, and task tracking) and the use case for each tool.
+
+[Open plugins/base_tools.md](plugins/base_tools.md)
+</details>
+
+<details>
+<summary><strong>Prompt-Based Skills Plugin</strong> — <code>plugins/prompt_based_skills.md</code></summary>
+
+Text-based (`.md`) skills and their use cases.
+
+[Open plugins/prompt_based_skills.md](plugins/prompt_based_skills.md)
+</details>
+
+<details>
+<summary><strong>Binary Skills Plugin</strong> — <code>plugins/binary_skills.md</code></summary>
+
+Binary skills (skill directories containing documentation and executables) and their use cases.
+
+[Open plugins/binary_skills.md](plugins/binary_skills.md)
+</details>
+
+<details>
+<summary><strong>Llama.cpp Plugin</strong> — <code>plugins/llama_cpp.md</code></summary>
+
+The llama.cpp model protocol (`auto`, `manual`, and `config` modes), every plugin setting, and use cases for each mode.
+
+[Open plugins/llama_cpp.md](plugins/llama_cpp.md)
+</details>
+
+<details>
+<summary><strong>MCP Servers Plugin</strong> — <code>plugins/mcp_servers.md</code></summary>
+
+Model Context Protocol (MCP) servers, configuration, and use cases.
+
+[Open plugins/mcp_servers.md](plugins/mcp_servers.md)
+</details>
+
+<p>The <a href="../examples/">examples</a> directory contains sample files for the
+agent: an example skill, an MCP server configuration, and a llama.cpp model
+recommendation configuration.</p>
 
 
 
