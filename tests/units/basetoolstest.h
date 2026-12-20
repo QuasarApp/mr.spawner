@@ -32,8 +32,10 @@ class ToolManager;
  * (read_file, write_file, edit_file, delete_file, list_dir, find_files,
  * grep_search, run_command, todo_write) against a temporary project
  * directory. It verifies the structured error handling, the output
- * truncation, the approval policy, the working directory boundary of the
- * file tools (issue #60) and the plugin unload of the tool protocol.
+ * truncation, the approval policy, the working directories whitelist of
+ * the file tools (issue #60: the PWD default of the run + the user
+ * directories of the whitelist) and the plugin unload of the tool
+ * protocol.
  */
 class BaseToolsTest : public Test
 {
@@ -66,10 +68,16 @@ private:
     MrSpawner::ToolResult runTool(const QString &toolName, const QJsonObject &parameters);
 
     QTemporaryDir *m_project{nullptr};
-    // The directory outside the work dir boundary of the workDirBoundary()
-    // test (issue #60): the mutations outside the boundary are rejected and
-    // the reads outside it stay functional against it.
+    // The directory outside the working directories whitelist of the
+    // workDirBoundary() test (issue #60): the mutations outside the
+    // whitelist are rejected and the reads outside it stay functional
+    // against it.
     QTemporaryDir *m_outside{nullptr};
+    // The second directory of the working directories whitelist of the
+    // workDirBoundary() test (the whitelist review of PR #66): the user
+    // adds it to the "workDirectories" list and the mutations inside it
+    // (including its recursive subdirectories) succeed.
+    QTemporaryDir *m_extra{nullptr};
     MrSpawner::PluginManager *m_pluginManager{nullptr};
     // The tool manager (the tool bus) of the test is owned by the smart
     // pointer of the project: the plugin manager holds it with the

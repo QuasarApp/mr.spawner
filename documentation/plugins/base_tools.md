@@ -9,16 +9,17 @@ the task tracking).
 | Plugin name | `base_tools` |
 | Library | `src/plugins/BaseTools` (the `BaseTools` target) |
 | Interfaces | `IPlugin`, `IToolProvider` |
-| Configuration | `workDir` (the working directory boundary of the file tools, see below) |
+| Configuration | `workDirectories` (the working directories whitelist of the file tools, see below) |
 | Provides | 9 agent tools (registered with the tool manager of the agent) |
 
 The plugin registers its tools with the tool manager of the plugin manager
 automatically, so the tools are available to the agent of every agent plugin.
-Every tool resolves its relative paths against the working directory of the
-agent (the `workDir` setting when it is set, the current directory of the run
-otherwise) and reports its failures as structured errors (the missing
-parameter, the unknown parameter type, the file errors and the working
-directory boundary violations are named in the error message of the result).
+Every tool resolves its relative paths against the first directory of the
+working directories whitelist (the current working directory of the process -
+the PWD of the run - by default) and reports its failures as structured errors
+(the missing parameter, the unknown parameter type, the file errors and the
+working directories whitelist violations are named in the error message of the
+result).
 
 ## The tools of the plugin
 
@@ -42,19 +43,19 @@ with the approval of the user (see the approval use case of the
 stopped gracefully with `abort()` and the noise directories (`.git`,
 `node_modules`, `build`, ...) are ignored by `list_dir`.
 
-With the working directory boundary set (the `workDir` setting below), the
-file tools of the plugin modify only the files inside the working directory:
-`write_file`, `edit_file` and `delete_file` reject every mutation outside the
-boundary with an explicit permission error (the target path and the working
-directory are named in the error and the rejection is logged for the
-observability of the run), while the reads (`read_file`, `list_dir`,
-`find_files`, `grep_search`) work everywhere.
+With the working directories whitelist set (the `workDirectories` setting
+below), the file tools of the plugin modify only the files inside the
+whitelisted directories: `write_file`, `edit_file` and `delete_file` reject
+every mutation outside the whitelist with an explicit permission error (the
+target path and the whitelist are named in the error and the rejection is
+logged for the observability of the run), while the reads (`read_file`,
+`list_dir`, `find_files`, `grep_search`) work everywhere.
 
 ## The configuration of the plugin
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| `workDir` | The working directory boundary of the file tools of the plugin (the `-workDir` option of the agent): with the setting set, the tools modify only the files inside the directory and the access outside it is read-only (every mutation outside the directory is rejected with a permission error); the setting is read from the configuration service of the host application (the priority: command line > configuration file > default value, see [usage.md](../usage.md)). | empty (the tools run without the restriction) |
+| `workDirectories` | The working directories whitelist of the file tools of the plugin (the `-workDirectories` option of the agent): a comma separated list of directories the agent may modify - every directory of the list and every subdirectory of it (recursively) accepts the mutations, every mutation outside the list is rejected with a permission error and the access outside the list is read-only; the first directory of the list is the working directory the tools resolve their relative paths against; the setting is read from the configuration service of the host application (the priority: command line > configuration file > default value, see [usage.md](../usage.md)). | the current working directory of the process (the PWD of the run) |
 
 ## The use cases of the plugin
 
@@ -88,23 +89,36 @@ The `todo_write` tool maintains the checklist of the subtasks of the current
 workflow (every item has a `content` and a `status`), so the agent tracks the
 progress of a long task and reports the state of the plan.
 
-### 4. Restrict the file modifications to a working directory
+### 4. Restrict the file modifications to the working directories whitelist
 
 ```sh
 ./src/mrspawner/mrspawner -agent agent_loop -model <model> \
     -task "Fix the failing test of the project." \
-    -workDir ../my-project
+    -workDirectories ../my-project
 ```
 
-The `-workDir` option (the `workDir` setting of the configuration file) bounds
-the file modifications of the agent to the working directory: the mutations
-inside the directory (`write_file`, `edit_file`, `delete_file`) succeed as
-expected, every mutation attempt outside the directory - an absolute path, a
-`..` traversal out of the directory, a prefix bypass (a sibling directory that
-shares the prefix of the working directory) or a symlink that escapes it - is
-rejected with an explicit permission error (the rejection is logged for the
-observability of the run), and the reads outside the directory stay functional
-(the agent can inspect the system, it can only change the working directory).
+The user can add more directories to the whitelist (a comma separated list,
+every subdirectory of them is allowed recursively):
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop -model <model> \
+    -task "Fix the failing test of the project and drop the notes to the scratch directory." \
+    -workDirectories ../my-project,/tmp/scratch
+```
+
+The `-workDirectories` option (the `workDirectories` setting of the
+configuration file) bounds the file modifications of the agent to the working
+directories whitelist: the mutations inside the whitelisted directories
+(`write_file`, `edit_file`, `delete_file`) succeed as expected, every mutation
+attempt outside the whitelist - an absolute path, a `..` traversal out of the
+directories, a prefix bypass (a sibling directory that shares the prefix of a
+whitelisted directory) or a symlink that escapes them - is rejected with an
+explicit permission error (the rejection is logged for the observability of the
+run), and the reads outside the whitelist stay functional (the agent can
+inspect the system, it can only change the whitelisted directories). Without
+the option the whitelist carries the current working directory of the process
+(the PWD of the run): the agent modifies only the files inside the directory
+the run was started from.
 
 ## The verification of this documentation
 
@@ -113,10 +127,12 @@ verifies every tool of the plugin: the parameters of every tool, the structured
 errors of the missing and of the invalid parameters, the file operations, the
 project search, the terminal execution (the exit code, the stdout, the stderr
 and the timeout of the run), the checklist of the `todo_write` tool, the
-approval requirement of the destructive tools and the working directory
-boundary of issue #60 (the mutations inside the working directory succeed, the
-mutations outside it - the absolute paths, the `..` traversals, the prefix
-bypasses and the symlink escapes - are rejected with the permission error and
-the audit log, the reads outside it stay functional). The `documentationTest`
-slot verifies that this document exists and that the plugin it documents is a
-plugin of the project.
+approval requirement of the destructive tools and the working directories
+whitelist of issue #60 (the default working directory of the run is the PWD of
+the process, the mutations inside the whitelisted directories - including the
+directories the user adds to the list and their recursive subdirectories -
+succeed, the mutations outside the whitelist - the absolute paths, the `..`
+traversals, the prefix bypasses and the symlink escapes - are rejected with the
+permission error and the audit log, the reads outside it stay functional). The
+`documentationTest` slot verifies that this document exists and that the plugin
+it documents is a plugin of the project.

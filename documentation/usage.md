@@ -38,9 +38,15 @@ mrspawner [options]
                          model file of the llama.cpp protocol)
   -maxIterations <count> the maximum number of the decision steps of one task
                          run (below 1: the unlimited default of the agent)
-  -workDir <path>        the working directory of the agent: the agent modifies
-                         only the files inside it, the access outside the
-                         working directory is read-only
+  -workDirectories <paths>
+                         the working directories whitelist of the agent: a
+                         comma separated list of directories the agent
+                         modifies (the file tools of the base tools plugin
+                         reject every mutation outside them), every
+                         subdirectory of them is allowed recursively and the
+                         access outside them is read-only; without the option
+                         the whitelist carries the current working directory
+                         of the process (the PWD of the run)
   -skillsPath <path>     the directory with the additional agent skills
   -mcpServersPath <path> the MCP server configuration of the McpServers plugin
   -host <address>        the address of an already running model service (a
@@ -73,22 +79,30 @@ Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.
 
-The `-workDir` option carries the **working directory** of the agent (the
-`workDir` setting of the configuration file carries the same value with the
-same priority): the file tools of the agent modify only the files inside the
-working directory and the access outside it is read-only -
+The `-workDirectories` option carries the **working directories whitelist** of
+the agent (the `workDirectories` setting of the configuration file carries the
+same comma separated list with the same priority): the file tools of the agent
+modify only the files inside the whitelisted directories and the access outside
+them is read-only -
 
-* with the working directory set, the mutations inside it (`write_file`,
+* the whitelist is a comma separated list of directories (for example
+  `-workDirectories ../my-project,/tmp/scratch`): the user adds the
+  directories the agent may modify, every subdirectory of them is allowed
+  recursively;
+* with the whitelist set, the mutations inside it (`write_file`,
   `edit_file`, `delete_file`) succeed as expected;
-* every mutation attempt outside the working directory (an absolute path, a
-  `..` traversal out of the directory or a symlink that escapes it) is
-  rejected with an explicit permission error (the target path and the
-  working directory are named in the error, the rejection is fed back to the
-  model as the observation and logged for the observability of the run);
-* reading files outside the working directory (`read_file`, `list_dir`,
+* every mutation attempt outside the whitelist (an absolute path, a
+  `..` traversal out of the directories, a prefix bypass - a sibling
+  directory that shares the prefix of a whitelisted directory - or a
+  symlink that escapes them) is rejected with an explicit permission error
+  (the target path and the whitelist are named in the error, the rejection
+  is fed back to the model as the observation and logged for the
+  observability of the run);
+* reading files outside the whitelist (`read_file`, `list_dir`,
   `find_files`, `grep_search`) stays functional;
-* without the option (and without the setting) the agent runs without the
-  restriction (the default of the run).
+* without the option (and without the setting) the whitelist carries the
+  current working directory of the process (the PWD of the run): the agent
+  modifies only the files inside the directory the run was started from.
 
 The `-yolo` option carries the **yolo mode** of the agent as ONE bool state
 (enabled/disabled) - the approval policy of the tools that require the
@@ -373,9 +387,11 @@ server).
 
 * `-maxIterations <count>` bounds the number of the decision steps of one task
   run (below 1: the unlimited default of the agent),
-* `-workDir <path>` bounds the file modifications of the agent to the working
-  directory (the access outside the working directory is read-only, every
-  mutation outside it is rejected),
+* `-workDirectories <paths>` bounds the file modifications of the agent to the
+  working directories whitelist (a comma separated list of directories, the
+  PWD of the run by default; every subdirectory of them is allowed, the access
+  outside the whitelist is read-only and every mutation outside it is
+  rejected),
 * the `llamaCppMaxTokens` setting bounds the length of the answer of the model
   (without it a CPU server generates until the model stops or its context
   fills),

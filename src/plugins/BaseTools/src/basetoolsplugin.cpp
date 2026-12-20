@@ -20,6 +20,7 @@
 
 #include "Settings/isettings.h"
 
+#include <QDir>
 #include <QJsonArray>
 
 namespace MrSpawner {
@@ -64,26 +65,42 @@ QJsonObject BaseToolsPlugin::data() const {
 
 bool BaseToolsPlugin::initialize() {
     if (m_tools.isEmpty()) {
-        // The working directory boundary of the tools (issue #60): the
-        // "workDir" setting is read from the QuasarAppUtils::Config that
-        // the host application created (parsing the command line once with
-        // the -workDir option, with the priority: command line > config
-        // file > default value) and registered as the global
-        // QuasarAppUtils::ISettings service. With the boundary set the
-        // filesystem tools modify only the files inside the working
-        // directory and the access outside it is read-only; if the host
-        // did not register a config or the setting is empty, the tools run
-        // without a restriction (the default of the run).
+        // The working directories whitelist of the tools (issue #60, the
+        // whitelist review of PR #66): the "workDirectories" setting is a
+        // comma separated list of directories that is read from the
+        // QuasarAppUtils::Config the host application created (parsing the
+        // command line once with the -workDirectories option, with the
+        // priority: command line > config file > default value) and
+        // registered as the global QuasarAppUtils::ISettings service. The
+        // file tools modify only the files inside the whitelisted
+        // directories (every subdirectory of them is allowed recursively)
+        // and the access outside them is read-only. The default of the run
+        // is the current working directory of the process (the PWD of the
+        // run): with the setting unset (or empty) the whitelist carries the
+        // PWD directory only.
         if (QuasarAppUtils::ISettings *config = QuasarAppUtils::ISettings::instance()) {
-            m_workDir = config->getStrValue(QStringLiteral("workDir")).trimmed();
+            const QString value = config->getStrValue(QStringLiteral("workDirectories"));
+            const QStringList entries = value.split(QLatin1Char(','), Qt::SkipEmptyParts);
+            for (const QString &entry : entries) {
+                const QString trimmed = entry.trimmed();
+                if (!trimmed.isEmpty()) {
+                    m_workDirs.append(trimmed);
+                }
+            }
         }
 
-        if (!m_workDir.isEmpty()) {
-            qInfo().noquote() << QStringLiteral(
-                        "The base tools modify only the files inside the working directory '%1' "
-                        "(the access outside the working directory is read-only).")
-                    .arg(m_workDir);
+        if (m_workDirs.isEmpty()) {
+            // The default value of the whitelist (the review of PR #66):
+            // the current working directory of the process, the PWD of the
+            // run.
+            m_workDirs.append(QDir::currentPath());
         }
+
+        qInfo().noquote() << QStringLiteral(
+                    "The base tools modify only the files inside the working directories '%1' "
+                    "(every subdirectory of them is allowed, the access outside them is "
+                    "read-only).")
+                .arg(m_workDirs.join(QStringLiteral(", ")));
 
         // Create the core toolset of the agent. The tools are recreated
         // on every initialization, so the plugin can be initialized
@@ -105,12 +122,10 @@ bool BaseToolsPlugin::initialize() {
 }
 
 void BaseToolsPlugin::appendTool(BaseTool *tool) {
-    // The working directory boundary is applied before the tool is
-    // registered: the boundary becomes the working directory the tool
-    // resolves its relative paths against (issue #60).
-    if (!m_workDir.isEmpty()) {
-        tool->setWorkDir(m_workDir);
-    }
+    // The working directories whitelist is applied before the tool is
+    // registered: the first directory of the whitelist becomes the working
+    // directory the tool resolves its relative paths against (issue #60).
+    tool->setWorkDirs(m_workDirs);
 
     // The shared pointer is constructed from the concrete tool object
     // (the ITool base is abstract).
@@ -119,7 +134,7 @@ void BaseToolsPlugin::appendTool(BaseTool *tool) {
 
 void BaseToolsPlugin::shutdown() {
     m_tools.clear();
-    m_workDir.clear();
+    m_workDirs.clear();
     setInitialized(false);
 }
 

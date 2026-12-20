@@ -50,16 +50,16 @@ const QStringList baseToolNames = {
 
 /**
  * @brief testAgentOptions returns the command-line options of the test
- * config: the "workDir" option that the mrspawner agent registers in its
- * agentOptions list (issue #60: the working directory boundary of the
+ * config: the "workDirectories" option that the mrspawner agent registers in its
+ * agentOptions list (issue #60: the working directories whitelist of the
  * file tools of the BaseTools plugin).
  * @return the options list of the test config.
  */
 QList<QCommandLineOption> testAgentOptions() {
     return {
-        QCommandLineOption(QStringLiteral("workDir"),
-                           QStringLiteral("The working directory of the agent."),
-                           QStringLiteral("path")),
+        QCommandLineOption(QStringLiteral("workDirectories"),
+                           QStringLiteral("The working directories whitelist of the agent."),
+                           QStringLiteral("paths")),
     };
 }
 
@@ -239,11 +239,11 @@ void BaseToolsTest::initTestCase() {
     createFile(QStringLiteral(".git/config.txt"), QStringLiteral("ignored\n"));
     createFile(QStringLiteral("node_modules/dep.txt"), QStringLiteral("ignored\n"));
 
-    // The directory outside the work dir boundary of the workDirBoundary()
-    // test (issue #60): a sibling temporary directory (the ".." traversal
-    // of the test reaches it from the project directory) with the files the
-    // read-only access outside the boundary reads and the rejected outside
-    // mutations target.
+    // The directory outside the working directories whitelist of the
+    // workDirBoundary() test (issue #60): a sibling temporary directory
+    // (the ".." traversal of the test reaches it from the project
+    // directory) with the files the read-only access outside the whitelist
+    // reads and the rejected outside mutations target.
     m_outside = new QTemporaryDir;
     QVERIFY(m_outside->isValid());
     QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("outside.txt")),
@@ -254,6 +254,31 @@ void BaseToolsTest::initTestCase() {
                           QStringLiteral("outside delete content\n")));
     QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("symlink-target.txt")),
                           QStringLiteral("symlink target content\n")));
+
+    // The second directory of the working directories whitelist of the
+    // workDirBoundary() test (the whitelist review of PR #66): the user
+    // adds it to the "workDirectories" list and the mutations inside it
+    // (including its recursive subdirectories) succeed.
+    m_extra = new QTemporaryDir;
+    QVERIFY(m_extra->isValid());
+    QVERIFY(writeTestFile(m_extra->filePath(QStringLiteral("extra.txt")),
+                          QStringLiteral("extra whitelist content\n")));
+
+    // The working directories whitelist of the tools (issue #60): the test
+    // registers the config with the "workDirectories" setting (the
+    // -workDirectories option of the agent, the config is registered as
+    // the ISettings service like the mrspawner main function does) BEFORE
+    // the plugin is loaded, so every tool test of this class runs inside
+    // the whitelist (the project directory): the default of the run (the
+    // PWD of the process, the review of PR #66) would bound the file tools
+    // to the directory of the test run, outside of the temporary project.
+    const QByteArray cliOption = QStringLiteral("-workDirectories").toLocal8Bit();
+    const QByteArray workDirectoriesValue = m_project->path().toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), workDirectoriesValue.constData()};
+    auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
+    QVERIFY2(QuasarAppUtils::ISettings::initService(
+                 std::unique_ptr<QuasarAppUtils::ISettings>(config)),
+             "The settings service was already initialized by another test");
 
     // Load the BaseTools plugin with the plugin manager: the plugin is
     // initialized and its tools are registered with the tool manager.
@@ -275,17 +300,17 @@ void BaseToolsTest::cleanupTestCase() {
     m_toolManager.clear();
 
     // The settings service of the workDirBoundary() test is released (the
-    // next test class registers its own config) and the "workDir" value is
-    // removed from the user-scope config file: the suite must stay
-    // re-runnable - a leftover config value would restrict the file tools
-    // of the next run (the same cleanup as the "skillsPath" value of the
+    // next test class registers its own config) and the "workDirectories"
+    // value is removed from the user-scope config file: the suite must stay
+    // re-runnable - a leftover config value would bound the file tools of
+    // the next run (the same cleanup as the "skillsPath" value of the
     // PromptBasedSkillsTest).
     QuasarAppUtils::ISettings::deinitService();
     {
         QSettings configFile(QSettings::IniFormat, QSettings::UserScope,
                              QCoreApplication::organizationName(),
                              QCoreApplication::applicationName());
-        configFile.remove(QStringLiteral("workDir"));
+        configFile.remove(QStringLiteral("workDirectories"));
         configFile.sync();
     }
 
@@ -294,6 +319,9 @@ void BaseToolsTest::cleanupTestCase() {
 
     delete m_outside;
     m_outside = nullptr;
+
+    delete m_extra;
+    m_extra = nullptr;
 }
 
 void BaseToolsTest::pluginLoadAndToolRegistration() {
@@ -732,30 +760,70 @@ void BaseToolsTest::todoWrite() {
 }
 
 void BaseToolsTest::workDirBoundary() {
-    // The working directory boundary of the file tools (issue #60): with
-    // the "workDir" setting set, the tools modify only the files inside the
-    // working directory and the access outside it is read-only.
+    // The working directories whitelist of the file tools (issue #60, the
+    // whitelist review of PR #66): the default working directory of the run
+    // is the PWD of the process, the user adds the directories of the agent
+    // to the "workDirectories" whitelist (every subdirectory of them is
+    // allowed recursively) and the tools modify only the files inside the
+    // whitelist (the access outside it is read-only).
 
     const QString outsideFile = m_outside->filePath(QStringLiteral("outside.txt"));
     const QString outsideEditFile = m_outside->filePath(QStringLiteral("outside-edit.txt"));
     const QString outsideDeleteFile = m_outside->filePath(QStringLiteral("outside-delete.txt"));
 
-    // ---- 1. Without the workDir setting the tools run without a
-    // restriction (the plugin was loaded without the ISettings service):
-    // a write outside the project succeeds.
+    // ---- 1. The default of the run (the review of PR #66): without the
+    // "workDirectories" setting the whitelist carries the current working
+    // directory of the process (the PWD of the run). The settings service
+    // is released (no setting value), the current directory of the test is
+    // moved to a temporary directory (the PWD of the reloaded plugin) and
+    // the plugin is loaded with it: a write inside the PWD directory
+    // succeeds, the write outside it (the temporary directory outside the
+    // whitelist) is rejected.
+    QuasarAppUtils::ISettings::deinitService();
+
+    QTemporaryDir pwdDirectory;
+    QVERIFY(pwdDirectory.isValid());
+    const QString savedDirectory = QDir::currentPath();
+    QVERIFY2(QDir::setCurrent(pwdDirectory.path()),
+             qPrintable(QStringLiteral("The current directory could not be changed: ")
+                                + pwdDirectory.path()));
+
+    QVERIFY(m_pluginManager->unloadPlugin(QStringLiteral("base_tools")));
+    QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(BASETOOLS_PLUGIN_PATH)),
+             qPrintable(QStringLiteral("The BaseTools plugin failed to load with the PWD default")));
+    QVERIFY(m_toolManager->hasTool(QStringLiteral("write_file")));
+
+    // The whitelist of the reloaded plugin is fixed at its initialization:
+    // the current directory of the test is restored before the mutations
+    // (the tool parameters carry absolute paths).
+    QVERIFY(QDir::setCurrent(savedDirectory));
+
     QJsonObject parameters;
-    parameters.insert(QStringLiteral("path"), m_outside->filePath(QStringLiteral("baseline.txt")));
-    parameters.insert(QStringLiteral("content"), QStringLiteral("baseline\n"));
+    parameters.insert(QStringLiteral("path"), pwdDirectory.filePath(QStringLiteral("pwd-default.txt")));
+    parameters.insert(QStringLiteral("content"), QStringLiteral("written inside the PWD\n"));
     MrSpawner::ToolResult result = runTool(QStringLiteral("write_file"), parameters);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(QFile::exists(pwdDirectory.filePath(QStringLiteral("pwd-default.txt"))));
 
-    // ---- 2. The boundary is set with the "workDir" setting (the -workDir
-    // option of the agent, the config is registered as the ISettings
-    // service like the mrspawner main function does) and the plugin is
-    // reloaded with it.
-    const QByteArray cliOption = QStringLiteral("-workDir").toLocal8Bit();
-    const QByteArray workDirValue = m_project->path().toLocal8Bit();
-    const char *argv[] = {"mrspawner", cliOption.constData(), workDirValue.constData()};
+    QJsonObject pwdOutsideWrite;
+    pwdOutsideWrite.insert(QStringLiteral("path"), m_outside->filePath(QStringLiteral("pwd-outside.txt")));
+    pwdOutsideWrite.insert(QStringLiteral("content"), QStringLiteral("must not be created\n"));
+    result = runTool(QStringLiteral("write_file"), pwdOutsideWrite);
+    QVERIFY(!result.isSuccessful());
+    QCOMPARE(static_cast<int>(result.status), static_cast<int>(MrSpawner::ToolStatus::Error));
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
+             qPrintable(result.error));
+    QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("pwd-outside.txt"))));
+
+    // ---- 2. The whitelist is set with the "workDirectories" setting (the
+    // -workDirectories option of the agent, the config is registered as
+    // the ISettings service like the mrspawner main function does): the
+    // user adds the project directory AND the extra directory to the list
+    // and the plugin is reloaded with it.
+    const QByteArray cliOption = QStringLiteral("-workDirectories").toLocal8Bit();
+    const QByteArray workDirectoriesValue =
+            (m_project->path() + QLatin1Char(',') + m_extra->path()).toLocal8Bit();
+    const char *argv[] = {"mrspawner", cliOption.constData(), workDirectoriesValue.constData()};
     auto *config = new QuasarAppUtils::Config(3, argv, testAgentOptions());
     QVERIFY2(QuasarAppUtils::ISettings::initService(
                  std::unique_ptr<QuasarAppUtils::ISettings>(config)),
@@ -763,7 +831,7 @@ void BaseToolsTest::workDirBoundary() {
 
     QVERIFY(m_pluginManager->unloadPlugin(QStringLiteral("base_tools")));
     QVERIFY2(m_pluginManager->loadPlugin(QStringLiteral(BASETOOLS_PLUGIN_PATH)),
-             qPrintable(QStringLiteral("The BaseTools plugin failed to load with the workDir setting")));
+             qPrintable(QStringLiteral("The BaseTools plugin failed to load with the workDirectories setting")));
     QVERIFY(m_toolManager->hasTool(QStringLiteral("write_file")));
 
     // The audit log collector of the rejected mutations (issue #60): the
@@ -774,7 +842,9 @@ void BaseToolsTest::workDirBoundary() {
     QStringList loggedWarnings;
     const MessageHandlerGuard handlerGuard(&loggedWarnings);
 
-    // ---- 3. The mutations inside the working directory succeed.
+    // ---- 3. The mutations inside the whitelisted directories succeed
+    // (the project directory and the extra directory of the user, every
+    // subdirectory of them recursively).
     QJsonObject insideWrite;
     insideWrite.insert(QStringLiteral("path"), m_project->filePath(QStringLiteral("boundary-new.txt")));
     insideWrite.insert(QStringLiteral("content"), QStringLiteral("created inside the boundary\n"));
@@ -796,15 +866,26 @@ void BaseToolsTest::workDirBoundary() {
     insideResult = runTool(QStringLiteral("delete_file"), insideDelete);
     QVERIFY2(insideResult.isSuccessful(), qPrintable(insideResult.error));
     QVERIFY(!QFile::exists(m_project->filePath(QStringLiteral("boundary-new.txt"))));
-    // ---- 4. The mutations outside the working directory are rejected
-    // with the explicit permission error and the targets stay untouched.
+
+    // The extra directory of the user: the write inside it succeeds too
+    // (the user added it to the whitelist) and the recursive subdirectory
+    // of it is allowed.
+    QJsonObject extraWrite;
+    extraWrite.insert(QStringLiteral("path"), m_extra->filePath(QStringLiteral("nested/deep/extra-new.txt")));
+    extraWrite.insert(QStringLiteral("content"), QStringLiteral("created inside the user directory\n"));
+    MrSpawner::ToolResult extraResult = runTool(QStringLiteral("write_file"), extraWrite);
+    QVERIFY2(extraResult.isSuccessful(), qPrintable(extraResult.error));
+    QVERIFY(QFile::exists(m_extra->filePath(QStringLiteral("nested/deep/extra-new.txt"))));
+
+    // ---- 4. The mutations outside the whitelist are rejected with the
+    // explicit permission error and the targets stay untouched.
     QJsonObject outsideWrite;
     outsideWrite.insert(QStringLiteral("path"), m_outside->filePath(QStringLiteral("outside-new.txt")));
     outsideWrite.insert(QStringLiteral("content"), QStringLiteral("must not be created\n"));
     result = runTool(QStringLiteral("write_file"), outsideWrite);
     QVERIFY(!result.isSuccessful());
     QCOMPARE(static_cast<int>(result.status), static_cast<int>(MrSpawner::ToolStatus::Error));
-    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
              qPrintable(result.error));
     QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("outside-new.txt"))));
 
@@ -814,7 +895,7 @@ void BaseToolsTest::workDirBoundary() {
     outsideEdit.insert(QStringLiteral("new_string"), QStringLiteral("hacked outside"));
     result = runTool(QStringLiteral("edit_file"), outsideEdit);
     QVERIFY(!result.isSuccessful());
-    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
              qPrintable(result.error));
     QCOMPARE(readTestFile(outsideEditFile), QStringLiteral("outside edit content\n"));
 
@@ -822,7 +903,7 @@ void BaseToolsTest::workDirBoundary() {
     outsideDelete.insert(QStringLiteral("path"), outsideDeleteFile);
     result = runTool(QStringLiteral("delete_file"), outsideDelete);
     QVERIFY(!result.isSuccessful());
-    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
              qPrintable(result.error));
     QVERIFY(QFile::exists(outsideDeleteFile));
 
@@ -838,7 +919,7 @@ void BaseToolsTest::workDirBoundary() {
     traversal.insert(QStringLiteral("content"), QStringLiteral("traversal must not pass\n"));
     result = runTool(QStringLiteral("write_file"), traversal);
     QVERIFY(!result.isSuccessful());
-    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
              qPrintable(result.error));
     QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("traversal-new.txt"))));
 
@@ -853,7 +934,7 @@ void BaseToolsTest::workDirBoundary() {
     traversalEdit.insert(QStringLiteral("new_string"), QStringLiteral("traversed hack"));
     result = runTool(QStringLiteral("edit_file"), traversalEdit);
     QVERIFY(!result.isSuccessful());
-    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
              qPrintable(result.error));
     QCOMPARE(readTestFile(outsideFile), QStringLiteral("outside read content\n"));
 
@@ -867,7 +948,7 @@ void BaseToolsTest::workDirBoundary() {
     sibling.insert(QStringLiteral("content"), QStringLiteral("bypass must not pass\n"));
     result = runTool(QStringLiteral("write_file"), sibling);
     QVERIFY(!result.isSuccessful());
-    QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
              qPrintable(result.error));
     QVERIFY(!QFile::exists(QDir(siblingDir).filePath(QStringLiteral("bypass.txt"))));
     QDir(siblingDir).removeRecursively();
@@ -883,7 +964,7 @@ void BaseToolsTest::workDirBoundary() {
         throughLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
         result = runTool(QStringLiteral("write_file"), throughLink);
         QVERIFY(!result.isSuccessful());
-        QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+        QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
                  qPrintable(result.error));
         QCOMPARE(readTestFile(m_outside->filePath(QStringLiteral("symlink-target.txt"))),
                  QStringLiteral("symlink target content\n"));
@@ -894,7 +975,7 @@ void BaseToolsTest::workDirBoundary() {
         relativeLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
         result = runTool(QStringLiteral("write_file"), relativeLink);
         QVERIFY(!result.isSuccessful());
-        QVERIFY2(result.error.contains(QStringLiteral("outside the working directory")),
+        QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
                  qPrintable(result.error));
 
         // The symlink that points inside the working directory allows the
@@ -918,7 +999,7 @@ void BaseToolsTest::workDirBoundary() {
                       " cases of the work dir boundary are not verified in this run.";
     }
 
-    // ---- 8. The reads outside the working directory stay functional
+    // ---- 8. The reads outside the whitelist stay functional
     // (the acceptance criterion of issue #60): read_file and list_dir
     // answer the files and the directory outside the boundary.
     QJsonObject readOutside;
@@ -935,13 +1016,13 @@ void BaseToolsTest::workDirBoundary() {
 
     // ---- 9. The audit log of the rejected mutations (issue #60): the
     // rejection is logged with qWarning() for the observability of the
-    // run, naming the tool and the boundary. (The handler window is
+    // run, naming the tool and the whitelist. (The handler window is
     // restored by the MessageHandlerGuard when the test function leaves.)
 
     bool loggedRejection = false;
     for (const QString &warning : loggedWarnings) {
         if (warning.contains(QStringLiteral("write_file"))
-                && warning.contains(QStringLiteral("outside the working directory"))) {
+                && warning.contains(QStringLiteral("outside the working directories"))) {
             loggedRejection = true;
             break;
         }

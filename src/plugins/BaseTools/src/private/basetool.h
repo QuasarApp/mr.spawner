@@ -54,56 +54,72 @@ public:
     }
 
     /**
-     * @brief workDir the working directory boundary of the tool (issue #60)
-     * @return the canonical working directory of the boundary, empty when
-     *         the tool runs without a boundary (the default of the run)
+     * @brief workDirs the working directories whitelist of the tool
+     *        (issue #60, the whitelist review of PR #66)
+     * @return the canonical whitelist directories of the boundary, empty
+     *         when the tool runs without a boundary
      *
-     * With a boundary set the tool modifies only the files inside the
-     * working directory: the mutations (the writes, the edits and the
-     * deletes) outside it are rejected with a permission error, the access
-     * outside it stays read-only (the reads work everywhere). The boundary
-     * is the canonical form of the workDir value (the symlinks and the
-     * ".." components resolved, the path made absolute).
+     * The whitelist is the set of directories the tool modifies: with a
+     * whitelist set, every directory of it (and every subdirectory of it,
+     * recursively) accepts the mutations (the writes, the edits and the
+     * deletes), the mutations outside the whitelist are rejected with a
+     * permission error and the access outside the whitelist stays
+     * read-only (the reads work everywhere). The first directory of the
+     * list is the working directory the tool resolves its relative paths
+     * against. Every whitelist directory is the canonical form of the
+     * configured value (the symlinks and the ".." components resolved,
+     * the path made absolute).
      */
-    QString workDir() const {
-        return m_workDir;
+    QStringList workDirs() const {
+        return m_workDirs;
     }
 
     /**
-     * @brief setWorkDir sets the working directory boundary of the tool
-     * @param workDir the working directory of the agent (the "workDir"
-     *                setting of the host configuration, issue #60)
+     * @brief setWorkDirs sets the working directories whitelist of the tool
+     * @param directories the directories of the whitelist (the "workDirectories"
+     *                    setting of the host configuration, issue #60)
      *
-     * The boundary becomes the working directory the tool resolves its
-     * relative paths against, so the relative paths of the tool stay
-     * inside the boundary. An empty value clears the boundary: the tool
-     * runs without a restriction (the default of the run).
+     * The first directory of the list becomes the working directory the tool
+     * resolves its relative paths against, so the relative paths of the tool
+     * stay inside the whitelist. An empty list (or a list without a usable
+     * directory) clears the boundary: the tool runs without a restriction.
      */
-    void setWorkDir(const QString &workDir) {
-        const QString trimmed = workDir.trimmed();
-        if (trimmed.isEmpty()) {
-            m_workDir.clear();
+    void setWorkDirs(const QStringList &directories) {
+        QStringList canonical;
+        for (const QString &directory : directories) {
+            const QString trimmed = directory.trimmed();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+
+            // The whitelist directory is made absolute against the current
+            // working directory of the tool; the ".." components are
+            // preserved until the canonical resolution below (the file
+            // system resolves a ".." behind a symlink component the POSIX
+            // way, a lexical cleanup would cancel the symlink instead of
+            // following it).
+            QString absolute = trimmed;
+            if (!QFileInfo(absolute).isAbsolute()) {
+                absolute = m_workingDirectory.absolutePath() + QDir::separator() + trimmed;
+            }
+
+            // The whitelist directory itself is canonicalized (the symlinks
+            // and the ".." components resolved), so a whitelist directory
+            // that carries a symlink does not leak the mutations outside of
+            // it.
+            canonical.append(canonicalPath(absolute));
+        }
+
+        if (canonical.isEmpty()) {
+            m_workDirs.clear();
             return;
         }
 
-        // The boundary is made absolute against the current working
-        // directory of the tool; the ".." components are preserved until
-        // the canonical resolution below (the file system resolves a ".."
-        // behind a symlink component the POSIX way, a lexical cleanup
-        // would cancel the symlink instead of following it).
-        QString absolute = trimmed;
-        if (!QFileInfo(absolute).isAbsolute()) {
-            absolute = m_workingDirectory.absolutePath() + QDir::separator() + trimmed;
-        }
-
-        // The working directory of the tool becomes the boundary: the
-        // relative paths of the tool resolve inside it.
-        m_workingDirectory = QDir(absolute);
-
-        // The boundary itself is canonicalized (the symlinks and the ".."
-        // components resolved), so a boundary that carries a symlink does
-        // not leak the mutations outside of it.
-        m_workDir = canonicalPath(absolute);
+        // The first directory of the whitelist becomes the working
+        // directory of the tool: the relative paths of the tool resolve
+        // inside it.
+        m_workingDirectory = QDir(canonical.first());
+        m_workDirs = canonical;
     }
 
 protected:
@@ -270,52 +286,58 @@ protected:
 
     /**
      * @brief checkMutationPath validates a mutation target against the
-     *        working directory boundary (issue #60)
+     *        working directories whitelist (issue #60)
      * @param path the target path of the mutation (the raw parameter
      *             value, absolute or relative to the working directory of
      *             the tool)
      * @return an empty QString when the mutation is allowed, otherwise the
      *         permission error message of the rejection
      *
-     * With a working directory boundary set (see setWorkDir()), the
-     * mutation is allowed only inside the boundary: the canonical path of
-     * the target (see canonicalPath()) must be the boundary itself or must
-     * live inside it - the separator-qualified prefix comparison rejects
-     * the prefix bypasses (a sibling directory that shares the prefix of
-     * the boundary), the canonical resolution rejects the ".." traversals
-     * and the symlink escapes. Every rejection is logged with qWarning()
-     * (the audit log of the rejected mutations of the run). Without a
-     * boundary (the default of the run) every mutation is allowed.
+     * With a working directories whitelist set (see setWorkDirs()), the
+     * mutation is allowed only inside the whitelist: the canonical path of
+     * the target (see canonicalPath()) must be a whitelist directory
+     * itself or must live inside it (every subdirectory of a whitelist
+     * directory is allowed recursively) - the separator-qualified prefix
+     * comparison rejects the prefix bypasses (a sibling directory that
+     * shares the prefix of a whitelist directory), the canonical resolution
+     * rejects the ".." traversals and the symlink escapes. Every rejection
+     * is logged with qWarning() (the audit log of the rejected mutations of
+     * the run). Without a whitelist (an empty list) every mutation is
+     * allowed.
      */
     QString checkMutationPath(const QString &path) const {
-        if (m_workDir.isEmpty()) {
+        if (m_workDirs.isEmpty()) {
             return QString();
         }
 
         const QString canonical = canonicalPath(path);
         // The canonical paths are in the Qt internal form (QDir::cleanPath
         // converts the native separators to "/"), so the separator-qualified
-        // prefix is built with "/" as well - QDir::separator() is "\" on
-        // Windows and no canonical path would ever match the boundary there
-        // (every mutation inside the working directory would be rejected).
-        const QString prefix = m_workDir.endsWith(QLatin1Char('/'))
-                ? m_workDir
-                : m_workDir + QLatin1Char('/');
-        if (canonical == m_workDir || canonical.startsWith(prefix)) {
-            return QString();
+        // prefixes are built with "/" as well - QDir::separator() is "\" on
+        // Windows and no canonical path would ever match the whitelist
+        // there (every mutation inside the working directories would be
+        // rejected).
+        for (const QString &workDir : m_workDirs) {
+            const QString prefix = workDir.endsWith(QLatin1Char('/'))
+                    ? workDir
+                    : workDir + QLatin1Char('/');
+            if (canonical == workDir || canonical.startsWith(prefix)) {
+                return QString();
+            }
         }
 
         const QString message = QStringLiteral(
                     "The %1 operation was blocked: the target path '%2' is outside the working "
-                    "directory '%3'. The agent modifies only the files inside the working "
-                    "directory, the access outside it is read-only.")
-                .arg(name(), canonical, m_workDir);
+                    "directories whitelist '%3'. The agent modifies only the files inside the "
+                    "working directories (all their subdirectories), the access outside them is "
+                    "read-only.")
+                .arg(name(), canonical, m_workDirs.join(QStringLiteral(", ")));
         qWarning().noquote() << message;
         return message;
     }
 
     QDir m_workingDirectory{QDir::currentPath()};
-    QString m_workDir; //!< the working directory boundary, empty: no boundary (issue #60)
+    QStringList m_workDirs; //!< the working directories whitelist, empty: no boundary (issue #60)
 };
 
 }

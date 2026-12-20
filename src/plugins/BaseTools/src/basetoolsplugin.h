@@ -14,6 +14,7 @@
 
 #include <QList>
 #include <QSharedPointer>
+#include <QStringList>
 
 namespace MrSpawner {
 
@@ -33,13 +34,16 @@ class BaseTool;
  * loads the library, initializes the plugin and registers the tools of
  * the plugin with the tool manager automatically.
  *
- * The plugin reads the "workDir" setting of the host configuration (the
- * -workDir option of the command line or the workDir setting of the
- * configuration file, resolved with the priority command line >
- * configuration file > default): with the setting set, the filesystem
- * tools modify only the files inside the working directory and the
- * access outside it is read-only (issue #60); without it the tools run
- * without a restriction (the default of the run).
+ * The plugin reads the "workDirectories" setting of the host configuration
+ * (the -workDirectories option of the command line or the workDirectories
+ * setting of the configuration file, resolved with the priority command line
+ * > configuration file > default): the setting is a comma separated list of
+ * directories (the working directories whitelist of the agent) - the
+ * filesystem tools modify only the files inside the whitelisted directories
+ * (every subdirectory of them is allowed recursively) and the access outside
+ * them is read-only (issue #60, the whitelist review of PR #66). Without the
+ * setting the whitelist defaults to the current working directory of the
+ * process (the PWD of the run).
  */
 class BaseToolsPlugin : public IPlugin, public IToolProvider {
     Q_OBJECT
@@ -63,20 +67,18 @@ public:
 private:
     /**
      * @brief appendTool registers a tool of the plugin with the working
-     *        directory boundary of the agent (issue #60)
+     *        directories whitelist of the agent (issue #60)
      * @param tool the tool object (the plugin owns it through the shared
      *             pointer of the tool registry)
      *
-     * The boundary is applied before the tool is registered: the working
-     * directory of the tool becomes the boundary directory, so the
-     * relative paths of the tool resolve inside it. With an empty
-     * boundary (the setting is not set) the tool runs without a
-     * restriction.
+     * The whitelist is applied before the tool is registered: the first
+     * directory of the whitelist becomes the working directory of the tool,
+     * so the relative paths of the tool resolve inside it.
      */
     void appendTool(BaseTool *tool);
 
     QList<QSharedPointer<ITool>> m_tools;
-    QString m_workDir; //!< the working directory boundary of the tools, empty: no boundary
+    QStringList m_workDirs; //!< the working directories whitelist of the tools (issue #60)
 };
 
 }
