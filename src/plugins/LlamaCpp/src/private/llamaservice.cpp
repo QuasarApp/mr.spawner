@@ -744,9 +744,9 @@ bool LlamaService::loadConfig(QString *error) {
 
     // The abstract reasoning level of the model queries (issue #61):
     // "off" (the reasoning is disabled), "low" (the weakest reasoning
-    // level the model exposes), "mid" (the default: the level closest
+    // level the model exposes), "middle" (the default: the level closest
     // to the arithmetic mean of the reasoning levels of the model) or
-    // "max" (the strongest reasoning level the model exposes). The
+    // "maximum" (the strongest reasoning level the model exposes). The
     // level is resolved against the reasoning levels the model exposes at
     // the query time (see resolveReasoningEffort()).
     const QString reasoningText = settings->getStrValue(QStringLiteral("llamaCppReasoningLevel"))
@@ -756,7 +756,7 @@ bool LlamaService::loadConfig(QString *error) {
     if (!reasoningText.isEmpty() && !reasoningLevelFromString(reasoningText, &reasoningLevel)) {
         if (error != nullptr) {
             *error = QStringLiteral("Unknown llamaCppReasoningLevel value '%1' "
-                                    "(expected 'off', 'low', 'mid' or 'max')")
+                                    "(expected 'off', 'low', 'middle' or 'maximum')")
                              .arg(reasoningText);
         }
 
@@ -2021,11 +2021,11 @@ QString LlamaService::resolveReasoningEffort(ReasoningLevel level,
         // The weakest (lowest/first) reasoning level the model exposes.
         return ordered.first();
 
-    case ReasoningLevel::Max:
+    case ReasoningLevel::Maximum:
         // The strongest (highest/last) reasoning level the model exposes.
         return ordered.last();
 
-    case ReasoningLevel::Mid: {
+    case ReasoningLevel::Middle: {
         // The level closest to the arithmetic mean of the 1-based indices
         // of the ordered levels. A tie is broken deterministically to the
         // weaker (lower) level: the first level of the pair that carries
@@ -2097,19 +2097,19 @@ void LlamaService::sendCompletionRequest() {
     }
 
     // The reasoning level of the model query (issue #61): the abstract
-    // level of the configuration ("off", "low", "mid" - the default -
-    // or "max") is resolved against the reasoning levels the model
+    // level of the configuration ("off", "low", "middle" - the default -
+    // or "maximum") is resolved against the reasoning levels the model
     // exposes (the levels detected from the service or the explicit
     // llamaCppReasoningLevels setting) and the resolved level is sent with
     // the query in the "reasoning_effort" field of the OpenAI compatible
     // chat request:
-    //  - "max" -> the highest/last level of the model,
-    //  - "low" -> the lowest/first level of the model,
-    //  - "mid" -> the level closest to the arithmetic mean of the
-    //             levels of the model (the deterministic tie-breaking),
-    //  - "off" -> the reasoning of the query is disabled with the
-    //             thinking switch of the chat template (the
-    //             chat_template_kwargs field of the request).
+    //  - "maximum" -> the highest/last level of the model,
+    //  - "low"     -> the lowest/first level of the model,
+    //  - "middle"  -> the level closest to the arithmetic mean of the
+    //                 levels of the model (the deterministic tie-breaking),
+    //  - "off"     -> the reasoning of the query is disabled with the
+    //                 thinking switch of the chat template (the
+    //                 chat_template_kwargs field of the request).
     // A model that exposes no reasoning levels does not get a reasoning
     // field: the query runs with the default of the model and the fallback
     // of the setting is reported with the warning below.
