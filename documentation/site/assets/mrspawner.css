@@ -1,0 +1,109 @@
+/*
+ * The stylesheet of the documentation site of the project (issue #63): the
+ * primary action buttons of the site header (the Download button of the latest
+ * release and the Read API button of the Doxygen API reference, rendered by
+ * the documentation/site/partials/header.html template override of the
+ * Material theme). The buttons follow the palette of the theme (light/dark),
+ * they shrink to icon-only buttons on the narrow screens of the responsive
+ * layout and they never wrap or overflow the header.
+ */
+
+/* The main color of the site: #26c1b6 (the review of the documentation
+ * site). The Material theme applies the palette of mkdocs.yml through the
+ * named color schemes of its palette stylesheet only, so the brand color of
+ * the site is implemented as the CSS variables of the theme (the
+ * customization mechanism of Material for custom colors): the primary color
+ * of the light and the dark scheme (the header, the tabs, the action buttons
+ * of the header and the text links of the pages - the --md-typeset-a-color
+ * of the theme falls back to the primary color) with the lighter and the
+ * darker shades of the brand color for the hover states of the theme, and
+ * the accent color of the two schemes (the hover and the highlight states
+ * of the interactive elements). The white foreground of the primary color
+ * (the header title, the tabs and the primary button) follows the treatment
+ * of the bright Material color schemes (the cyan and the teal primaries
+ * carry the white foreground as well). */
+:root {
+    --md-primary-fg-color: #26c1b6;
+    --md-primary-fg-color--light: #47cac1;
+    --md-primary-fg-color--dark: #20a49b;
+    --md-primary-bg-color: #fff;
+    --md-primary-bg-color--light: #ffffffb3;
+    --md-accent-fg-color: #26c1b6;
+    --md-accent-fg-color--transparent: #26c1b61a;
+    --md-accent-bg-color: #fff;
+    --md-accent-bg-color--light: #ffffffb3;
+}
+
+/* The button group of the header: a non-shrinking flex group next to the
+ * site title of the header. */
+.md-header__actions {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.4rem;
+    margin-inline-start: 0.4rem;
+}
+
+/* The action buttons of the header: compact Material buttons (the theme
+ * .md-button base is sized for the content of the pages). */
+.md-header__actions .md-button {
+    align-items: center;
+    border-radius: 10rem;
+    display: inline-flex;
+    font-size: 0.68rem;
+    font-weight: 700;
+    gap: 0.25rem;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    margin: 0;
+    padding: 0.45rem 0.85rem;
+    text-decoration: none;
+    text-transform: none;
+    white-space: nowrap;
+    width: auto;
+}
+
+.md-header__actions .md-button:hover {
+    text-decoration: none;
+}
+
+.md-header__actions .md-button--primary:hover {
+    opacity: 0.87;
+}
+
+.md-header__actions .md-button:not(.md-button--primary):hover {
+    background-color: var(--md-default-fg-color--lightest);
+    border-color: var(--md-primary-fg-color);
+}
+
+/* The icons of the action buttons (the Material icons of the theme, included
+ * by the header template): sized and colored like the label of the button. */
+.mrspawner-header-button svg {
+    fill: currentColor;
+    flex-shrink: 0;
+    height: 0.95rem;
+    width: 0.95rem;
+}
+
+/* The label of the action button: hidden on the narrow screens, where the
+ * buttons shrink to their icons (the responsive layout of the site). */
+@media screen and (max-width: 76.1875em) {
+    .md-header__actions .md-button {
+        padding: 0.4rem 0.55rem;
+    }
+}
+
+@media screen and (max-width: 59.9375em) {
+    .md-header__actions {
+        gap: 0.25rem;
+        margin-inline-start: 0.2rem;
+    }
+
+    .mrspawner-header-button__label {
+        display: none;
+    }
+
+    .md-header__actions .md-button {
+        padding: 0.4rem;
+    }
+}
