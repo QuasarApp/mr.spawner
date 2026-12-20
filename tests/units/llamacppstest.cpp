@@ -820,8 +820,8 @@ void LlamaCppTest::reasoningLevelMapping() {
     // resolved against the reasoning levels the model exposes: with the
     // explicit llamaCppReasoningLevels setting (the fallback of the
     // detection for a service that exposes no reasoning capabilities) the
-    // mapping is verified end to end - "maximum" picks the top level of
-    // the model, "low" picks the bottom one and "middle" picks the level
+    // mapping is verified end to end - "max" picks the top level of
+    // the model, "low" picks the bottom one and "mid" picks the level
     // closest to the arithmetic mean of the levels (the deterministic
     // tie-breaking).
     auto *fakeService = new FakeLlamaService;
@@ -856,26 +856,26 @@ void LlamaCppTest::reasoningLevelMapping() {
         // The full llama.cpp reasoning effort scale: the mean of the six
         // levels is between "medium" and "high", the tie is broken to the
         // weaker level.
-        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "maximum", "max"},
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "max", "max"},
         {{"minimal", "low", "medium", "high", "xhigh", "max"}, "low", "minimal"},
-        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "middle", "medium"},
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "mid", "medium"},
         // A two level model: both levels are equidistant from the mean,
         // the deterministic tie-breaking picks the weaker one.
-        {{"low", "high"}, "middle", "low"},
-        {{"low", "high"}, "maximum", "high"},
+        {{"low", "high"}, "mid", "low"},
+        {{"low", "high"}, "max", "high"},
         {{"low", "high"}, "low", "low"},
         // An unordered set of levels is ordered onto the scale before the
         // mapping runs.
-        {{"high", "minimal", "low"}, "maximum", "high"},
+        {{"high", "minimal", "low"}, "max", "high"},
         {{"high", "minimal", "low"}, "low", "minimal"},
-        {{"high", "minimal", "low"}, "middle", "low"},
+        {{"high", "minimal", "low"}, "mid", "low"},
         // A single level model resolves every abstract level to it.
-        {{"medium"}, "maximum", "medium"},
+        {{"medium"}, "max", "medium"},
         {{"medium"}, "low", "medium"},
-        {{"medium"}, "middle", "medium"},
+        {{"medium"}, "mid", "medium"},
         // The levels outside the known llama.cpp scale are ordered after
         // the known ones (the total order is deterministic).
-        {{"low", "zzz"}, "maximum", "zzz"},
+        {{"low", "zzz"}, "max", "zzz"},
         {{"low", "zzz"}, "low", "low"},
     };
 
@@ -928,7 +928,7 @@ void LlamaCppTest::reasoningLevelsDetectedFromTheService() {
              qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
 
     // A two level model: both levels are equidistant from the arithmetic
-    // mean of the scale, the deterministic tie-breaking of "middle" picks
+    // mean of the scale, the deterministic tie-breaking of "mid" picks
     // the weaker one.
     fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
 
@@ -950,7 +950,7 @@ void LlamaCppTest::reasoningLevelsDetectedFromTheService() {
              qPrintable(QStringLiteral("The request paths are: %1")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
 
-    // The default abstract level ("middle") resolved to the weaker level
+    // The default abstract level ("mid") resolved to the weaker level
     // of the two and the resolved level is carried by the query.
     const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
     QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
@@ -969,7 +969,7 @@ void LlamaCppTest::reasoningLevelsDetectedFromTheService() {
     // mapping next to the abstract selection).
     const QJsonObject configurationReport = protocol->configuration();
     QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
-             QString(QStringLiteral("middle")));
+             QString(QStringLiteral("mid")));
     const QJsonArray available = configurationReport.value(QStringLiteral("availableReasoningLevels"))
                                         .toArray();
     QCOMPARE(available.size(), 2);
@@ -1063,7 +1063,7 @@ void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
     const MrSpawner::ToolResult connect = protocol->connect();
     QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
 
-    // The default abstract level ("middle") of a model without reasoning
+    // The default abstract level ("mid") of a model without reasoning
     // levels: the query succeeds without any reasoning field.
     const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
     QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
@@ -1081,7 +1081,7 @@ void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
     // empty resolved level next to the abstract selection.
     const QJsonObject configurationReport = protocol->configuration();
     QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
-             QString(QStringLiteral("middle")));
+             QString(QStringLiteral("mid")));
     QVERIFY(configurationReport.value(QStringLiteral("availableReasoningLevels"))
                 .toArray()
                 .isEmpty());
