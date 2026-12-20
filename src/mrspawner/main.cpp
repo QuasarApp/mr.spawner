@@ -84,17 +84,16 @@ QList<QCommandLineOption> agentOptions() {
                                     "Bearer authentication token of its model queries (a "
                                     "service that protects its endpoint with an API key).",
                            "token"),
-        QCommandLineOption("yolo", "Enables the yolo mode of the agent (the default of every "
-                                   "run): the tools that require the approval of the user (the "
-                                   "destructive tools of the project and the tools of the MCP "
-                                   "servers) run without asking. The -no-yolo option disables "
-                                   "the mode."),
-        QCommandLineOption("no-yolo", "Disables the yolo mode of the agent (the yolo mode is "
-                                      "enabled by default): the agent asks on the console "
-                                      "(Allow the tool call? [y/N]) before it runs a tool that "
-                                      "requires the approval of the user; an answer without 'y' "
-                                      "rejects the tool call and the rejection is reported to "
-                                      "the model."),
+        QCommandLineOption("yolo", "The yolo mode of the agent as ONE bool state "
+                                   "(enabled/disabled): with the enabled state (the default of "
+                                   "every run) the tools that require the approval of the user "
+                                   "(the destructive tools of the project and the tools of the "
+                                   "MCP servers) run without asking; with the disabled state "
+                                   "the agent asks on the console (Allow the tool call? [y/N]) "
+                                   "before it runs such a tool. The value of the option is the "
+                                   "bool state of the mode (true/false, 1/0, yes/no, on/off or "
+                                   "enabled/disabled).",
+                           "bool"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };
 }
@@ -446,48 +445,6 @@ void logAgentAnswer(const QString &answer) {
     }
 }
 /**
- * @brief The YoloCommandLine the yolo mode state of the command line
- *
- * The three states of the yolo mode of a command line: no yolo flag of
- * the command line (the default of the agent decides), the --yolo flag
- * (the yolo mode is enabled) and the --no-yolo flag (the yolo mode is
- * disabled).
- */
-enum class YoloCommandLine {
-    NotSet,   //!< no yolo flag on the command line
-    Enabled,  //!< the --yolo flag is the last yolo flag of the command line
-    Disabled  //!< the --no-yolo flag is the last yolo flag of the command line
-};
-
-/**
- * @brief yoloFromCommandLine reads the yolo mode flags of the command
- * line (--yolo / -yolo and --no-yolo / -no-yolo, the last one wins). The
- * flags are read from the command line directly (like the help option):
- * a flag option carries no value in the parameters of the QuasarApp
- * Params class, so the presence of the flag is the state of it.
- * @return the yolo mode state of the command line
- */
-YoloCommandLine yoloFromCommandLine() {
-    YoloCommandLine state = YoloCommandLine::NotSet;
-
-    const QStringList arguments = QCoreApplication::arguments();
-    for (int i = 1; i < arguments.size(); ++i) {
-        const QString &argument = arguments.at(i);
-        if (argument == QLatin1String("--")) {
-            break; // the "--" separator ends the options parsing
-        }
-        if (argument == QLatin1String("--yolo") || argument == QLatin1String("-yolo")) {
-            state = YoloCommandLine::Enabled;
-        } else if (argument == QLatin1String("--no-yolo")
-                   || argument == QLatin1String("-no-yolo")) {
-            state = YoloCommandLine::Disabled;
-        }
-    }
-
-    return state;
-}
-
-/**
  * @brief askToolApproval asks the user on the console for the approval of
  * a tool call of the agent (the interactive console question of the
  * review of EndrII on PR #58).
@@ -749,6 +706,52 @@ int main(int argc, char *argv[]) {
     const QString task = config->getStrValue("task");
     const QString model = config->getStrValue("model");
 
+    // The yolo mode of the agent (the approval policy of the tools that
+    // report ITool::requiresApproval()) is ONE bool state (enabled/
+    // disabled) - the review of EndrII on PR #58: "the yolo mode must be
+    // enabled by default" and "for this option use just one bool state
+    // enabled/disabled". The -yolo option of the command line carries the
+    // bool state of the mode (true/false, 1/0, yes/no, on/off or
+    // enabled/disabled) and the yolo setting of the configuration file
+    // carries the same state with the priority command line > configuration
+    // file > default (the Config service resolves the value with that
+    // priority, so the single read below carries the state of the command
+    // line, the state of the configuration file or the enabled default of
+    // the run). A value that is not a bool state aborts the run before the
+    // plugins are loaded and the model protocol is connected (the same
+    // pattern as the -port option above). With the yolo mode disabled the
+    // agent asks on the console before it runs a tool that requires the
+    // approval of the user (the approval question of the review of EndrII
+    // on PR #58).
+    bool yoloMode = true;
+    const QString yoloSetting = config->getStrValue(QStringLiteral("yolo")).trimmed().toLower();
+    if (!yoloSetting.isEmpty()) {
+        const bool disabledState = yoloSetting == QLatin1String("false")
+                || yoloSetting == QLatin1String("0")
+                || yoloSetting == QLatin1String("no")
+                || yoloSetting == QLatin1String("off")
+                || yoloSetting == QLatin1String("disabled");
+        const bool enabledState = yoloSetting == QLatin1String("true")
+                || yoloSetting == QLatin1String("1")
+                || yoloSetting == QLatin1String("yes")
+                || yoloSetting == QLatin1String("on")
+                || yoloSetting == QLatin1String("enabled");
+
+        if (disabledState) {
+            yoloMode = false;
+        } else if (!enabledState) {
+            qCritical().noquote() << QStringLiteral("The yolo value '%1' is not a bool state "
+                                                    "(true/false, 1/0, yes/no, on/off or "
+                                                    "enabled/disabled): the -yolo option of the "
+                                                    "command line and the yolo setting of the "
+                                                    "configuration file carry ONE bool state "
+                                                    "(enabled/disabled) of the yolo mode of the "
+                                                    "agent. The agent was not started.")
+                                         .arg(yoloSetting);
+            return 1;
+        }
+    }
+
     qInfo() << "The mrspawner version" << QCoreApplication::applicationVersion() << "was started";
 
     // The manual mode of the model service (-host/-port/-token): the URL of
@@ -945,33 +948,13 @@ int main(int argc, char *argv[]) {
         selectedAgent->setMaxIterations(maxIterations);
     }
 
-    // The yolo mode of the agent (the approval policy of the tools that
-    // report ITool::requiresApproval()): enabled by default (the review of
-    // EndrII on PR #58: "the yolo mode must be enabled by default"), the
-    // configuration file can disable it (the yolo setting with a false
-    // value) and the command line flags (--yolo / --no-yolo) override the
-    // configuration file (command line > configuration file > default).
-    // With the yolo mode disabled the agent asks on the console before it
-    // runs a tool that requires the approval of the user (the approval
-    // question of the review of EndrII on PR #58).
-    bool yoloMode = true;
-    const QString yoloSetting = config->getStrValue(QStringLiteral("yolo")).trimmed().toLower();
-    if (yoloSetting == QLatin1String("false") || yoloSetting == QLatin1String("0")
-            || yoloSetting == QLatin1String("no") || yoloSetting == QLatin1String("off")) {
-        yoloMode = false;
-    }
-
-    switch (yoloFromCommandLine()) {
-    case YoloCommandLine::Enabled:
-        yoloMode = true;
-        break;
-    case YoloCommandLine::Disabled:
-        yoloMode = false;
-        break;
-    case YoloCommandLine::NotSet:
-        break;
-    }
-
+    // The ONE bool state (enabled/disabled) of the yolo mode of the agent
+    // (resolved above from the -yolo option of the command line and the
+    // yolo setting of the configuration file, enabled by default) is
+    // applied to the selected agent: with the yolo mode disabled the agent
+    // asks on the console before it runs a tool that requires the approval
+    // of the user (the approval question of the review of EndrII on PR
+    // #58).
     selectedAgent->setYoloMode(yoloMode);
     if (!yoloMode) {
         qInfo().noquote() << QStringLiteral("The agent runs with the yolo mode disabled: the "

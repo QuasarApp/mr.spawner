@@ -73,8 +73,9 @@ of the user. The agent runs in the **yolo mode by default**
 user, so the agent works on the task without waiting for an approval that may
 never come.
 
-With the yolo mode disabled (the `-no-yolo` option of the executable or the
-`yolo` configuration setting with a `false` value), the agent emits the
+With the yolo mode disabled (the `-yolo` option of the executable with a
+`false` bool state value or the `yolo` configuration setting with a `false`
+value), the agent emits the
 `approvalRequested` signal before the tool call step and the host application
 asks the user. The `mrspawner` CLI answers the request with an interactive
 console question (`Allow the tool call? [y/N]`, carrying the name, the

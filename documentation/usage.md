@@ -50,12 +50,13 @@ mrspawner [options]
                          service as the Bearer authentication token of the
                          model queries (a service that protects its endpoint
                          with an API key)
-  -yolo                  the yolo mode of the agent (the default of every
-                         run): the tools that require the approval of the
-                         user run without asking
-  -no-yolo               disables the yolo mode: the agent asks on the
-                         console (Allow the tool call? [y/N]) before it
-                         runs a tool that requires the approval of the user
+  -yolo <bool>           the yolo mode of the agent as ONE bool state
+                         (enabled/disabled, the default of every run is
+                         enabled): with the enabled state the tools that
+                         require the approval of the user run without
+                         asking, with the disabled state the agent asks on
+                         the console (Allow the tool call? [y/N]) before
+                         it runs such a tool
   -h, -help              the help message
   -verbose <level>       the verbose level of the debug log of the run
   -fileLog <path>        the path of the log file of the run
@@ -69,22 +70,27 @@ Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.
 
-The `-yolo` and `-no-yolo` flags control the **yolo mode** of the agent - the
-approval policy of the tools that require the approval of the user (the
-destructive tools of the project - `write_file`, `edit_file`, `delete_file`,
-`run_command` - and the tools of the MCP servers that report
-`requiresApproval`):
+The `-yolo` option carries the **yolo mode** of the agent as ONE bool state
+(enabled/disabled) - the approval policy of the tools that require the
+approval of the user (the destructive tools of the project - `write_file`,
+`edit_file`, `delete_file`, `run_command` - and the tools of the MCP servers
+that report `requiresApproval`):
 
-* **the yolo mode is enabled by default**: such a tool runs without asking the
-  user, the agent works on the task without waiting for an approval that may
-  never come;
-* `-no-yolo` disables the mode: the agent asks on the console
+* the option takes the bool state of the mode: `true`/`false`, `1`/`0`,
+  `yes`/`no`, `on`/`off` or `enabled`/`disabled` (case-insensitive), as in
+  `mrspawner -agent agent_loop -task "..." -yolo false`; a value that is not
+  a bool state aborts the run with an error (the exit code 1);
+* **the yolo mode is enabled by default**: with the enabled state (the
+  default of every run) such a tool runs without asking the user, the agent
+  works on the task without waiting for an approval that may never come;
+* with the **disabled state** the agent asks on the console
   (`Allow the tool call? [y/N]`, carrying the name, the description and the
   parameters of the call) before it runs such a tool - an answer of `y`/`yes`
   runs the tool, every other answer (and a closed input) rejects the tool call
   and the rejection is reported to the model as the observation;
 * the mode can also be set in the configuration file (the `yolo` setting with
-  a `false` value), the command line flags override the configuration file.
+  the same bool state), the command line option overrides the configuration
+  file (command line > configuration file > default).
 
 The command line is validated before the configuration is parsed: an unknown
 option aborts the run with an error that lists the unknown options and the
@@ -361,6 +367,7 @@ server).
 |-----------|---------|
 | 1 | The command line carries an unknown option: the run is not started (the error lists the unknown options and the help hint). |
 | 1 | The `-port` option carries a value that is not a port number (1 - 65535): the run is not started. |
+| 1 | The `-yolo` option (or the `yolo` setting of the configuration file) carries a value that is not a bool state (enabled/disabled): the run is not started. |
 | 0 | The agent completed the task (the answer of the model is in the log). |
 | 0 | No `-agent` option was given: the agent was not started (a warning). |
 | 1 | The task failed, was cancelled or the agent could not be started. |
