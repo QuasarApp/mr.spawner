@@ -1,0 +1,12 @@
+<map id="MrSpawner::LlamaService::orderedReasoningLevels" name="MrSpawner::LlamaService::orderedReasoningLevels">
+<area shape="rect" id="Node000001" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map..." alt="" coords="542,52,732,97"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,5,494,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="524,54,495,51,495,45,529,54"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1LlamaService.html#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model&#45;specific reasoning level (the mapp..." alt="" coords="289,99,479,143"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="529,94,480,106,479,101,524,95"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8" title="configure applies a new configuration to the protocol" alt="" coords="5,5,226,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="256,28,227,30,226,25,261,27"/>
+<area shape="poly" id="edge5_Node000004_Node000004" title=" " alt="" coords="424,83,410,80,384,77,360,79,345,84,339,90,340,100,336,97,334,88,342,80,359,74,384,72,411,75,429,84"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1LlamaService.html#ab1ec2252808f22d6fe3c29654879ce21" title="effectiveReasoningEffort the resolved reasoning level of the queries" alt="" coords="20,99,211,143"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="271,121,211,124,211,118,276,121"/>
+</map>

@@ -1,5 +1,17 @@
 var NAVTREEINDEX4 =
 {
+"classMrSpawner_1_1McpConnection.html#af57ab34abafdba543bb9b696f57878eb":[1,0,0,33,12],
+"classMrSpawner_1_1McpConnection.html#aff85eb1ee5d434add29d9c3280fca5e1":[0,0,0,34,5],
+"classMrSpawner_1_1McpConnection.html#aff85eb1ee5d434add29d9c3280fca5e1":[1,0,0,33,5],
+"classMrSpawner_1_1McpGatewayTool.html":[0,0,0,36],
+"classMrSpawner_1_1McpGatewayTool.html":[1,0,0,35],
+"classMrSpawner_1_1McpGatewayTool.html#a249ceebb5bf5f700e3db78c94f822ce4":[0,0,0,36,1],
+"classMrSpawner_1_1McpGatewayTool.html#a249ceebb5bf5f700e3db78c94f822ce4":[1,0,0,35,1],
+"classMrSpawner_1_1McpGatewayTool.html#a33b99c2ef0eec7b8bf1632e04b7b8795":[0,0,0,36,2],
+"classMrSpawner_1_1McpGatewayTool.html#a33b99c2ef0eec7b8bf1632e04b7b8795":[1,0,0,35,2],
+"classMrSpawner_1_1McpGatewayTool.html#a4601461393af4825ab3dc15b4f602a21":[0,0,0,36,6],
+"classMrSpawner_1_1McpGatewayTool.html#a4601461393af4825ab3dc15b4f602a21":[1,0,0,35,6],
+"classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d":[0,0,0,36,0],
 "classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d":[1,0,0,35,0],
 "classMrSpawner_1_1McpGatewayTool.html#a629c9340df70df90aa6a4e205373f2ca":[0,0,0,36,8],
 "classMrSpawner_1_1McpGatewayTool.html#a629c9340df70df90aa6a4e205373f2ca":[1,0,0,35,8],
@@ -237,17 +249,5 @@ var NAVTREEINDEX4 =
 "classMrSpawner_1_1PluginManager.html":[1,0,0,49],
 "classMrSpawner_1_1PluginManager.html#a0bd222122c742a4665abc4af2265e8c3":[0,0,0,50,9],
 "classMrSpawner_1_1PluginManager.html#a0bd222122c742a4665abc4af2265e8c3":[1,0,0,49,9],
-"classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059":[0,0,0,50,17],
-"classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059":[1,0,0,49,17],
-"classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070":[0,0,0,50,18],
-"classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070":[1,0,0,49,18],
-"classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827":[0,0,0,50,5],
-"classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827":[1,0,0,49,5],
-"classMrSpawner_1_1PluginManager.html#a3ffd79668cd41c9d4c062fb4b2f311c0":[0,0,0,50,6],
-"classMrSpawner_1_1PluginManager.html#a3ffd79668cd41c9d4c062fb4b2f311c0":[1,0,0,49,6],
-"classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db":[0,0,0,50,1],
-"classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db":[1,0,0,49,1],
-"classMrSpawner_1_1PluginManager.html#a5502343264912320a76289888cdc05e4":[0,0,0,50,20],
-"classMrSpawner_1_1PluginManager.html#a5502343264912320a76289888cdc05e4":[1,0,0,49,20],
-"classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a":[0,0,0,50,21]
+"classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059":[0,0,0,50,17]
 };

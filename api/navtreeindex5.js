@@ -1,5 +1,17 @@
 var NAVTREEINDEX5 =
 {
+"classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059":[1,0,0,49,17],
+"classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070":[0,0,0,50,18],
+"classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070":[1,0,0,49,18],
+"classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827":[0,0,0,50,5],
+"classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827":[1,0,0,49,5],
+"classMrSpawner_1_1PluginManager.html#a3ffd79668cd41c9d4c062fb4b2f311c0":[0,0,0,50,6],
+"classMrSpawner_1_1PluginManager.html#a3ffd79668cd41c9d4c062fb4b2f311c0":[1,0,0,49,6],
+"classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db":[0,0,0,50,1],
+"classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db":[1,0,0,49,1],
+"classMrSpawner_1_1PluginManager.html#a5502343264912320a76289888cdc05e4":[0,0,0,50,20],
+"classMrSpawner_1_1PluginManager.html#a5502343264912320a76289888cdc05e4":[1,0,0,49,20],
+"classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a":[0,0,0,50,21],
 "classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a":[1,0,0,49,21],
 "classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163":[0,0,0,50,4],
 "classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163":[1,0,0,49,4],
@@ -237,17 +249,5 @@ var NAVTREEINDEX5 =
 "functions_b.html":[1,3,0,1],
 "functions_c.html":[1,3,0,2],
 "functions_d.html":[1,3,0,3],
-"functions_e.html":[1,3,0,4],
-"functions_enum.html":[1,3,3],
-"functions_f.html":[1,3,0,5],
-"functions_func.html":[1,3,1],
-"functions_func.html":[1,3,1,0],
-"functions_func_b.html":[1,3,1,1],
-"functions_func_c.html":[1,3,1,2],
-"functions_func_d.html":[1,3,1,3],
-"functions_func_e.html":[1,3,1,4],
-"functions_func_f.html":[1,3,1,5],
-"functions_func_g.html":[1,3,1,6],
-"functions_func_h.html":[1,3,1,7],
-"functions_func_i.html":[1,3,1,8]
+"functions_e.html":[1,3,0,4]
 };

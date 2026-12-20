@@ -107,6 +107,12 @@ var namespaceMrSpawner =
       [ "Gemini", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa766cc4dd4d5005652e8514e3513683f8", null ],
       [ "Gpt", "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa82607666181d3e6e82c25d485a5a0e0a", null ]
     ] ],
+    [ "ReasoningLevel", "namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896", [
+      [ "Off", "namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896ad15305d7a4e34e02489c74a5ef542f36", null ],
+      [ "Low", "namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896a28d0edd045e05cf5af64e35ae0c4c6ef", null ],
+      [ "Mid", "namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049", null ],
+      [ "Max", "namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896a6a061313d22e51e0f25b7cd4dc065233", null ]
+    ] ],
     [ "SkillCategory", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538", [
       [ "Unknown", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a88183b946cc5f0e8c96b2e66e1c74a7e", null ],
       [ "Search", "namespaceMrSpawner.html#a9b0ff8b52b956154e87d80ad91073538a13348442cc6a27032d2b4aa28b75a5d3", null ],
@@ -132,5 +138,9 @@ var namespaceMrSpawner =
       [ "Aborted", "namespaceMrSpawner.html#a177cdfca8533913867957b793e6e31e6a721c28f4c74928cc9e0bb3fef345e408", null ]
     ] ],
     [ "init", "namespaceMrSpawner.html#ad427c4d3bdc65ba5a2f93bba0b8fa705", null ],
-    [ "version", "namespaceMrSpawner.html#aff88a9468f22211d0c774cf0d62e5ad8", null ]
+    [ "reasoningLevelFromString", "namespaceMrSpawner.html#a0c60338a349ecb1df27e5a35ae7c19fc", null ],
+    [ "reasoningLevelNames", "namespaceMrSpawner.html#acb844691568db189e1087b9f561b4b5f", null ],
+    [ "reasoningLevelToString", "namespaceMrSpawner.html#a674cc3dd946acd9e005509911d6926a7", null ],
+    [ "version", "namespaceMrSpawner.html#aff88a9468f22211d0c774cf0d62e5ad8", null ],
+    [ "DefaultReasoningLevel", "namespaceMrSpawner.html#a590db8aced01f6bb95971acfa248e70c", null ]
 ];

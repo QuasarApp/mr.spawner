@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.148.21b4bb8</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.150.46b804b</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,9 +128,9 @@ Inheritance diagram for MrSpawner::LlamaService:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1LlamaService__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1LlamaService_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1LlamaService_inherit__map" id="aMrSpawner_1_1LlamaService_inherit__map">
-<area shape="rect" title="The LlamaService class." alt="" coords="5,126,185,444"/>
-<area shape="rect" title=" " alt="" coords="64,5,126,78"/>
-<area shape="poly" title=" " alt="" coords="96,90,98,126,93,126,95,95"/>
+<area shape="rect" title="The LlamaService class." alt="" coords="5,126,212,511"/>
+<area shape="rect" title=" " alt="" coords="78,5,140,78"/>
+<area shape="poly" title=" " alt="" coords="109,90,111,126,106,126,108,95"/>
 </map>
 </div>
 <div class="dynheader">
@@ -138,9 +138,9 @@ Collaboration diagram for MrSpawner::LlamaService:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1LlamaService__coll__graph.png" border="0" usemap="#aMrSpawner_1_1LlamaService_coll__map" loading="lazy" alt="Collaboration graph"/></div>
 <map name="aMrSpawner_1_1LlamaService_coll__map" id="aMrSpawner_1_1LlamaService_coll__map">
-<area shape="rect" title="The LlamaService class." alt="" coords="5,126,185,444"/>
-<area shape="rect" title=" " alt="" coords="64,5,126,78"/>
-<area shape="poly" title=" " alt="" coords="96,90,98,126,93,126,95,95"/>
+<area shape="rect" title="The LlamaService class." alt="" coords="5,126,212,511"/>
+<area shape="rect" title=" " alt="" coords="78,5,140,78"/>
+<area shape="poly" title=" " alt="" coords="109,90,111,126,106,126,108,95"/>
 </map>
 </div>
 <table class="memberdecls">
@@ -177,6 +177,10 @@ Signals</h2></td></tr>
 <tr class="memdesc:af37be41fc765269606f86d2f557a59df"><td class="mdescLeft">&#160;</td><td class="mdescRight">completionFailed the completion of the service failed  <br /></td></tr>
 <tr class="memitem:a388affa8433a8b29d589a046f6702d76" id="r_a388affa8433a8b29d589a046f6702d76"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a388affa8433a8b29d589a046f6702d76">serverStopped</a> (const QString &amp;message)</td></tr>
 <tr class="memdesc:a388affa8433a8b29d589a046f6702d76"><td class="mdescLeft">&#160;</td><td class="mdescRight">serverStopped the server started by the plugin was stopped  <br /></td></tr>
+<tr class="memitem:a5a8ee86c55f74d9900c7f773c5c25beb" id="r_a5a8ee86c55f74d9900c7f773c5c25beb"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5a8ee86c55f74d9900c7f773c5c25beb">reasoningDetected</a> (const QString &amp;summary)</td></tr>
+<tr class="memdesc:a5a8ee86c55f74d9900c7f773c5c25beb"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoningDetected the reasoning capabilities of the model were detected  <br /></td></tr>
+<tr class="memitem:a9eb21cbcbdc9b4e7f8ea253e8bddbe70" id="r_a9eb21cbcbdc9b4e7f8ea253e8bddbe70"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a9eb21cbcbdc9b4e7f8ea253e8bddbe70">reasoningDetectionFailed</a> (const QString &amp;error)</td></tr>
+<tr class="memdesc:a9eb21cbcbdc9b4e7f8ea253e8bddbe70"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoningDetectionFailed the reasoning capabilities of the model could not be detected  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -189,6 +193,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a67cd7028ee1f257b83c8f8c13f7d0027"><td class="mdescLeft">&#160;</td><td class="mdescRight">config the resolved configuration  <br /></td></tr>
 <tr class="memitem:ae12bd2a759fb57737bcf9bc10de2d239" id="r_ae12bd2a759fb57737bcf9bc10de2d239"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#ae12bd2a759fb57737bcf9bc10de2d239">serviceModel</a> () const</td></tr>
 <tr class="memdesc:ae12bd2a759fb57737bcf9bc10de2d239"><td class="mdescLeft">&#160;</td><td class="mdescRight">serviceModel the identifier of the model the service serves  <br /></td></tr>
+<tr class="memitem:a1917b2e9c80078164ad8f101219a3d29" id="r_a1917b2e9c80078164ad8f101219a3d29"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1917b2e9c80078164ad8f101219a3d29">detectReasoning</a> ()</td></tr>
+<tr class="memdesc:a1917b2e9c80078164ad8f101219a3d29"><td class="mdescLeft">&#160;</td><td class="mdescRight">detectReasoning detects the reasoning capabilities of the model  <br /></td></tr>
+<tr class="memitem:a82180f10269a0110978b72fa992d859a" id="r_a82180f10269a0110978b72fa992d859a"><td class="memItemLeft">QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a82180f10269a0110978b72fa992d859a">availableReasoningLevels</a> () const</td></tr>
+<tr class="memdesc:a82180f10269a0110978b72fa992d859a"><td class="mdescLeft">&#160;</td><td class="mdescRight">availableReasoningLevels the reasoning levels of the model  <br /></td></tr>
+<tr class="memitem:ab1ec2252808f22d6fe3c29654879ce21" id="r_ab1ec2252808f22d6fe3c29654879ce21"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#ab1ec2252808f22d6fe3c29654879ce21">effectiveReasoningEffort</a> () const</td></tr>
+<tr class="memdesc:ab1ec2252808f22d6fe3c29654879ce21"><td class="mdescLeft">&#160;</td><td class="mdescRight">effectiveReasoningEffort the resolved reasoning level of the queries  <br /></td></tr>
 <tr class="memitem:aace925d72b5701cc7c644e5747929c2e" id="r_aace925d72b5701cc7c644e5747929c2e"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#aace925d72b5701cc7c644e5747929c2e">effectiveUrl</a> () const</td></tr>
 <tr class="memdesc:aace925d72b5701cc7c644e5747929c2e"><td class="mdescLeft">&#160;</td><td class="mdescRight">effectiveUrl the base URL of the service  <br /></td></tr>
 <tr class="memitem:acc02239c81280b0fabbd056caef91729" id="r_acc02239c81280b0fabbd056caef91729"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#acc02239c81280b0fabbd056caef91729">effectiveBinary</a> () const</td></tr>
@@ -216,6 +226,12 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a872a7bf841368cae6a2b90bdbcdfad11" id="r_a872a7bf841368cae6a2b90bdbcdfad11"><td class="memItemLeft">static QString&#160;</td><td class="memItemRight"><a class="el" href="#a872a7bf841368cae6a2b90bdbcdfad11">resolveReasoningEffort</a> (<a class="el" href="namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a> level, const QStringList &amp;availableLevels)</td></tr>
+<tr class="memdesc:a872a7bf841368cae6a2b90bdbcdfad11"><td class="mdescLeft">&#160;</td><td class="mdescRight">resolveReasoningEffort maps an abstract reasoning level to a model-specific reasoning level (the mapping of issue #61)  <br /></td></tr>
+<tr class="memitem:a00cc2b269aa2b2852f751183cab5c316" id="r_a00cc2b269aa2b2852f751183cab5c316"><td class="memItemLeft">static QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a00cc2b269aa2b2852f751183cab5c316">orderedReasoningLevels</a> (const QStringList &amp;levels)</td></tr>
+<tr class="memdesc:a00cc2b269aa2b2852f751183cab5c316"><td class="mdescLeft">&#160;</td><td class="mdescRight">orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the mapping  <br /></td></tr>
+<tr class="memitem:a5dd4eb7738f363fcc094ab9de4f2b4cc" id="r_a5dd4eb7738f363fcc094ab9de4f2b4cc"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a5dd4eb7738f363fcc094ab9de4f2b4cc">hasOffReasoningLevel</a> (const QStringList &amp;levels)</td></tr>
+<tr class="memdesc:a5dd4eb7738f363fcc094ab9de4f2b4cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">hasOffReasoningLevel true when the model exposes an "off" level  <br /></td></tr>
 <tr class="memitem:a98367ae2c5ab4d580b89f7757a02f7b7" id="r_a98367ae2c5ab4d580b89f7757a02f7b7"><td class="memItemLeft">static QString&#160;</td><td class="memItemRight"><a class="el" href="#a98367ae2c5ab4d580b89f7757a02f7b7">modeName</a> (<a class="el" href="#a87534c0568f3af779b3c2acec32f0da9">Mode</a> mode)</td></tr>
 <tr class="memdesc:a98367ae2c5ab4d580b89f7757a02f7b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">modeName the display name of the mode  <br /></td></tr>
 </table>
@@ -264,6 +280,10 @@ Static Public Member Functions</h2></td></tr>
 <td class="markdownTableBodyNone">llamaCppStartTimeoutMs  </td><td class="markdownTableBodyNone">auto, config  </td><td class="markdownTableBodyNone">start health check timeout (default 60000)  </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone">llamaCppMaxTokens  </td><td class="markdownTableBodyNone">all  </td><td class="markdownTableBodyNone">the "max_tokens" value of the model queries (0: the server default)  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">llamaCppReasoningLevel  </td><td class="markdownTableBodyNone">all  </td><td class="markdownTableBodyNone">the abstract reasoning level of the model queries ("off", "low", "mid" - the default - or "max"; "medium" is an alias of "mid")  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">llamaCppReasoningLevels  </td><td class="markdownTableBodyNone">all  </td><td class="markdownTableBodyNone">the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)  </td></tr>
 </table>
 <p>The install of the auto mode takes the pre-built release archive of the official llama.cpp GitHub releases - the only install source of the plugin, no package manager install is run - and follows the install patterns of the official llama.cpp install script (<a href="https://llama.app/install.sh">https://llama.app/install.sh</a>):</p>
 <ul>
@@ -276,9 +296,10 @@ Static Public Member Functions</h2></td></tr>
 <p>When neither llamaCppDownloadUrl nor llamaCppRelease is set the plugin does NOT hardcode the llama.cpp version: the latest published llama.cpp release that provides the release archive of the current platform is resolved dynamically at the install time (see resolveLatestRelease()). The binary releases of the llama.cpp project (the "b&lt;build&gt;" tags with the release archives of every platform) are marked as pre-releases by GitHub and the stable tagged releases carry no binary archives, so the resolver queries the releases list API endpoint of the llama.cpp project (the endpoint of llamaCppLatestReleaseUrl, default <a href="https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20;">https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=20;</a> a single release object answer is accepted as well) and scans the answer from the newest release: the "tag_name" field of the first non draft release whose "assets" array carries the release asset of the current platform (the asset name scheme of <a class="el" href="#a2e4d0a9432ae31969bb9e3ddf3165c83" title="releaseAssetName the file name of the llama.cpp release archive">releaseAssetName()</a>) is the resolved release tag and its "browser_download_url" is the download URL of the archive.</p>
 <p>The API token (llamaCppToken) is sent to the llama.cpp service only: the release API probe and the release archive download never carry it, so the token is never leaked to GitHub or to its release CDN.</p>
 <p>The model recommendation configuration file (llamaCppConfigPath) is a JSON object with the fields: "name" (optional display name), "model" (required .gguf model file), "backend" (auto|cpu|gpu|cuda|vulkan|metal, default auto), "args" (optional extra llama-server arguments), "url" (optional: connect to an existing service instead of launching one), "token" (optional API token) and "port" (optional port of the launched server, the Mr.Spawner default is 9931).</p>
-<p>The backend is mapped to the GPU layer offload argument of the llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda, vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no offload argument (the llama.cpp default). </p>
+<p>The backend is mapped to the GPU layer offload argument of the llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda, vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no offload argument (the llama.cpp default).</p>
+<p>The reasoning level of the model queries (issue #61): the abstract reasoning level of the llamaCppReasoningLevel setting ("off", "low", "mid" - the default - or "max") is resolved against the reasoning levels the active model/template exposes. The available levels are detected at the connection time with the /props endpoint of the llama.cpp server (the chat_template_caps.reasoning_effort_levels field of the answer - see <a class="el" href="#a1917b2e9c80078164ad8f101219a3d29" title="detectReasoning detects the reasoning capabilities of the model">detectReasoning()</a>); the explicit llamaCppReasoningLevels setting is the fallback of the detection for a service that exposes no capabilities. The resolved level is sent with every model query in the "reasoning_effort" field of the OpenAI compatible chat request ("max" -&gt; the highest/last level of the model, "low" -&gt; the lowest/first level, "mid" -&gt; the level closest to the arithmetic mean of the levels with a deterministic tie-breaking; see <a class="el" href="#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model-specific reasoning level (the mapp...">resolveReasoningEffort()</a>) and the "off" level disables the reasoning with the thinking switch of the chat template (chat_template_kwargs.enable_thinking = false). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00166">166</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00187">187</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a87534c0568f3af779b3c2acec32f0da9" name="a87534c0568f3af779b3c2acec32f0da9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a87534c0568f3af779b3c2acec32f0da9">&#9670;&#160;</a></span>Mode</h2>
@@ -310,7 +331,7 @@ Static Public Member Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00172">172</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00193">193</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -341,7 +362,7 @@ Static Public Member Functions</h2></td></tr>
 <p><a class="el" href="classMrSpawner_1_1LlamaService.html" title="The LlamaService class.">LlamaService</a> creates the lifecycle service of the plugin. </p>
 <p>The service has no Qt parent: the plugin owns it with a QSharedPointer and runs it in the thread of the agent (the Qt parent system is not used for the smart-pointer owned objects of the plugin). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00245">245</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00291">291</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -368,7 +389,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00286">286</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00332">332</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -391,7 +412,57 @@ Static Public Member Functions</h2></td></tr>
 <p>abort stops an in-flight model query </p>
 <p>The <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498" title="abort stops an in-flight model query. The default implementation does nothing; protocols that run net...">INetworkProtocol::abort()</a> contract: the request of the running query is cancelled and the query is ended. The managed llama-server process is NOT touched - aborting one query must not throw away the loaded model - and the method is safe to call before the query started, after it finished and multiple times. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01940">1940</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02265">2265</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_cgraph" id="aclassMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_cgraph">
+<area shape="rect" title="abort stops an in&#45;flight model query" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="64,28,63,19,69,10,82,5,101,3,121,5,135,14,129,14,119,10,100,8,83,10,72,15,68,21,69,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_icgraph" id="aclassMrSpawner_1_1LlamaService_a56e7fcc168fd40c5602c6bca27d55e4c_icgraph">
+<area shape="rect" title="abort stops an in&#45;flight model query" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="129,14,119,10,100,8,83,10,72,15,68,21,69,30,64,28,63,19,69,10,82,5,101,3,121,5,135,14"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a82180f10269a0110978b72fa992d859a" name="a82180f10269a0110978b72fa992d859a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82180f10269a0110978b72fa992d859a">&#9670;&#160;</a></span>availableReasoningLevels()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">QStringList MrSpawner::LlamaService::availableReasoningLevels </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>availableReasoningLevels the reasoning levels of the model </p>
+<dl class="section return"><dt>Returns</dt><dd>the reasoning levels the active model exposes: the levels detected from the service (<a class="el" href="#a1917b2e9c80078164ad8f101219a3d29" title="detectReasoning detects the reasoning capabilities of the model">detectReasoning()</a>) when the service provides them, otherwise the explicit llamaCppReasoningLevels setting; empty when the model exposes no reasoning levels </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01950">1950</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a82180f10269a0110978b72fa992d859a_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a82180f10269a0110978b72fa992d859a_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a82180f10269a0110978b72fa992d859a_icgraph" id="aclassMrSpawner_1_1LlamaService_a82180f10269a0110978b72fa992d859a_icgraph">
+<area shape="rect" title="availableReasoningLevels the reasoning levels of the model" alt="" coords="244,5,443,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#ab1ec2252808f22d6fe3c29654879ce21" title="effectiveReasoningEffort the resolved reasoning level of the queries" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="226,28,196,30,196,25,231,27"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -413,7 +484,7 @@ Static Public Member Functions</h2></td></tr>
 <p>buildDownloadUrl the download URL of the llama.cpp release </p>
 <p>The explicit llamaCppDownloadUrl when it is set; otherwise the GitHub release download link of the release archive of the current platform (see <a class="el" href="#a2e4d0a9432ae31969bb9e3ddf3165c83" title="releaseAssetName the file name of the llama.cpp release archive">releaseAssetName()</a>): "https://github.com/ggml-org/llama.cpp/releases/download/&lt;release&gt;/&lt;asset&gt;". </p><dl class="section return"><dt>Returns</dt><dd>the download URL, empty when no release tag is known yet (the latest stable release is resolved dynamically at the install time) or when no archive can be built for the current platform </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00483">483</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00529">529</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -450,7 +521,7 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01704">1704</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01798">1798</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -538,7 +609,41 @@ Here is the caller graph for this function:</div>
 <p>config the resolved configuration </p>
 <dl class="section return"><dt>Returns</dt><dd>the current configuration (valid after <a class="el" href="#a9dd3106bdc7b5c6b6eb0d3be9dfed0f9" title="loadConfig reads and validates the configuration">loadConfig()</a>) </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00325">325</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00371">371</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a1917b2e9c80078164ad8f101219a3d29" name="a1917b2e9c80078164ad8f101219a3d29"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1917b2e9c80078164ad8f101219a3d29">&#9670;&#160;</a></span>detectReasoning()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::detectReasoning </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>detectReasoning detects the reasoning capabilities of the model </p>
+<p>Asynchronous operation of the service (issue #61): the reasoning levels the active model/template of the llama.cpp server exposes are detected with the /props endpoint of the service (the chat_template_caps.reasoning_effort_levels field of the answer - the reasoning effort levels the chat template of the model supports). The detection is a best-effort one: a service that does not provide the endpoint (an older server or a non llama.cpp OpenAI compatible service) exposes no reasoning levels and the queries fall back to the explicit llamaCppReasoningLevels setting (see <a class="el" href="#a82180f10269a0110978b72fa992d859a" title="availableReasoningLevels the reasoning levels of the model">availableReasoningLevels()</a>). The result is reported through <a class="el" href="#a5a8ee86c55f74d9900c7f773c5c25beb" title="reasoningDetected the reasoning capabilities of the model were detected">reasoningDetected()</a> (with a summary of the detected levels), the failure of the probe through <a class="el" href="#a9eb21cbcbdc9b4e7f8ea253e8bddbe70" title="reasoningDetectionFailed the reasoning capabilities of the model could not be detected">reasoningDetectionFailed()</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01880">1880</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a1917b2e9c80078164ad8f101219a3d29_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a1917b2e9c80078164ad8f101219a3d29_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a1917b2e9c80078164ad8f101219a3d29_cgraph" id="aclassMrSpawner_1_1LlamaService_a1917b2e9c80078164ad8f101219a3d29_cgraph">
+<area shape="rect" title="detectReasoning detects the reasoning capabilities of the model" alt="" coords="5,40,196,85"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#aace925d72b5701cc7c644e5747929c2e" title="effectiveUrl the base URL of the service" alt="" coords="246,5,436,50"/>
+<area shape="poly" title=" " alt="" coords="196,46,233,43,228,44,197,51"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a9eb21cbcbdc9b4e7f8ea253e8bddbe70" title="reasoningDetectionFailed the reasoning capabilities of the model could not be detected" alt="" coords="244,75,438,119"/>
+<area shape="poly" title=" " alt="" coords="196,73,231,81,225,81,196,79"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -560,7 +665,7 @@ Here is the caller graph for this function:</div>
 <p>effectiveBinary the path of the llama-server binary </p>
 <p>Resolution order: the explicit llamaCppBinaryPath, the llama-server inside the install directory, the llama-server found in the PATH of the system (an already installed llama.cpp runtime). </p><dl class="section return"><dt>Returns</dt><dd>the binary path, empty when the binary is not available </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00337">337</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00383">383</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -586,6 +691,43 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="ab1ec2252808f22d6fe3c29654879ce21" name="ab1ec2252808f22d6fe3c29654879ce21"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab1ec2252808f22d6fe3c29654879ce21">&#9670;&#160;</a></span>effectiveReasoningEffort()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString MrSpawner::LlamaService::effectiveReasoningEffort </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>effectiveReasoningEffort the resolved reasoning level of the queries </p>
+<dl class="section return"><dt>Returns</dt><dd>the model-specific reasoning level the abstract llamaCppReasoningLevel selection maps to for the available reasoning levels of the model (see <a class="el" href="#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model-specific reasoning level (the mapp...">resolveReasoningEffort()</a>); empty when the model exposes no reasoning levels or the reasoning is disabled with the "off" level </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01962">1962</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_ab1ec2252808f22d6fe3c29654879ce21_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_ab1ec2252808f22d6fe3c29654879ce21_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_ab1ec2252808f22d6fe3c29654879ce21_cgraph" id="aclassMrSpawner_1_1LlamaService_ab1ec2252808f22d6fe3c29654879ce21_cgraph">
+<area shape="rect" title="effectiveReasoningEffort the resolved reasoning level of the queries" alt="" coords="5,52,196,97"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a82180f10269a0110978b72fa992d859a" title="availableReasoningLevels the reasoning levels of the model" alt="" coords="244,5,443,50"/>
+<area shape="poly" title=" " alt="" coords="195,53,231,49,226,51,197,59"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model&#45;specific reasoning level (the mapp..." alt="" coords="248,99,438,143"/>
+<area shape="poly" title=" " alt="" coords="196,90,235,100,230,100,196,95"/>
+<area shape="poly" title=" " alt="" coords="297,97,296,89,304,80,320,74,343,72,370,75,387,84,381,83,368,80,343,77,321,79,306,84,301,90,302,100"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a00cc2b269aa2b2852f751183cab5c316" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map..." alt="" coords="491,99,681,143"/>
+<area shape="poly" title=" " alt="" coords="439,118,478,121,473,121,439,124"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="aace925d72b5701cc7c644e5747929c2e" name="aace925d72b5701cc7c644e5747929c2e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aace925d72b5701cc7c644e5747929c2e">&#9670;&#160;</a></span>effectiveUrl()</h2>
 
@@ -604,7 +746,17 @@ Here is the caller graph for this function:</div>
 <p>effectiveUrl the base URL of the service </p>
 <p>The llamaCppUrl (or the "url" field of the recommendation config) when it is set, otherwise <a href="http://127.0.0.1:">http://127.0.0.1:</a>&lt;port&gt; for the locally managed modes (the port of the managed server, the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default). </p><dl class="section return"><dt>Returns</dt><dd>the base URL without a trailing slash </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00329">329</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00375">375</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph" id="aclassMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph">
+<area shape="rect" title="effectiveUrl the base URL of the service" alt="" coords="244,5,434,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a1917b2e9c80078164ad8f101219a3d29" title="detectReasoning detects the reasoning capabilities of the model" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -626,7 +778,7 @@ Here is the caller graph for this function:</div>
 <p>ensureInstalled ensures the llama-server binary is available (auto mode) </p>
 <p>Asynchronous operation of the service: when the binary is already available it reports the <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a> signal immediately (the runtime is not downloaded again). Otherwise it installs the runtime from the official llama.cpp GitHub releases: the explicit llamaCppDownloadUrl, the built GitHub release link of the pinned llamaCppRelease, or - when no release tag is pinned - the latest stable llama.cpp release resolved dynamically through the latest release API request (see resolveLatestRelease()). The archive is streamed into a temporary file of the install directory, moved into its final name after the checksum verification and extracted with libarchive (the symbolic links of the archive are recreated, the optional llamaCppChecksum is verified), making the extracted llama-server binary executable. The result is reported through <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a> or <a class="el" href="#a14d165d9293089722451c2f11284c67d" title="installFailed the install of the llama.cpp runtime failed">installFailed()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00861">861</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00948">948</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -642,6 +794,60 @@ Here is the call graph for this function:</div>
 <area shape="rect" href="classMrSpawner_1_1LlamaService.html#a14d165d9293089722451c2f11284c67d" title="installFailed the install of the llama.cpp runtime failed" alt="" coords="244,195,434,239"/>
 <area shape="poly" title=" " alt="" coords="162,148,265,188,261,190,161,153"/>
 <area shape="poly" title=" " alt="" coords="435,107,469,113,464,114,435,112"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a5dd4eb7738f363fcc094ab9de4f2b4cc" name="a5dd4eb7738f363fcc094ab9de4f2b4cc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dd4eb7738f363fcc094ab9de4f2b4cc">&#9670;&#160;</a></span>hasOffReasoningLevel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool MrSpawner::LlamaService::hasOffReasoningLevel </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>levels</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>hasOffReasoningLevel true when the model exposes an "off" level </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">levels</td><td>the reasoning levels of the model </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>true when one of the levels disables the reasoning ("off" or "none") </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02053">2053</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_cgraph" id="aclassMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_cgraph">
+<area shape="rect" title="hasOffReasoningLevel true when the model exposes an &quot;off&quot; level" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="64,28,63,19,69,10,82,5,101,3,121,5,135,14,129,14,119,10,100,8,83,10,72,15,68,21,69,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_icgraph" id="aclassMrSpawner_1_1LlamaService_a5dd4eb7738f363fcc094ab9de4f2b4cc_icgraph">
+<area shape="rect" title="hasOffReasoningLevel true when the model exposes an &quot;off&quot; level" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="129,14,119,10,100,8,83,10,72,15,68,21,69,30,64,28,63,19,69,10,82,5,101,3,121,5,135,14"/>
 </map>
 </div>
 
@@ -665,7 +871,7 @@ Here is the call graph for this function:</div>
 <p>healthCheck queries the /health endpoint of the service </p>
 <p>Asynchronous operation of the service: the health JSON body of the server is reported through <a class="el" href="#a81e63d662e2edb47e5319dd2fbffb068" title="healthChecked the health endpoint answered">healthChecked()</a>, the failure through <a class="el" href="#a8aa78a5527211aecc7d0d6bb81356a8b" title="healthCheckFailed the health endpoint did not answer">healthCheckFailed()</a>. The probe uses the short healthRequestTimeoutMs so an unreachable service fails fast on every platform (on the Apple platforms a connect to a closed port can hang until the timeout expires instead of being refused at once). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01631">1631</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01725">1725</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -844,7 +1050,7 @@ Here is the caller graph for this function:</div>
 <p>isServerRunning true when the plugin started a server that is still running </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the managed QProcess is running </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00360">360</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00406">406</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -884,7 +1090,18 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the configuration is valid for the mode </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00538">538</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00584">584</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a9dd3106bdc7b5c6b6eb0d3be9dfed0f9_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a9dd3106bdc7b5c6b6eb0d3be9dfed0f9_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a9dd3106bdc7b5c6b6eb0d3be9dfed0f9_cgraph" id="aclassMrSpawner_1_1LlamaService_a9dd3106bdc7b5c6b6eb0d3be9dfed0f9_cgraph">
+<area shape="rect" title="loadConfig reads and validates the configuration" alt="" coords="5,29,196,74"/>
+<area shape="rect" href="namespaceMrSpawner.html#a0c60338a349ecb1df27e5a35ae7c19fc" title="reasoningLevelFromString parses the name of an abstract reasoning level (the value of the reasoning l..." alt="" coords="244,29,445,74"/>
+<area shape="poly" title=" " alt="" coords="196,49,231,51,225,52,196,54"/>
+<area shape="poly" title=" " alt="" coords="298,27,296,19,304,10,320,5,344,3,371,5,388,14,383,14,369,10,344,8,322,10,307,15,302,21,303,30"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -920,7 +1137,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>"auto", "manual" or "config" </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00312">312</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00358">358</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -933,6 +1150,135 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="529,77,488,85,488,80,524,78"/>
 <area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8" title="configure applies a new configuration to the protocol" alt="" coords="5,5,226,50"/>
 <area shape="poly" title=" " alt="" coords="256,28,226,30,226,25,261,27"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a00cc2b269aa2b2852f751183cab5c316" name="a00cc2b269aa2b2852f751183cab5c316"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00cc2b269aa2b2852f751183cab5c316">&#9670;&#160;</a></span>orderedReasoningLevels()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QStringList MrSpawner::LlamaService::orderedReasoningLevels </td>
+          <td>(</td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>levels</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the mapping </p>
+<p>The levels are deduplicated case-insensitively (the first spelling is kept) and ordered by the llama.cpp reasoning effort scale ("off"/"none", "minimal", "low", "medium", "high", "xhigh", "max"); unknown level names are ordered after the known ones, alphabetically among themselves (the total order of the scale is deterministic for every set of levels). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">levels</td><td>the reasoning levels of the model (any order) </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>the ordered, deduplicated levels </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01966">1966</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a00cc2b269aa2b2852f751183cab5c316_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a00cc2b269aa2b2852f751183cab5c316_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a00cc2b269aa2b2852f751183cab5c316_icgraph" id="aclassMrSpawner_1_1LlamaService_a00cc2b269aa2b2852f751183cab5c316_icgraph">
+<area shape="rect" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map..." alt="" coords="542,52,732,97"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,5,494,50"/>
+<area shape="poly" title=" " alt="" coords="524,54,495,51,495,45,529,54"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model&#45;specific reasoning level (the mapp..." alt="" coords="289,99,479,143"/>
+<area shape="poly" title=" " alt="" coords="529,94,480,106,479,101,524,95"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8" title="configure applies a new configuration to the protocol" alt="" coords="5,5,226,50"/>
+<area shape="poly" title=" " alt="" coords="256,28,227,30,226,25,261,27"/>
+<area shape="poly" title=" " alt="" coords="424,83,410,80,384,77,360,79,345,84,339,90,340,100,336,97,334,88,342,80,359,74,384,72,411,75,429,84"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#ab1ec2252808f22d6fe3c29654879ce21" title="effectiveReasoningEffort the resolved reasoning level of the queries" alt="" coords="20,99,211,143"/>
+<area shape="poly" title=" " alt="" coords="271,121,211,124,211,118,276,121"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a5a8ee86c55f74d9900c7f773c5c25beb" name="a5a8ee86c55f74d9900c7f773c5c25beb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a8ee86c55f74d9900c7f773c5c25beb">&#9670;&#160;</a></span>reasoningDetected</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::reasoningDetected </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>summary</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoningDetected the reasoning capabilities of the model were detected </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">summary</td><td>the summary of the detection (the ordered reasoning levels the model exposes, or the reason of the empty result) </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a9eb21cbcbdc9b4e7f8ea253e8bddbe70" name="a9eb21cbcbdc9b4e7f8ea253e8bddbe70"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9eb21cbcbdc9b4e7f8ea253e8bddbe70">&#9670;&#160;</a></span>reasoningDetectionFailed</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::reasoningDetectionFailed </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>error</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoningDetectionFailed the reasoning capabilities of the model could not be detected </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">error</td><td>the failure message of the probe </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a9eb21cbcbdc9b4e7f8ea253e8bddbe70_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a9eb21cbcbdc9b4e7f8ea253e8bddbe70_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a9eb21cbcbdc9b4e7f8ea253e8bddbe70_icgraph" id="aclassMrSpawner_1_1LlamaService_a9eb21cbcbdc9b4e7f8ea253e8bddbe70_icgraph">
+<area shape="rect" title="reasoningDetectionFailed the reasoning capabilities of the model could not be detected" alt="" coords="244,5,438,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a1917b2e9c80078164ad8f101219a3d29" title="detectReasoning detects the reasoning capabilities of the model" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
 </map>
 </div>
 
@@ -957,7 +1303,76 @@ Here is the caller graph for this function:</div>
 <p>Builds the name of the release archive of the current platform from the effective release tag (the pinned llamaCppRelease or the dynamically resolved latest stable release) and the configuration (llamaCppBackend and llamaCppCudaVersion): "llama-&lt;release&gt;-bin-
 &lt;platform&gt;[-&lt;backend&gt;]-&lt;arch&gt;.&lt;ext&gt;" following the llama.cpp release scheme (the platforms are ubuntu, macos and win, the architectures are x64 and arm64, the extension is zip on Windows and tar.gz elsewhere). </p><dl class="section return"><dt>Returns</dt><dd>the asset name, empty for an unsupported platform or architecture or when no release tag is known yet </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00379">379</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00425">425</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a872a7bf841368cae6a2b90bdbcdfad11" name="a872a7bf841368cae6a2b90bdbcdfad11"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a872a7bf841368cae6a2b90bdbcdfad11">&#9670;&#160;</a></span>resolveReasoningEffort()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString MrSpawner::LlamaService::resolveReasoningEffort </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a></td>          <td class="paramname"><span class="paramname"><em>level</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QStringList &amp;</td>          <td class="paramname"><span class="paramname"><em>availableLevels</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>resolveReasoningEffort maps an abstract reasoning level to a model-specific reasoning level (the mapping of issue #61) </p>
+<p>The available reasoning levels of the model are mapped onto an ordered scale (<a class="el" href="#a00cc2b269aa2b2852f751183cab5c316" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map...">orderedReasoningLevels()</a>: the llama.cpp reasoning effort scale, unknown levels after the known ones) and the abstract level is resolved on that scale:</p><ul>
+<li>Max -&gt; the highest/last available level,</li>
+<li>Low -&gt; the lowest/first available level,</li>
+<li>Mid -&gt; the level closest to the arithmetic mean of the indices of the ordered levels (the 1-based indices; a tie is broken deterministically to the weaker / lower level),</li>
+<li>Off -&gt; no effort level: the reasoning of the query is disabled with the thinking switch of the chat template (the caller sends the chat_template_kwargs field of the request). <dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">level</td><td>the abstract reasoning level of the queries </td></tr>
+    <tr><td class="paramname">availableLevels</td><td>the reasoning levels the model exposes </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>the resolved model-specific reasoning level, empty when the model exposes no reasoning levels or the level is "off" </dd></dl>
+</li>
+</ul>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02002">2002</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_cgraph" id="aclassMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_cgraph">
+<area shape="rect" title="resolveReasoningEffort maps an abstract reasoning level to a model&#45;specific reasoning level (the mapp..." alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="55,28,54,19,61,10,77,5,101,3,126,5,143,14,138,14,125,10,100,8,78,10,64,15,59,21,60,29"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a00cc2b269aa2b2852f751183cab5c316" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map..." alt="" coords="244,29,434,74"/>
+<area shape="poly" title=" " alt="" coords="196,49,231,51,226,52,196,54"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_icgraph" id="aclassMrSpawner_1_1LlamaService_a872a7bf841368cae6a2b90bdbcdfad11_icgraph">
+<area shape="rect" title="resolveReasoningEffort maps an abstract reasoning level to a model&#45;specific reasoning level (the mapp..." alt="" coords="244,29,434,74"/>
+<area shape="poly" title=" " alt="" coords="376,14,363,10,339,8,317,10,303,15,297,21,298,30,294,27,292,19,300,10,315,5,339,3,365,5,382,14"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#ab1ec2252808f22d6fe3c29654879ce21" title="effectiveReasoningEffort the resolved reasoning level of the queries" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="225,52,196,54,196,49,231,51"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -979,7 +1394,7 @@ Here is the caller graph for this function:</div>
 <p>serverPid the PID of the server process started by the plugin </p>
 <dl class="section return"><dt>Returns</dt><dd>the process ID, 0 when no managed server is running </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00365">365</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00411">411</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1114,9 +1529,10 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1LlamaService_a388affa8433a8b29d589a046f6702d76_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a388affa8433a8b29d589a046f6702d76_icgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1LlamaService_a388affa8433a8b29d589a046f6702d76_icgraph" id="aclassMrSpawner_1_1LlamaService_a388affa8433a8b29d589a046f6702d76_icgraph">
-<area shape="rect" title="serverStopped the server started by the plugin was stopped" alt="" coords="244,5,434,50"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a8a531419dee48279aebe1dcae467b443" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,5,196,50"/>
-<area shape="poly" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+<area shape="rect" title="serverStopped the server started by the plugin was stopped" alt="" coords="244,29,434,74"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a8a531419dee48279aebe1dcae467b443" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="225,52,196,54,196,49,231,51"/>
+<area shape="poly" title=" " alt="" coords="138,14,125,10,100,8,78,10,64,15,59,21,60,29,55,28,54,19,61,10,77,5,101,3,126,5,143,14"/>
 </map>
 </div>
 
@@ -1141,7 +1557,7 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>the "id" of the model of the model list of the service (empty when the model list was not resolved or the service does not provide one)</dd></dl>
 <p>The OpenAI compatible chat request of the plugin carries the identifier of the model of the query in its "model" field: the llama.cpp server serves one model and ignores the field, but the other OpenAI compatible model services reject a request without it with the HTTP 400 status. The identifier is resolved with the model list of the service (GET /v1/models) when the agent did not select a model of its own. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01782">1782</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01876">1876</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -1163,7 +1579,7 @@ Here is the caller graph for this function:</div>
 <p>startServer starts the llama.cpp server for the mode </p>
 <p>Asynchronous operation of the service: manual mode and the config mode with the "url" field only verify that the existing service answers the health check. Auto and config mode build the llama-server command line (model, host, port, backend offload and the recommendation arguments) and the library path of the install tree, start the process (the process is watched through the QProcess signals, never with a blocking wait) and poll the /health endpoint with a timer until it answers or the start timeout expires (no new probe is sent while the previous one is still in flight). The result is reported through <a class="el" href="#ade9859e0ded0c6f0570b7dd0a6a4e1f7" title="serverStarted the llama.cpp server is running">serverStarted()</a> or <a class="el" href="#ab2c3abffc249ec5cf4a7639a8d0dd726" title="serverStartFailed the llama.cpp server could not be started">serverStartFailed()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01461">1461</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01548">1548</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1203,15 +1619,25 @@ Here is the call graph for this function:</div>
 <p>stopServer stops the server started by the plugin (cleanup) </p>
 <p>Asynchronous operation of the service: sends a terminate to the managed process and kills it when it does not exit in time, reporting the result through <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a>. Servers that were not started by the plugin (manual mode, external services) are left untouched. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01921">1921</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02246">2246</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_cgraph" id="aclassMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_cgraph">
-<area shape="rect" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,5,196,50"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped" alt="" coords="244,5,434,50"/>
-<area shape="poly" title=" " alt="" coords="196,25,231,27,226,28,196,30"/>
+<area shape="rect" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="55,28,54,19,61,10,77,5,101,3,126,5,143,14,138,14,125,10,100,8,78,10,64,15,59,21,60,29"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped" alt="" coords="244,29,434,74"/>
+<area shape="poly" title=" " alt="" coords="196,49,231,51,226,52,196,54"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_icgraph" id="aclassMrSpawner_1_1LlamaService_a8a531419dee48279aebe1dcae467b443_icgraph">
+<area shape="rect" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,29,196,74"/>
+<area shape="poly" title=" " alt="" coords="129,14,119,10,100,8,83,10,72,15,68,21,69,30,64,28,63,19,69,10,82,5,101,3,121,5,135,14"/>
 </map>
 </div>
 
