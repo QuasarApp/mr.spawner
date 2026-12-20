@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.131.d190892</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.142.381ca05</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -152,6 +152,8 @@ Signals</h2></td></tr>
 <tr class="memdesc:ab3c60e118bad5d65130af2f9db604810"><td class="mdescLeft">&#160;</td><td class="mdescRight">stateChanged the state of the agent loop changed  <br /></td></tr>
 <tr class="memitem:a99d51b80cffdbada54067658f3622d72" id="r_a99d51b80cffdbada54067658f3622d72"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a99d51b80cffdbada54067658f3622d72">decisionMade</a> (const QString &amp;decision)</td></tr>
 <tr class="memdesc:a99d51b80cffdbada54067658f3622d72"><td class="mdescLeft">&#160;</td><td class="mdescRight">decisionMade the AI model answered a decision step  <br /></td></tr>
+<tr class="memitem:a6930237b606a0138ef0cbfb132209d8b" id="r_a6930237b606a0138ef0cbfb132209d8b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6930237b606a0138ef0cbfb132209d8b">observationMade</a> (const QString &amp;toolName, const <a class="el" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result)</td></tr>
+<tr class="memdesc:a6930237b606a0138ef0cbfb132209d8b"><td class="mdescLeft">&#160;</td><td class="mdescRight">observationMade the agent appended the result of a tool call to the context of the run as the observation of the next decision step  <br /></td></tr>
 <tr class="memitem:af2eefda5037125cbfcb09d4489d9772a" id="r_af2eefda5037125cbfcb09d4489d9772a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af2eefda5037125cbfcb09d4489d9772a">approvalRequested</a> (const QString &amp;toolName)</td></tr>
 <tr class="memdesc:af2eefda5037125cbfcb09d4489d9772a"><td class="mdescLeft">&#160;</td><td class="mdescRight">approvalRequested the agent needs the approval of a tool  <br /></td></tr>
 <tr class="memitem:a112083a232a0c3d38cd5e8f8f12cecb8" id="r_a112083a232a0c3d38cd5e8f8f12cecb8"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a112083a232a0c3d38cd5e8f8f12cecb8">response</a> (const QString &amp;chunk)</td></tr>
@@ -178,6 +180,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a1b26e3d95519afe69935e074654248b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">setToolApproved grants or revokes the approval of a tool  <br /></td></tr>
 <tr class="memitem:a2af0bb98096dd5f1d6273d7cce8c617a" id="r_a2af0bb98096dd5f1d6273d7cce8c617a"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#a2af0bb98096dd5f1d6273d7cce8c617a">isToolApproved</a> (const QString &amp;toolName) const =0</td></tr>
 <tr class="memdesc:a2af0bb98096dd5f1d6273d7cce8c617a"><td class="mdescLeft">&#160;</td><td class="mdescRight">isToolApproved the approval state of a tool  <br /></td></tr>
+<tr class="memitem:a658dfedbc74db49c7e9142172e3dffde" id="r_a658dfedbc74db49c7e9142172e3dffde"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a658dfedbc74db49c7e9142172e3dffde">setYoloMode</a> (bool yoloMode)=0</td></tr>
+<tr class="memdesc:a658dfedbc74db49c7e9142172e3dffde"><td class="mdescLeft">&#160;</td><td class="mdescRight">setYoloMode enables or disables the yolo mode of the agent  <br /></td></tr>
+<tr class="memitem:ab8302101bf21d154298fd02b9e5d0613" id="r_ab8302101bf21d154298fd02b9e5d0613"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#ab8302101bf21d154298fd02b9e5d0613">isYoloMode</a> () const =0</td></tr>
+<tr class="memdesc:ab8302101bf21d154298fd02b9e5d0613"><td class="mdescLeft">&#160;</td><td class="mdescRight">isYoloMode the yolo mode state of the agent  <br /></td></tr>
 <tr class="memitem:ab2a991b44261e36a70f76ee4aae0bcb8" id="r_ab2a991b44261e36a70f76ee4aae0bcb8"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#ab2a991b44261e36a70f76ee4aae0bcb8">setProtocol</a> (<a class="el" href="classMrSpawner_1_1INetworkProtocol.html">INetworkProtocol</a> *protocol)=0</td></tr>
 <tr class="memdesc:ab2a991b44261e36a70f76ee4aae0bcb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">setProtocol connects the network protocol to the agent  <br /></td></tr>
 <tr class="memitem:aa037af7c049acb2ea48b4619ea1ebddd" id="r_aa037af7c049acb2ea48b4619ea1ebddd"><td class="memItemLeft">virtual <a class="el" href="classMrSpawner_1_1INetworkProtocol.html">INetworkProtocol</a> *&#160;</td><td class="memItemRight"><a class="el" href="#aa037af7c049acb2ea48b4619ea1ebddd">protocol</a> () const =0</td></tr>
@@ -214,12 +220,12 @@ Protected Member Functions</h2></td></tr>
 <li>streaming output: the streamed chunks of the model answer are announced through the response signal while the loop runs,</li>
 <li>cancellation: <a class="el" href="#ad6bd675047ff6a529727ed6d9c971d1b" title="cancel stops a RUNNING agent loop. The method aborts the in-flight model query and tool call and the ...">cancel()</a> stops a RUNNING loop (the in-flight model query and tool call are aborted and the loop ends with the Cancelled state); a cancel that arrives when no loop runs is ignored, so it never affects a later run,</li>
 <li>retries and error recovery: a failed model call is retried (setMaxRetries) and a failed tool call is reported to the model as the observation, so the model can self-correct,</li>
-<li>tool approval: a tool that reports <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> runs only with the approval of the user (<a class="el" href="#a1b26e3d95519afe69935e074654248b6" title="setToolApproved grants or revokes the approval of a tool">setToolApproved()</a>); without the approval the tool call is rejected and the rejection is reported to the model as the observation.</li>
+<li>tool approval: a tool that reports <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> runs only with the approval of the user (<a class="el" href="#a1b26e3d95519afe69935e074654248b6" title="setToolApproved grants or revokes the approval of a tool">setToolApproved()</a>); without the approval the tool call is rejected and the rejection is reported to the model as the observation. The agent runs in the yolo mode by default (<a class="el" href="#a658dfedbc74db49c7e9142172e3dffde" title="setYoloMode enables or disables the yolo mode of the agent">setYoloMode()</a>): in the yolo mode a tool that requires the approval runs without asking the user, and with the yolo mode disabled the approvalRequested signal asks the host for the consent of the user before the tool runs;</li>
 </ul>
 <p>The Core module provides the concrete implementation of this interface (the <a class="el" href="classMrSpawner_1_1Agent.html" title="The Agent class.">Agent</a> class), and the AgentLoop plugin of the project provides the agent functionality as a plugin (see the <a class="el" href="classMrSpawner_1_1IAgentProvider.html" title="The IAgentProvider interface.">IAgentProvider</a> interface).</p>
-<p><a class="el" href="classMrSpawner_1_1IAgent.html" title="The IAgent interface is the main public contract of the AI agent.">IAgent</a> is a QObject, the Qt base class of the project: the loop progress is announced through the stateChanged, decisionMade, response and finished signals. </p>
+<p><a class="el" href="classMrSpawner_1_1IAgent.html" title="The IAgent interface is the main public contract of the AI agent.">IAgent</a> is a QObject, the Qt base class of the project: the loop progress is announced through the stateChanged, decisionMade, observationMade, approvalRequested, response and finished signals. </p>
 
-<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00076">76</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00080">80</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="abe3e3671e0cf6ed9deeda644b8dd1351" name="abe3e3671e0cf6ed9deeda644b8dd1351"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abe3e3671e0cf6ed9deeda644b8dd1351">&#9670;&#160;</a></span>~IAgent()</h2>
@@ -269,7 +275,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00290">290</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00338">338</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -315,6 +321,17 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 <p>The signal is emitted before the tool call step of the decision: the connected slot can grant the approval synchronously with <a class="el" href="#a1b26e3d95519afe69935e074654248b6" title="setToolApproved grants or revokes the approval of a tool">setToolApproved()</a> (the agent checks the approval again after the signal), so a UI can ask the user before the tool runs. Without the approval the tool call is rejected and the tool does not run. </p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_af2eefda5037125cbfcb09d4489d9772a_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_af2eefda5037125cbfcb09d4489d9772a_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_af2eefda5037125cbfcb09d4489d9772a_icgraph" id="aclassMrSpawner_1_1IAgent_af2eefda5037125cbfcb09d4489d9772a_icgraph">
+<area shape="rect" title="approvalRequested the agent needs the approval of a tool" alt="" coords="109,21,261,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="7,29,61,57"/>
+<area shape="poly" title=" " alt="" coords="91,44,62,46,61,41,96,42"/>
+<area shape="poly" title=" " alt="" coords="58,14,50,10,34,8,19,10,10,14,8,20,12,28,7,29,3,20,6,11,17,5,34,3,52,5,63,13"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -377,6 +394,17 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_a99d51b80cffdbada54067658f3622d72_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_a99d51b80cffdbada54067658f3622d72_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_a99d51b80cffdbada54067658f3622d72_icgraph" id="aclassMrSpawner_1_1IAgent_a99d51b80cffdbada54067658f3622d72_icgraph">
+<area shape="rect" title="decisionMade the AI model answered a decision step" alt="" coords="109,21,261,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="7,29,61,57"/>
+<area shape="poly" title=" " alt="" coords="91,44,62,46,61,41,96,42"/>
+<area shape="poly" title=" " alt="" coords="58,14,50,10,34,8,19,10,10,14,8,20,12,28,7,29,3,20,6,11,17,5,34,3,52,5,63,13"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -410,6 +438,17 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_ad3e69f36f5a1df59190ce3d4899805bf_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_ad3e69f36f5a1df59190ce3d4899805bf_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_ad3e69f36f5a1df59190ce3d4899805bf_icgraph" id="aclassMrSpawner_1_1IAgent_ad3e69f36f5a1df59190ce3d4899805bf_icgraph">
+<area shape="rect" title="finished the agent loop ended" alt="" coords="109,21,261,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="7,29,61,57"/>
+<area shape="poly" title=" " alt="" coords="91,44,62,46,61,41,96,42"/>
+<area shape="poly" title=" " alt="" coords="58,14,50,10,34,8,19,10,10,14,8,20,12,28,7,29,3,20,6,11,17,5,34,3,52,5,63,13"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -446,6 +485,36 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>true when the user approved the tool with <a class="el" href="#a1b26e3d95519afe69935e074654248b6" title="setToolApproved grants or revokes the approval of a tool">setToolApproved()</a>, false when the tool is not approved (the default of every tool) </dd></dl>
 
 <p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a6f47eb11cb0e2b854e52e4f2e745fa0d">MrSpawner::Agent</a>.</p>
+
+</div>
+</div>
+<a id="ab8302101bf21d154298fd02b9e5d0613" name="ab8302101bf21d154298fd02b9e5d0613"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab8302101bf21d154298fd02b9e5d0613">&#9670;&#160;</a></span>isYoloMode()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool MrSpawner::IAgent::isYoloMode </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>isYoloMode the yolo mode state of the agent </p>
+<dl class="section return"><dt>Returns</dt><dd>true when the yolo mode is enabled (the default of a new agent), false when the agent asks for the approval of the tools that report <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#ac5d881ba04cbe83dde0f4fd44fc05c80">MrSpawner::Agent</a>.</p>
 
 </div>
 </div>
@@ -586,6 +655,56 @@ Here is the caller graph for this function:</div>
 <p>The history the agent hands to the AI model: the task (user message), the model decisions (assistant messages), the tool observations (tool messages) and the final answer (assistant message). </p><dl class="section return"><dt>Returns</dt><dd>the ordered message history of the current run </dd></dl>
 
 <p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a66cf284ef37415c62bc00d4232bfe183">MrSpawner::Agent</a>.</p>
+
+</div>
+</div>
+<a id="a6930237b606a0138ef0cbfb132209d8b" name="a6930237b606a0138ef0cbfb132209d8b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6930237b606a0138ef0cbfb132209d8b">&#9670;&#160;</a></span>observationMade</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::IAgent::observationMade </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>toolName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>result</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>observationMade the agent appended the result of a tool call to the context of the run as the observation of the next decision step </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">toolName</td><td>the name of the tool that the model decided to call (the tool that ran or that was rejected) </td></tr>
+    <tr><td class="paramname">result</td><td>the result of the tool call: the successful result with the output of the tool, the error message of a failed tool call or the rejection message of a tool call that ran without the approval of the user</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The signal is emitted before the observation step of the tool call, so the host of the agent can report the work of the tools (the output, the failure or the rejection of every tool call) as it happens instead of seeing the decisions of the model only. </p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_a6930237b606a0138ef0cbfb132209d8b_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_a6930237b606a0138ef0cbfb132209d8b_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_a6930237b606a0138ef0cbfb132209d8b_icgraph" id="aclassMrSpawner_1_1IAgent_a6930237b606a0138ef0cbfb132209d8b_icgraph">
+<area shape="rect" title="observationMade the agent appended the result of a tool call to the context of the run as the observa..." alt="" coords="109,21,261,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="7,29,61,57"/>
+<area shape="poly" title=" " alt="" coords="91,44,62,46,61,41,96,42"/>
+<area shape="poly" title=" " alt="" coords="58,14,50,10,34,8,19,10,10,14,8,20,12,28,7,29,3,20,6,11,17,5,34,3,52,5,63,13"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -1010,6 +1129,43 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="158,25,193,27,188,28,158,30"/>
 </map>
 </div>
+
+</div>
+</div>
+<a id="a658dfedbc74db49c7e9142172e3dffde" name="a658dfedbc74db49c7e9142172e3dffde"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a658dfedbc74db49c7e9142172e3dffde">&#9670;&#160;</a></span>setYoloMode()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void MrSpawner::IAgent::setYoloMode </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>yoloMode</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>setYoloMode enables or disables the yolo mode of the agent </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">yoloMode</td><td>true enables the yolo mode, false disables it</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The yolo mode is the approval policy of the tools that report <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> (the destructive tools of the project and the tools of the MCP servers that need the approval): in the yolo mode the agent runs such a tool without asking the user (the tool call is executed directly), with the yolo mode disabled the agent emits the approvalRequested signal before the tool call step and the tool runs only when the connected slot grants the approval with <a class="el" href="#a1b26e3d95519afe69935e074654248b6" title="setToolApproved grants or revokes the approval of a tool">setToolApproved()</a> (without the approval the tool call is rejected).</p>
+<p>The yolo mode is enabled by default: the agent works on the task without waiting for an approval that may never come. </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a0b7c92715f2102bcfab8d1a702c11829">MrSpawner::Agent</a>.</p>
 
 </div>
 </div>

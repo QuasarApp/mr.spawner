@@ -1,27 +1,28 @@
 <map id="MrSpawner::PluginManager::plugin" name="MrSpawner::PluginManager::plugin">
-<area shape="rect" id="Node000001" title="plugin returns the registered plugin" alt="" coords="1103,151,1302,195"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="856,151,1055,195"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1085,173,1056,176,1055,170,1090,173"/>
-<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,245,560,290"/>
-<area shape="poly" id="edge12_Node000001_Node000005" title=" " alt="" coords="1100,199,1055,210,922,230,788,245,561,264,560,259,787,240,921,225,1054,205,1095,200"/>
-<area shape="rect" id="Node000007" href="$classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="361,176,560,221"/>
-<area shape="poly" id="edge15_Node000001_Node000007" title=" " alt="" coords="1102,147,1055,141,929,131,831,133,733,145,609,166,551,178,550,173,608,161,733,140,831,127,929,125,1055,136,1107,147"/>
+<area shape="rect" id="Node000001" title="plugin returns the registered plugin" alt="" coords="1103,207,1302,251"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163" title="deferredWorkFinished the deferred start up work of the plugins settled" alt="" coords="856,176,1055,221"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1085,215,1055,213,1055,208,1090,215"/>
+<area shape="rect" id="Node000003" href="$main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,99,66,127"/>
+<area shape="poly" id="edge13_Node000001_Node000003" title=" " alt="" coords="1140,200,1054,166,959,134,884,110,808,95,709,90,459,90,344,93,232,99,67,113,65,108,232,94,344,88,459,85,709,85,809,90,886,105,961,129,1056,161,1146,200"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1PluginManager.html#aec2159e2058dd75e9a2ca0b464250199" title="loadPlugin loads a plugin from a shared library" alt="" coords="361,284,560,329"/>
+<area shape="poly" id="edge12_Node000001_Node000005" title=" " alt="" coords="1159,259,1110,290,1056,314,934,353,883,365,835,371,787,374,734,371,608,356,562,345,519,332,520,327,563,340,609,350,735,366,787,368,835,366,882,359,933,348,1054,309,1107,285,1153,261"/>
+<area shape="rect" id="Node000007" href="$classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a" title="unloadPlugin shuts the plugin down and unloads its library" alt="" coords="361,201,560,246"/>
+<area shape="poly" id="edge16_Node000001_Node000007" title=" " alt="" coords="1085,233,865,238,608,236,561,233,560,228,608,230,865,233,1090,232"/>
 <area shape="rect" id="Node000009" href="$classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827" title="hasPendingInitialization true when a loaded plugin deferred start up work" alt="" coords="856,5,1055,50"/>
-<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="1159,141,1110,107,1054,71,1017,53,1017,48,1056,67,1113,103,1164,142"/>
+<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="1174,194,1123,133,1089,100,1053,71,1022,53,1022,48,1056,67,1093,96,1127,130,1179,195"/>
 <area shape="rect" id="Node000010" href="$classMrSpawner_1_1PluginManager.html#abda419e574d19ed63624030dcde88d57" title="registerPlugin adds a plugin to the registry" alt="" coords="608,296,808,341"/>
-<area shape="poly" id="edge13_Node000001_Node000010" title=" " alt="" coords="1169,205,1117,246,1087,265,1056,279,993,299,929,311,866,319,808,322,808,317,865,313,928,306,992,294,1054,275,1085,260,1114,242,1164,207"/>
-<area shape="rect" id="Node000003" href="$main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="11,124,66,152"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="837,166,807,166,364,149,66,142,65,136,364,144,808,161,843,165"/>
+<area shape="poly" id="edge14_Node000001_Node000010" title=" " alt="" coords="1129,256,1055,280,927,302,808,314,808,309,926,296,1054,274,1123,257"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="850,172,807,166,584,140,365,125,183,118,67,116,65,111,183,113,366,120,584,135,808,161,855,172"/>
 <area shape="rect" id="Node000004" href="$classMrSpawner_1_1PluginManager.html#afec9635fe628ed68847a29b546cd5d36" title="unregisterPlugin removes a plugin from the registry" alt="" coords="608,176,808,221"/>
-<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="837,185,808,191,808,185,843,184"/>
-<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="67,110,58,105,38,103,20,105,11,110,8,116,13,124,8,125,3,116,7,106,19,100,38,98,59,100,72,108"/>
-<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="613,225,543,247,542,242,608,226"/>
-<area shape="poly" id="edge8_Node000004_Node000007" title=" " alt="" coords="590,199,561,201,560,196,595,198"/>
-<area shape="rect" id="Node000006" href="$classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,245,313,290"/>
-<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="343,268,314,270,313,265,348,267"/>
-<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="117,238,112,235,90,216,71,194,47,155,47,150,76,191,94,212,115,231,123,237"/>
-<area shape="rect" id="Node000008" href="$classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="114,176,313,221"/>
-<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="343,199,314,201,313,196,348,198"/>
-<area shape="poly" id="edge11_Node000009_Node000003" title=" " alt="" coords="838,39,513,74,314,98,114,126,67,135,64,130,113,121,313,93,513,68,842,36"/>
-<area shape="poly" id="edge14_Node000010_Node000005" title=" " alt="" coords="590,295,560,291,561,285,596,295"/>
+<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="837,199,808,201,808,196,843,198"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="67,85,58,80,38,78,20,80,11,85,8,90,13,98,8,100,3,91,7,81,19,75,38,73,59,75,72,83"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="644,227,515,286,513,281,638,228"/>
+<area shape="poly" id="edge8_Node000004_Node000007" title=" " alt="" coords="590,211,561,216,560,211,595,210"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532" title="loadPlugins loads all the plugins of a directory" alt="" coords="114,277,313,322"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="343,304,314,305,313,300,348,303"/>
+<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="125,270,112,260,84,228,64,191,43,130,44,125,69,188,89,225,115,256,130,269"/>
+<area shape="rect" id="Node000008" href="$classMrSpawner_1_1PluginManager.html#a4989389763d2346da2cc8abb66e939db" title="~PluginManager shuts the loaded plugins down" alt="" coords="114,201,313,246"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="343,224,314,226,313,221,348,223"/>
+<area shape="poly" id="edge11_Node000009_Node000003" title=" " alt="" coords="838,17,693,11,510,12,411,18,310,30,211,47,114,72,85,85,60,100,56,97,82,80,113,66,210,42,310,24,410,13,509,7,693,6,843,15"/>
+<area shape="poly" id="edge15_Node000010_Node000005" title=" " alt="" coords="590,313,561,314,561,309,595,313"/>
 </map>

@@ -1,0 +1,9 @@
+<map id="MrSpawner::NetworkProtocolManager::registerProtocol" name="MrSpawner::NetworkProtocolManager::registerProtocol">
+<area shape="rect" id="Node000001" title="registerProtocol adds a network protocol to the registry" alt="" coords="5,75,216,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1INetworkProtocolManager.html#af3a8820b00ea9fe9022ab28156b2d888" title="defaultProtocolChanged the default network protocol was changed" alt="" coords="264,5,506,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,71,281,53,277,56,203,77"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1NetworkProtocolManager.html#a4578e48d8ffea082ce2832e2001db7b3" title="protocol returns the registered network protocol" alt="" coords="280,75,490,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="216,94,266,96,261,98,216,100"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1INetworkProtocolManager.html#a5d1235c9f00cb2b33ad487d98b6c8069" title="protocolRegistered a new network protocol was added to the registry" alt="" coords="278,144,492,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="202,117,282,139,276,140,202,123"/>
+</map>

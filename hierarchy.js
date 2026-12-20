@@ -34,7 +34,9 @@ var hierarchy =
       [ "MrSpawner::INetworkProtocol", "classMrSpawner_1_1INetworkProtocol.html", [
         [ "MrSpawner::LlamaCppProtocol", "classMrSpawner_1_1LlamaCppProtocol.html", null ]
       ] ],
-      [ "MrSpawner::INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", null ],
+      [ "MrSpawner::INetworkProtocolManager", "classMrSpawner_1_1INetworkProtocolManager.html", [
+        [ "MrSpawner::NetworkProtocolManager", "classMrSpawner_1_1NetworkProtocolManager.html", null ]
+      ] ],
       [ "MrSpawner::IPlugin", "classMrSpawner_1_1IPlugin.html", [
         [ "MrSpawner::AgentLoopPlugin", "classMrSpawner_1_1AgentLoopPlugin.html", null ],
         [ "MrSpawner::BaseToolsPlugin", "classMrSpawner_1_1BaseToolsPlugin.html", null ],

@@ -1,0 +1,7 @@
+<map id="MrSpawner::NetworkProtocolManager" name="MrSpawner::NetworkProtocolManager">
+<area shape="rect" id="Node000001" title="The NetworkProtocolManager class." alt="" coords="13,486,215,777"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1INetworkProtocolManager.html" title="The INetworkProtocolManager interface." alt="" coords="5,126,222,438"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="114,451,116,487,111,486,113,456"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="82,5,145,78"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="114,90,116,126,111,126,114,95"/>
+</map>

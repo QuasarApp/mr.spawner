@@ -62,6 +62,7 @@ var namespaceMrSpawner =
     [ "McpStdioTransport", "classMrSpawner_1_1McpStdioTransport.html", "classMrSpawner_1_1McpStdioTransport" ],
     [ "McpTool", "classMrSpawner_1_1McpTool.html", "classMrSpawner_1_1McpTool" ],
     [ "McpTransport", "classMrSpawner_1_1McpTransport.html", "classMrSpawner_1_1McpTransport" ],
+    [ "NetworkProtocolManager", "classMrSpawner_1_1NetworkProtocolManager.html", "classMrSpawner_1_1NetworkProtocolManager" ],
     [ "PluginManager", "classMrSpawner_1_1PluginManager.html", "classMrSpawner_1_1PluginManager" ],
     [ "PromptBasedSkillsPlugin", "classMrSpawner_1_1PromptBasedSkillsPlugin.html", "classMrSpawner_1_1PromptBasedSkillsPlugin" ],
     [ "ReadFileTool", "classMrSpawner_1_1ReadFileTool.html", "classMrSpawner_1_1ReadFileTool" ],

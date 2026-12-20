@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.131.d190892</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.142.381ca05</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -140,6 +140,17 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 </div><!-- fragment --><p>To build without the tests module (no Qt required):</p>
 <div class="fragment"><div class="line">cmake -B build -DMRSPAWNER_TESTS=OFF</div>
 <div class="line">cmake --build build</div>
+</div><!-- fragment --><h1>Documentation</h1>
+<p>The documentation directory carries the documentation of the project:</p>
+<ul>
+<li>documentation/usage.md - the usage of the agent with <b>every use case</b> of running it: the command line of the <span class="tt">mrspawner</span> executable, the configuration file, a task with the model server of the agent (the auto mode of the LlamaCpp plugin), a task with an <b>already running llama.cpp service</b> (the manual mode), a task with a model recommendation configuration (the config mode), the skills, the MCP servers, the bounds of a run, the exit codes and the logging;</li>
+<li><a href="documentation/plugins/">documentation/plugins/</a> - the documentation of every plugin of the project (the <span class="tt">agent_loop</span>, the <span class="tt">base_tools</span>, the <span class="tt">prompt_based_skills</span>, the <span class="tt">binary_skills</span>, the <span class="tt">llama_cpp</span> and the <span class="tt">mcp_servers</span> plugins) with every use case of the plugin, every setting of it and the test that verifies it.</li>
+</ul>
+<p>The examples directory carries the example files of the agent (an example skill, an example MCP server configuration and an example llama.cpp model recommendation configuration).</p>
+<p>The documentation is verified by the <span class="tt">documentationTest</span> slot of the test suite: the test checks that every plugin has a documentation file, that every documented setting is a setting the plugin really reads, that every documented command line option is an option the executable really accepts and that every example file of the documentation exists.</p>
+<h1>Smoke test</h1>
+<p>The <span class="tt">scripts/smoke-test.sh</span> script launches the final <span class="tt">mrspawner</span> executable with an actual model and lets the agent perform a very short task with it (the <span class="tt">Agent smoke test</span> workflow runs it on the Linux runner for every pull request and nightly and uploads its log as the artifact of the run):</p>
+<div class="fragment"><div class="line">scripts/smoke-test.sh</div>
 </div><!-- fragment --><h1>Build targets</h1>
 <table class="markdownTable">
 <tr class="markdownTableHead">

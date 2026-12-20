@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.131.d190892</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.142.381ca05</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -168,6 +168,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a6dd606975d23f2808ec1c92d6895b133"><td class="mdescLeft">&#160;</td><td class="mdescRight">setToolApproved grants or revokes the approval of a tool  <br /></td></tr>
 <tr class="memitem:a6f47eb11cb0e2b854e52e4f2e745fa0d" id="r_a6f47eb11cb0e2b854e52e4f2e745fa0d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a6f47eb11cb0e2b854e52e4f2e745fa0d">isToolApproved</a> (const QString &amp;toolName) const override</td></tr>
 <tr class="memdesc:a6f47eb11cb0e2b854e52e4f2e745fa0d"><td class="mdescLeft">&#160;</td><td class="mdescRight">isToolApproved the approval state of a tool  <br /></td></tr>
+<tr class="memitem:a0b7c92715f2102bcfab8d1a702c11829" id="r_a0b7c92715f2102bcfab8d1a702c11829"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a0b7c92715f2102bcfab8d1a702c11829">setYoloMode</a> (bool yoloMode) override</td></tr>
+<tr class="memdesc:a0b7c92715f2102bcfab8d1a702c11829"><td class="mdescLeft">&#160;</td><td class="mdescRight">setYoloMode enables or disables the yolo mode of the agent  <br /></td></tr>
+<tr class="memitem:ac5d881ba04cbe83dde0f4fd44fc05c80" id="r_ac5d881ba04cbe83dde0f4fd44fc05c80"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ac5d881ba04cbe83dde0f4fd44fc05c80">isYoloMode</a> () const override</td></tr>
+<tr class="memdesc:ac5d881ba04cbe83dde0f4fd44fc05c80"><td class="mdescLeft">&#160;</td><td class="mdescRight">isYoloMode the yolo mode state of the agent  <br /></td></tr>
 <tr class="memitem:ac3c54a92517d68c894b99516cf627eaf" id="r_ac3c54a92517d68c894b99516cf627eaf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ac3c54a92517d68c894b99516cf627eaf">setProtocol</a> (<a class="el" href="classMrSpawner_1_1INetworkProtocol.html">INetworkProtocol</a> *protocol) override</td></tr>
 <tr class="memdesc:ac3c54a92517d68c894b99516cf627eaf"><td class="mdescLeft">&#160;</td><td class="mdescRight">setProtocol connects the network protocol to the agent  <br /></td></tr>
 <tr class="memitem:ae36d14a60603953324d469b8306e4dba" id="r_ae36d14a60603953324d469b8306e4dba"><td class="memItemLeft"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html">INetworkProtocol</a> *&#160;</td><td class="memItemRight"><a class="el" href="#ae36d14a60603953324d469b8306e4dba">protocol</a> () const override</td></tr>
@@ -207,6 +211,8 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memdesc:ab3c60e118bad5d65130af2f9db604810 signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">stateChanged the state of the agent loop changed  <br /></td></tr>
 <tr class="memitem:a99d51b80cffdbada54067658f3622d72 signals_classMrSpawner_1_1IAgent" id="r_a99d51b80cffdbada54067658f3622d72"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#a99d51b80cffdbada54067658f3622d72">decisionMade</a> (const QString &amp;decision)</td></tr>
 <tr class="memdesc:a99d51b80cffdbada54067658f3622d72 signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">decisionMade the AI model answered a decision step  <br /></td></tr>
+<tr class="memitem:a6930237b606a0138ef0cbfb132209d8b signals_classMrSpawner_1_1IAgent" id="r_a6930237b606a0138ef0cbfb132209d8b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#a6930237b606a0138ef0cbfb132209d8b">observationMade</a> (const QString &amp;toolName, const <a class="el" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result)</td></tr>
+<tr class="memdesc:a6930237b606a0138ef0cbfb132209d8b signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">observationMade the agent appended the result of a tool call to the context of the run as the observation of the next decision step  <br /></td></tr>
 <tr class="memitem:af2eefda5037125cbfcb09d4489d9772a signals_classMrSpawner_1_1IAgent" id="r_af2eefda5037125cbfcb09d4489d9772a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#af2eefda5037125cbfcb09d4489d9772a">approvalRequested</a> (const QString &amp;toolName)</td></tr>
 <tr class="memdesc:af2eefda5037125cbfcb09d4489d9772a signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">approvalRequested the agent needs the approval of a tool  <br /></td></tr>
 <tr class="memitem:a112083a232a0c3d38cd5e8f8f12cecb8 signals_classMrSpawner_1_1IAgent" id="r_a112083a232a0c3d38cd5e8f8f12cecb8"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#a112083a232a0c3d38cd5e8f8f12cecb8">response</a> (const QString &amp;chunk)</td></tr>
@@ -230,11 +236,11 @@ Additional Inherited Members</h2></td></tr>
 <li>cancellation: <a class="el" href="#a19511205503e25d200bec264b522bb55" title="cancel stops a RUNNING agent loop. The method aborts the in-flight model query and tool call and the ...">cancel()</a> aborts the in-flight model query (the protocol of the running query) and tool call, the loop ends with the Cancelled state; a cancel that arrives when no loop runs is ignored, so it never cancels a later run,</li>
 <li>retries: a failed model query is retried up to <a class="el" href="#a3cf1b9b083d9a398da87e444dbc706b4" title="maxRetries the retry limit of a failed model call">maxRetries()</a> times,</li>
 <li>error recovery: a failed tool call (including an unknown tool), a rejected tool call (a tool that needs the approval of the user) and a malformed tool call decision are reported to the model as the observation, so the model can self-correct in the next decision step,</li>
-<li>tool approval: a tool that reports <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> runs only with the approval of the user (setToolApproved, the approvalRequested signal asks for it), the destructive tools of the project and the tools of the servers that need the approval never run without it,</li>
+<li>tool approval: a tool that reports <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> runs only with the approval of the user (setToolApproved, the approvalRequested signal asks for it), the destructive tools of the project and the tools of the servers that need the approval never run without it; the agent runs in the yolo mode by default (setYoloMode): in the yolo mode such a tool runs without asking the user, with the yolo mode disabled the approvalRequested signal asks the host for the consent of the user before the tool runs,</li>
 <li>iteration limit: the loop runs until the task is done - the default limit is unlimited (DefaultMaxIterations) and the loop stops with the Failed state only when the caller set a concrete limit (setMaxIterations) and the model does not complete the task within those steps, or when the model answers with a malformed tool call in every step (MaxInvalidDecisions). </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00068">68</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00071">71</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5358ff2624f79d7a07c660d783b680d6" name="a5358ff2624f79d7a07c660d783b680d6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5358ff2624f79d7a07c660d783b680d6">&#9670;&#160;</a></span>Agent()</h2>
@@ -309,7 +315,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ad6bd675047ff6a529727ed6d9c971d1b">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00294">294</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00317">317</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 
 </div>
 </div>
@@ -351,6 +357,38 @@ Here is the call graph for this function:</div>
 
 </div>
 </div>
+<a id="ac5d881ba04cbe83dde0f4fd44fc05c80" name="ac5d881ba04cbe83dde0f4fd44fc05c80"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac5d881ba04cbe83dde0f4fd44fc05c80">&#9670;&#160;</a></span>isYoloMode()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool MrSpawner::Agent::isYoloMode </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>isYoloMode the yolo mode state of the agent </p>
+<dl class="section return"><dt>Returns</dt><dd>true when the yolo mode is enabled (the default of a new agent), false when the agent asks for the approval of the tools that report <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> </dd></dl>
+
+<p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ab8302101bf21d154298fd02b9e5d0613">MrSpawner::IAgent</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00057">57</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+
+</div>
+</div>
 <a id="ad83abed261eb8170e33547c37921956d" name="ad83abed261eb8170e33547c37921956d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad83abed261eb8170e33547c37921956d">&#9670;&#160;</a></span>maxIterations()</h2>
 
@@ -379,7 +417,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ab6df45e5b66da66542382d12f126054a">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00073">73</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00081">81</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -421,7 +459,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#a35f4079411b3b2425422fc53465d2a53">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00081">81</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00089">89</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -463,7 +501,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ac879923f395432b0e6a429af9c84bf62">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00099">99</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00107">107</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 
 </div>
 </div>
@@ -495,7 +533,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ae292353b8af30619e054ba8ae0230c2c">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00095">95</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00103">103</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 
 </div>
 </div>
@@ -527,7 +565,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#aa037af7c049acb2ea48b4619ea1ebddd">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00057">57</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00065">65</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -569,7 +607,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#aeea83a1fd789591cebf64dcbd6fbe6a8">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00065">65</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00073">73</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -616,7 +654,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#abe228ff2b2e9327f1f6f8a008f7150b0">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00069">69</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00077">77</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -663,7 +701,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#a63564d9a1526841a2019943ba5ae4128">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00077">77</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00085">85</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -710,7 +748,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ab2a991b44261e36a70f76ee4aae0bcb8">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00053">53</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00061">61</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -757,7 +795,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#aaf7b2414caeabc83fad01fd14b9d200b">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00061">61</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00069">69</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -804,7 +842,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#a6b9cec9229f9763f69969eb57fb77455">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00085">85</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00093">93</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -908,6 +946,45 @@ Here is the call graph for this function:</div>
 
 </div>
 </div>
+<a id="a0b7c92715f2102bcfab8d1a702c11829" name="a0b7c92715f2102bcfab8d1a702c11829"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b7c92715f2102bcfab8d1a702c11829">&#9670;&#160;</a></span>setYoloMode()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::Agent::setYoloMode </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>yoloMode</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>setYoloMode enables or disables the yolo mode of the agent </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">yoloMode</td><td>true enables the yolo mode, false disables it</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The yolo mode is the approval policy of the tools that report <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> (the destructive tools of the project and the tools of the MCP servers that need the approval): in the yolo mode the agent runs such a tool without asking the user (the tool call is executed directly), with the yolo mode disabled the agent emits the approvalRequested signal before the tool call step and the tool runs only when the connected slot grants the approval with <a class="el" href="#a6dd606975d23f2808ec1c92d6895b133" title="setToolApproved grants or revokes the approval of a tool">setToolApproved()</a> (without the approval the tool call is rejected).</p>
+<p>The yolo mode is enabled by default: the agent works on the task without waiting for an approval that may never come. </p>
+
+<p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#a658dfedbc74db49c7e9142172e3dffde">MrSpawner::IAgent</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00053">53</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+
+</div>
+</div>
 <a id="a2b00a66a4c250dc06b4246e309a2be08" name="a2b00a66a4c250dc06b4246e309a2be08"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2b00a66a4c250dc06b4246e309a2be08">&#9670;&#160;</a></span>start()</h2>
 
@@ -942,7 +1019,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#afc88f46e65867e75e210b3b9ba6894ea">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00103">103</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00111">111</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1018,7 +1095,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#a5d193e8cba0164b6d6f93f59ef284dde">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00091">91</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00099">99</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1140,7 +1217,7 @@ Here is the caller graph for this function:</div>
 <p>DefaultMaxIterations the default iteration limit of the agent loop: unlimited. </p>
 <p>The agent works on the task until the task is completed, failed or cancelled; <a class="el" href="#a1e2688e4cff6bb1ca8dd3f4350e5c3e0" title="setMaxIterations sets the iteration limit of the agent loop">setMaxIterations()</a> sets a concrete limit for the callers that need one. </p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00079">79</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00082">82</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 
 </div>
 </div>

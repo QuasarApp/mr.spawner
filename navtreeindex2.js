@@ -1,5 +1,15 @@
 var NAVTREEINDEX2 =
 {
+"classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6":[2,0,0,18,4],
+"classMrSpawner_1_1INetworkProtocol.html#aa20c043b268e4b5e4346bdc3fb096e59":[1,0,0,19,8],
+"classMrSpawner_1_1INetworkProtocol.html#aa20c043b268e4b5e4346bdc3fb096e59":[2,0,0,18,8],
+"classMrSpawner_1_1INetworkProtocol.html#aa98035518ae9ef503b3d908510ab1fab":[1,0,0,19,6],
+"classMrSpawner_1_1INetworkProtocol.html#aa98035518ae9ef503b3d908510ab1fab":[2,0,0,18,6],
+"classMrSpawner_1_1INetworkProtocol.html#ab45b911300616bd5142cedae51f4a894":[1,0,0,19,11],
+"classMrSpawner_1_1INetworkProtocol.html#ab45b911300616bd5142cedae51f4a894":[2,0,0,18,11],
+"classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea":[1,0,0,19,18],
+"classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea":[2,0,0,18,18],
+"classMrSpawner_1_1INetworkProtocol.html#ab88f5a57ef7cab8bee6bd2a68972ec68":[1,0,0,19,5],
 "classMrSpawner_1_1INetworkProtocol.html#ab88f5a57ef7cab8bee6bd2a68972ec68":[2,0,0,18,5],
 "classMrSpawner_1_1INetworkProtocol.html#aedc7caf22751932a8e66dca60b2272e0":[1,0,0,19,1],
 "classMrSpawner_1_1INetworkProtocol.html#aedc7caf22751932a8e66dca60b2272e0":[2,0,0,18,1],
@@ -239,15 +249,5 @@ var NAVTREEINDEX2 =
 "classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f":[2,0,0,29,4],
 "classMrSpawner_1_1LlamaCppPlugin.html#afa90c5d6d9a5a15ea4a3c68e0142484f":[1,0,0,30,1],
 "classMrSpawner_1_1LlamaCppPlugin.html#afa90c5d6d9a5a15ea4a3c68e0142484f":[2,0,0,29,1],
-"classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9":[1,0,0,30,5],
-"classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9":[2,0,0,29,5],
-"classMrSpawner_1_1LlamaCppProtocol.html":[1,0,0,31],
-"classMrSpawner_1_1LlamaCppProtocol.html":[2,0,0,30],
-"classMrSpawner_1_1LlamaCppProtocol.html#a08a7d038c5ffb403178ca0d8315bc46f":[1,0,0,31,13],
-"classMrSpawner_1_1LlamaCppProtocol.html#a08a7d038c5ffb403178ca0d8315bc46f":[2,0,0,30,13],
-"classMrSpawner_1_1LlamaCppProtocol.html#a0faf663f22de4c457bfa6349bdf0dfbc":[1,0,0,31,12],
-"classMrSpawner_1_1LlamaCppProtocol.html#a0faf663f22de4c457bfa6349bdf0dfbc":[2,0,0,30,12],
-"classMrSpawner_1_1LlamaCppProtocol.html#a1dd1c292faedbba34b57cb88c894cd32":[1,0,0,31,1],
-"classMrSpawner_1_1LlamaCppProtocol.html#a1dd1c292faedbba34b57cb88c894cd32":[2,0,0,30,1],
-"classMrSpawner_1_1LlamaCppProtocol.html#a225baa38b41be30531e763d0f9948640":[1,0,0,31,10]
+"classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9":[1,0,0,30,5]
 };

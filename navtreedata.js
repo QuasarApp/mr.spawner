@@ -60,13 +60,13 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "ContextMessage_8h.html",
-"classMrSpawner_1_1ContextStorage.html#a306c9968b1df2e37238dd3a7252d7184",
-"classMrSpawner_1_1INetworkProtocol.html#ab88f5a57ef7cab8bee6bd2a68972ec68",
-"classMrSpawner_1_1LlamaCppProtocol.html#a225baa38b41be30531e763d0f9948640",
-"classMrSpawner_1_1McpGatewayTool.html#aa03e44e35e6a43144fd57c4b2be29a3b",
-"classMrSpawner_1_1PromptBasedSkillsPlugin.html#a0cd570b8c38648ec56d49dc6db84e9dc",
-"globals_defs.html",
-"structMrSpawner_1_1McpServerConfig_1_1Server.html#ac071d737d646e7e65c9dd622dacf527d"
+"classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d",
+"classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6",
+"classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9",
+"classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d",
+"classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a",
+"functions_func_l.html",
+"structMrSpawner_1_1LlamaService_1_1Config.html#af159b4324c27907b49ece5f74f4a0eb1"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

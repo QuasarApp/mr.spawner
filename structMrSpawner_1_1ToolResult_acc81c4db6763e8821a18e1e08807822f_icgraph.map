@@ -1,5 +1,8 @@
 <map id="MrSpawner::ToolResult::isSuccessful" name="MrSpawner::ToolResult::isSuccessful">
-<area shape="rect" id="Node000001" title="isSuccessful true if the tool run ended with the Success status" alt="" coords="298,5,467,50"/>
+<area shape="rect" id="Node000001" title="isSuccessful true if the tool run ended with the Success status" alt="" coords="298,48,467,93"/>
 <area shape="rect" id="Node000002" href="$classMrSpawner_1_1McpServerConnection.html#a602c5053162fb321244c3cfc28267597" title="disconnect disconnects from the MCP server" alt="" coords="5,5,250,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="279,28,250,30,250,25,285,28"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="279,54,250,51,250,46,285,53"/>
+<area shape="rect" id="Node000003" href="$main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="100,98,155,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="285,86,155,110,154,105,280,87"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="167,95,173,89,169,83,154,78,128,76,97,79,84,85,85,92,102,104,97,104,80,95,79,83,96,74,127,71,155,73,172,79,178,89,170,100"/>
 </map>
