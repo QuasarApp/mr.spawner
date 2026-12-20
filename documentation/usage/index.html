@@ -1,0 +1,1566 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The documentation of the Mr.Spawner agent: the usage of the agent with every use case of running it, the documentation of every plugin of the project, the example files and the Doxygen API reference of the project.">
+      
+      
+      
+        <link rel="canonical" href="https://quasarapp.github.io/mr.spawner/documentation/usage/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../plugins/agent_loop/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Usage - Mr.Spawner</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../site/assets/mrspawner.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-usage-of-the-mrspawner-agent" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Mr.Spawner" class="md-header__button md-logo" aria-label="Mr.Spawner" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Mr.Spawner
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Usage
+            
+          </span>
+        </div>
+      </div>
+    </div><div class="md-header__actions" data-md-component="header-actions">
+      <a class="md-button md-button--primary mrspawner-header-button"
+         href="https://github.com/QuasarApp/mr.spawner/releases/latest"
+         title="Download the latest release of Mr.Spawner">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 20h14v-2H5m14-9h-4V3H9v6H5l7 7z"/></svg>
+        <span class="mrspawner-header-button__label">Download</span>
+      </a>
+      <a class="md-button mrspawner-header-button"
+         href="../../api/index.html"
+         title="Read the Doxygen API reference of Mr.Spawner">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7 7H5a2 2 0 0 0-2 2v8h2v-4h2v4h2V9a2 2 0 0 0-2-2m0 4H5V9h2m7-2h-4v10h2v-4h2a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2m0 4h-2V9h2m6 0v6h1v2h-4v-2h1V9h-1V7h4v2Z"/></svg>
+        <span class="mrspawner-header-button__label">Read API</span>
+      </a>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/QuasarApp/mr.spawner" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    QuasarApp/mr.spawner
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Usage
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../plugins/agent_loop/" class="md-tabs__link">
+          
+  
+  
+  Plugins
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Mr.Spawner" class="md-nav__button md-logo" aria-label="Mr.Spawner" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Mr.Spawner
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/QuasarApp/mr.spawner" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    QuasarApp/mr.spawner
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-build-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Build the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-the-command-line-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The command line of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-start-up-report-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The start up report of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-use-case-a-task-with-the-model-server-of-the-agent-the-auto-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Use case: a task with the model server of the agent (the auto mode)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-use-case-a-task-with-an-already-running-llamacpp-service-the-manual-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Use case: a task with an already running llama.cpp service (the manual mode)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-use-case-a-task-with-a-model-recommendation-configuration-the-config-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Use case: a task with a model recommendation configuration (the config mode)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-use-case-give-the-agent-skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Use case: give the agent skills
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-use-case-connect-mcp-servers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Use case: connect MCP servers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-use-case-bound-the-run-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Use case: bound the run of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-the-exit-codes-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. The exit codes of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-the-log-of-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. The log of the run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-the-smoke-test-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. The smoke test of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plugins
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/agent_loop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent loop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/base_tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Base tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/binary_skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Binary skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/llama_cpp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Llama.cpp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/mcp_servers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP servers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/prompt_based_skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt based skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/skills/code_style/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The code style skill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-build-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Build the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-the-command-line-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The command line of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-start-up-report-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The start up report of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-use-case-a-task-with-the-model-server-of-the-agent-the-auto-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Use case: a task with the model server of the agent (the auto mode)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-use-case-a-task-with-an-already-running-llamacpp-service-the-manual-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Use case: a task with an already running llama.cpp service (the manual mode)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-use-case-a-task-with-a-model-recommendation-configuration-the-config-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Use case: a task with a model recommendation configuration (the config mode)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-use-case-give-the-agent-skills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Use case: give the agent skills
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-use-case-connect-mcp-servers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Use case: connect MCP servers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-use-case-bound-the-run-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Use case: bound the run of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-the-exit-codes-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. The exit codes of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-the-log-of-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. The log of the run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-the-smoke-test-of-the-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. The smoke test of the agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="the-usage-of-the-mrspawner-agent">The usage of the Mr.Spawner agent<a class="headerlink" href="#the-usage-of-the-mrspawner-agent" title="Permanent link">&para;</a></h1>
+<p>Every use case of running the Mr.Spawner agent: the build of the project, the
+command line of the <code>mrspawner</code> executable, the configuration file and the use
+cases of the agent - a task with the model server of the agent, a task with an
+<strong>already running llama.cpp service</strong>, a task with a model recommendation
+configuration, the skills, the MCP servers, the bounds of a run, the exit codes
+and the logging.</p>
+<p>The documentation of every plugin of the project (with every use case of the
+plugin) is in the <a href="../plugins/">plugins</a> directory; the example files of the agent
+are in the <a href="../../examples/">examples</a> directory.</p>
+<h2 id="1-build-the-agent">1. Build the agent<a class="headerlink" href="#1-build-the-agent" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>submodule<span class="w"> </span>update<span class="w"> </span>--init<span class="w"> </span>--recursive
+cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_PREFIX_PATH<span class="o">=</span>&lt;path-to-Qt6&gt;<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Release
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--config<span class="w"> </span>Release
+</code></pre></div>
+<p>The build produces the agent executable in <code>build/src/mrspawner/mrspawner</code>
+(<code>mrspawner.exe</code> on Windows) and the plugin libraries of the agent in
+<code>build/plugins/</code>. The executable loads the plugins of the <code>plugins</code> directory
+next to it, so run it from the build directory (or copy the executable and the
+<code>plugins</code> directory together, like the distribution packages of the <code>deploy</code>
+target do).</p>
+<h2 id="2-the-command-line-of-the-agent">2. The command line of the agent<a class="headerlink" href="#2-the-command-line-of-the-agent" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>mrspawner [options]
+
+  -agent &lt;name&gt;          the agent that must be run (the name of the plugin
+                         that provides the agent, e.g. agent_loop)
+  -task &lt;text&gt;           the task the agent works on
+  -m, -model &lt;name&gt;      the AI model the agent uses (the path of the .gguf
+                         model file of the llama.cpp protocol)
+  -maxIterations &lt;count&gt; the maximum number of the decision steps of one task
+                         run (below 1: the unlimited default of the agent)
+  -skillsPath &lt;path&gt;     the directory with the additional agent skills
+  -mcpServersPath &lt;path&gt; the MCP server configuration of the McpServers plugin
+  -host &lt;address&gt;        the address of an already running model service (a
+                         host or an http(s) URL): the agent connects to that
+                         service (the manual mode of the LlamaCpp plugin,
+                         the use case of section 5)
+  -port &lt;port&gt;           the port of the model service of the -host option
+  -token &lt;token&gt;         the API token of an already running model service
+                         (the -host option): the agent sends it to the
+                         service as the Bearer authentication token of the
+                         model queries (a service that protects its endpoint
+                         with an API key)
+  -yolo &lt;bool&gt;           the yolo mode of the agent as ONE bool state
+                         (enabled/disabled, the default of every run is
+                         enabled): with the enabled state the tools that
+                         require the approval of the user run without
+                         asking, with the disabled state the agent asks on
+                         the console (Allow the tool call? [y/N]) before
+                         it runs such a tool
+  -h, -help              the help message
+  -verbose &lt;level&gt;       the verbose level of the debug log of the run
+  -fileLog &lt;path&gt;        the path of the log file of the run
+</code></pre></div>
+<p>The QuasarApp library adds the two base options of every console application of
+the project: <code>-verbose &lt;level&gt;</code> (the debug log) and <code>-fileLog &lt;path&gt;</code> (the log
+file of the run).</p>
+<p>Every option can also be set in the configuration file of the application
+(<code>~/.config/QuasarApp/MrSpawner.ini</code> on Linux, the <code>[General]</code> section), with
+the priority: <strong>command line &gt; configuration file &gt; default value</strong>.</p>
+<p>The <code>-yolo</code> option carries the <strong>yolo mode</strong> of the agent as ONE bool state
+(enabled/disabled) - the approval policy of the tools that require the
+approval of the user (the destructive tools of the project - <code>write_file</code>,
+<code>edit_file</code>, <code>delete_file</code>, <code>run_command</code> - and the tools of the MCP servers
+that report <code>requiresApproval</code>):</p>
+<ul>
+<li>the option takes the bool state of the mode: <code>true</code>/<code>false</code>, <code>1</code>/<code>0</code>,
+  <code>yes</code>/<code>no</code>, <code>on</code>/<code>off</code> or <code>enabled</code>/<code>disabled</code> (case-insensitive), as in
+  <code>mrspawner -agent agent_loop -task "..." -yolo false</code>; a value that is not
+  a bool state aborts the run with an error (the exit code 1);</li>
+<li><strong>the yolo mode is enabled by default</strong>: with the enabled state (the
+  default of every run) such a tool runs without asking the user, the agent
+  works on the task without waiting for an approval that may never come;</li>
+<li>with the <strong>disabled state</strong> the agent asks on the console
+  (<code>Allow the tool call? [y/N]</code>, carrying the name, the description and the
+  parameters of the call) before it runs such a tool - an answer of <code>y</code>/<code>yes</code>
+  runs the tool, every other answer (and a closed input) rejects the tool call
+  and the rejection is reported to the model as the observation;</li>
+<li>the mode can also be set in the configuration file (the <code>yolo</code> setting with
+  the same bool state), the command line option overrides the configuration
+  file (command line &gt; configuration file &gt; default).</li>
+</ul>
+<p>The command line is validated before the configuration is parsed: an unknown
+option aborts the run with an error that lists the unknown options and the
+help hint (the exit code 1, the agent is not started) - a valid option of the
+command line is never silently dropped together with an unknown one.</p>
+<p>The <code>-host</code>, <code>-port</code>, <code>-token</code> and <code>-m</code> options take the address, the API
+token and the model of an <strong>already running</strong> model service (the manual mode
+use case of section 5): they are the flags the user knows from the
+<code>llama-server</code> program of llama.cpp, but here they are options of the
+<code>mrspawner</code> agent - the agent does not run the <code>llama-server</code> program, it
+connects to the service that the user started. The <code>-token</code> option takes the
+API token of a service that protects its endpoint with an API key (a
+<code>llama-server</code> started with an API key): the agent sends it to the service
+as the Bearer authentication token of its model queries. Every other flag of
+the <code>llama-server</code> program is NOT an option of the agent, and the rest of
+the configuration of the plugin (the token bound of the answers, ...) is
+available with the <code>llamaCpp*</code> settings of the configuration file
+(<a href="../plugins/llama_cpp/">plugins/llama_cpp.md</a>).</p>
+<h2 id="3-the-start-up-report-of-the-agent">3. The start up report of the agent<a class="headerlink" href="#3-the-start-up-report-of-the-agent" title="Permanent link">&para;</a></h2>
+<p>The agent lists the registries it loaded at the start up - one entry per line:</p>
+<div class="highlight"><pre><span></span><code>[Info] The plugin manager loaded 6 plugin(s):
+[Info]     - agent_loop
+[Info]     - base_tools
+...
+[Info] The tool manager registered 13 tool(s):
+[Info]     - read_file
+...
+[Info] The protocol manager registered 1 protocol(s):
+[Info]     - llama_cpp
+[Info] The plugin manager provides 1 agent(s):
+[Info]     - agent_loop
+</code></pre></div>
+<h2 id="4-use-case-a-task-with-the-model-server-of-the-agent-the-auto-mode">4. Use case: a task with the model server of the agent (the auto mode)<a class="headerlink" href="#4-use-case-a-task-with-the-model-server-of-the-agent-the-auto-mode" title="Permanent link">&para;</a></h2>
+<p>The agent needs a model connection. The LlamaCpp plugin provides the
+<code>llama_cpp</code> protocol, which installs the llama.cpp runtime and starts the local
+model server with the model of the <code>-model</code> option (its <strong>auto</strong> mode, the
+default mode of the plugin):</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. Get a model of the Hugging Face (an instruction tuned GGUF model).</span>
+curl<span class="w"> </span>-L<span class="w"> </span>-o<span class="w"> </span>qwen2.5-1.5b-instruct-q4_k_m.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+
+<span class="c1"># 2. Run the agent with the model and a short task.</span>
+<span class="nb">cd</span><span class="w"> </span>build
+./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-model<span class="w"> </span>../qwen2.5-1.5b-instruct-q4_k_m.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"What is 2 + 2? Answer with the number only."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-maxIterations<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
+<p>The agent starts the model server, drives the state -&gt; decision -&gt; tool call
+-&gt; observation cycle with the model and prints the decisions and the answer of
+the agent:</p>
+<div class="highlight"><pre><span></span><code>[Info] The agent_loop agent runs the task with the ... model: What is 2 + 2? ...
+[Info] The decision of the agent: 4
+[Info] The agent_loop agent completed the task.
+[Info] The answer of the agent: 4
+</code></pre></div>
+<p>The model query runs through the OpenAI compatible <code>/v1/chat/completions</code>
+endpoint of the llama.cpp server, so the server applies the chat template of the
+model to the prompt: an instruction tuned model answers the task instead of
+continuing the document of the agent prompt.</p>
+<p>Every setting of the plugin (the install directory of the runtime, the port of
+the managed server, the backend of the release archive, ...) is documented in
+<a href="../plugins/llama_cpp/">plugins/llama_cpp.md</a>.</p>
+<h2 id="5-use-case-a-task-with-an-already-running-llamacpp-service-the-manual-mode">5. Use case: a task with an already running llama.cpp service (the manual mode)<a class="headerlink" href="#5-use-case-a-task-with-an-already-running-llamacpp-service-the-manual-mode" title="Permanent link">&para;</a></h2>
+<p>The agent does not have to install and start the model server itself: an
+<strong>already running llama.cpp service</strong> (or any other OpenAI compatible model
+server) is used with the <strong>manual</strong> mode of the plugin. The agent takes the
+address of the service with its own <code>-host</code> and <code>-port</code> options (and the model
+of it with <code>-m</code>): in this mode the plugin installs nothing, starts nothing and
+stops nothing - it health checks the service of the user and queries it:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. Start the model server yourself (the llama.cpp server of the user; the</span>
+<span class="c1">#    --host, --port and -m flags of this line are the flags of the</span>
+<span class="c1">#    llama-server program, not options of the agent).</span>
+llama-server<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>-m<span class="w"> </span>qwen2.5-1.5b-instruct-q4_k_m.gguf
+
+<span class="c1"># 2. Run the agent with the running service: the -host and -port options of</span>
+<span class="c1">#    the agent take the address of that service, the -m option the model of it.</span>
+./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>-port<span class="w"> </span><span class="m">8080</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-m<span class="w"> </span>qwen2.5-1.5b-instruct-q4_k_m.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"What is 2 + 2? Answer with the number only."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-maxIterations<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
+<p>The <code>-host</code> option takes a host or an http(s) URL (<code>-host http://127.0.0.1</code>
+works as well), the <code>-port</code> option the port of the service (without it the
+address carries its own port; a port without a host is the service of the
+local host). The command line options of the manual mode are transient: they
+are not written into the configuration file of the user, the next run without
+the <code>-host</code> option runs in the default mode of the plugin again.</p>
+<p>The distribution packages of the agent (the AppImage, the zip, the deb and
+the installers of the <code>deploy</code> target) carry the LlamaCpp plugin, so this
+use case works with the downloaded package as well:</p>
+<div class="highlight"><pre><span></span><code>./mrspawner_&lt;version&gt;_Linux_x86_64.AppImage<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>-port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>-m<span class="w"> </span>&lt;model&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"What is 2 + 2? Answer with the number only."</span>
+</code></pre></div>
+<p>The same configuration can be saved in the configuration file of the
+application instead of the command line (the <code>[General]</code> section):</p>
+<div class="highlight"><pre><span></span><code><span class="c1">#    ~/.config/QuasarApp/MrSpawner.ini</span>
+<span class="k">[General]</span>
+<span class="na">llamaCppMode</span><span class="o">=</span><span class="s">manual</span>
+<span class="na">llamaCppUrl</span><span class="o">=</span><span class="s">http://127.0.0.1:8080</span>
+<span class="na">llamaCppMaxTokens</span><span class="o">=</span><span class="s">512</span>
+</code></pre></div>
+<p>The model of the running service can be selected with the <code>-m</code>/<code>-model</code> option
+of the agent, and a service that protects its endpoint with an API key (a
+<code>llama-server</code> started with an API key) is used with the <code>-token</code> option of
+the agent: the plugin sends the token as the <code>Authorization: Bearer</code> header
+of the model queries. A protected service answers the model queries of an
+agent without a token with the HTTP 401 status, and the agent reports that
+the service requires an API token and that no token is configured:</p>
+<div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>-port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>-token<span class="w"> </span>&lt;the<span class="w"> </span>API<span class="w"> </span>token<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>service&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-m<span class="w"> </span>qwen2.5-1.5b-instruct-q4_k_m.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"What is 2 + 2? Answer with the number only."</span>
+</code></pre></div>
+<p>The same configuration can be saved in the configuration file of the
+application instead of the command line (the <code>[General]</code> section):</p>
+<div class="highlight"><pre><span></span><code><span class="k">[General]</span>
+<span class="na">llamaCppMode</span><span class="o">=</span><span class="s">manual</span>
+<span class="na">llamaCppUrl</span><span class="o">=</span><span class="s">https://my-model-server.example.com</span>
+<span class="na">llamaCppToken</span><span class="o">=</span><span class="s">&lt;the API token of the service&gt;</span>
+</code></pre></div>
+<p>The model query of the agent carries the identifier of the model of the run in
+the <code>model</code> field of the OpenAI compatible chat request: the model of the <code>-m</code>
+option (or of the <code>llamaCppModel</code> setting) when the agent selected one,
+otherwise the model the service itself serves - resolved with one
+<code>GET /v1/models</code> probe of the plugin, so a service that requires the field of
+the OpenAI compatible contract answers the query as well. A service that
+provides no model list answers the query without the field.</p>
+<p>When the service rejects the model query, the agent reports the reason of the
+service instead of the transport error of the network stack: the service
+answers its reason in the <code>error</code> object of its answer body
+(<code>{"error":{"message":"...","type":"..."}}</code> of the llama.cpp server), and the
+plugin reports it with the HTTP status of the answer:</p>
+<div class="highlight"><pre><span></span><code>[Error] The agent_loop agent did not complete the task (Failed state): The model
+query failed after 4 attempt(s): The llama.cpp service rejected the model query
+(HTTP 400): request (60030 tokens) exceeds the available context size (32768
+tokens), try increasing it
+</code></pre></div>
+<p>The disconnect of the manual mode leaves the external service untouched: the
+plugin stops only the server it started itself (the auto mode and the config
+mode without the <code>url</code> field of the recommendation configuration).</p>
+<p>This use case is verified by the <code>llamaCppTest</code> slot of the test suite
+(<code>manualModeAgainstFakeService()</code>: the plugin connects to the fake service of
+the test, queries its <code>/v1/chat/completions</code> endpoint and leaves the external
+service untouched at the disconnect;
+<code>chatRequestCarriesTheModelOfTheService()</code>: the chat request carries the model
+of the service and the model of the agent wins over it;
+<code>rejectedQueryReportsTheReasonOfTheService()</code>: the error of a rejected query
+carries the reason of the service) and by the <code>documentationTest</code> slot
+(<code>documentedManualModeUseCase()</code>: the configuration of this use case is applied
+to the plugin and the plugin resolves it to the manual mode with the documented
+URL).</p>
+<h2 id="6-use-case-a-task-with-a-model-recommendation-configuration-the-config-mode">6. Use case: a task with a model recommendation configuration (the config mode)<a class="headerlink" href="#6-use-case-a-task-with-a-model-recommendation-configuration-the-config-mode" title="Permanent link">&para;</a></h2>
+<p>The <strong>config</strong> mode of the plugin starts the model server from a model
+recommendation configuration file: the file carries the model, the backend
+(cpu, gpu, cuda, vulkan, metal or auto) and the extra arguments of the
+llama-server:</p>
+<div class="highlight"><pre><span></span><code><span class="k">[General]</span>
+<span class="na">llamaCppMode</span><span class="o">=</span><span class="s">config</span>
+<span class="na">llamaCppConfigPath</span><span class="o">=</span><span class="s">/path/to/my-model.json</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Qwen 2.5 1.5B instruct (CPU)"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"backend"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cpu"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="mi">9931</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"--ctx-size"</span><span class="p">,</span><span class="w"> </span><span class="s2">"4096"</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><a href="../../examples/llama-cpp-model.json">../examples/llama-cpp-model.json</a> is the
+example recommendation configuration of this use case. A recommendation
+configuration with a <code>url</code> field connects to the service of that URL instead of
+launching a server (the config mode with an external service).</p>
+<h2 id="7-use-case-give-the-agent-skills">7. Use case: give the agent skills<a class="headerlink" href="#7-use-case-give-the-agent-skills" title="Permanent link">&para;</a></h2>
+<p>A skill is an instruction the agent loads with its prompt.</p>
+<ul>
+<li>The <strong>PromptBasedSkills</strong> plugin reads the <code>*.md</code> files of the skills
+  directories: the directory of the <code>-skillsPath</code> option, the <code>skills</code> directory
+  next to the executable and <code>~/.agents/skills</code>.</li>
+<li>The <strong>BinarySkills</strong> plugin reads the skill DIRECTORIES (a <code>SKILL.md</code> document
+  with the executables of the skill) from the <code>-skillsPath</code> directory and from
+  <code>~/.agents/skills</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span>-model<span class="w"> </span>&lt;model&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"Review the code style of the project."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-skillsPath<span class="w"> </span>../examples/skills
+</code></pre></div>
+<p><a href="../../examples/skills/code_style/">../examples/skills/code_style.md</a> is the
+example skill of this use case.</p>
+<h2 id="8-use-case-connect-mcp-servers">8. Use case: connect MCP servers<a class="headerlink" href="#8-use-case-connect-mcp-servers" title="Permanent link">&para;</a></h2>
+<p>The McpServers plugin connects the Model Context Protocol (MCP) servers of the
+configuration of the <code>-mcpServersPath</code> option (a JSON file with the server
+definitions or a directory with <code>*.json</code> files; the standard <code>~/.agents/mcp</code>
+directory is scanned too) and registers the tools the servers discovered with
+the tool bus of the agent.</p>
+<div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span>-model<span class="w"> </span>&lt;model&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"List the files of the /tmp directory."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-mcpServersPath<span class="w"> </span>../examples/mcp-servers.json
+</code></pre></div>
+<p><a href="../../examples/mcp-servers.json">../examples/mcp-servers.json</a> is the example
+configuration of this use case (one stdio server and one Streamable HTTP
+server).</p>
+<h2 id="9-use-case-bound-the-run-of-the-agent">9. Use case: bound the run of the agent<a class="headerlink" href="#9-use-case-bound-the-run-of-the-agent" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>-maxIterations &lt;count&gt;</code> bounds the number of the decision steps of one task
+  run (below 1: the unlimited default of the agent),</li>
+<li>the <code>llamaCppMaxTokens</code> setting bounds the length of the answer of the model
+  (without it a CPU server generates until the model stops or its context
+  fills),</li>
+<li>the <code>llamaCppStartTimeoutMs</code> setting bounds the start health check of the
+  managed model server (default 60000 ms),</li>
+<li>the <code>requestTimeoutMs</code> field of an MCP server configuration bounds one MCP
+  request (default 30000 ms).</li>
+</ul>
+<h2 id="10-the-exit-codes-of-the-agent">10. The exit codes of the agent<a class="headerlink" href="#10-the-exit-codes-of-the-agent" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The command line carries an unknown option: the run is not started (the error lists the unknown options and the help hint).</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The <code>-port</code> option carries a value that is not a port number (1 - 65535): the run is not started.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The <code>-yolo</code> option (or the <code>yolo</code> setting of the configuration file) carries a value that is not a bool state (enabled/disabled): the run is not started.</td>
+</tr>
+<tr>
+<td>0</td>
+<td>The agent completed the task (the answer of the model is in the log).</td>
+</tr>
+<tr>
+<td>0</td>
+<td>No <code>-agent</code> option was given: the agent was not started (a warning).</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The task failed, was cancelled or the agent could not be started.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The <code>-agent</code> option names an agent no loaded plugin provides.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>No <code>-task</code> option was given.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>No model protocol is registered, or the protocol was not connected.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-the-log-of-the-run">11. The log of the run<a class="headerlink" href="#11-the-log-of-the-run" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>-verbose &lt;level&gt;</code> writes the debug log of the run,</li>
+<li><code>-fileLog &lt;path&gt;</code> writes the log into a file (the path of the executable with
+  the <code>.log</code> suffix by default),</li>
+<li>the decisions of the agent are logged as they are made (<code>The decision of the
+  agent: ...</code>), so the log of the run is the work log of the agent. The tool
+  call decisions carry the readable format of the decision: the name of the
+  tool and the parameters of the call, one parameter per line
+  (<code>The decision of the agent: the tool call 'write_file'</code> +
+  <code>parameters:</code> + <code>path: ...</code>),</li>
+<li>the result of every tool call is logged as it happens too (<code>The tool 'X'
+  finished with the result:</code>, <code>The tool 'X' failed: ...</code>, <code>The tool call 'X'
+  was rejected: ...</code>), so the work of the tools is visible in the log of the
+  run, not only the decisions of the model,</li>
+<li>the final answer is logged with one log line per answer line (<code>The answer of
+  the agent: ...</code>, the continuation lines of a multi-line answer indented).</li>
+</ul>
+<h2 id="12-the-smoke-test-of-the-agent">12. The smoke test of the agent<a class="headerlink" href="#12-the-smoke-test-of-the-agent" title="Permanent link">&para;</a></h2>
+<p><code>scripts/smoke-test.sh</code> runs the whole chain of the agent with an actual model
+(the build, the model download, the model server of the LlamaCpp plugin, the
+agent loop and the verification of the answer) and writes its whole log into
+<code>.smoke-test/smoke-test.log</code>:</p>
+<div class="highlight"><pre><span></span><code>scripts/smoke-test.sh
+</code></pre></div>
+<p>The <code>Agent smoke test</code> workflow (<code>.github/workflows/smoke-test.yml</code>) runs the
+same script on the Linux runner for every pull request and nightly, and uploads
+the log of the run as its artifact.</p>
+<p>The script verifies the exit code of the executable, the completed state of the
+agent loop, the answer of the model and the clean shutdown of the plugins: the
+expected answer (<code>MRSPAWNER_SMOKE_EXPECT</code>, the <code>4</code> by default) is matched in
+the answer lines of the log only (<code>The answer of the agent: ...</code>), because the
+whole log carries the same text in other lines as well (the <code>q4_k_m</code>
+quantization of the model file name).</p>
+<p>The script runs on Linux and on macOS: the parallel job count of the build is
+taken from <code>nproc</code> or from the POSIX <code>getconf _NPROCESSORS_ONLN</code>, and the bound
+of the run from <code>timeout</code> or from the Homebrew <code>gtimeout</code> - a host without one
+of them builds and runs unbounded instead of failing on a missing tool.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "search.highlight", "search.share", "search.suggest", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
