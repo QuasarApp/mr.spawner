@@ -87,9 +87,9 @@ QList<QCommandLineOption> agentOptions() {
                            "token"),
         QCommandLineOption("reasoning", "The abstract reasoning level of the AI model: 'off' "
                                         "(the reasoning of the model queries is disabled), 'low' "
-                                        "(the weakest reasoning level the model exposes), 'middle' "
+                                        "(the weakest reasoning level the model exposes), 'mid' "
                                         "(the default: the level closest to the arithmetic mean of "
-                                        "the reasoning levels of the model) or 'maximum' (the "
+                                        "the reasoning levels of the model) or 'max' (the "
                                         "strongest reasoning level the model exposes). The level "
                                         "is resolved against the reasoning levels the model "
                                         "exposes and the resolved level is sent with the model "
@@ -685,9 +685,9 @@ int main(int argc, char *argv[]) {
     // The abstract reasoning level of the model queries (issue #61) is
     // validated here as well: an unknown level aborts the run before the
     // plugins are loaded with the name of the option (the same pattern as
-    // the -port option above). The level is one of 'off', 'low', 'middle'
-    // (the default) or 'maximum' ('medium' is accepted as the alias of
-    // 'middle'); the resolved value is injected into the configuration
+    // the -port option above). The level is one of 'off', 'low', 'mid'
+    // (the default) or 'max' ('medium' is accepted as the alias of 'mid');
+    // the resolved value is injected into the configuration
     // service below (the llamaCppReasoningLevel setting of the LlamaCpp
     // plugin).
     const QString reasoningLevel = Params::getArg(QStringLiteral("reasoning")).trimmed().toLower();
@@ -695,7 +695,7 @@ int main(int argc, char *argv[]) {
         MrSpawner::ReasoningLevel level = MrSpawner::DefaultReasoningLevel;
         if (!MrSpawner::reasoningLevelFromString(reasoningLevel, &level)) {
             std::cerr << "The -reasoning option value '" << reasoningLevel.toStdString()
-                      << "' is not a reasoning level (off, low, middle or maximum). The agent "
+                      << "' is not a reasoning level (off, low, mid or max). The agent "
                          "was not started."
                       << std::endl;
             return 1;
