@@ -8,6 +8,32 @@
  * layout and they never wrap or overflow the header.
  */
 
+/* The main color of the site: #26c1b6 (the review of the documentation
+ * site). The Material theme applies the palette of mkdocs.yml through the
+ * named color schemes of its palette stylesheet only, so the brand color of
+ * the site is implemented as the CSS variables of the theme (the
+ * customization mechanism of Material for custom colors): the primary color
+ * of the light and the dark scheme (the header, the tabs, the action buttons
+ * of the header and the text links of the pages - the --md-typeset-a-color
+ * of the theme falls back to the primary color) with the lighter and the
+ * darker shades of the brand color for the hover states of the theme, and
+ * the accent color of the two schemes (the hover and the highlight states
+ * of the interactive elements). The white foreground of the primary color
+ * (the header title, the tabs and the primary button) follows the treatment
+ * of the bright Material color schemes (the cyan and the teal primaries
+ * carry the white foreground as well). */
+:root {
+    --md-primary-fg-color: #26c1b6;
+    --md-primary-fg-color--light: #47cac1;
+    --md-primary-fg-color--dark: #20a49b;
+    --md-primary-bg-color: #fff;
+    --md-primary-bg-color--light: #ffffffb3;
+    --md-accent-fg-color: #26c1b6;
+    --md-accent-fg-color--transparent: #26c1b61a;
+    --md-accent-bg-color: #fff;
+    --md-accent-bg-color--light: #ffffffb3;
+}
+
 /* The button group of the header: a non-shrinking flex group next to the
  * site title of the header. */
 .md-header__actions {
