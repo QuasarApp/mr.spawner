@@ -8,8 +8,6 @@
 #ifndef LLAMACPP_LLAMASERVICE_H
 #define LLAMACPP_LLAMASERVICE_H
 
-#include "Interfaces/ReasoningLevel.h"
-
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QList>
@@ -92,8 +90,6 @@ namespace MrSpawner {
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
- * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "middle" - the default - or "maximum"; "medium" is an alias of "middle")
- * | llamaCppReasoningLevels | all         | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -166,23 +162,6 @@ namespace MrSpawner {
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
  * vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no
  * offload argument (the llama.cpp default).
- *
- * The reasoning level of the model queries (issue #61): the abstract
- * reasoning level of the llamaCppReasoningLevel setting ("off", "low",
- * "middle" - the default - or "maximum") is resolved against the
- * reasoning levels the active model/template exposes. The available
- * levels are detected at the connection time with the /props endpoint of
- * the llama.cpp server (the chat_template_caps.reasoning_effort_levels
- * field of the answer - see detectReasoning()); the explicit
- * llamaCppReasoningLevels setting is the fallback of the detection for a
- * service that exposes no capabilities. The resolved level is sent with
- * every model query in the "reasoning_effort" field of the OpenAI
- * compatible chat request ("maximum" -> the highest/last level of the
- * model, "low" -> the lowest/first level, "middle" -> the level closest
- * to the arithmetic mean of the levels with a deterministic tie-breaking;
- * see resolveReasoningEffort()) and the "off" level disables the
- * reasoning with the thinking switch of the chat template
- * (chat_template_kwargs.enable_thinking = false).
  */
 class LlamaService : public QObject {
     Q_OBJECT
@@ -217,8 +196,6 @@ public:
         int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
         int maxTokens = 0;              //!< the "n_predict" value of the completions (0: default)
-        ReasoningLevel reasoningLevel = DefaultReasoningLevel; //!< the abstract reasoning level of the model queries (issue #61)
-        QStringList reasoningLevels;    //!< the explicit reasoning levels of the model (llamaCppReasoningLevels; empty: detected from the service)
 
         // The parsed model recommendation config (config mode only).
         QString recommendationName;     //!< the "name" field
@@ -270,92 +247,6 @@ public:
      * model of its own.
      */
     QString serviceModel() const;
-
-    /**
-     * @brief detectReasoning detects the reasoning capabilities of the model
-     *
-     * Asynchronous operation of the service (issue #61): the reasoning
-     * levels the active model/template of the llama.cpp server exposes are
-     * detected with the /props endpoint of the service (the
-     * chat_template_caps.reasoning_effort_levels field of the answer - the
-     * reasoning effort levels the chat template of the model supports). The
-     * detection is a best-effort one: a service that does not provide the
-     * endpoint (an older server or a non llama.cpp OpenAI compatible
-     * service) exposes no reasoning levels and the queries fall back to
-     * the explicit llamaCppReasoningLevels setting (see
-     * availableReasoningLevels()). The result is reported through
-     * reasoningDetected() (with a summary of the detected levels), the
-     * failure of the probe through reasoningDetectionFailed().
-     */
-    void detectReasoning();
-
-    /**
-     * @brief availableReasoningLevels the reasoning levels of the model
-     * @return the reasoning levels the active model exposes: the levels
-     *         detected from the service (detectReasoning()) when the
-     *         service provides them, otherwise the explicit
-     *         llamaCppReasoningLevels setting; empty when the model
-     *         exposes no reasoning levels
-     */
-    QStringList availableReasoningLevels() const;
-
-    /**
-     * @brief effectiveReasoningEffort the resolved reasoning level of the queries
-     * @return the model-specific reasoning level the abstract
-     *         llamaCppReasoningLevel selection maps to for the available
-     *         reasoning levels of the model (see resolveReasoningEffort());
-     *         empty when the model exposes no reasoning levels or the
-     *         reasoning is disabled with the "off" level
-     */
-    QString effectiveReasoningEffort() const;
-
-    /**
-     * @brief resolveReasoningEffort maps an abstract reasoning level to a
-     *  model-specific reasoning level (the mapping of issue #61)
-     *
-     * The available reasoning levels of the model are mapped onto an
-     * ordered scale (orderedReasoningLevels(): the llama.cpp reasoning
-     * effort scale, unknown levels after the known ones) and the abstract
-     * level is resolved on that scale:
-     *  - Maximum -> the highest/last available level,
-     *  - Low     -> the lowest/first available level,
-     *  - Middle  -> the level closest to the arithmetic mean of the
-     *               indices of the ordered levels (the 1-based indices;
-     *               a tie is broken deterministically to the weaker /
-     *               lower level),
-     *  - Off     -> no effort level: the reasoning of the query is
-     *               disabled with the thinking switch of the chat
-     *               template (the caller sends the chat_template_kwargs
-     *               field of the request).
-     * @param level the abstract reasoning level of the queries
-     * @param availableLevels the reasoning levels the model exposes
-     * @return the resolved model-specific reasoning level, empty when the
-     *         model exposes no reasoning levels or the level is "off"
-     */
-    static QString resolveReasoningEffort(ReasoningLevel level, const QStringList &availableLevels);
-
-    /**
-     * @brief orderedReasoningLevels orders the reasoning levels of a model
-     *  onto the deterministic scale of the mapping
-     *
-     * The levels are deduplicated case-insensitively (the first spelling
-     * is kept) and ordered by the llama.cpp reasoning effort scale
-     * ("off"/"none", "minimal", "low", "medium", "high", "xhigh", "max");
-     * unknown level names are ordered after the known ones, alphabetically
-     * among themselves (the total order of the scale is deterministic for
-     * every set of levels).
-     * @param levels the reasoning levels of the model (any order)
-     * @return the ordered, deduplicated levels
-     */
-    static QStringList orderedReasoningLevels(const QStringList &levels);
-
-    /**
-     * @brief hasOffReasoningLevel true when the model exposes an "off" level
-     * @param levels the reasoning levels of the model
-     * @return true when one of the levels disables the reasoning
-     *         ("off" or "none")
-     */
-    static bool hasOffReasoningLevel(const QStringList &levels);
 
     /**
      * @brief effectiveUrl the base URL of the service
@@ -574,19 +465,6 @@ signals:
      */
     void serverStopped(const QString &message);
 
-    /**
-     * @brief reasoningDetected the reasoning capabilities of the model were detected
-     * @param summary the summary of the detection (the ordered reasoning
-     *        levels the model exposes, or the reason of the empty result)
-     */
-    void reasoningDetected(const QString &summary);
-
-    /**
-     * @brief reasoningDetectionFailed the reasoning capabilities of the model could not be detected
-     * @param error the failure message of the probe
-     */
-    void reasoningDetectionFailed(const QString &error);
-
 private:
     /**
      * @brief The PendingOperation enum of the running lifecycle operation
@@ -597,7 +475,6 @@ private:
         ResolveRelease,  //!< the latest release API probe of the install
         Start,           //!< startServer() is running
         Health,          //!< healthCheck() is running
-        Reasoning,       //!< detectReasoning() is running (the /props capabilities probe)
         Completion,      //!< completion() is running
         Stop             //!< stopServer() is running
     };
@@ -636,7 +513,6 @@ private:
     void handleInstallDownload(int httpStatus);
     void handleCompletionResponse(int httpStatus, const QByteArray &body);
     void sendCompletionRequest();
-    void handleReasoningResponse(int httpStatus, const QByteArray &body);
     void resolveServiceModels();
     void handleModelsResponse(int httpStatus, const QByteArray &body);
 
@@ -715,8 +591,6 @@ private:
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
     bool m_awaitingModels = false; //!< the model list request of the running completion is in flight
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
-    QStringList m_detectedReasoningLevels; //!< the reasoning levels detected from the service (the /props probe)
-    bool m_reasoningDetectionDone = false; //!< true when the reasoning capabilities of the service were probed (the detection state belongs to the running server: startServer() clears it)
 
 private slots:
     /**

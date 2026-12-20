@@ -89,37 +89,6 @@ public:
     }
 
     /**
-     * @brief setReasoningCapabilities the reasoning capabilities of the fake service
-     *
-     * The /props answer of the llama.cpp server (the chat_template_caps
-     * object with the reasoning_effort_levels field of the fake): the
-     * reasoning levels the plugin detects for the abstract reasoning level
-     * mapping (issue #61). An empty level list keeps the fake without the
-     * capabilities (it answers the /props path with the 404 status of an
-     * unknown path), so the plugin falls back to its explicit
-     * llamaCppReasoningLevels setting.
-     */
-    void setReasoningCapabilities(const QStringList &levels) {
-        if (levels.isEmpty()) {
-            m_propsBody.clear();
-            return;
-        }
-
-        QJsonArray levelsJson;
-        for (const QString &level : levels) {
-            levelsJson.append(level);
-        }
-
-        QJsonObject caps;
-        caps.insert(QStringLiteral("supports_reasoning_effort"), true);
-        caps.insert(QStringLiteral("reasoning_effort_levels"), levelsJson);
-
-        QJsonObject props;
-        props.insert(QStringLiteral("chat_template_caps"), caps);
-        m_propsBody = QJsonDocument(props).toJson(QJsonDocument::Compact);
-    }
-
-    /**
      * @brief setChatFailure the answer of the chat endpoint of the fake service
      *
      * The rejected-request answer of the service (its status and its error
@@ -205,12 +174,6 @@ private:
             // service serves (the OpenAI compatible "data"/"id" shape).
             body = "{\"object\":\"list\",\"data\":[{\"id\":\"" +
                     m_serviceModelId.toUtf8() + "\",\"object\":\"model\"}]}";
-        } else if (path.startsWith("/props") && !m_propsBody.isEmpty()) {
-            // The reasoning capabilities of the service (the /props answer
-            // of the llama.cpp server): the chat template capabilities the
-            // plugin detects the reasoning levels of the model with
-            // (issue #61).
-            body = m_propsBody;
         } else if (path.startsWith("/completion") || path.startsWith("/v1/chat/completions")) {
             // The body of the chat request is recorded: the query assertions
             // check the shape of the request the plugin sends (the "model"
@@ -280,7 +243,6 @@ private:
     QByteArray m_archive;
     QByteArray m_releaseInfo;
     QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
-    QByteArray m_propsBody; //!< the /props answer of the fake (empty: the fake has no reasoning capabilities)
     int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
     QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
     QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
@@ -398,8 +360,6 @@ const QStringList llamaSettingKeys = {
     QStringLiteral("llamaCppPort"),
     QStringLiteral("llamaCppStartTimeoutMs"),
     QStringLiteral("llamaCppMaxTokens"),
-    QStringLiteral("llamaCppReasoningLevel"),
-    QStringLiteral("llamaCppReasoningLevels"),
 };
 
 }
@@ -413,10 +373,6 @@ void LlamaCppTest::test() {
     manualModeAgainstFakeService();
     chatRequestCarriesTheModelOfTheService();
     rejectedQueryReportsTheReasonOfTheService();
-    reasoningLevelMapping();
-    reasoningLevelsDetectedFromTheService();
-    reasoningOffDisablesTheReasoning();
-    reasoningWithoutLevelsFallsBack();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -806,307 +762,6 @@ void LlamaCppTest::rejectedQueryReportsTheReasonOfTheService() {
              qPrintable(QStringLiteral("The error of the rejected query is the transport error "
                                        "of the network stack instead of the reason of the "
                                        "service: %1").arg(rejected.error)));
-
-    const MrSpawner::ToolResult stop = protocol->disconnect();
-    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
-
-    fakeService->stop();
-    m_fakeService = nullptr;
-    clearLlamaSettings();
-}
-
-void LlamaCppTest::reasoningLevelMapping() {
-    // The abstract reasoning level of the model queries (issue #61) is
-    // resolved against the reasoning levels the model exposes: with the
-    // explicit llamaCppReasoningLevels setting (the fallback of the
-    // detection for a service that exposes no reasoning capabilities) the
-    // mapping is verified end to end - "maximum" picks the top level of
-    // the model, "low" picks the bottom one and "middle" picks the level
-    // closest to the arithmetic mean of the levels (the deterministic
-    // tie-breaking).
-    auto *fakeService = new FakeLlamaService;
-    m_fakeService = fakeService;
-    m_fakeToken = QStringLiteral("test-token");
-    QVERIFY2(fakeService->start(m_fakeToken),
-             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
-
-    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
-
-    QJsonObject configuration;
-    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
-    configuration.insert(QStringLiteral("url"),
-                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
-    configuration.insert(QStringLiteral("token"), m_fakeToken);
-    QVERIFY2(protocol->configure(configuration),
-             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
-
-    const MrSpawner::ToolResult connect = protocol->connect();
-    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
-
-    // The mapping cases: the reasoning levels of the model, the abstract
-    // level of the selection and the resolved model-specific level of the
-    // chat request.
-    struct MappingCase {
-        QStringList levels;
-        QString abstractLevel;
-        QString expectedEffort;
-    };
-
-    const QList<MappingCase> cases = {
-        // The full llama.cpp reasoning effort scale: the mean of the six
-        // levels is between "medium" and "high", the tie is broken to the
-        // weaker level.
-        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "maximum", "max"},
-        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "low", "minimal"},
-        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "middle", "medium"},
-        // A two level model: both levels are equidistant from the mean,
-        // the deterministic tie-breaking picks the weaker one.
-        {{"low", "high"}, "middle", "low"},
-        {{"low", "high"}, "maximum", "high"},
-        {{"low", "high"}, "low", "low"},
-        // An unordered set of levels is ordered onto the scale before the
-        // mapping runs.
-        {{"high", "minimal", "low"}, "maximum", "high"},
-        {{"high", "minimal", "low"}, "low", "minimal"},
-        {{"high", "minimal", "low"}, "middle", "low"},
-        // A single level model resolves every abstract level to it.
-        {{"medium"}, "maximum", "medium"},
-        {{"medium"}, "low", "medium"},
-        {{"medium"}, "middle", "medium"},
-        // The levels outside the known llama.cpp scale are ordered after
-        // the known ones (the total order is deterministic).
-        {{"low", "zzz"}, "maximum", "zzz"},
-        {{"low", "zzz"}, "low", "low"},
-    };
-
-    for (const MappingCase &testCase : cases) {
-        setLlamaSetting(QStringLiteral("llamaCppReasoningLevels"),
-                        testCase.levels.join(QStringLiteral(", ")));
-        setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), testCase.abstractLevel);
-
-        const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
-        QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
-
-        const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
-        QVERIFY2(!bodies.isEmpty(),
-                 qPrintable(QStringLiteral("The service received no chat request")));
-        const QString effort = bodies.last().value(QStringLiteral("reasoning_effort")).toString();
-        QVERIFY2(effort == testCase.expectedEffort,
-                 qPrintable(QStringLiteral("The '%1' reasoning level resolved to '%2' instead of "
-                                           "'%3' for the model levels %4")
-                                .arg(testCase.abstractLevel, effort, testCase.expectedEffort,
-                                     testCase.levels.join(QStringLiteral(", ")))));
-    }
-
-    // An unknown abstract reasoning level is a structured configuration
-    // error (the four levels of the issue are the only accepted values).
-    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("turbo"));
-    const MrSpawner::ToolResult rejected = runQuery(QStringLiteral("ping"));
-    QVERIFY(!rejected.isSuccessful());
-    QVERIFY2(rejected.error.contains(QStringLiteral("llamaCppReasoningLevel")),
-             qPrintable(QStringLiteral("The error of the query with the unknown reasoning level "
-                                       "does not name the setting: %1").arg(rejected.error)));
-
-    const MrSpawner::ToolResult stop = protocol->disconnect();
-    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
-
-    fakeService->stop();
-    m_fakeService = nullptr;
-    clearLlamaSettings();
-}
-
-void LlamaCppTest::reasoningLevelsDetectedFromTheService() {
-    // The reasoning levels of the model are detected from the service with
-    // the /props probe of the connection (issue #61): the abstract
-    // reasoning level is resolved against the detected levels and the
-    // resolved model-specific level is sent with the model query in its
-    // "reasoning_effort" field.
-    auto *fakeService = new FakeLlamaService;
-    m_fakeService = fakeService;
-    m_fakeToken = QStringLiteral("test-token");
-    QVERIFY2(fakeService->start(m_fakeToken),
-             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
-
-    // A two level model: both levels are equidistant from the arithmetic
-    // mean of the scale, the deterministic tie-breaking of "middle" picks
-    // the weaker one.
-    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
-
-    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
-
-    QJsonObject configuration;
-    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
-    configuration.insert(QStringLiteral("url"),
-                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
-    configuration.insert(QStringLiteral("token"), m_fakeToken);
-    QVERIFY2(protocol->configure(configuration),
-             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
-
-    const MrSpawner::ToolResult connect = protocol->connect();
-    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
-
-    // The capabilities probe ran against the service.
-    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props")),
-             qPrintable(QStringLiteral("The request paths are: %1")
-                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
-
-    // The default abstract level ("middle") resolved to the weaker level
-    // of the two and the resolved level is carried by the query.
-    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
-    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
-
-    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
-    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
-                     == QStringLiteral("low"),
-             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
-                                       "instead of the weaker level of the two level model")
-                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
-                                             .toString())));
-
-    // The protocol configuration reports the abstract selection, the
-    // detected levels and the resolved level (the transparency of the
-    // mapping next to the abstract selection).
-    const QJsonObject configurationReport = protocol->configuration();
-    QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
-             QString(QStringLiteral("middle")));
-    const QJsonArray available = configurationReport.value(QStringLiteral("availableReasoningLevels"))
-                                        .toArray();
-    QCOMPARE(available.size(), 2);
-    QCOMPARE(available.first().toString(), QString(QStringLiteral("low")));
-    QCOMPARE(available.last().toString(), QString(QStringLiteral("high")));
-    QCOMPARE(configurationReport.value(QStringLiteral("reasoningEffort")).toString(),
-             QString(QStringLiteral("low")));
-
-    fakeService->stop();
-    m_fakeService = nullptr;
-    clearLlamaSettings();
-}
-
-void LlamaCppTest::reasoningOffDisablesTheReasoning() {
-    // The "off" reasoning level disables the reasoning of the model query
-    // with the thinking switch of the chat template (the
-    // chat_template_kwargs field of the request - issue #61): no effort
-    // level is sent with the query.
-    auto *fakeService = new FakeLlamaService;
-    m_fakeService = fakeService;
-    m_fakeToken = QStringLiteral("test-token");
-    QVERIFY2(fakeService->start(m_fakeToken),
-             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
-
-    // The model exposes reasoning levels, none of them is an "off" level:
-    // the plugin disables the reasoning with the thinking switch of the
-    // chat template and reports the fallback with the warning of the query.
-    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
-
-    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
-
-    QJsonObject configuration;
-    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
-    configuration.insert(QStringLiteral("url"),
-                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
-    configuration.insert(QStringLiteral("token"), m_fakeToken);
-    QVERIFY2(protocol->configure(configuration),
-             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
-
-    const MrSpawner::ToolResult connect = protocol->connect();
-    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
-
-    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
-    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
-    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
-
-    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
-    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
-             qPrintable(QStringLiteral("The 'off' reasoning level sent the effort '%1' with the "
-                                       "query")
-                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
-                                             .toString())));
-    const QJsonObject templateKwargs = bodies.last()
-                                               .value(QStringLiteral("chat_template_kwargs"))
-                                               .toObject();
-    QVERIFY2(templateKwargs.contains(QStringLiteral("enable_thinking")),
-             qPrintable(QStringLiteral("The 'off' reasoning level did not send the thinking "
-                                       "switch of the chat template")));
-    QVERIFY2(!templateKwargs.value(QStringLiteral("enable_thinking")).toBool(),
-             qPrintable(QStringLiteral("The thinking switch of the chat template is enabled "
-                                       "with the 'off' reasoning level")));
-
-    fakeService->stop();
-    m_fakeService = nullptr;
-    clearLlamaSettings();
-}
-
-void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
-    // A model that exposes no reasoning levels (the service does not
-    // provide the capabilities endpoint and no explicit levels are
-    // configured): the query runs with the default of the model - no
-    // reasoning field is sent with it (issue #61, the fallback case of the
-    // mapping).
-    auto *fakeService = new FakeLlamaService;
-    m_fakeService = fakeService;
-    m_fakeToken = QStringLiteral("test-token");
-    QVERIFY2(fakeService->start(m_fakeToken),
-             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
-
-    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
-
-    QJsonObject configuration;
-    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
-    configuration.insert(QStringLiteral("url"),
-                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
-    configuration.insert(QStringLiteral("token"), m_fakeToken);
-    QVERIFY2(protocol->configure(configuration),
-             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
-
-    const MrSpawner::ToolResult connect = protocol->connect();
-    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
-
-    // The default abstract level ("middle") of a model without reasoning
-    // levels: the query succeeds without any reasoning field.
-    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
-    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
-
-    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
-    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
-             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
-                                       "the reasoning effort field")));
-    QVERIFY2(!bodies.last().contains(QStringLiteral("chat_template_kwargs")),
-             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
-                                       "the chat template kwargs field")));
-
-    // The protocol configuration reports the empty level list and the
-    // empty resolved level next to the abstract selection.
-    const QJsonObject configurationReport = protocol->configuration();
-    QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
-             QString(QStringLiteral("middle")));
-    QVERIFY(configurationReport.value(QStringLiteral("availableReasoningLevels"))
-                .toArray()
-                .isEmpty());
-    QVERIFY(configurationReport.value(QStringLiteral("reasoningEffort")).toString().isEmpty());
-
-    // The "off" level of a model without reasoning levels still disables
-    // the reasoning with the thinking switch of the chat template (the
-    // plugin reports that the model may not support that switch).
-    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
-    const MrSpawner::ToolResult offPong = runQuery(QStringLiteral("ping"));
-    QVERIFY2(offPong.isSuccessful(), qPrintable(offPong.error));
-
-    const QList<QJsonObject> offBodies = fakeService->chatRequestBodies();
-    QVERIFY2(!offBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(!offBodies.last().contains(QStringLiteral("reasoning_effort")),
-             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
-                                       "levels sent the effort field")));
-    const QJsonObject offKwargs = offBodies.last()
-                                         .value(QStringLiteral("chat_template_kwargs"))
-                                         .toObject();
-    QVERIFY2(offKwargs.contains(QStringLiteral("enable_thinking")) &&
-                 !offKwargs.value(QStringLiteral("enable_thinking")).toBool(),
-             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
-                                       "levels did not disable the reasoning with the thinking "
-                                       "switch of the chat template")));
 
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));

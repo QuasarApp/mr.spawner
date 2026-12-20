@@ -48,8 +48,6 @@ value):
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
 | `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
-| `llamaCppReasoningLevel` | all | the abstract reasoning level of the model queries (`off`, `low`, `middle` - the default - or `maximum`; `medium` is an alias of `middle`) |
-| `llamaCppReasoningLevels` | all | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities) |
 
 The API token is sent to the llama.cpp service only: the release API probe and
 the release archive download never carry it, so the token is never leaked to
@@ -199,54 +197,7 @@ model stops or its context fills, which a CPU server may do for longer than any
 fixed total time of a request; the model query of the plugin is bounded by its
 idle (transfer) timeout instead, so a long answer is not cut off.
 
-### 7. The reasoning level of the model queries
-
-The depth of the reasoning (the thinking) of the AI model is an abstract
-selection (`llamaCppReasoningLevel`, the `-reasoning` option of the agent)
-with four levels, resolved against the reasoning levels the active
-model/template of the llama.cpp server exposes (issue #61):
-
-| Level | Resolution |
-|-------|------------|
-| `off` | the reasoning of the queries is disabled (the `enable_thinking: false` thinking switch of the chat template, the `chat_template_kwargs` field of the request) |
-| `low` | the lowest/first reasoning level the model exposes |
-| `middle` (the default) | the level closest to the arithmetic mean of the reasoning levels of the model (a tie is broken deterministically to the weaker level) |
-| `maximum` | the highest/last reasoning level the model exposes |
-
-The available reasoning levels of the model are detected at the connection
-time with the `/props` endpoint of the llama.cpp server (the
-`chat_template_caps.reasoning_effort_levels` field of the answer - the
-reasoning effort levels the chat template of the model supports). The
-detected levels are mapped onto an ordered scale (the llama.cpp reasoning
-effort scale: `off`/`none`, `minimal`, `low`, `medium`, `high`, `xhigh`,
-`max`; the levels outside the scale are ordered after the known ones) and
-the resolved level is sent with every model query in the `reasoning_effort`
-field of the OpenAI compatible chat request. The resolved model-specific
-level is logged next to the abstract selection of it (the transparency of
-the mapping) and the protocol configuration reports it with the
-`reasoningLevel`, `availableReasoningLevels` and `reasoningEffort` fields.
-
-A model that exposes no reasoning levels (the capabilities probe of an
-older llama.cpp server or of a non llama.cpp OpenAI compatible service)
-falls back to the explicit `llamaCppReasoningLevels` setting (a
-comma-separated list of the levels of the model); without any level the
-query runs with the default of the model and the plugin reports that the
-reasoning level has no effect on it. The `off` level of a model that does
-not expose an `off`/`none` level disables the reasoning with the thinking
-switch of the chat template and reports that the model may not support
-that switch.
-
-```ini
-[General]
-llamaCppReasoningLevel=maximum
-```
-
-```sh
-./src/mrspawner/mrspawner -agent agent_loop -reasoning low \
-    -task "What is 2 + 2? Answer with the number only."
-```
-
-### 8. The protocol API of a host application
+### 7. The protocol API of a host application
 
 A host application that embeds the agent uses the protocol through the
 `INetworkProtocol` interface: `configuration()` (the resolved configuration of
@@ -268,14 +219,7 @@ validation of the manual mode, the manual mode against a running service (the
 service), the `model` field of the chat request (the model of the model list of
 the service, the model of the agent over it and the query without the field when
 the service provides no model list), the reason of a rejected query (the error
-body of the service reported with the HTTP status of the answer), the reasoning
-level mapping (the `off`/`low`/`middle`/`maximum` resolution against the
-reasoning levels of the model - the top, the bottom and the level closest to the
-arithmetic mean with the deterministic tie-breaking - and the detection of the
-levels from the `/props` capabilities of the service), the `off` level (the
-reasoning disabled with the thinking switch of the chat template, with and
-without the levels of the model) and the query of a model without reasoning
-levels (no reasoning field, the default of the model), the install
+body of the service reported with the HTTP status of the answer), the install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema
