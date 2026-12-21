@@ -10,6 +10,7 @@
 #include "Core/contextstorage.h"
 #include "Interfaces/IContextStorage.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
