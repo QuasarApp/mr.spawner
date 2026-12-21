@@ -116,14 +116,33 @@ void InstallScriptTest::sitePublishesTheScripts() {
     QVERIFY2(!buildScript.isEmpty(),
              qPrintable(QStringLiteral("The build script of the site could not be read:"
                                        " scripts/build-docs.sh")));
-    QVERIFY2(buildScript.contains(QLatin1String("scripts/install.sh"))
-                 && buildScript.contains(QLatin1String("scripts/uninstall.sh")),
-             qPrintable(QStringLiteral("The build script of the site does not publish the install /"
-                                       " uninstall scripts of the repository")));
-    QVERIFY2(buildScript.contains(QLatin1String("${SITE_DIR}/install.sh"))
-                 && buildScript.contains(QLatin1String("${SITE_DIR}/uninstall.sh")),
-             qPrintable(QStringLiteral("The build script of the site publishes the install / uninstall"
-                                       " scripts to no directory of the site")));
+
+    // The publication lines of the build script are ACTIVE copy commands into
+    // the site directory of the build (a commented-out copy line does not
+    // publish the scripts of the site - the mutation check of this test
+    // commented the copy line out and the test failed with it).
+    bool installsPublished = false;
+    bool uninstallsPublished = false;
+    const QStringList lines = buildScript.split(QLatin1Char('\n'));
+    for (const QString &line : lines) {
+        const QString trimmed = line.trimmed();
+        if (trimmed.startsWith(QLatin1String("cp scripts/install.sh"))
+                && trimmed.contains(QLatin1String("${SITE_DIR}/install.sh"))) {
+            installsPublished = true;
+        }
+
+        if (trimmed.startsWith(QLatin1String("cp scripts/uninstall.sh"))
+                && trimmed.contains(QLatin1String("${SITE_DIR}/uninstall.sh"))) {
+            uninstallsPublished = true;
+        }
+    }
+
+    QVERIFY2(installsPublished,
+             qPrintable(QStringLiteral("The build script of the site does not publish the install"
+                                       " script in the root of the site: scripts/build-docs.sh")));
+    QVERIFY2(uninstallsPublished,
+             qPrintable(QStringLiteral("The build script of the site does not publish the uninstall"
+                                       " script in the root of the site: scripts/build-docs.sh")));
 }
 
 void InstallScriptTest::installationIsDocumented() {
