@@ -112,7 +112,10 @@ IContextStorage *Agent::contextStorage() const {
 }
 
 void Agent::setSessionId(const QString &sessionId) {
-    m_sessionId = sessionId.trimmed();
+    // The id is kept EXACTLY as it is set (the review of EndrII on PR #77:
+    // the session ids of the sessions system are arbitrary strings - ids
+    // that differ by whitespace are different sessions).
+    m_sessionId = sessionId;
 }
 
 QString Agent::sessionId() const {
@@ -161,6 +164,10 @@ bool Agent::start(const QString &task) {
     m_session.clear();
     m_currentFingerprint = modelFingerprint();
     m_sessionStateFile.clear();
+    // The session state report of the run starts as current: the model
+    // protocol reports the save outcome of its queries (a protocol that
+    // does not save a session state never marks the state stale).
+    m_sessionStateSaved = true;
     if (m_contextStorage != nullptr) {
         m_session = m_contextStorage->ensureSession(m_sessionId);
         if (m_session) {
@@ -216,10 +223,16 @@ bool Agent::start(const QString &task) {
     // message): the fingerprint of the model that produced the context of
     // the run is stored in the session state, so the next run of the
     // session can check the compatibility of its saved inference state
-    // (issue #71).
+    // (issue #71). The fingerprint is stored ONLY while the model protocol
+    // reports that the saved session state of the run is current (the
+    // review of EndrII on PR #77): a run whose state save failed leaves
+    // the saved state of the session stale (the protocol invalidates the
+    // stale state file), and the fingerprint of that run must not mark the
+    // saved state as current - the next run of the session replays the
+    // message history instead of restoring a stale cache.
     if (m_session) {
         QJsonObject state = m_session->state();
-        if (!m_currentFingerprint.isEmpty()) {
+        if (!m_currentFingerprint.isEmpty() && m_sessionStateSaved) {
             state.insert(QStringLiteral("fingerprint"), m_currentFingerprint);
         }
         m_session->setState(state);
@@ -465,6 +478,13 @@ ToolResult Agent::callModel(const QString &prompt) {
             }
         }
 
+        // The protocol that runs the query: cancel() aborts it and its
+        // session state report (sessionStateSaved) is read after it. The
+        // shared pointer of the default protocol of the manager stays in
+        // scope while the report is read.
+        QSharedPointer<INetworkProtocol> managerProtocol;
+        INetworkProtocol *queryProtocol = nullptr;
+
         if (m_protocol != nullptr) {
             // The streamed chunks of the model answer are relayed to
             // the response signal of the agent (the streaming output of
@@ -473,6 +493,7 @@ ToolResult Agent::callModel(const QString &prompt) {
                                        this, &IAgent::response);
             // The connected protocol runs the query: cancel() aborts it.
             m_activeProtocol = m_protocol;
+            queryProtocol = m_protocol;
             result = m_protocol->query(request);
             m_activeProtocol = nullptr;
             disconnect(relay);
@@ -480,10 +501,21 @@ ToolResult Agent::callModel(const QString &prompt) {
             // The protocol manager answers the query with its default
             // protocol: that protocol is the one cancel() aborts (the
             // manager keeps the protocol alive during the query).
-            const auto queryProtocol = m_protocolManager->defaultProtocol();
-            m_activeProtocol = queryProtocol.isNull() ? nullptr : queryProtocol.get();
+            managerProtocol = m_protocolManager->defaultProtocol();
+            queryProtocol = managerProtocol.isNull() ? nullptr : managerProtocol.get();
+            m_activeProtocol = queryProtocol;
             result = m_protocolManager->query(request);
             m_activeProtocol = nullptr;
+        }
+
+        // The session state report of the query (the review of EndrII on
+        // PR #77): the protocol reports whether the saved session state of
+        // the query is current (the llama.cpp protocol saves the state of
+        // the slot after a successful completion and reports a failed save).
+        // The report of the last query of the run gates the fingerprint
+        // that is stored in the session state at the end of the run.
+        if (m_session != nullptr && queryProtocol != nullptr) {
+            m_sessionStateSaved = queryProtocol->sessionStateSaved();
         }
 
         if (result.isSuccessful()) {
@@ -687,7 +719,7 @@ QString Agent::sessionStateFileName(const QString &sessionId, const QString &fin
 
     const QByteArray digest = QCryptographicHash::hash(fingerprint.toUtf8(), QCryptographicHash::Sha256)
                                       .toHex()
-                                      .left(8);
+                                      .left(32);
 
     return key + QLatin1Char('.') + QString::fromLatin1(digest) + QStringLiteral(".bin");
 }

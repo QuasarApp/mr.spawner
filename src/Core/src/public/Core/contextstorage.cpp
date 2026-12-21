@@ -21,6 +21,12 @@ namespace MrSpawner {
 
 namespace {
 
+struct ParsedSessionFile {
+    QFileInfo fileInfo;                      //!< the session file the session was parsed from
+    QSharedPointer<ContextSession> session; //!< the parsed session
+    bool canonicalName{false};              //!< true when the file carries the storage key file name of the id
+};
+
 QString sessionFilePath(const QString &dataDirectory, const QString &sessionId) {
     // The session files are named with the storage key of the session id
     // (the safe slug + hash form, see ContextStorage::storageKey()): the
@@ -99,8 +105,12 @@ ContextStorage::ContextStorage(const QString &dataDirectory, QObject *parent)
 }
 
 QString ContextStorage::storageKey(const QString &sessionId) {
-    const QString trimmed = sessionId.trimmed();
-    if (trimmed.isEmpty()) {
+    // The id is preserved EXACTLY (the review of EndrII on PR #77: the
+    // session ids of the sessions system are arbitrary strings - no
+    // trimming or normalization is applied, ids that differ by whitespace
+    // or by special characters are different sessions with different
+    // storage keys).
+    if (sessionId.isEmpty()) {
         return QString();
     }
 
@@ -110,7 +120,7 @@ QString ContextStorage::storageKey(const QString &sessionId) {
     // again). The ASCII range is checked explicitly: a Unicode letter
     // or symbol of an id never reaches the file name either.
     QString slug;
-    for (const QChar &character : trimmed) {
+    for (const QChar &character : sessionId) {
         const bool safe = (character >= QLatin1Char('0') && character <= QLatin1Char('9'))
                 || (character >= QLatin1Char('a') && character <= QLatin1Char('z'))
                 || (character >= QLatin1Char('A') && character <= QLatin1Char('Z'))
@@ -130,13 +140,16 @@ QString ContextStorage::storageKey(const QString &sessionId) {
         slug.chop(1);
     }
 
-    // The short hash of the full id: the ids that slug to the same text
-    // (or to an empty slug - an id of only special characters) stay
-    // different storage keys, so two sessions never share a session
-    // file.
-    const QByteArray digest = QCryptographicHash::hash(trimmed.toUtf8(), QCryptographicHash::Sha256)
+    // The hash of the EXACT id: the 128-bit (32 hex character) prefix of
+    // its SHA-256 digest. The ids that slug to the same text (or to an
+    // empty slug - an id of only special characters) stay different
+    // storage keys, so two sessions never share a session file, and the
+    // 128-bit width is collision-resistant: unrelated ids never overwrite
+    // each other's persisted files (a 32-bit prefix of unrelated ids can
+    // collide - the review of EndrII on PR #77).
+    const QByteArray digest = QCryptographicHash::hash(sessionId.toUtf8(), QCryptographicHash::Sha256)
                                       .toHex()
-                                      .left(8);
+                                      .left(32);
 
     if (slug.isEmpty()) {
         slug = QStringLiteral("session");
@@ -325,9 +338,16 @@ bool ContextStorage::load() {
     m_activeSessionId.clear();
     m_sessionCounter = 0;
 
-    QFileInfoList files = dir.entryInfoList({"*.json"}, QDir::Files);
-    QDateTime newestUpdate;
-    QString newestSessionId;
+    // The first pass parses every session file of the data directory and
+    // selects the winning copy of every session id: the releases before
+    // the storage key file name format stored the sessions as
+    // <sessionId>.json (the review of EndrII on PR #77), so the directory
+    // can carry the legacy file and the storage key file of the SAME
+    // session next to each other - the newer copy wins (the file with the
+    // storage key file name wins an update time tie).
+    const QFileInfoList files = dir.entryInfoList({"*.json"}, QDir::Files);
+    QList<ParsedSessionFile> parsedFiles;
+    QHash<QString, int> winnerIndexes;
     for (const QFileInfo &file : files) {
         QFile sessionFile(file.absoluteFilePath());
         if (!sessionFile.open(QIODevice::ReadOnly)) {
@@ -346,14 +366,95 @@ bool ContextStorage::load() {
             qWarning() << "ContextStorage: skipping the invalid session file" << file.absoluteFilePath();
             continue;
         }
-        m_sessions.insert(session->id(), session);
-        m_sessionOrder.append(session->id());
-        trackSession(session);
-        if (session->updatedAt() > newestUpdate) {
-            newestUpdate = session->updatedAt();
-            newestSessionId = session->id();
+
+        ParsedSessionFile parsed;
+        parsed.fileInfo = file;
+        parsed.session = session;
+        parsed.canonicalName = (file.fileName()
+                                        == ContextStorage::storageKey(session->id())
+                                                   + QStringLiteral(".json"));
+
+        const int winnerIndex = winnerIndexes.value(session->id(), -1);
+        if (winnerIndex < 0) {
+            winnerIndexes.insert(session->id(), parsedFiles.size());
+        } else {
+            const QSharedPointer<ContextSession> &winner = parsedFiles.at(winnerIndex).session;
+            if (session->updatedAt() > winner->updatedAt()
+                    || (session->updatedAt() == winner->updatedAt()
+                            && parsed.canonicalName && !parsedFiles.at(winnerIndex).canonicalName)) {
+                winnerIndexes.insert(session->id(), parsedFiles.size());
+            }
+        }
+        parsedFiles.append(parsed);
+    }
+
+    // The migration pass rewrites the winning copies that do not carry
+    // the storage key file name (the legacy <sessionId>.json files) under
+    // their storage key file names FIRST: the legacy file is removed only
+    // after its migrated copy exists, so a failed migration never loses
+    // the session and the legacy file is not reloaded after the removal
+    // (the review of EndrII on PR #77: removing a migrated session used
+    // to leave its legacy JSON behind, which reappeared after a restart).
+    QHash<QString, bool> migrated;
+    for (int index = 0; index < parsedFiles.size(); ++index) {
+        const ParsedSessionFile &parsed = parsedFiles.at(index);
+        if (winnerIndexes.value(parsed.session->id(), -1) != index || parsed.canonicalName) {
+            continue;
+        }
+        const bool written = writeSessionFile(parsed.session);
+        migrated.insert(parsed.session->id(), written);
+        if (!written) {
+            qWarning() << "ContextStorage: cannot migrate the legacy session file"
+                       << parsed.fileInfo.absoluteFilePath();
         }
     }
+
+    // The loading pass loads the winning copies, removes the migrated
+    // legacy files and the stale duplicates of the same session (a
+    // duplicate that lost the newer-copy selection is removed, so the
+    // session is never loaded twice - the review of EndrII on PR #77).
+    QDateTime newestUpdate;
+    QString newestSessionId;
+    for (int index = 0; index < parsedFiles.size(); ++index) {
+        const ParsedSessionFile &parsed = parsedFiles.at(index);
+        const QString sessionId = parsed.session->id();
+        const int winnerIndex = winnerIndexes.value(sessionId, -1);
+
+        if (winnerIndex != index) {
+            // The stale duplicate of a session whose newer copy is loaded:
+            // its file is removed so it never reappears. The file at the
+            // storage key path of a legacy winner belongs to the migration
+            // (it carries the migrated copy) and is never removed here.
+            const bool winnerIsLegacy = !parsedFiles.at(winnerIndex).canonicalName;
+            if (parsed.canonicalName && winnerIsLegacy) {
+                continue;
+            }
+            if (!QFile::remove(parsed.fileInfo.absoluteFilePath())) {
+                qWarning() << "ContextStorage: cannot remove the stale duplicate session file"
+                           << parsed.fileInfo.absoluteFilePath();
+            }
+            continue;
+        }
+
+        m_sessions.insert(sessionId, parsed.session);
+        m_sessionOrder.append(sessionId);
+        trackSession(parsed.session);
+        if (parsed.session->updatedAt() > newestUpdate) {
+            newestUpdate = parsed.session->updatedAt();
+            newestSessionId = sessionId;
+        }
+
+        if (!parsed.canonicalName) {
+            // The migrated legacy file is removed: the session is stored
+            // under its storage key file name from now on.
+            if (migrated.value(sessionId, false)
+                    && !QFile::remove(parsed.fileInfo.absoluteFilePath())) {
+                qWarning() << "ContextStorage: cannot remove the legacy session file"
+                           << parsed.fileInfo.absoluteFilePath();
+            }
+        }
+    }
+
     m_sessionCounter = m_sessions.size();
     if (!newestSessionId.isEmpty()) {
         setActiveSession(newestSessionId);

@@ -12,7 +12,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QSharedPointer>
@@ -37,6 +39,7 @@ void ContextStorageTest::test() {
     sessionStatePersistence();
     persistenceRoundTrip();
     persistenceRemovalAndCorruption();
+    legacySessionFileMigration();
 }
 
 void ContextStorageTest::sessionCreation() {
@@ -243,7 +246,8 @@ void ContextStorageTest::sessionIdNormalization() {
 
     // Path separators, traversal, reserved characters, Unicode and very
     // long ids never break the key: no separator, no traversal, no space
-    // and a bounded length.
+    // and a bounded length (the 48 character slug cap + the dash + the
+    // 32 hex character hash of the id).
     const QStringList unsafeIds{QStringLiteral("../../etc/passwd"),
                                 QStringLiteral("a/b"),
                                 QStringLiteral("a\\b"),
@@ -258,7 +262,7 @@ void ContextStorageTest::sessionIdNormalization() {
                  qPrintable(unsafeKey));
         QVERIFY2(!unsafeKey.contains(QStringLiteral("..")), qPrintable(unsafeKey));
         QVERIFY2(!unsafeKey.contains(QLatin1Char(' ')), qPrintable(unsafeKey));
-        QVERIFY2(unsafeKey.size() <= 64, qPrintable(unsafeKey));
+        QVERIFY2(unsafeKey.size() <= 81, qPrintable(unsafeKey));
     }
 
     // An id of only special characters gets the generated slug prefix.
@@ -266,10 +270,40 @@ void ContextStorageTest::sessionIdNormalization() {
                      .startsWith(QStringLiteral("session-")),
              qPrintable(ContextStorage::storageKey(QStringLiteral("###"))));
 
-    // An empty (or blank) id has no storage key: the session gets a
-    // generated unique id instead.
+    // The key carries the 128-bit (32 hex character) prefix of the
+    // SHA-256 hash of the id (the review of EndrII on PR #77: the 32-bit
+    // prefix of unrelated ids could collide and overwrite each other's
+    // persisted files).
+    const QRegularExpression keyPattern(QStringLiteral("^[a-z0-9_-]+-[0-9a-f]{32}$"));
+    for (const QString &id : {QStringLiteral("my session"), QStringLiteral("###"),
+                              QStringLiteral("work"), QString(200, QLatin1Char('a'))}) {
+        const QString patternKey = ContextStorage::storageKey(id);
+        QVERIFY2(keyPattern.match(patternKey).hasMatch(),
+                 qPrintable(QStringLiteral("The storage key '%1' does not carry the 32 hex "
+                                           "character hash of the id").arg(patternKey)));
+    }
+
+    // The id is preserved EXACTLY (the review of EndrII on PR #77): ids
+    // that differ by whitespace or by special characters are different
+    // sessions with different storage keys - no trimming, no collapsing.
+    QVERIFY2(ContextStorage::storageKey(QStringLiteral("work"))
+                     != ContextStorage::storageKey(QStringLiteral(" work ")),
+             qPrintable(QStringLiteral("The ids 'work' and ' work ' share the storage key %1")
+                                .arg(ContextStorage::storageKey(QStringLiteral("work")))));
+    QVERIFY(ContextStorage::storageKey(QStringLiteral(" work "))
+            == ContextStorage::storageKey(QStringLiteral(" work ")));
+    QVERIFY(ContextStorage::storageKey(QStringLiteral("work"))
+            == ContextStorage::storageKey(QStringLiteral("work")));
+    // A blank id is a valid id of its own (it is kept exactly, only the
+    // EMPTY id has no storage key).
+    QVERIFY2(!ContextStorage::storageKey(QStringLiteral("   ")).isEmpty(),
+             qPrintable(ContextStorage::storageKey(QStringLiteral("   "))));
+    QVERIFY(ContextStorage::storageKey(QStringLiteral("   "))
+            != ContextStorage::storageKey(QStringLiteral("work")));
+
+    // The empty id has no storage key: the session gets a generated
+    // unique id instead.
     QVERIFY(ContextStorage::storageKey(QString()).isEmpty());
-    QVERIFY(ContextStorage::storageKey(QStringLiteral("   ")).isEmpty());
 }
 
 void ContextStorageTest::ensureSessionById() {
@@ -435,4 +469,103 @@ void ContextStorageTest::persistenceRemovalAndCorruption() {
     ContextStorage reopened(dataDir);
     QCOMPARE(reopened.sessions(), QStringList{"valid-session"});
     QCOMPARE(reopened.activeSession()->id(), QString("valid-session"));
+}
+
+void ContextStorageTest::legacySessionFileMigration() {
+    // The review of EndrII on PR #77: the releases before the storage key
+    // file name format stored the sessions as <sessionId>.json. The load()
+    // migrates a legacy file to the storage key file name and removes it,
+    // so a removed migrated session does not reappear after a restart and
+    // a session is never loaded twice.
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("legacy"));
+
+    // A legacy session file of the old <sessionId>.json format: the id is
+    // the file name (the old format did not hash or slug it).
+    const QString legacyId = QStringLiteral("my legacy session");
+    const QString legacyPath = QDir(dataDir).filePath(legacyId + QStringLiteral(".json"));
+    QVERIFY(QDir().mkpath(dataDir));
+    {
+        QJsonObject legacy;
+        legacy[QStringLiteral("id")] = legacyId;
+        legacy[QStringLiteral("title")] = QStringLiteral("The legacy session");
+        QJsonArray messages;
+        QJsonObject message;
+        message[QStringLiteral("role")] = static_cast<int>(MessageRole::User);
+        message[QStringLiteral("content")] = QStringLiteral("hello from the legacy release");
+        message[QStringLiteral("timestamp")] =
+                QDateTime::currentDateTime().toString(Qt::ISODateWithMs);
+        messages.append(message);
+        legacy[QStringLiteral("messages")] = messages;
+
+        QFile legacyFile(legacyPath);
+        QVERIFY(legacyFile.open(QIODevice::WriteOnly));
+        legacyFile.write(QJsonDocument(legacy).toJson());
+        legacyFile.close();
+    }
+
+    {
+        // The load migrates the legacy file: the session is loaded with its
+        // messages ...
+        ContextStorage storage(dataDir);
+        QSharedPointer<ContextSession> migrated = storage.session(legacyId);
+        QVERIFY(migrated);
+        QCOMPARE(migrated->messageCount(), 1);
+        QCOMPARE(migrated->message(0).content, QString(QStringLiteral("hello from the legacy release")));
+        QCOMPARE(storage.sessions(), QStringList{legacyId});
+
+        // ... stored under the storage key file name ...
+        const QString keyPath = QDir(dataDir)
+                                        .filePath(ContextStorage::storageKey(legacyId)
+                                                  + QStringLiteral(".json"));
+        QVERIFY2(QFile::exists(keyPath), qPrintable(keyPath));
+        // ... and the legacy file is removed (it must not be reloaded).
+        QVERIFY2(!QFile::exists(legacyPath), qPrintable(legacyPath));
+
+        // Removing the migrated session removes its file: the session does
+        // NOT reappear after a restart (the legacy file is gone).
+        QVERIFY(storage.removeSession(legacyId));
+    }
+
+    ContextStorage reopened(dataDir);
+    QVERIFY2(reopened.sessions().isEmpty(),
+             qPrintable(QStringLiteral("The removed migrated session reappeared: %1")
+                                .arg(reopened.sessions().join(QStringLiteral(", ")))));
+
+    // A session is never loaded twice: the legacy file of a session whose
+    // storage key file already exists is removed (the newer copy wins).
+    {
+        ContextStorage storage(dataDir);
+        const QString dupId = QStringLiteral("dup session");
+        QSharedPointer<ContextSession> created = storage.createSession(dupId,
+                                                                       QStringLiteral("The duplicate"));
+        QVERIFY(created);
+        QCOMPARE(created->id(), dupId);
+        QVERIFY(storage.appendMessage(ContextMessage(MessageRole::User, QStringLiteral("the new copy"))));
+
+        // The legacy duplicate of the SAME session (the old format file
+        // name) with an older context.
+        QJsonObject legacy;
+        legacy[QStringLiteral("id")] = dupId;
+        legacy[QStringLiteral("title")] = QStringLiteral("The legacy duplicate");
+        legacy[QStringLiteral("messages")] = QJsonArray();
+        legacy[QStringLiteral("updatedAt")] =
+                QDateTime::currentDateTime().addDays(-1).toString(Qt::ISODateWithMs);
+        QFile dupLegacy(QDir(dataDir).filePath(dupId + QStringLiteral(".json")));
+        QVERIFY(dupLegacy.open(QIODevice::WriteOnly));
+        dupLegacy.write(QJsonDocument(legacy).toJson());
+        dupLegacy.close();
+
+        ContextStorage dupReopened(dataDir);
+        // The session is loaded ONCE (the newer storage key copy wins) ...
+        QCOMPARE(dupReopened.sessions().count(dupId), 1);
+        QSharedPointer<ContextSession> loaded = dupReopened.session(dupId);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->messageCount(), 1);
+        QCOMPARE(loaded->message(0).content, QString(QStringLiteral("the new copy")));
+        // ... and the stale legacy duplicate file is removed.
+        QVERIFY2(!QFile::exists(QDir(dataDir).filePath(dupId + QStringLiteral(".json"))),
+                 qPrintable(dupId));
+    }
 }

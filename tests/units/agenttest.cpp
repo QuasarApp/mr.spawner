@@ -116,6 +116,24 @@ public:
         m_onQuery = onQuery;
     }
 
+    /**
+     * @brief setSessionStateSaved the session state report of the fake
+     *
+     * The report the agent reads after every query (the review of EndrII
+     * on PR #77): the agent stores the model fingerprint of the run in the
+     * session state only while the report is true - a run whose state save
+     * failed does not mark the saved state of the session as current. The
+     * default reports the current state (the fake protocol does not save a
+     * session state).
+     */
+    void setSessionStateSaved(bool saved) {
+        m_sessionStateSaved = saved;
+    }
+
+    bool sessionStateSaved() const override {
+        return m_sessionStateSaved;
+    }
+
     MrSpawner::ToolRequest lastRequest() const {
         return m_lastRequest;
     }
@@ -135,6 +153,7 @@ private:
     int m_calls{0};
     int m_aborts{0};
     QJsonObject m_configuration; //!< the JSON configuration of the fake (the model fingerprint of the agent, issue #71)
+    bool m_sessionStateSaved{true}; //!< the session state report of the fake (the fingerprint gate of the agent, PR #77 review)
 };
 
 /**
@@ -394,6 +413,7 @@ void AgentTest::test() {
     agentRunsInContextSession();
     agentRestoresThePriorContextOfTheSession();
     agentSessionStateInvalidatedOnModelChange();
+    agentFingerprintIsKeptWhenTheStateSaveFails();
 }
 
 void AgentTest::agentLoopCompletes() {
@@ -1365,4 +1385,77 @@ void AgentTest::agentSessionStateInvalidatedOnModelChange() {
     protocol.queueStep({false, {}, QStringLiteral("done")});
     QVERIFY(agent.start(QStringLiteral("Again?")));
     QVERIFY(protocol.lastRequest().parameters.contains(QStringLiteral("sessionStateFile")));
+}
+
+void AgentTest::agentFingerprintIsKeptWhenTheStateSaveFails() {
+    // The review of EndrII on PR #77: the model fingerprint of the run is
+    // stored in the session state ONLY while the model protocol reports
+    // that the saved session state of the run is current
+    // (INetworkProtocol::sessionStateSaved). A run whose session state
+    // save failed must NOT mark the saved state of the session as current:
+    // the fingerprint of that run is not stored, so the next run of the
+    // session does not restore the stale state file of the failed save.
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("sessions"));
+
+    MrSpawner::ContextStorage storage(dataDir);
+
+    FakeProtocol protocol;
+    QJsonObject configurationA;
+    configurationA.insert(QStringLiteral("model"), QStringLiteral("model-a.gguf"));
+    protocol.setConfiguration(configurationA);
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+    agent.setContextStorage(&storage);
+    agent.setSessionId(QStringLiteral("save session"));
+
+    // The first run stores the fingerprint of model A (the default report
+    // of the fake protocol is the current state).
+    protocol.queueStep({false, {}, QStringLiteral("4")});
+    QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    QSharedPointer<MrSpawner::ContextSession> session = storage.session(QStringLiteral("save session"));
+    QVERIFY(session);
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-a.gguf")),
+             qPrintable(QStringLiteral("The first run did not store the fingerprint of model A: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
+
+    // The model changed AND the state save of the run fails: the protocol
+    // reports the saved session state as NOT current, so the fingerprint
+    // of the failed run is NOT stored (the session state keeps model A).
+    protocol.setSessionStateSaved(false);
+    QJsonObject configurationB;
+    configurationB.insert(QStringLiteral("model"), QStringLiteral("model-b.gguf"));
+    protocol.setConfiguration(configurationB);
+
+    protocol.queueStep({false, {}, QStringLiteral("42")});
+    QVERIFY(agent.start(QStringLiteral("And now?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    QVERIFY2(!session->state().value(QStringLiteral("fingerprint")).toString()
+                      .contains(QStringLiteral("model-b.gguf")),
+             qPrintable(QStringLiteral("The fingerprint of the run with the failed state save was "
+                                       "stored in the session state: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-a.gguf")),
+             qPrintable(QStringLiteral("The failed state save replaced the stored fingerprint of the "
+                                       "session: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
+
+    // A run whose state save succeeds stores the fingerprint of the new
+    // model again (the report of the protocol gates the fingerprint).
+    protocol.setSessionStateSaved(true);
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+    QVERIFY(agent.start(QStringLiteral("Again?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-b.gguf")),
+             qPrintable(QStringLiteral("The run with the successful state save did not store the "
+                                       "fingerprint of model B: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
 }

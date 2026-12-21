@@ -229,17 +229,28 @@ restore options of the llama.cpp server:
 * every failure of the restore or of the save is graceful: the query runs with
   the full message history (the replay fallback) and the reason is reported in
   the log (a service of a manual mode connection that carries no `/slots`
-  endpoint, a state file that was removed, ...).
+  endpoint, a state file that was removed, ...);
+* a failed SAVE does not mark the saved state of the session as current: the
+  protocol removes the stale state file of the failed save and reports the
+  failure through `INetworkProtocol::sessionStateSaved()`, and the agent stores
+  the model fingerprint of the run in the session state only after a successful
+  save - so the next run of the session replays the message history instead of
+  restoring the stale cache of an earlier query (the review of EndrII on
+  PR #77).
 
 The use case is verified by the `llamaCppTest` slot of the test suite
 (`sessionStateRestoreAndSave()`: the state of the session is restored before the
 completion and saved after it against the `/slots` endpoints of the fake service;
 `sessionStateRestoreFailureFallsBackToReplay()`: a rejected restore does not
 fail the query and the message history is replayed;
+`sessionStateSaveFailureInvalidatesTheStaleStateFile()`: a rejected save removes
+the stale state file and is reported through `sessionStateSaved()`;
 `autoModeManagedServerLifecycle()`: the managed server is started with the
 `--slot-save-path` argument of the setting) and by the `agentTest` slot
 (`agentSessionStateInvalidatedOnModelChange()`: the fingerprint invalidation of
-the saved state of a session).
+the saved state of a session;
+`agentFingerprintIsKeptWhenTheStateSaveFails()`: the fingerprint of a run whose
+state save failed is not stored in the session state).
 
 ### 8. The protocol API of a host application
 

@@ -82,7 +82,12 @@ namespace MrSpawner {
  *    message history from scratch. When the model or the context
  *    parameters changed since the last run of the session, the saved
  *    state is invalidated: the agent warns in the log and replays the
- *    message history of the session.
+ *    message history of the session. The fingerprint of the model of the
+ *    run is stored in the session state only while the model protocol
+ *    reports that the saved session state of the run is current
+ *    (sessionStateSaved): a run whose state save failed does not mark the
+ *    saved state of the session as current (the review of EndrII on
+ *    PR #77).
  */
 class CORE_EXPORT Agent : public IAgent {
     Q_OBJECT
@@ -198,11 +203,12 @@ private:
      * @brief sessionStateFileName the name of the saved inference state
      * file of the session (the sessionStateFile query parameter)
      *
-     * The name carries the storage key of the session id and the short
-     * hash of the model fingerprint of the run: a state file of a model
-     * or of context parameters that changed has a different name and is
-     * never restored for the new run (the cache invalidation of the
-     * sessions system, issue #71).
+     * The name carries the storage key of the session id and the 128-bit
+     * (32 hex character) prefix of the SHA-256 hash of the model
+     * fingerprint of the run: a state file of a model or of context
+     * parameters that changed has a different name and is never restored
+     * for the new run (the cache invalidation of the sessions system,
+     * issue #71).
      * @param sessionId the id of the context session
      * @param fingerprint the fingerprint of the model of the run
      * @return the state file name, empty when the session id has no
@@ -250,6 +256,13 @@ private:
     // invalidation of the saved inference state).
     QString m_currentFingerprint;
     QString m_sessionStateFile;
+    // The session state report of the model queries of the run (the review
+    // of EndrII on PR #77): the model protocol reports whether the saved
+    // session state of its last query is current (INetworkProtocol::
+    // sessionStateSaved); the fingerprint of the run is stored in the
+    // session state only while the report is true - a run whose state save
+    // failed must not mark the saved state of the session as current.
+    bool m_sessionStateSaved{true};
 };
 
 }

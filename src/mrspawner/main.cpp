@@ -726,10 +726,13 @@ int main(int argc, char *argv[]) {
     // sessions system of the agent runtime restores the prior context of
     // the session before the task runs, appends the messages of the run to
     // the session context and persists the updated context, so the next
-    // run of the session continues the conversation. The id is mapped to a
-    // safe storage key by the context storage (ContextStorage::storageKey),
-    // so spaces and special characters never break the session files.
-    const QString sessionId = config->getStrValue(QStringLiteral("session")).trimmed();
+    // run of the session continues the conversation. The id is kept
+    // EXACTLY (the review of EndrII on PR #77: the session ids are
+    // arbitrary strings - ids that differ by whitespace are different
+    // sessions) and mapped to a safe storage key by the context storage
+    // (ContextStorage::storageKey), so spaces and special characters
+    // never break the session files.
+    const QString sessionId = config->getStrValue(QStringLiteral("session"));
     QString sessionsPath = config->getStrValue(QStringLiteral("sessionsPath")).trimmed();
 
     // The yolo mode of the agent (the approval policy of the tools that

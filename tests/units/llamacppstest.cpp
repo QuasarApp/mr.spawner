@@ -113,6 +113,22 @@ public:
         m_slotRestoreBody = body;
     }
 
+    /**
+     * @brief setSlotSaveFailure the answer of the /slots save endpoint
+     *
+     * The rejected save answer of the service (its status and its error
+     * body): the session state save of the plugin fails on it - the stale
+     * state file of the session is removed and the protocol reports the
+     * failed save through INetworkProtocol::sessionStateSaved() (the
+     * review of EndrII on PR #77: a failed save must not mark the saved
+     * state of the session as current). The default (status 0) answers the
+     * 200 status of a successful save.
+     */
+    void setSlotSaveFailure(int status, const QByteArray &body) {
+        m_slotSaveStatus = status;
+        m_slotSaveBody = body;
+    }
+
     QStringList requestPaths() const {
         return m_requestPaths;
     }
@@ -255,6 +271,10 @@ private:
             } else if (path.contains("action=restore")) {
                 body = "{\"id_slot\":0,\"filename\":\"session-state.bin\","
                        "\"n_restored\":1745,\"n_read\":14309796}";
+            } else if (m_slotSaveStatus != 0) {
+                // The rejected save answer of the service (setSlotSaveFailure).
+                status = m_slotSaveStatus;
+                body = m_slotSaveBody;
             } else {
                 body = "{\"id_slot\":0,\"filename\":\"session-state.bin\","
                        "\"n_saved\":1745,\"n_written\":14309796}";
@@ -276,7 +296,8 @@ private:
                 (status == 200 ? " OK\r\n"
                  : (status == 400 ? " Bad Request\r\n"
                     : (status == 401 ? " Unauthorized\r\n"
-                       : " Not Found\r\n")));
+                       : (status == 500 ? " Internal Server Error\r\n"
+                          : " Not Found\r\n"))));
         response += "Content-Type: application/json\r\n";
         response += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
         response += "Connection: close\r\n\r\n";
@@ -296,6 +317,8 @@ private:
     QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
     int m_slotRestoreStatus = 0; //!< the status the /slots restore endpoint answers (0: the normal answer)
     QByteArray m_slotRestoreBody; //!< the error body the /slots restore endpoint answers with its failure status
+    int m_slotSaveStatus = 0; //!< the status the /slots save endpoint answers (0: the normal answer)
+    QByteArray m_slotSaveBody; //!< the error body the /slots save endpoint answers with its failure status
     QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
     QList<QByteArray> m_chatBodies; //!< the bodies of the answered chat requests (the request shape assertions)
     QList<QByteArray> m_slotBodies; //!< the bodies of the answered /slots requests (the session state assertions)
@@ -428,6 +451,7 @@ void LlamaCppTest::test() {
     rejectedQueryReportsTheReasonOfTheService();
     sessionStateRestoreAndSave();
     sessionStateRestoreFailureFallsBackToReplay();
+    sessionStateSaveFailureInvalidatesTheStaleStateFile();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -909,6 +933,13 @@ void LlamaCppTest::sessionStateRestoreAndSave() {
     QCOMPARE(slotBodies.first().value(QStringLiteral("filename")).toString(), stateFile);
     QCOMPARE(slotBodies.last().value(QStringLiteral("filename")).toString(), stateFile);
 
+    // The protocol reports the successful save: the agent stores the model
+    // fingerprint of the run in the session state only after a successful
+    // save (the review of EndrII on PR #77).
+    QVERIFY2(protocol->sessionStateSaved(),
+             qPrintable(QStringLiteral("The successful session state save was not reported as the "
+                                       "current session state")));
+
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
 
@@ -1007,6 +1038,100 @@ void LlamaCppTest::sessionStateRestoreFailureFallsBackToReplay() {
     QCOMPARE(finalPaths.count(QStringLiteral("/slots/0?action=restore")), 1);
     QCOMPARE(finalPaths.count(QStringLiteral("/slots/0?action=save")), 2);
     QCOMPARE(finalPaths.count(QStringLiteral("/v1/chat/completions")), 2);
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::sessionStateSaveFailureInvalidatesTheStaleStateFile() {
+    clearLlamaSettings();
+
+    // The review of EndrII on PR #77: a /slots save failure must not mark
+    // the saved state of the session as current. The protocol removes the
+    // stale state file of the failed save (the invalidation of the saved
+    // state) and reports the failure through INetworkProtocol::
+    // sessionStateSaved(): the agent stores the model fingerprint of the
+    // run in the session state only after a successful save, so the next
+    // run of the session replays the message history instead of restoring
+    // the stale cache of an earlier query.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setSlotSaveFailure(
+            500,
+            "{\"error\":{\"message\":\"the state file could not be written\","
+            "\"type\":\"server_error\"}}");
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The session state directory of the plugin (llamaCppSessionPath) with
+    // the STALE state file of the session (the state of an earlier query
+    // of the session).
+    const QString sessionPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("save-failure-session-state"));
+    QVERIFY(QDir().mkpath(sessionPath));
+    const QString stateFile = QStringLiteral("save-failure-1a2b3c4d.bin");
+    QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
+    QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
+    stateFileHandle.write("the-stale-kv-cache-state-dump-of-the-session");
+    stateFileHandle.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionPath);
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The query of the session: the completion succeeds, the state save is
+    // rejected by the service - the query itself is NOT failed (the save
+    // is a best effort operation of the sessions system).
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("llama_cpp");
+    QJsonObject parameters;
+    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
+    parameters.insert(QStringLiteral("sessionId"), QStringLiteral("my session"));
+    parameters.insert(QStringLiteral("sessionStateFile"), stateFile);
+    request.parameters = parameters;
+
+    const MrSpawner::ToolResult result = protocol->query(request);
+    QVERIFY2(result.isSuccessful(),
+             qPrintable(QStringLiteral("The failed session state save failed the query: %1")
+                                .arg(result.error)));
+    QVERIFY(result.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    // The stale state file is removed (the invalidation of the saved
+    // state): the next query of the session finds no state to restore and
+    // replays the message history instead of restoring the stale cache.
+    QVERIFY2(!QFile::exists(QDir(sessionPath).filePath(stateFile)),
+             qPrintable(QStringLiteral("The stale session state file survived the failed save")));
+
+    // The protocol reports the failed save: the agent stores the model
+    // fingerprint of the run in the session state only after a successful
+    // save (INetworkProtocol::sessionStateSaved).
+    QVERIFY2(!protocol->sessionStateSaved(),
+             qPrintable(QStringLiteral("The failed session state save was reported as the current "
+                                       "session state")));
+
+    // The /slots operations ran around the completion (the restore before
+    // it, the failed save after it).
+    const QStringList paths = fakeService->requestPaths();
+    QVERIFY2(paths.contains(QStringLiteral("/slots/0?action=restore"))
+                     && paths.contains(QStringLiteral("/v1/chat/completions"))
+                     && paths.contains(QStringLiteral("/slots/0?action=save")),
+             qPrintable(QStringLiteral("The session state operations did not run around the "
+                                       "completion: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
 
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));

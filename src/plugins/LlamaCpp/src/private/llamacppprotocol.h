@@ -95,6 +95,20 @@ public:
     ToolResult query(const ToolRequest &request) override;
     void abort() override;
 
+    /**
+     * @brief sessionStateSaved the report of the session state save of the
+     * last query (the sessions system of the agent runtime, issue #71)
+     *
+     * False while the last query attempted to save the session state file
+     * and the save failed: the stale state file of that failure is removed
+     * by the query (the invalidation of the saved state) and the agent
+     * keeps the fingerprint of the session only after a successful save
+     * (the review of EndrII on PR #77).
+     * @return true when the last query saved the session state successfully
+     *         or no session state save was needed
+     */
+    bool sessionStateSaved() const override;
+
 private:
     /**
      * @brief The Operation enum of the bridged service operation
@@ -146,6 +160,13 @@ private:
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
+    // The session state save report of the sessions system (issue #71):
+    // false while the last query attempted to save the session state file
+    // and the save failed (the stale state file of the failure is removed
+    // by the query); the agent stores the model fingerprint of the run in
+    // the session state only while the report is true (the review of
+    // EndrII on PR #77).
+    bool m_sessionStateSaved = true;
 
     Operation m_pendingOperation = Operation::None; //!< the bridged operation of the moment
     bool m_operationSettled = false; //!< true when the operation already reported its result

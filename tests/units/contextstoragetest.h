@@ -42,6 +42,7 @@ protected:
     void sessionStatePersistence();
     void persistenceRoundTrip();
     void persistenceRemovalAndCorruption();
+    void legacySessionFileMigration();
 };
 
 #endif // CONTEXTSTORAGETEST_H

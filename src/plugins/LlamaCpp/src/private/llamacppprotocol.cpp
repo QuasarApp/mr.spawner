@@ -377,8 +377,13 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
     m_pendingSlotFile = request.parameters.value(QStringLiteral("sessionStateFile")).toString().trimmed();
     m_pendingPrompt = prompt;
 
+    // The session state directory of the service (the llamaCppSessionPath
+    // setting): the directory of the --slot-save-path of the managed server
+    // and the directory the session state files of the /slots endpoints are
+    // resolved against.
+    const QString sessionPath = m_service->config().sessionPath;
+
     if (!m_pendingSlotFile.isEmpty()) {
-        const QString sessionPath = m_service->config().sessionPath;
         if (sessionPath.isEmpty()) {
             // The state restore of the sessions system is not configured
             // for this service: the message history of the session is
@@ -416,18 +421,40 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
     // instead of replaying the message history from scratch. The save is
     // best effort: its failure is reported in the log and the next turn
     // of the session replays the message history.
-    if (completion.isSuccessful() && !m_pendingSlotFile.isEmpty()
-            && !m_service->config().sessionPath.isEmpty()) {
+    if (completion.isSuccessful() && !m_pendingSlotFile.isEmpty() && !sessionPath.isEmpty()) {
         const ToolResult saved = runServiceOperation(Operation::SlotSave);
+        // The save report of the query (the review of EndrII on PR #77):
+        // the agent stores the model fingerprint of the run in the session
+        // state only while the saved session state is current - a failed
+        // save must not mark the saved state of the session as current.
+        m_sessionStateSaved = saved.isSuccessful();
         if (!saved.isSuccessful()) {
             qWarning().noquote()
                     << QStringLiteral("The session state file '%1' could not be saved (%2): the "
                                       "next turn of the session replays the message history")
                                .arg(m_pendingSlotFile, saved.error);
+
+            // The invalidation of the saved state of the failed save: the
+            // state file of the session is removed, so the next query of
+            // the session finds no state to restore and replays the message
+            // history instead of restoring the stale state of an earlier
+            // query of the session (the review of EndrII on PR #77: a
+            // failed save must not leave a stale state file behind that
+            // the next run restores as the current state of the session).
+            const QString stateFilePath = QDir(sessionPath).filePath(m_pendingSlotFile);
+            if (QFile::exists(stateFilePath) && !QFile::remove(stateFilePath)) {
+                qWarning().noquote()
+                        << QStringLiteral("The stale session state file '%1' could not be removed "
+                                          "after the failed state save").arg(stateFilePath);
+            }
         }
     }
 
     return completion;
+}
+
+bool LlamaCppProtocol::sessionStateSaved() const {
+    return m_sessionStateSaved;
 }
 
 void LlamaCppProtocol::abort() {

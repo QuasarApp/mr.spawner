@@ -59,6 +59,7 @@ protected:
     void agentRunsInContextSession();
     void agentRestoresThePriorContextOfTheSession();
     void agentSessionStateInvalidatedOnModelChange();
+    void agentFingerprintIsKeptWhenTheStateSaveFails();
 };
 
 #endif // AGENTTEST_H

@@ -63,6 +63,7 @@ private:
     void rejectedQueryReportsTheReasonOfTheService();
     void sessionStateRestoreAndSave();
     void sessionStateRestoreFailureFallsBackToReplay();
+    void sessionStateSaveFailureInvalidatesTheStaleStateFile();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

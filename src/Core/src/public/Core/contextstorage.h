@@ -52,15 +52,22 @@ public:
      * @brief storageKey maps a session id to a safe storage key
      *
      * The session ids of the sessions system are arbitrary strings (the
-     * -session option of the agent takes any id, e.g. "my session").
+     * -session option of the agent takes any id, e.g. "my session"). The
+     * id is preserved EXACTLY: the storage key is derived from the full
+     * id without any trimming or normalization, so ids that differ by
+     * whitespace or by special characters stay different sessions (the
+     * review of EndrII on PR #77).
+     *
      * The storage key is the file name safe form of the id: every
      * character outside the [a-z0-9_-] set becomes a dash (repeated
      * dashes collapse, the slug is capped at 48 characters) and the
-     * short SHA-256 hash of the full id is appended, so different ids
-     * that slug to the same text (or to an empty slug - an id of only
-     * special characters) stay different storage keys and no special
-     * character, space or path separator ever reaches a file path.
-     * @param sessionId the id of the session (any string)
+     * 128-bit (32 hex character) prefix of the SHA-256 hash of the full
+     * id is appended, so different ids that slug to the same text (or to
+     * an empty slug - an id of only special characters) stay different
+     * storage keys, no special character, space or path separator ever
+     * reaches a file path and unrelated ids never share a session file
+     * (the hash prefix is collision-resistant at the 128-bit level).
+     * @param sessionId the id of the session (any string, kept exactly)
      * @return the storage key of the id, an empty string for an empty id
      */
     static QString storageKey(const QString &sessionId);
