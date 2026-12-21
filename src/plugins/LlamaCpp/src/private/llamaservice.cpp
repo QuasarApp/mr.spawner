@@ -1548,10 +1548,12 @@ QProcessEnvironment LlamaService::serverEnvironment() const {
 void LlamaService::startServer() {
     beginOperation(PendingOperation::Start);
 
-    // The reasoning capabilities detected from a previous server belong to
-    // that server: the detection state is cleared with every start, so the
-    // capabilities probe of the connection (detectReasoning()) runs against
-    // the server that is starting now.
+    // The reports of the previous server belong to that server: the
+    // context window size (issue #59, the context window tracking) and the
+    // reasoning capabilities detected from it (issue #61) are dropped here,
+    // so the /props probe of the connection (fetchProps()) reads the
+    // properties of the server that is starting now.
+    m_contextSize = 0;
     m_detectedReasoningLevels.clear();
     m_reasoningDetectionDone = false;
 
@@ -1877,76 +1879,6 @@ QString LlamaService::serviceModel() const {
     return m_serviceModel;
 }
 
-void LlamaService::detectReasoning() {
-    beginOperation(PendingOperation::Reasoning);
-
-    // The reasoning capabilities of the active model/template are detected
-    // with the /props endpoint of the llama.cpp server: the answer carries
-    // the chat_template_caps object of the model, whose
-    // reasoning_effort_levels field lists the reasoning effort levels the
-    // chat template of the model supports (the levels the abstract
-    // reasoning level of the plugin is resolved against - issue #61).
-    //
-    // The probe is a best-effort one: a service that does not provide the
-    // endpoint (an older llama.cpp server or a non llama.cpp OpenAI
-    // compatible service) exposes no reasoning levels and the queries fall
-    // back to the explicit llamaCppReasoningLevels setting (see
-    // availableReasoningLevels()). The probe uses the short health request
-    // timeout: a capabilities probe that can not reach the service must
-    // not delay the connection of the agent.
-    if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/props"),
-                     QJsonObject(), m_config.token,
-                     healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
-        endOperation();
-        emit reasoningDetectionFailed(QStringLiteral("The reasoning capabilities probe to %1 "
-                                                     "can not be started")
-                                          .arg(effectiveUrl()));
-    }
-}
-
-void LlamaService::handleReasoningResponse(int httpStatus, const QByteArray &body) {
-    m_detectedReasoningLevels.clear();
-    m_reasoningDetectionDone = true;
-
-    QString summary;
-    if (httpStatus == 200) {
-        QJsonParseError parseError{};
-        const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
-        if (parseError.error == QJsonParseError::NoError && document.isObject()) {
-            // The chat template capabilities of the model: the reasoning
-            // effort levels the chat template of the model supports. A
-            // service that answers the probe without the capabilities
-            // object (or with an invalid answer) exposes no reasoning
-            // levels: the fallback of the plugin answers the queries.
-            const QJsonObject caps = document.object()
-                                         .value(QStringLiteral("chat_template_caps"))
-                                         .toObject();
-            const QJsonArray levels = caps.value(QStringLiteral("reasoning_effort_levels"))
-                                             .toArray();
-            for (const QJsonValue &levelValue : levels) {
-                const QString level = levelValue.toString().trimmed();
-                if (!level.isEmpty()) {
-                    m_detectedReasoningLevels.append(level);
-                }
-            }
-        }
-    }
-
-    if (!m_detectedReasoningLevels.isEmpty()) {
-        summary = QStringLiteral("The model exposes the reasoning levels: %1")
-                      .arg(orderedReasoningLevels(m_detectedReasoningLevels)
-                               .join(QStringLiteral(", ")));
-    } else if (httpStatus == 200) {
-        summary = QStringLiteral("The model exposes no reasoning effort levels");
-    } else {
-        summary = QStringLiteral("The service does not expose the reasoning capabilities "
-                                 "(HTTP %1)").arg(httpStatus);
-    }
-
-    endOperation();
-    emit reasoningDetected(summary);
-}
-
 QStringList LlamaService::availableReasoningLevels() const {
     // The reasoning levels detected from the service win; the explicit
     // llamaCppReasoningLevels setting is the fallback for a service that
@@ -2062,6 +1994,11 @@ bool LlamaService::hasOffReasoningLevel(const QStringList &levels) {
 }
 
 void LlamaService::sendCompletionRequest() {
+    // The stream state of the previous query is dropped: the chat request
+    // of this query is a streamed one (issue #59) and its server sent
+    // events are parsed from the first byte of its answer.
+    resetStreamState();
+
     // The model query is sent to the OpenAI compatible chat endpoint of the
     // llama.cpp server (/v1/chat/completions): the server applies the chat
     // template of the model to the messages, so an instruction tuned model
@@ -2086,7 +2023,25 @@ void LlamaService::sendCompletionRequest() {
     }
 
     body.insert(QStringLiteral("messages"), messages);
-    body.insert(QStringLiteral("stream"), false);
+
+    // The chat request is a streamed one (issue #59): the llama.cpp server
+    // answers it with a server sent event stream that carries the reasoning
+    // tokens (the chain of thought of a reasoning model) and the answer
+    // chunks as they are generated, so the protocol reports the live
+    // reasoning output and the live answer of the model instead of waiting
+    // for the complete answer. A service that does not stream its queries
+    // answers with the complete JSON answer as before (the answer handler
+    // of the reply parses both answer shapes).
+    body.insert(QStringLiteral("stream"), true);
+
+    // The usage report of the final chunk of the stream (the OpenAI
+    // compatible "stream_options" of the llama.cpp server): the "usage" and
+    // the "timings" objects of the final chunk carry the token counts and
+    // the generation statistics (the prompt processing speed and the
+    // generation speed in tokens per second) of the query.
+    QJsonObject streamOptions;
+    streamOptions.insert(QStringLiteral("include_usage"), true);
+    body.insert(QStringLiteral("stream_options"), streamOptions);
 
     if (m_config.maxTokens > 0) {
         // The "max_tokens" value of the llamaCppMaxTokens setting: without
@@ -2201,6 +2156,21 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
 
     const QJsonObject root = document.object();
 
+    // The performance report of the non streaming answer (issue #59): the
+    // "timings" and the "usage" objects of the answer of the llama.cpp
+    // server carry the generation statistics (the prompt processing speed
+    // and the generation speed in tokens per second) and the token counts
+    // of the query. A service that reports neither leaves the report empty
+    // and no report is emitted for its answers.
+    const GenerationMetrics answerMetrics = metricsFromAnswer(root);
+    if (answerMetrics.promptTokens > 0 || answerMetrics.completionTokens > 0
+            || answerMetrics.promptTokensPerSecond > 0.0
+            || answerMetrics.predictedTokensPerSecond > 0.0) {
+        GenerationMetrics metrics = answerMetrics;
+        metrics.contextSize = m_contextSize;
+        emit completionMetrics(metrics);
+    }
+
     // The OpenAI compatible chat answer of the llama.cpp server carries the
     // generated text in the "message" object of its first choice; the chat
     // style completions of the server answer with the "content" field and
@@ -2241,6 +2211,298 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
     emit completionFailed(QStringLiteral("The llama.cpp service response does not contain "
                                          "the generated text (the 'content' or 'completion' "
                                          "field is missing)"));
+}
+
+void LlamaService::fetchProps() {
+    beginOperation(PendingOperation::Props);
+
+    // The properties of the service are a best effort report of the
+    // connection (issues #59 and #61): ONE request reads the context
+    // window size AND the reasoning capabilities of the active
+    // model/template. The probe uses the short health request timeout (a
+    // service that does not provide the /props endpoint must not delay the
+    // connection) and its failure is reported as an unknown report
+    // (propsProbeFailed()), never as a connection failure.
+    if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/props"),
+                     QJsonObject(), m_config.token,
+                     healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
+        const QString failure = QStringLiteral("The properties probe to %1/props could not be "
+                                               "started").arg(effectiveUrl());
+
+        endOperation();
+        qWarning().noquote() << failure;
+        emit propsProbeFailed(failure);
+    }
+}
+
+qint64 LlamaService::contextSize() const {
+    return m_contextSize;
+}
+
+void LlamaService::handlePropsResponse(int httpStatus, const QByteArray &body) {
+    // The detection state belongs to the running server (issue #61): the
+    // reasoning levels detected from a previous server belong to that
+    // server and are replaced with the levels of this answer.
+    m_reasoningDetectionDone = true;
+    m_detectedReasoningLevels.clear();
+
+    qint64 size = 0;
+    if (httpStatus == 200) {
+        QJsonParseError parseError{};
+        const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
+        if (parseError.error == QJsonParseError::NoError && document.isObject()) {
+            const QJsonObject root = document.object();
+
+            // The context window size of the service (issue #59, the
+            // context window tracking).
+            size = contextSizeFromProps(root);
+
+            // The reasoning capabilities of the active model/template
+            // (issue #61): the chat template capabilities object of the
+            // answer lists the reasoning effort levels the chat template of
+            // the model supports. A service that answers without it (or
+            // with an invalid answer) exposes no reasoning levels: the
+            // fallback of the plugin answers the queries with the explicit
+            // llamaCppReasoningLevels setting.
+            const QJsonObject caps = root.value(QStringLiteral("chat_template_caps")).toObject();
+            const QJsonArray levels = caps.value(QStringLiteral("reasoning_effort_levels")).toArray();
+            for (const QJsonValue &levelValue : levels) {
+                const QString level = levelValue.toString().trimmed();
+                if (!level.isEmpty()) {
+                    m_detectedReasoningLevels.append(level);
+                }
+            }
+        }
+    }
+
+    // The context window size of the service is the size of its last
+    // probe: a service that does not report one (an older server without
+    // the /props endpoint or a service that is not a llama.cpp server)
+    // leaves the context window report of the queries without the context
+    // window size (the warning says the reason of the missing report).
+    m_contextSize = size;
+
+    if (size <= 0) {
+        qWarning().noquote() << QStringLiteral("The llama.cpp service at %1 did not report its "
+                                               "context window size (the /props endpoint): the "
+                                               "context window usage of the model queries is "
+                                               "reported without the context window size.")
+                                     .arg(effectiveUrl());
+    }
+
+    endOperation();
+    emit contextInfo(m_contextSize);
+}
+
+void LlamaService::resetStreamState() {
+    m_streamBuffer.clear();
+    m_streamActive = false;
+    m_streamContent.clear();
+    m_streamMetrics = GenerationMetrics();
+    m_streamMetricsSeen = false;
+}
+
+void LlamaService::processStreamBuffer() {
+    // The server sent events of the stream are separated by a blank line
+    // (the "\n\n" separator of the llama.cpp server, the "\r\n\r\n"
+    // separator of the other servers accepted as well) and every event
+    // carries its payload in its "data:" lines; the incomplete event at
+    // the end of the buffer stays in it until the rest of it arrives (the
+    // stream is parsed as it arrives - issue #59).
+    for (;;) {
+        int eventEnd = m_streamBuffer.indexOf("\n\n");
+        int separatorLength = 2;
+
+        const int alternateEnd = m_streamBuffer.indexOf("\r\n\r\n");
+        if (alternateEnd >= 0 && (eventEnd < 0 || alternateEnd < eventEnd)) {
+            eventEnd = alternateEnd;
+            separatorLength = 4;
+        }
+
+        if (eventEnd < 0) {
+            break;
+        }
+
+        const QByteArray event = m_streamBuffer.left(eventEnd);
+        m_streamBuffer.remove(0, eventEnd + separatorLength);
+
+        const QList<QByteArray> lines = event.split('\n');
+        for (const QByteArray &line : lines) {
+            QByteArray payload = line.trimmed();
+            if (!payload.startsWith("data:")) {
+                continue;
+            }
+
+            payload = payload.mid(5).trimmed();
+            if (payload.isEmpty() || payload == "[DONE]") {
+                // The "[DONE]" event of the llama.cpp stream ends the
+                // stream: the answer is complete with the chunks before it.
+                continue;
+            }
+
+            QJsonParseError parseError{};
+            const QJsonDocument document = QJsonDocument::fromJson(payload, &parseError);
+            if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+                // A malformed chunk of the stream does not stop the query:
+                // the other chunks of the stream carry the answer.
+                continue;
+            }
+
+            processStreamChunk(document.object());
+        }
+    }
+}
+
+void LlamaService::processStreamChunk(const QJsonObject &chunk) {
+    const QJsonArray choices = chunk.value(QStringLiteral("choices")).toArray();
+    if (!choices.isEmpty() && choices.first().isObject()) {
+        const QJsonObject delta = choices.first().toObject()
+                                           .value(QStringLiteral("delta"))
+                                           .toObject();
+
+        // The reasoning of the model (the chain of thought of the issue
+        // #59): the "reasoning" field of the OpenAI compatible delta of the
+        // llama.cpp server, with the "reasoning_content" field of the
+        // deepseek style reasoning format of the server (the two field
+        // names of the reasoning streams of the llama.cpp server).
+        QString reasoning = delta.value(QStringLiteral("reasoning")).toString();
+        if (reasoning.isEmpty()) {
+            reasoning = delta.value(QStringLiteral("reasoning_content")).toString();
+        }
+        if (!reasoning.isEmpty()) {
+            emit reasoningChunk(reasoning);
+        }
+
+        // The answer chunks of the stream: the first chunk of the llama.cpp
+        // stream carries a null "content" field (the role announcement of
+        // the server), which is not an answer chunk.
+        const QJsonValue content = delta.value(QStringLiteral("content"));
+        if (content.isString()) {
+            const QString text = content.toString();
+            if (!text.isEmpty()) {
+                m_streamContent += text;
+                emit completionChunk(text);
+            }
+        }
+    }
+
+    // The final chunk of the stream (the empty "choices" array of the
+    // llama.cpp server) carries the "usage" and the "timings" objects of
+    // the answer: the generation statistics of the query (issue #59).
+    const GenerationMetrics metrics = metricsFromAnswer(chunk);
+    if (metrics.promptTokens > 0 || metrics.completionTokens > 0
+            || metrics.promptTokensPerSecond > 0.0 || metrics.predictedTokensPerSecond > 0.0) {
+        m_streamMetrics = metrics;
+        m_streamMetricsSeen = true;
+    }
+}
+
+void LlamaService::finishCompletionAnswer(int httpStatus, const QByteArray &tail) {
+    // The answer bytes of the chat request: the readyRead handler consumed
+    // the arriving bytes into the stream buffer as they arrived (the server
+    // sent events of the stream are parsed while they arrive); the tail is
+    // what arrived after the last readyRead of the reply.
+    m_streamBuffer += tail;
+    processStreamBuffer();
+
+    if (httpStatus != 200) {
+        // The service rejected the query: its error body carries the reason
+        // of the rejection (the error path of handleCompletionResponse
+        // reports it; a rejected query is answered with the JSON error body
+        // of the service, never with a stream).
+        handleCompletionResponse(httpStatus, m_streamBuffer);
+        return;
+    }
+
+    if (!m_streamActive) {
+        // The service answered the chat request without server sent events
+        // (a non streaming service or a service that ignores the "stream"
+        // flag of the request): the complete JSON answer is parsed as
+        // before (its "timings"/"usage" objects are reported through
+        // completionMetrics() by handleCompletionResponse).
+        handleCompletionResponse(200, m_streamBuffer);
+        return;
+    }
+
+    // The streamed answer is complete: the performance report of the query
+    // (the generation statistics and the context window usage of the issue
+    // #59) is reported before the answer itself. The answer text is copied
+    // out of the stream state before the operation ends (the end of the
+    // operation clears the stream state with the in-flight request).
+    const QString answer = m_streamContent;
+
+    if (m_streamMetricsSeen) {
+        GenerationMetrics metrics = m_streamMetrics;
+        metrics.contextSize = m_contextSize;
+        emit completionMetrics(metrics);
+    }
+
+    endOperation();
+
+    if (answer.isEmpty()) {
+        emit completionFailed(QStringLiteral("The llama.cpp service response does not contain "
+                                             "the generated text (the stream carried no "
+                                             "'content' chunk)"));
+        return;
+    }
+
+    emit completionReady(answer);
+}
+
+GenerationMetrics LlamaService::metricsFromAnswer(const QJsonObject &root) {
+    GenerationMetrics metrics;
+
+    // The "usage" object of the OpenAI compatible answer: the token counts
+    // of the query (the prompt tokens and the completion tokens).
+    const QJsonObject usage = root.value(QStringLiteral("usage")).toObject();
+    metrics.promptTokens = static_cast<qint64>(usage.value(QStringLiteral("prompt_tokens")).toDouble());
+    metrics.completionTokens = static_cast<qint64>(usage.value(QStringLiteral("completion_tokens")).toDouble());
+
+    // The "timings" object of the llama.cpp server: the prompt processing
+    // speed and the generation speed of the server in tokens per second
+    // (the generation statistics of the issue #59) and the token counts of
+    // the query as the fallback of the "usage" object.
+    const QJsonObject timings = root.value(QStringLiteral("timings")).toObject();
+    if (metrics.promptTokens <= 0) {
+        metrics.promptTokens = static_cast<qint64>(timings.value(QStringLiteral("prompt_n")).toDouble());
+    }
+    if (metrics.completionTokens <= 0) {
+        metrics.completionTokens = static_cast<qint64>(timings.value(QStringLiteral("predicted_n")).toDouble());
+    }
+    metrics.promptTokensPerSecond = timings.value(QStringLiteral("prompt_per_second")).toDouble();
+    metrics.predictedTokensPerSecond = timings.value(QStringLiteral("predicted_per_second")).toDouble();
+    metrics.promptMs = timings.value(QStringLiteral("prompt_ms")).toDouble();
+    metrics.predictedMs = timings.value(QStringLiteral("predicted_ms")).toDouble();
+
+    // The context window usage of the query: the tokens it occupies in the
+    // context window of the service (the prompt tokens plus the completion
+    // tokens of the query - the agent sends the whole context of the task
+    // with every query, so the last query carries the used context window).
+    if (metrics.promptTokens > 0 && metrics.completionTokens > 0) {
+        metrics.contextTokens = metrics.promptTokens + metrics.completionTokens;
+    }
+
+    return metrics;
+}
+
+qint64 LlamaService::contextSizeFromProps(const QJsonObject &root) {
+    // The context window size of the llama.cpp server: the
+    // "default_generation_settings.n_ctx" value of the /props answer, with
+    // the "default_generation_settings.params.n_ctx" value and the top
+    // level "n_ctx" value of the older servers as fallbacks.
+    const QJsonObject generationSettings =
+            root.value(QStringLiteral("default_generation_settings")).toObject();
+
+    qint64 size = static_cast<qint64>(generationSettings.value(QStringLiteral("n_ctx")).toDouble());
+    if (size <= 0) {
+        const QJsonObject params = generationSettings.value(QStringLiteral("params")).toObject();
+        size = static_cast<qint64>(params.value(QStringLiteral("n_ctx")).toDouble());
+    }
+    if (size <= 0) {
+        size = static_cast<qint64>(root.value(QStringLiteral("n_ctx")).toDouble());
+    }
+
+    return size > 0 ? size : 0;
 }
 
 void LlamaService::stopServer() {
@@ -2324,9 +2586,15 @@ bool LlamaService::sendRequest(const QString &method, const QString &url, const 
             reply->deleteLater();
             return false;
         }
-
-        connect(reply, &QNetworkReply::readyRead, this, &LlamaService::onReplyReadyRead);
     }
+
+    // The arriving answer bytes are handled as they arrive: the download is
+    // streamed into its target file and the chat request of the running
+    // completion is parsed as the server sent event stream of the streamed
+    // model query (issue #59) by the readyRead handler of the service (the
+    // handler drops the bytes of every other request, their answer is read
+    // as a whole by the answer handler of the finished reply).
+    connect(reply, &QNetworkReply::readyRead, this, &LlamaService::onReplyReadyRead);
 
     // The optional total timeout of the request (the fail-fast bound of a
     // short probe): the one timer of the service serves the one in-flight
@@ -2370,6 +2638,12 @@ void LlamaService::cancelActiveRequest() {
     QNetworkReply &reply = *m_activeReply;
     m_activeReply.clear();
     m_downloadFile.clear();
+
+    // The stream state of the dropped request is cleared with it: the
+    // chunks of an abandoned stream never reach the next operation (the
+    // stream state of the next completion is reset by its own chat
+    // request).
+    resetStreamState();
 
     if (reply.isRunning()) {
         reply.abort();
@@ -2432,6 +2706,17 @@ void LlamaService::onReplyFinished() {
             return;
         }
 
+        if (m_pendingOperation == PendingOperation::Completion && !m_awaitingModels) {
+            // The chat request of the running completion answered: its
+            // answer bytes were consumed as they arrived (the server sent
+            // event stream of the streamed model query of the issue #59),
+            // the finish handler of the reply settles the operation from
+            // the stream state (or parses the whole JSON answer of a
+            // service that does not stream its queries).
+            finishCompletionAnswer(httpStatus, reply->readAll());
+            return;
+        }
+
         onNetworkResponse(httpStatus, reply->readAll());
         return;
     }
@@ -2463,13 +2748,41 @@ void LlamaService::onReplyFinished() {
 
 void LlamaService::onReplyReadyRead() {
     auto *reply = qobject_cast<QNetworkReply *>(sender());
-    if (reply == nullptr || m_downloadFile.isNull() || reply != m_activeReply) {
+    if (reply == nullptr || reply != m_activeReply) {
         return;
     }
 
-    // The answer bytes of the download are written into the target file as
-    // they arrive (a release archive is never held in memory).
-    m_downloadFile->write(reply->readAll());
+    if (!m_downloadFile.isNull()) {
+        // The answer bytes of the download are written into the target
+        // file as they arrive (a release archive is never held in memory).
+        m_downloadFile->write(reply->readAll());
+        return;
+    }
+
+    if (m_pendingOperation != PendingOperation::Completion || m_awaitingModels) {
+        // Only the chat request of the running completion is consumed as
+        // its answer arrives (the server sent event stream of the streamed
+        // model query of the issue #59); every other request keeps its
+        // answer buffered for the answer handler of its finished reply.
+        return;
+    }
+
+    m_streamBuffer += reply->readAll();
+
+    if (!m_streamActive) {
+        // The stream detection: the server sent events of the llama.cpp
+        // stream start with the "data:" prefix; a JSON answer (the non
+        // streaming answer of a service that ignores the "stream" flag of
+        // the request) does not start with it and is parsed as a whole
+        // answer by the finish handler of the reply.
+        if (!m_streamBuffer.startsWith("data:")) {
+            return;
+        }
+
+        m_streamActive = true;
+    }
+
+    processStreamBuffer();
 }
 
 void LlamaService::onRequestTimeout() {
@@ -2502,13 +2815,15 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
         }
         break;
 
-    case PendingOperation::Reasoning:
-        // The answer of the reasoning capabilities probe of the model
-        // (issue #61): the reasoning effort levels of the chat template of
-        // the model are detected from the chat_template_caps field of the
-        // answer (a service that does not provide the endpoint exposes no
-        // reasoning levels: the fallback of the plugin answers the queries).
-        handleReasoningResponse(httpStatus, body);
+    case PendingOperation::Props:
+        // The answer of the /props probe of the connection (issues #59 and
+        // #61): the answer carries the context window size of the service
+        // AND the reasoning capabilities of the active model/template (a
+        // service that does not provide the endpoint or that does not
+        // expose reasoning capabilities leaves the corresponding report of
+        // the run empty: the queries fall back to the explicit
+        // llamaCppReasoningLevels setting).
+        handlePropsResponse(httpStatus, body);
         break;
 
     case PendingOperation::Completion:
@@ -2560,13 +2875,16 @@ void LlamaService::onNetworkFailed(const QString &error) {
         reportHealthProbe(false, error);
         break;
 
-    case PendingOperation::Reasoning:
-        // The reasoning capabilities probe did not reach the service: the
-        // detection failed (the protocol logs the reason and keeps the
-        // connection: the queries fall back to the explicit
-        // llamaCppReasoningLevels setting).
+    case PendingOperation::Props:
+        // The /props probe is a best effort report of the connection
+        // (issues #59 and #61): its failure leaves the context window size
+        // and the reasoning capabilities of the model unknown and the
+        // connection of the protocol is not failed by it (the protocol
+        // logs the reason of the missing report).
         endOperation();
-        emit reasoningDetectionFailed(error);
+        qWarning().noquote() << QStringLiteral("The properties probe of the llama.cpp service "
+                                               "failed: %1").arg(error);
+        emit propsProbeFailed(error);
         break;
 
     case PendingOperation::Completion:
@@ -2612,13 +2930,15 @@ void LlamaService::onNetworkAuthenticationRequired() {
         reportHealthProbe(false, failure);
         break;
 
-    case PendingOperation::Reasoning:
-        // The reasoning capabilities of the model are protected by the API
-        // token of the service: the detection failed with the
-        // authentication message (the queries fall back to the explicit
-        // llamaCppReasoningLevels setting).
+    case PendingOperation::Props:
+        // The properties of the service are protected by the API token of
+        // the service: a rejected probe leaves the context window size and
+        // the reasoning capabilities of the model unknown and the
+        // connection of the protocol is not failed by it.
         endOperation();
-        emit reasoningDetectionFailed(failure);
+        qWarning().noquote() << QStringLiteral("The properties probe of the llama.cpp service "
+                                               "was rejected: %1").arg(failure);
+        emit propsProbeFailed(failure);
         break;
 
     case PendingOperation::Completion:

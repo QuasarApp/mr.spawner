@@ -142,12 +142,18 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                          this, &LlamaCppProtocol::onCompletionSucceeded);
         QObject::connect(m_service.get(), &LlamaService::completionFailed,
                          this, &LlamaCppProtocol::onCompletionFailed);
+        QObject::connect(m_service.get(), &LlamaService::reasoningChunk,
+                         this, &LlamaCppProtocol::onReasoningChunk);
+        QObject::connect(m_service.get(), &LlamaService::completionChunk,
+                         this, &LlamaCppProtocol::onCompletionChunk);
+        QObject::connect(m_service.get(), &LlamaService::completionMetrics,
+                         this, &LlamaCppProtocol::onCompletionMetrics);
+        QObject::connect(m_service.get(), &LlamaService::contextInfo,
+                         this, &LlamaCppProtocol::onContextInfo);
         QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
-        QObject::connect(m_service.get(), &LlamaService::reasoningDetected,
-                         this, &LlamaCppProtocol::onReasoningDetected);
-        QObject::connect(m_service.get(), &LlamaService::reasoningDetectionFailed,
-                         this, &LlamaCppProtocol::onReasoningDetectionFailed);
+        QObject::connect(m_service.get(), &LlamaService::propsProbeFailed,
+                         this, &LlamaCppProtocol::onPropsProbeFailed);
     }
 }
 
@@ -200,6 +206,10 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
+    // The context window tracking of the issue #59: the context window size
+    // the /props probe of the connection read from the service (0: the
+    // service does not report one).
+    json.insert(QStringLiteral("contextSize"), m_service->contextSize());
 
     // The reasoning level of the model queries (issue #61): the abstract
     // selection of it, the reasoning levels the model exposes (detected
@@ -325,20 +335,32 @@ ToolResult LlamaCppProtocol::connect() {
         return start;
     }
 
-    // The reasoning capabilities of the model (issue #61): the reasoning
-    // levels the active model/template exposes are detected with a
-    // best-effort /props probe of the service (the abstract reasoning
-    // level of the plugin is resolved against them at the query time).
+    // The properties of the service are read with ONE best effort /props
+    // probe of the connection (issues #59 and #61): the answer carries the
+    // context window size of the service (the context window tracking of
+    // the model queries) AND the reasoning capabilities of the active
+    // model/template (the reasoning levels the abstract
+    // llamaCppReasoningLevel selection of the plugin is resolved against
+    // at the query time).
+    //
     // The probe is NOT fatal: a service that does not provide the endpoint
-    // exposes no reasoning levels and the queries fall back to the
-    // explicit llamaCppReasoningLevels setting (the warning of the plugin
-    // reports the fallback). The resolved reasoning level is logged next
-    // to the abstract selection of it (the transparency of the mapping).
-    const ToolResult capabilities = runServiceOperation(Operation::Capabilities);
-    if (capabilities.status == ToolStatus::Error) {
-        qWarning().noquote() << QStringLiteral("The reasoning capabilities of the model could not "
-                                                "be detected: %1").arg(capabilities.error);
+    // keeps the connection (the context window report of the model queries
+    // then carries the used tokens only and the queries fall back to the
+    // explicit llamaCppReasoningLevels setting), so the failure of it is
+    // logged and not reported as a connection failure. The resolved
+    // reasoning level is logged next to the abstract selection of it (the
+    // transparency of the mapping).
+    const ToolResult props = runServiceOperation(Operation::Props);
+    if (props.status == ToolStatus::Error) {
+        qWarning().noquote() << QStringLiteral("The properties of the llama.cpp service could not "
+                                                "be read: %1").arg(props.error);
     } else {
+        const qint64 contextSize = m_service->contextSize();
+        if (contextSize > 0) {
+            qInfo().noquote() << QStringLiteral("The context window of the llama.cpp service is "
+                                                "%1 tokens.").arg(contextSize);
+        }
+
         logReasoningResolution();
     }
 
@@ -432,11 +454,11 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
     case Operation::Health:
         m_service->healthCheck();
         break;
+    case Operation::Props:
+        m_service->fetchProps();
+        break;
     case Operation::Stop:
         m_service->stopServer();
-        break;
-    case Operation::Capabilities:
-        m_service->detectReasoning();
         break;
     case Operation::Completion:
         m_service->completion(m_pendingPrompt);
@@ -579,6 +601,118 @@ void LlamaCppProtocol::onCompletionFailed(const QString &error) {
     finishOperation(QString(), error, true, false);
 }
 
+void LlamaCppProtocol::onReasoningChunk(const QString &chunk) {
+    if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    // The live reasoning output of the model (the chain of thought of the
+    // issue #59) is relayed to the host of the agent as it arrives.
+    emit reasoning(chunk);
+}
+
+void LlamaCppProtocol::onCompletionChunk(const QString &chunk) {
+    if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    // The streamed answer chunks of the query are relayed to the response
+    // signal of the protocol interface (the streaming output of the agent
+    // responses).
+    emit response(chunk);
+}
+
+void LlamaCppProtocol::onCompletionMetrics(const GenerationMetrics &metrics) {
+    if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    // The generation statistics and the context window usage of the query
+    // (issue #59) are reported to the host of the agent through the
+    // progress signal of the protocol interface as they are known (the
+    // report arrives with the final chunk of the streamed answer, before
+    // the answer itself).
+    const QStringList lines = generationReport(metrics);
+    for (const QString &line : lines) {
+        emit progress(line);
+    }
+}
+
+void LlamaCppProtocol::onContextInfo(qint64 contextSize) {
+    if (m_pendingOperation != Operation::Props) {
+        return;
+    }
+
+    // The /props probe of the connection settled (issues #59 and #61): the
+    // context window size AND the reasoning capabilities of the model are
+    // kept by the service (its configuration report reads them) and the
+    // query reports carry the context window size; the probe never fails
+    // the connection, so the operation settles with its value.
+    finishOperation(QString::number(contextSize), QString(), false, false);
+}
+
+QStringList LlamaCppProtocol::generationReport(const GenerationMetrics &metrics) {
+    QStringList lines;
+
+    // The generation statistics of the query (issue #59): the generation
+    // speed of the model (tokens per second) and the prompt processing
+    // speed of the service, both reported by the "timings" object of the
+    // answer of the llama.cpp server. The lines of the measures the
+    // service does not report are left out (a wrong number is never
+    // reported).
+    QString generation;
+    if (metrics.predictedTokensPerSecond > 0.0 && metrics.completionTokens > 0) {
+        generation = QStringLiteral("The model generated %1 tokens at %2 tokens/s")
+                             .arg(metrics.completionTokens)
+                             .arg(QString::number(metrics.predictedTokensPerSecond, 'f', 2));
+        if (metrics.predictedMs > 0.0) {
+            generation += QStringLiteral(" in %1 s")
+                                  .arg(QString::number(metrics.predictedMs / 1000.0, 'f', 2));
+        }
+    } else if (metrics.completionTokens > 0) {
+        generation = QStringLiteral("The model generated %1 tokens").arg(metrics.completionTokens);
+    }
+
+    QString promptProcessing;
+    if (metrics.promptTokensPerSecond > 0.0 && metrics.promptTokens > 0) {
+        promptProcessing = QStringLiteral("the %1-token prompt was processed at %2 tokens/s")
+                                   .arg(metrics.promptTokens)
+                                   .arg(QString::number(metrics.promptTokensPerSecond, 'f', 2));
+        if (metrics.promptMs > 0.0) {
+            promptProcessing += QStringLiteral(" in %1 s")
+                                        .arg(QString::number(metrics.promptMs / 1000.0, 'f', 2));
+        }
+    }
+
+    QString statistics = generation;
+    if (!promptProcessing.isEmpty()) {
+        statistics += statistics.isEmpty() ? promptProcessing
+                                           : QStringLiteral("; %1").arg(promptProcessing);
+    }
+    if (!statistics.isEmpty()) {
+        lines.append(statistics + QLatin1Char('.'));
+    }
+
+    // The context window usage of the query (issue #59): the tokens the
+    // query occupies in the context window of the service against the
+    // context window size the service reports for it (/props probe of the
+    // connection).
+    if (metrics.contextSize > 0 && metrics.contextTokens > 0) {
+        lines.append(QStringLiteral("The context window uses %1/%2 tokens (%3%).")
+                             .arg(metrics.contextTokens)
+                             .arg(metrics.contextSize)
+                             .arg(QString::number(100.0 * static_cast<double>(metrics.contextTokens)
+                                                          / static_cast<double>(metrics.contextSize),
+                                                  'f', 1)));
+    } else if (metrics.contextTokens > 0) {
+        lines.append(QStringLiteral("The model query used %1 tokens of the context window (the "
+                                    "service reported no context window size).")
+                             .arg(metrics.contextTokens));
+    }
+
+    return lines;
+}
+
 void LlamaCppProtocol::onStopSucceeded(const QString &message) {
     if (m_pendingOperation != Operation::Stop) {
         return;
@@ -593,16 +727,8 @@ void LlamaCppProtocol::onOperationTimedOut() {
                     false, true);
 }
 
-void LlamaCppProtocol::onReasoningDetected(const QString &summary) {
-    if (m_pendingOperation != Operation::Capabilities) {
-        return;
-    }
-
-    finishOperation(summary, QString(), false, false);
-}
-
-void LlamaCppProtocol::onReasoningDetectionFailed(const QString &error) {
-    if (m_pendingOperation != Operation::Capabilities) {
+void LlamaCppProtocol::onPropsProbeFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Props) {
         return;
     }
 

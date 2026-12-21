@@ -29,13 +29,43 @@ class QTimer;
 namespace MrSpawner {
 
 /**
+ * @brief The GenerationMetrics struct the performance report of a model query
+ *
+ * The generation statistics and the context window tracking of the issue
+ * #59, collected from the answer of the llama.cpp service: the "timings"
+ * object of the OpenAI compatible chat answer carries the prompt processing
+ * and the generation speed of the server (tokens per second) and the
+ * "usage" object carries the token counts of the query. The context window
+ * usage is the token count the query occupies in the context window of the
+ * service (the prompt tokens plus the completion tokens of the query), and
+ * the context window size is the size the service reports for it (the
+ * "n_ctx" value of the /props endpoint of the llama.cpp server).
+ *
+ * A value of 0 marks an unknown measure: a service that reports neither the
+ * timings nor the usage of its answers (or an answer without them) leaves
+ * the corresponding fields of the report empty, and the protocol of the
+ * plugin reports the unknown measures as such instead of reporting wrong
+ * numbers.
+ */
+struct GenerationMetrics {
+    qint64 promptTokens = 0;              //!< the tokens of the prompt of the query (0: unknown)
+    qint64 completionTokens = 0;          //!< the tokens the model generated (0: unknown)
+    double promptTokensPerSecond = 0.0;   //!< the prompt processing speed of the server (0: unknown)
+    double predictedTokensPerSecond = 0.0; //!< the generation speed of the server, t/s (0: unknown)
+    double promptMs = 0.0;                //!< the prompt processing time of the server in ms (0: unknown)
+    double predictedMs = 0.0;             //!< the generation time of the server in ms (0: unknown)
+    qint64 contextTokens = 0;             //!< the tokens the query occupies in the context window (0: unknown)
+    qint64 contextSize = 0;               //!< the context window size of the service (0: unknown)
+};
+
+/**
  * @brief The LlamaService class
  *
  * The lifecycle and inference service of the llama.cpp plugin. It owns
  * the three operating modes of the plugin and implements the complete
  * lifecycle of the local llama.cpp server (install, start, health check,
  * stop/cleanup) plus the inference requests against the OpenAI compatible
- * /completion endpoint of the llama.cpp server:
+ * /v1/chat/completions endpoint of the llama.cpp server:
  *
  * - Auto mode (default): the llama-server binary is located (explicit
  *   llamaCppBinaryPath, the install directory or the PATH); when it is
@@ -53,7 +83,8 @@ namespace MrSpawner {
  *
  * The service runs the whole lifecycle asynchronously (the Qt way): the
  * lifecycle methods (ensureInstalled(), startServer(), healthCheck(),
- * completion() and stopServer()) start their work and return immediately;
+ * fetchProps(), completion() and stopServer()) start their work and
+ * return immediately;
  * the result of every operation is reported asynchronously through the
  * installed()/installFailed(), serverStarted()/serverStartFailed(),
  * healthChecked()/healthCheckFailed(), completionReady()/
@@ -70,6 +101,36 @@ namespace MrSpawner {
  * requests and process watching) runs in the thread of the agent
  * as an asynchronous signal/slot machine: no extra physical thread of the
  * plugin is created and nothing blocks that thread.
+ *
+ * The model queries are streamed model queries (issue #59): the chat
+ * request of completion() carries the "stream" flag of the OpenAI
+ * compatible contract with its "stream_options" (the usage report of the
+ * final chunk), so the reasoning tokens of a reasoning model (the
+ * chain of thought of the model, the "reasoning"/"reasoning_content"
+ * delta fields of the llama.cpp server) and the answer chunks are
+ * reported as they arrive (the reasoningChunk()/completionChunk() signals)
+ * instead of waiting for the complete answer. The final chunk of the
+ * stream carries the "timings" and the "usage" objects of the llama.cpp
+ * server: the generation statistics of the query (the prompt processing
+ * speed and the generation speed of the server in tokens per second and
+ * the token counts of the query) are reported through completionMetrics()
+ * together with the context window usage of the query (the tokens the
+ * query occupies in the context window of the service). A service that
+ * answers the chat request without server sent events (a non streaming
+ * service or a service that ignores the "stream" flag) answers with the
+ * complete JSON answer as before, and the "timings"/"usage" objects of
+ * that answer are reported through completionMetrics() as well.
+ *
+ * The context window size of the service is tracked with the /props
+ * endpoint of the llama.cpp server (fetchProps(), the best effort
+ * operation of the connection): the context window size the service
+ * reports is kept for the context window report of the queries and is
+ * reported through contextInfo() (0 when the service does not provide
+ * one - the connection is not failed by a missing context report). The
+ * SAME probe reads the reasoning capabilities of the active
+ * model/template of the service as well (the reasoning levels the
+ * abstract llamaCppReasoningLevel selection is resolved against - see
+ * fetchProps()).
  *
  * All settings are read from the QuasarApp configuration service
  * (QuasarAppUtils::Settings::autoInstance()):
@@ -173,7 +234,7 @@ namespace MrSpawner {
  * reasoning levels the active model/template exposes. The available
  * levels are detected at the connection time with the /props endpoint of
  * the llama.cpp server (the chat_template_caps.reasoning_effort_levels
- * field of the answer - see detectReasoning()); the explicit
+ * field of the answer - see fetchProps()); the explicit
  * llamaCppReasoningLevels setting is the fallback of the detection for a
  * service that exposes no capabilities. The resolved level is sent with
  * every model query in the "reasoning_effort" field of the OpenAI
@@ -272,27 +333,9 @@ public:
     QString serviceModel() const;
 
     /**
-     * @brief detectReasoning detects the reasoning capabilities of the model
-     *
-     * Asynchronous operation of the service (issue #61): the reasoning
-     * levels the active model/template of the llama.cpp server exposes are
-     * detected with the /props endpoint of the service (the
-     * chat_template_caps.reasoning_effort_levels field of the answer - the
-     * reasoning effort levels the chat template of the model supports). The
-     * detection is a best-effort one: a service that does not provide the
-     * endpoint (an older server or a non llama.cpp OpenAI compatible
-     * service) exposes no reasoning levels and the queries fall back to
-     * the explicit llamaCppReasoningLevels setting (see
-     * availableReasoningLevels()). The result is reported through
-     * reasoningDetected() (with a summary of the detected levels), the
-     * failure of the probe through reasoningDetectionFailed().
-     */
-    void detectReasoning();
-
-    /**
      * @brief availableReasoningLevels the reasoning levels of the model
      * @return the reasoning levels the active model exposes: the levels
-     *         detected from the service (detectReasoning()) when the
+     *         detected from the service (fetchProps()) when the
      *         service provides them, otherwise the explicit
      *         llamaCppReasoningLevels setting; empty when the model
      *         exposes no reasoning levels
@@ -497,6 +540,36 @@ public:
     void completion(const QString &prompt);
 
     /**
+     * @brief fetchProps reads the properties of the service
+     *
+     * Best effort operation of the connection (issues #59 and #61): ONE
+     * GET /props request of the llama.cpp server reads BOTH reports of the
+     * service - the context window size (the
+     * "default_generation_settings.n_ctx" value of the server, with the
+     * "default_generation_settings.params.n_ctx" and the top level "n_ctx"
+     * fallbacks of the older servers) AND the reasoning capabilities of the
+     * active model/template (the "chat_template_caps.reasoning_effort_levels"
+     * field of the answer - the reasoning effort levels the chat template of
+     * the model supports, the levels the abstract llamaCppReasoningLevel
+     * selection is resolved against). The answer is reported through
+     * contextInfo() (the context window size, 0 when the service does not
+     * answer or does not report one) and the failure of the probe through
+     * propsProbeFailed(); the probe never fails the connection of the
+     * protocol (a service without the endpoint keeps the connection: the
+     * context window report of the queries carries the used tokens only
+     * and the queries fall back to the explicit llamaCppReasoningLevels
+     * setting).
+     */
+    void fetchProps();
+
+    /**
+     * @brief contextSize the context window size of the service
+     * @return the context window size of the service in tokens
+     *         (0: the service did not report one)
+     */
+    qint64 contextSize() const;
+
+    /**
      * @brief stopServer stops the server started by the plugin (cleanup)
      *
      * Asynchronous operation of the service: sends a terminate to
@@ -568,23 +641,69 @@ signals:
     void completionFailed(const QString &error);
 
     /**
+     * @brief reasoningChunk a chunk of the model reasoning arrived
+     * @param chunk the streamed reasoning text chunk (the chain of thought
+     *        of the model) of the running completion
+     *
+     * The reasoning tokens of a reasoning model are reported as they
+     * arrive (issue #59): the protocol of the plugin relays them to the
+     * reasoning signal of the INetworkProtocol interface, so the host of
+     * the agent can display the live reasoning output of the model.
+     */
+    void reasoningChunk(const QString &chunk);
+
+    /**
+     * @brief completionChunk a chunk of the model answer arrived
+     * @param chunk the streamed answer text chunk of the running completion
+     *
+     * The answer chunks of the streamed chat request are reported as they
+     * arrive (issue #59): the protocol of the plugin relays them to the
+     * response signal of the INetworkProtocol interface.
+     */
+    void completionChunk(const QString &chunk);
+
+    /**
+     * @brief completionMetrics the performance report of the running completion arrived
+     * @param metrics the generation statistics and the context window usage
+     *        of the query (the "timings" and the "usage" objects of the
+     *        answer of the llama.cpp service)
+     *
+     * The report is emitted before the completionReady() signal of the
+     * query (issue #59): the protocol of the plugin reports it to the host
+     * of the agent through the progress signal of the INetworkProtocol
+     * interface (the generation speed in tokens per second, the prompt
+     * processing speed and the context window usage of the query).
+     */
+    void completionMetrics(const GenerationMetrics &metrics);
+
+    /**
+     * @brief contextInfo the /props probe of the connection answered
+     * @param contextSize the context window size of the service in tokens
+     *        (0: the service does not report one)
+     *
+     * The answer of the probe carries the context window size AND the
+     * reasoning capabilities of the model (issues #59 and #61): both are
+     * kept by the service (contextSize() and availableReasoningLevels()
+     * read them) and the signal reports the result of the probe to the
+     * protocol of the plugin.
+     */
+    void contextInfo(qint64 contextSize);
+
+    /**
      * @brief serverStopped the server started by the plugin was stopped
      * @param message the status message of the stop
      */
     void serverStopped(const QString &message);
 
     /**
-     * @brief reasoningDetected the reasoning capabilities of the model were detected
-     * @param summary the summary of the detection (the ordered reasoning
-     *        levels the model exposes, or the reason of the empty result)
-     */
-    void reasoningDetected(const QString &summary);
-
-    /**
-     * @brief reasoningDetectionFailed the reasoning capabilities of the model could not be detected
+     * @brief propsProbeFailed the /props probe of the connection could not be run
      * @param error the failure message of the probe
+     *
+     * The probe of the connection could not reach the service (its request
+     * could not be started or was rejected): neither the context window
+     * size nor the reasoning capabilities of the model are known.
      */
-    void reasoningDetectionFailed(const QString &error);
+    void propsProbeFailed(const QString &error);
 
 private:
     /**
@@ -596,7 +715,7 @@ private:
         ResolveRelease,  //!< the latest release API probe of the install
         Start,           //!< startServer() is running
         Health,          //!< healthCheck() is running
-        Reasoning,       //!< detectReasoning() is running (the /props capabilities probe)
+        Props,           //!< fetchProps() is running (the /props probe)
         Completion,      //!< completion() is running
         Stop             //!< stopServer() is running
     };
@@ -634,8 +753,14 @@ private:
     void startInstallDownload(const QString &url);
     void handleInstallDownload(int httpStatus);
     void handleCompletionResponse(int httpStatus, const QByteArray &body);
+    void handlePropsResponse(int httpStatus, const QByteArray &body);
     void sendCompletionRequest();
-    void handleReasoningResponse(int httpStatus, const QByteArray &body);
+    void resetStreamState();
+    void processStreamBuffer();
+    void processStreamChunk(const QJsonObject &chunk);
+    void finishCompletionAnswer(int httpStatus, const QByteArray &tail);
+    static GenerationMetrics metricsFromAnswer(const QJsonObject &root);
+    static qint64 contextSizeFromProps(const QJsonObject &root);
     void resolveServiceModels();
     void handleModelsResponse(int httpStatus, const QByteArray &body);
 
@@ -714,8 +839,18 @@ private:
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
     bool m_awaitingModels = false; //!< the model list request of the running completion is in flight
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
+    qint64 m_contextSize = 0; //!< the context window size of the service (the /props probe, 0: unknown)
     QStringList m_detectedReasoningLevels; //!< the reasoning levels detected from the service (the /props probe)
     bool m_reasoningDetectionDone = false; //!< true when the reasoning capabilities of the service were probed (the detection state belongs to the running server: startServer() clears it)
+    // The stream state of the running completion (issue #59): the chat
+    // request of the completion is a streamed one and its server sent
+    // events are parsed as they arrive (the answer bytes of the in-flight
+    // chat request are consumed by the readyRead handler of the service).
+    QByteArray m_streamBuffer; //!< the unprocessed answer bytes of the stream
+    bool m_streamActive = false; //!< true when the answer is a server sent event stream
+    QString m_streamContent; //!< the answer text accumulated from the stream chunks
+    GenerationMetrics m_streamMetrics; //!< the metrics recorded from the stream chunks
+    bool m_streamMetricsSeen = false; //!< true when the stream carried the timings/usage report
 
 private slots:
     /**
@@ -828,5 +963,12 @@ private slots:
 };
 
 }
+
+// The metatype registration of the performance report of a model query (the
+// completionMetrics() signal of the service carries it; Qt 6 registers the
+// metatype of the signal parameters automatically, the explicit registration
+// keeps the QVariant carrying of the report working for the queued delivery
+// and the test spies as well - the ToolResult pattern of the Interfaces).
+Q_DECLARE_METATYPE(MrSpawner::GenerationMetrics)
 
 #endif // LLAMACPP_LLAMASERVICE_H

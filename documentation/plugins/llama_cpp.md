@@ -246,7 +246,54 @@ llamaCppReasoningLevel=max
     -task "What is 2 + 2? Answer with the number only."
 ```
 
-### 8. The protocol API of a host application
+### 8. The reasoning stream, the generation statistics and the context window tracking
+
+The model queries of the plugin are streamed model queries: the chat request of
+the query carries the `stream` flag of the OpenAI compatible contract with its
+`stream_options` usage report, so the llama.cpp server answers it with a server
+sent event stream and the plugin reports what the stream carries as it arrives:
+
+* **The reasoning stream (the chain of thought):** a reasoning model produces
+  its reasoning (the chain of thought) before its answer; the server carries the
+  reasoning tokens in the `reasoning` (or the `reasoning_content`) field of the
+  stream chunks. The plugin relays them as they arrive with the `reasoning`
+  signal of the `INetworkProtocol` interface (and with the `reasoning` signal of
+  the `IAgent` interface for the hosts of the agent), so the host of the agent
+  displays the live reasoning output of the model as a separate section of the
+  run, before the final answer of it (the `mrspawner` CLI prints the section
+  `--- The reasoning of the model ---` + the reasoning tokens +
+  `--- End of the reasoning of the model ---`). The answer chunks of the stream
+  are relayed with the `response` signal of the protocol as well. A service
+  that does not stream its queries (a service that ignores the `stream` flag of
+  the request) answers with the complete JSON answer as before.
+* **The generation statistics:** the final chunk of the stream carries the
+  `timings` and the `usage` objects of the llama.cpp server: the generation
+  speed of the model (`predicted_per_second`, tokens per second), the prompt
+  processing speed of the service (`prompt_per_second`) and the token counts of
+  the query. The plugin reports them through the `progress` signal of the
+  protocol (`The model generated N tokens at R tokens/s ...; the M-token prompt
+  was processed at S tokens/s ...`), so the host of the agent logs the
+  generation speed and the prompt processing speed of every query. The measures
+  the service does not report are left out of the report (a wrong number is
+  never reported).
+* **The context window tracking:** the context window size of the service is
+  read with the `GET /props` probe of the connection (the
+  `default_generation_settings.n_ctx` value of the llama.cpp server, with the
+  fallbacks of the older servers) AND the reasoning capabilities of the active
+  model/template (the `chat_template_caps.reasoning_effort_levels` field - the
+  reasoning levels of the reasoning level selection of the section 7) with the
+  SAME request; the probe is a best effort operation - a
+  service that does not report its context window size keeps the connection
+  (`contextSize` of the configuration report is 0 then). The context window
+  usage of every query (the tokens the query occupies in the context window:
+  the prompt tokens plus the completion tokens of it) is reported through the
+  `progress` signal as well (`The context window uses U/T tokens (P%).`, or
+  `The model query used U tokens of the context window (...)` when the service
+  reports no context window size). The size the service reports is logged at
+  the connection (`The context window of the llama.cpp service is T tokens.`)
+  and carried by the `contextSize` field of the `configuration()` report of the
+  protocol.
+### 9. The protocol API of a host application
 
 A host application that embeds the agent uses the protocol through the
 `INetworkProtocol` interface: `configuration()` (the resolved configuration of
@@ -268,19 +315,29 @@ validation of the manual mode, the manual mode against a running service (the
 service), the `model` field of the chat request (the model of the model list of
 the service, the model of the agent over it and the query without the field when
 the service provides no model list), the reason of a rejected query (the error
-body of the service reported with the HTTP status of the answer), the reasoning
-level mapping (the `off`/`low`/`mid`/`max` resolution against the
-reasoning levels of the model - the top, the bottom and the level closest to the
-arithmetic mean with the deterministic tie-breaking - and the detection of the
-levels from the `/props` capabilities of the service), the `off` level (the
-reasoning disabled with the thinking switch of the chat template, with and
-without the levels of the model) and the query of a model without reasoning
-levels (no reasoning field, the default of the model), the install
+body of the service reported with the HTTP status of the answer), the streamed
+model query (the live reasoning output of the model in the `reasoning` and in
+the `reasoning_content` field shapes of the stream, the streamed answer chunks,
+the generation statistics and the context window usage of the report, the
+`stream`/`stream_options` fields of the chat request, the `/props` probe of the
+connection and the query report of a service without a context window report),
+the metrics of the non streaming JSON answer, the reasoning level mapping (the
+`off`/`low`/`mid`/`max` resolution against the reasoning levels of the model -
+the top, the bottom and the level closest to the arithmetic mean with the
+deterministic tie-breaking - and the detection of the levels from the
+`/props` capabilities of the service), the `off` level (the reasoning disabled
+with the thinking switch of the chat template, with and without the levels of
+the model), the query of a model without reasoning levels (no reasoning field,
+the default of the model) and the single `/props` probe of the connection that
+reads the context window size AND the reasoning capabilities of the model with
+one request, the install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
-configuration and the errors of the config mode. The `networkProtocolManagerTest`
+configuration and the errors of the config mode. The `agentTest` slot verifies
+the reasoning relay of the agent (the `reasoning` signal of the agent carries
+the reasoning chunks of the protocol), the `networkProtocolManagerTest`
 slot verifies the registry the protocol is registered with, and the agent smoke
 test (`scripts/smoke-test.sh`) runs the whole chain with an actual model.
 The `documentationTest` slot verifies that this document exists and that every
