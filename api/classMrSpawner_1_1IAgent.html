@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.153.424c91b</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -158,6 +158,8 @@ Signals</h2></td></tr>
 <tr class="memdesc:af2eefda5037125cbfcb09d4489d9772a"><td class="mdescLeft">&#160;</td><td class="mdescRight">approvalRequested the agent needs the approval of a tool  <br /></td></tr>
 <tr class="memitem:a112083a232a0c3d38cd5e8f8f12cecb8" id="r_a112083a232a0c3d38cd5e8f8f12cecb8"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a112083a232a0c3d38cd5e8f8f12cecb8">response</a> (const QString &amp;chunk)</td></tr>
 <tr class="memdesc:a112083a232a0c3d38cd5e8f8f12cecb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">response a streamed chunk of the model answer arrived  <br /></td></tr>
+<tr class="memitem:a79d8159986076aae1223a87c528bd7c9" id="r_a79d8159986076aae1223a87c528bd7c9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a79d8159986076aae1223a87c528bd7c9">reasoning</a> (const QString &amp;chunk)</td></tr>
+<tr class="memdesc:a79d8159986076aae1223a87c528bd7c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoning a chunk of the model reasoning arrived  <br /></td></tr>
 <tr class="memitem:ad3e69f36f5a1df59190ce3d4899805bf" id="r_ad3e69f36f5a1df59190ce3d4899805bf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad3e69f36f5a1df59190ce3d4899805bf">finished</a> (const <a class="el" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result)</td></tr>
 <tr class="memdesc:ad3e69f36f5a1df59190ce3d4899805bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">finished the agent loop ended  <br /></td></tr>
 </table><table class="memberdecls">
@@ -275,7 +277,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00338">338</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00351">351</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -785,6 +787,40 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
 </map>
 </div>
+
+</div>
+</div>
+<a id="a79d8159986076aae1223a87c528bd7c9" name="a79d8159986076aae1223a87c528bd7c9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a79d8159986076aae1223a87c528bd7c9">&#9670;&#160;</a></span>reasoning</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::IAgent::reasoning </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>chunk</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoning a chunk of the model reasoning arrived </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">chunk</td><td>the streamed text chunk of the model reasoning (the chain of thought of the model)</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The reasoning chunks of the model query of the running decision step are relayed to this signal (the reasoning signal of the protocol that runs the query): the host of the agent displays the live reasoning output of the model as a separate section of the run, before the final answer of the model (issue #59). </p>
 
 </div>
 </div>

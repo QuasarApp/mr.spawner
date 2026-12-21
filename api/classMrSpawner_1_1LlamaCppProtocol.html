@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.153.424c91b</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -191,6 +191,8 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memdesc:a88f2b463c4553bb6ebcf8bfffa7708c0 signals_classMrSpawner_1_1INetworkProtocol"><td class="mdescLeft">&#160;</td><td class="mdescRight">progress reports a progress message of an in-flight model query  <br /></td></tr>
 <tr class="memitem:af21aaa0d5ce563e154f4465b1449e0bf signals_classMrSpawner_1_1INetworkProtocol" id="r_af21aaa0d5ce563e154f4465b1449e0bf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#af21aaa0d5ce563e154f4465b1449e0bf">response</a> (const QString &amp;chunk)</td></tr>
 <tr class="memdesc:af21aaa0d5ce563e154f4465b1449e0bf signals_classMrSpawner_1_1INetworkProtocol"><td class="mdescLeft">&#160;</td><td class="mdescRight">response a streamed chunk of the model answer arrived  <br /></td></tr>
+<tr class="memitem:a8127430a4da54e45410f5a6e9ff4859d signals_classMrSpawner_1_1INetworkProtocol" id="r_a8127430a4da54e45410f5a6e9ff4859d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d">reasoning</a> (const QString &amp;chunk)</td></tr>
+<tr class="memdesc:a8127430a4da54e45410f5a6e9ff4859d signals_classMrSpawner_1_1INetworkProtocol"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoning a chunk of the model reasoning arrived  <br /></td></tr>
 <tr class="memitem:ab45b911300616bd5142cedae51f4a894 signals_classMrSpawner_1_1INetworkProtocol" id="r_ab45b911300616bd5142cedae51f4a894"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#ab45b911300616bd5142cedae51f4a894">finished</a> (const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;result)</td></tr>
 <tr class="memdesc:ab45b911300616bd5142cedae51f4a894 signals_classMrSpawner_1_1INetworkProtocol"><td class="mdescLeft">&#160;</td><td class="mdescRight">finished the asynchronous model query started by <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511" title="send sends a model query and returns immediately. The complete answer is announced through the finish...">send()</a> finished  <br /></td></tr>
 <tr class="memitem:a513986cb3baef41a23f517cd2131dbcb signals_classMrSpawner_1_1INetworkProtocol" id="r_a513986cb3baef41a23f517cd2131dbcb"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a513986cb3baef41a23f517cd2131dbcb">connectionError</a> (const QString &amp;error)</td></tr>
@@ -209,10 +211,10 @@ Additional Inherited Members</h2></td></tr>
 </ul>
 <p>The lifecycle operations of the service (install, start, health check, completion, stop) are asynchronous Qt operations and the whole plugin runs in the thread of the agent: no physical thread of its own is created and nothing blocks that thread (the server start with its health polling, the process watching and the network traffic are processed by the event loop of the thread). The synchronous protocol interface methods bridge them with runServiceOperation(): the operation is started on the service and its result is waited for with a bounded event loop, so the protocol never runs a blocking wait loop of its own.</p>
 <p>The result signals of the service are handled by the private slots of the protocol (no signal is passed as an argument of a method and no lambda is used as a handler): every slot checks the operation it belongs to, so the answer of a previous or of a cancelled operation can not finish the operation that is running now.</p>
-<p><a class="el" href="#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol">configuration()</a>/configure() expose and apply the llamaCpp* settings of the QuasarApp configuration service as the JSON protocol configuration (the API token is reported masked, it is never exposed in plain text), <a class="el" href="#a225baa38b41be30531e763d0f9948640" title="models the models the protocol can query">models()</a>/activeModel()/selectModel() expose the .gguf model of the configuration, <a class="el" href="#a5d6dde055a430af26ce3197c52e8758f" title="connect connects the protocol to the model provider. The default implementation does nothing and repo...">connect()</a>/disconnect() run the lifecycle (install, start, health check, stop/cleanup) and <a class="el" href="#a0faf663f22de4c457bfa6349bdf0dfbc" title="query sends a model query and waits for the complete answer">query()</a> runs a text completion against the /completion endpoint of the service. Every failure is reported as a structured <a class="el" href="structMrSpawner_1_1ToolResult.html" title="The ToolResult struct.">ToolResult</a> error and through the connectionError signal.</p>
+<p><a class="el" href="#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol">configuration()</a>/configure() expose and apply the llamaCpp* settings of the QuasarApp configuration service as the JSON protocol configuration (the API token is reported masked, it is never exposed in plain text), <a class="el" href="#a225baa38b41be30531e763d0f9948640" title="models the models the protocol can query">models()</a>/activeModel()/selectModel() expose the .gguf model of the configuration, <a class="el" href="#a5d6dde055a430af26ce3197c52e8758f" title="connect connects the protocol to the model provider. The default implementation does nothing and repo...">connect()</a>/disconnect() run the lifecycle (install, start, health check, the context window probe of the /props endpoint, stop/cleanup) and <a class="el" href="#a0faf663f22de4c457bfa6349bdf0dfbc" title="query sends a model query and waits for the complete answer">query()</a> runs a streamed text completion against the /v1/chat/completions endpoint of the service. The streamed completion reports the live reasoning output of the model (the reasoning signal, the chain of thought of a reasoning model), the streamed answer chunks (the response signal) and the performance report of the query through the progress signal (the generation speed in tokens per second, the prompt processing speed and the context window usage of the query - issue #59). Every failure is reported as a structured <a class="el" href="structMrSpawner_1_1ToolResult.html" title="The ToolResult struct.">ToolResult</a> error and through the connectionError signal.</p>
 <p>The protocol object shares the <a class="el" href="classMrSpawner_1_1LlamaService.html" title="The LlamaService class.">LlamaService</a> with the plugin through a QSharedPointer (the Qt parent system is not used for the smart-pointer owned objects of the plugin): the service outlives the protocol registration. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8h_source.html#l00073">73</a> of file <a class="el" href="llamacppprotocol_8h_source.html">llamacppprotocol.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8h_source.html#l00079">79</a> of file <a class="el" href="llamacppprotocol_8h_source.html">llamacppprotocol.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a3c458c6fff8b56be48059a95b86aa6eb" name="a3c458c6fff8b56be48059a95b86aa6eb"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3c458c6fff8b56be48059a95b86aa6eb">&#9670;&#160;</a></span>LlamaCppProtocol()</h2>
@@ -283,7 +285,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00353">353</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00384">384</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -315,7 +317,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a4056a2db9dd036d1a63f088d78868d9f">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00241">241</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00253">253</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -347,7 +349,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00170">170</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00178">178</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -405,7 +407,7 @@ Here is the caller graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#ab88f5a57ef7cab8bee6bd2a68972ec68">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00204">204</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00216">216</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -449,7 +451,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#aa98035518ae9ef503b3d908510ab1fab">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00270">270</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00282">282</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -491,7 +493,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#aa20c043b268e4b5e4346bdc3fb096e59">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00159">159</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00167">167</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -523,7 +525,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a5d005eccf5663bca34f3981110ecc830">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00307">307</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00338">338</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -565,7 +567,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a56f6d51443acce85fd7fabf641d04c92">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00155">155</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00163">163</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -597,7 +599,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a98abe09605d3274a38b4ab2e9a7b1289">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00319">319</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00350">350</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -629,7 +631,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7baa14b4896ddf78e194587315b89376">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00227">227</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00239">239</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -661,7 +663,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#afb1885cd6a70c9dff1897ea674ffe78c">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00151">151</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00159">159</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -699,7 +701,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00323">323</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00354">354</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -737,7 +739,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00250">250</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00262">262</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -769,7 +771,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a031af27ae8227d75e0eea5b641b2c44e">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00147">147</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00155">155</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>

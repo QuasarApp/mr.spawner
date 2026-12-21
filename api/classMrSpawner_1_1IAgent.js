@@ -15,6 +15,7 @@ var classMrSpawner_1_1IAgent =
     [ "observationMade", "classMrSpawner_1_1IAgent.html#a6930237b606a0138ef0cbfb132209d8b", null ],
     [ "protocol", "classMrSpawner_1_1IAgent.html#aa037af7c049acb2ea48b4619ea1ebddd", null ],
     [ "protocolManager", "classMrSpawner_1_1IAgent.html#aeea83a1fd789591cebf64dcbd6fbe6a8", null ],
+    [ "reasoning", "classMrSpawner_1_1IAgent.html#a79d8159986076aae1223a87c528bd7c9", null ],
     [ "response", "classMrSpawner_1_1IAgent.html#a112083a232a0c3d38cd5e8f8f12cecb8", null ],
     [ "setMaxIterations", "classMrSpawner_1_1IAgent.html#abe228ff2b2e9327f1f6f8a008f7150b0", null ],
     [ "setMaxRetries", "classMrSpawner_1_1IAgent.html#a63564d9a1526841a2019943ba5ae4128", null ],

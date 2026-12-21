@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.153.424c91b</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -175,6 +175,14 @@ Signals</h2></td></tr>
 <tr class="memdesc:a51cb6ac7cb763eb05d09b9858108936c"><td class="mdescLeft">&#160;</td><td class="mdescRight">completionReady the completion of the service arrived  <br /></td></tr>
 <tr class="memitem:af37be41fc765269606f86d2f557a59df" id="r_af37be41fc765269606f86d2f557a59df"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af37be41fc765269606f86d2f557a59df">completionFailed</a> (const QString &amp;error)</td></tr>
 <tr class="memdesc:af37be41fc765269606f86d2f557a59df"><td class="mdescLeft">&#160;</td><td class="mdescRight">completionFailed the completion of the service failed  <br /></td></tr>
+<tr class="memitem:a6e181f6bb57350dbcd94f310ff332980" id="r_a6e181f6bb57350dbcd94f310ff332980"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a6e181f6bb57350dbcd94f310ff332980">reasoningChunk</a> (const QString &amp;chunk)</td></tr>
+<tr class="memdesc:a6e181f6bb57350dbcd94f310ff332980"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoningChunk a chunk of the model reasoning arrived  <br /></td></tr>
+<tr class="memitem:a2c2c5f2ee2e7a89d1e34582d39e2c722" id="r_a2c2c5f2ee2e7a89d1e34582d39e2c722"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a2c2c5f2ee2e7a89d1e34582d39e2c722">completionChunk</a> (const QString &amp;chunk)</td></tr>
+<tr class="memdesc:a2c2c5f2ee2e7a89d1e34582d39e2c722"><td class="mdescLeft">&#160;</td><td class="mdescRight">completionChunk a chunk of the model answer arrived  <br /></td></tr>
+<tr class="memitem:aa1e3445f2c7263dc59d311c1a4cac01f" id="r_aa1e3445f2c7263dc59d311c1a4cac01f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aa1e3445f2c7263dc59d311c1a4cac01f">completionMetrics</a> (const <a class="el" href="structMrSpawner_1_1GenerationMetrics.html">GenerationMetrics</a> &amp;metrics)</td></tr>
+<tr class="memdesc:aa1e3445f2c7263dc59d311c1a4cac01f"><td class="mdescLeft">&#160;</td><td class="mdescRight">completionMetrics the performance report of the running completion arrived  <br /></td></tr>
+<tr class="memitem:a58323fdd92eb7e9591dd5c78852f1235" id="r_a58323fdd92eb7e9591dd5c78852f1235"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235">contextInfo</a> (qint64 contextSize)</td></tr>
+<tr class="memdesc:a58323fdd92eb7e9591dd5c78852f1235"><td class="mdescLeft">&#160;</td><td class="mdescRight">contextInfo the context window size of the service is known  <br /></td></tr>
 <tr class="memitem:a388affa8433a8b29d589a046f6702d76" id="r_a388affa8433a8b29d589a046f6702d76"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a388affa8433a8b29d589a046f6702d76">serverStopped</a> (const QString &amp;message)</td></tr>
 <tr class="memdesc:a388affa8433a8b29d589a046f6702d76"><td class="mdescLeft">&#160;</td><td class="mdescRight">serverStopped the server started by the plugin was stopped  <br /></td></tr>
 </table><table class="memberdecls">
@@ -209,6 +217,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a2419f938038a142543bccfba9ac26c2a"><td class="mdescLeft">&#160;</td><td class="mdescRight">healthCheck queries the /health endpoint of the service  <br /></td></tr>
 <tr class="memitem:ad901694704511e789e3530863c34582f" id="r_ad901694704511e789e3530863c34582f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad901694704511e789e3530863c34582f">completion</a> (const QString &amp;prompt)</td></tr>
 <tr class="memdesc:ad901694704511e789e3530863c34582f"><td class="mdescLeft">&#160;</td><td class="mdescRight">completion runs a completion against the service  <br /></td></tr>
+<tr class="memitem:a7460abf09837379ece00ab61aa03b87b" id="r_a7460abf09837379ece00ab61aa03b87b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a7460abf09837379ece00ab61aa03b87b">fetchContextInfo</a> ()</td></tr>
+<tr class="memdesc:a7460abf09837379ece00ab61aa03b87b"><td class="mdescLeft">&#160;</td><td class="mdescRight">fetchContextInfo reads the context window size of the service  <br /></td></tr>
+<tr class="memitem:ac41ccbefc19734dfc3bb285780bc6299" id="r_ac41ccbefc19734dfc3bb285780bc6299"><td class="memItemLeft">qint64&#160;</td><td class="memItemRight"><a class="el" href="#ac41ccbefc19734dfc3bb285780bc6299">contextSize</a> () const</td></tr>
+<tr class="memdesc:ac41ccbefc19734dfc3bb285780bc6299"><td class="mdescLeft">&#160;</td><td class="mdescRight">contextSize the context window size of the service  <br /></td></tr>
 <tr class="memitem:a8a531419dee48279aebe1dcae467b443" id="r_a8a531419dee48279aebe1dcae467b443"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a8a531419dee48279aebe1dcae467b443">stopServer</a> ()</td></tr>
 <tr class="memdesc:a8a531419dee48279aebe1dcae467b443"><td class="mdescLeft">&#160;</td><td class="mdescRight">stopServer stops the server started by the plugin (cleanup)  <br /></td></tr>
 <tr class="memitem:a56e7fcc168fd40c5602c6bca27d55e4c" id="r_a56e7fcc168fd40c5602c6bca27d55e4c"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a56e7fcc168fd40c5602c6bca27d55e4c">abort</a> ()</td></tr>
@@ -221,13 +233,15 @@ Static Public Member Functions</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The <a class="el" href="classMrSpawner_1_1LlamaService.html" title="The LlamaService class.">LlamaService</a> class. </p>
-<p>The lifecycle and inference service of the llama.cpp plugin. It owns the three operating modes of the plugin and implements the complete lifecycle of the local llama.cpp server (install, start, health check, stop/cleanup) plus the inference requests against the OpenAI compatible /completion endpoint of the llama.cpp server:</p>
+<p>The lifecycle and inference service of the llama.cpp plugin. It owns the three operating modes of the plugin and implements the complete lifecycle of the local llama.cpp server (install, start, health check, stop/cleanup) plus the inference requests against the OpenAI compatible /v1/chat/completions endpoint of the llama.cpp server:</p>
 <ul>
 <li>Auto mode (default): the llama-server binary is located (explicit llamaCppBinaryPath, the install directory or the PATH); when it is missing the runtime is installed with the pre-built release archive of the official llama.cpp GitHub releases (see below) and the server is started with the default arguments.</li>
 <li>Manual mode: the plugin connects to an existing llama.cpp service at the user provided llamaCppUrl with the optional llamaCppToken API token (Authorization: Bearer header); nothing is installed or started, only health checked and queried.</li>
 <li>From config mode: the model recommendation configuration file of llamaCppConfigPath is read; it contains the startup arguments of the llama.cpp server including the backend selection (cpu, gpu, cuda, vulkan, metal or auto), and the server is started accordingly.</li>
 </ul>
-<p>The service runs the whole lifecycle asynchronously (the Qt way): the lifecycle methods (<a class="el" href="#ad4ae0e56b4d3b1620ed216c68708686e" title="ensureInstalled ensures the llama-server binary is available (auto mode)">ensureInstalled()</a>, <a class="el" href="#aa1a2386f7b677a75f50b64c081ec23fa" title="startServer starts the llama.cpp server for the mode">startServer()</a>, <a class="el" href="#a2419f938038a142543bccfba9ac26c2a" title="healthCheck queries the /health endpoint of the service">healthCheck()</a>, <a class="el" href="#ad901694704511e789e3530863c34582f" title="completion runs a completion against the service">completion()</a> and <a class="el" href="#a8a531419dee48279aebe1dcae467b443" title="stopServer stops the server started by the plugin (cleanup)">stopServer()</a>) start their work and return immediately; the result of every operation is reported asynchronously through the <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a>/installFailed(), <a class="el" href="#ade9859e0ded0c6f0570b7dd0a6a4e1f7" title="serverStarted the llama.cpp server is running">serverStarted()</a>/serverStartFailed(), <a class="el" href="#a81e63d662e2edb47e5319dd2fbffb068" title="healthChecked the health endpoint answered">healthChecked()</a>/healthCheckFailed(), <a class="el" href="#a51cb6ac7cb763eb05d09b9858108936c" title="completionReady the completion of the service arrived">completionReady()</a>/ <a class="el" href="#af37be41fc765269606f86d2f557a59df" title="completionFailed the completion of the service failed">completionFailed()</a> and <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a> signals. All the HTTP requests run as asynchronous Qt requests of the QNetworkAccessManager of the service (the Qt classes are used directly, no wrapper class of them is created): the service keeps the reply of the request of the running operation and matches its answer to that reply, so a slow health probe can never be mistaken for the answer of a completion. The managed llama-server process is watched through the QProcess signals (started, finished and errorOccurred) plus the health polling timer - the service never runs a blocking wait loop and never blocks a thread while the server starts, runs or stops. The whole plugin (service, HTTP requests and process watching) runs in the thread of the agent as an asynchronous signal/slot machine: no extra physical thread of the plugin is created and nothing blocks that thread.</p>
+<p>The service runs the whole lifecycle asynchronously (the Qt way): the lifecycle methods (<a class="el" href="#ad4ae0e56b4d3b1620ed216c68708686e" title="ensureInstalled ensures the llama-server binary is available (auto mode)">ensureInstalled()</a>, <a class="el" href="#aa1a2386f7b677a75f50b64c081ec23fa" title="startServer starts the llama.cpp server for the mode">startServer()</a>, <a class="el" href="#a2419f938038a142543bccfba9ac26c2a" title="healthCheck queries the /health endpoint of the service">healthCheck()</a>, <a class="el" href="#a7460abf09837379ece00ab61aa03b87b" title="fetchContextInfo reads the context window size of the service">fetchContextInfo()</a>, <a class="el" href="#ad901694704511e789e3530863c34582f" title="completion runs a completion against the service">completion()</a> and <a class="el" href="#a8a531419dee48279aebe1dcae467b443" title="stopServer stops the server started by the plugin (cleanup)">stopServer()</a>) start their work and return immediately; the result of every operation is reported asynchronously through the <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a>/installFailed(), <a class="el" href="#ade9859e0ded0c6f0570b7dd0a6a4e1f7" title="serverStarted the llama.cpp server is running">serverStarted()</a>/serverStartFailed(), <a class="el" href="#a81e63d662e2edb47e5319dd2fbffb068" title="healthChecked the health endpoint answered">healthChecked()</a>/healthCheckFailed(), <a class="el" href="#a51cb6ac7cb763eb05d09b9858108936c" title="completionReady the completion of the service arrived">completionReady()</a>/ <a class="el" href="#af37be41fc765269606f86d2f557a59df" title="completionFailed the completion of the service failed">completionFailed()</a> and <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a> signals. All the HTTP requests run as asynchronous Qt requests of the QNetworkAccessManager of the service (the Qt classes are used directly, no wrapper class of them is created): the service keeps the reply of the request of the running operation and matches its answer to that reply, so a slow health probe can never be mistaken for the answer of a completion. The managed llama-server process is watched through the QProcess signals (started, finished and errorOccurred) plus the health polling timer - the service never runs a blocking wait loop and never blocks a thread while the server starts, runs or stops. The whole plugin (service, HTTP requests and process watching) runs in the thread of the agent as an asynchronous signal/slot machine: no extra physical thread of the plugin is created and nothing blocks that thread.</p>
+<p>The model queries are streamed model queries (issue #59): the chat request of <a class="el" href="#ad901694704511e789e3530863c34582f" title="completion runs a completion against the service">completion()</a> carries the "stream" flag of the OpenAI compatible contract with its "stream_options" (the usage report of the final chunk), so the reasoning tokens of a reasoning model (the chain of thought of the model, the "reasoning"/"reasoning_content" delta fields of the llama.cpp server) and the answer chunks are reported as they arrive (the <a class="el" href="#a6e181f6bb57350dbcd94f310ff332980" title="reasoningChunk a chunk of the model reasoning arrived">reasoningChunk()</a>/completionChunk() signals) instead of waiting for the complete answer. The final chunk of the stream carries the "timings" and the "usage" objects of the llama.cpp server: the generation statistics of the query (the prompt processing speed and the generation speed of the server in tokens per second and the token counts of the query) are reported through <a class="el" href="#aa1e3445f2c7263dc59d311c1a4cac01f" title="completionMetrics the performance report of the running completion arrived">completionMetrics()</a> together with the context window usage of the query (the tokens the query occupies in the context window of the service). A service that answers the chat request without server sent events (a non streaming service or a service that ignores the "stream" flag) answers with the complete JSON answer as before, and the "timings"/"usage" objects of that answer are reported through <a class="el" href="#aa1e3445f2c7263dc59d311c1a4cac01f" title="completionMetrics the performance report of the running completion arrived">completionMetrics()</a> as well.</p>
+<p>The context window size of the service is tracked with the /props endpoint of the llama.cpp server (<a class="el" href="#a7460abf09837379ece00ab61aa03b87b" title="fetchContextInfo reads the context window size of the service">fetchContextInfo()</a>, the best effort operation of the connection): the context window size the service reports is kept for the context window report of the queries and is reported through <a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the context window size of the service is known">contextInfo()</a> (0 when the service does not provide one - the connection is not failed by a missing context report).</p>
 <p>All settings are read from the QuasarApp configuration service (QuasarAppUtils::Settings::autoInstance()):</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -278,7 +292,7 @@ Static Public Member Functions</h2></td></tr>
 <p>The model recommendation configuration file (llamaCppConfigPath) is a JSON object with the fields: "name" (optional display name), "model" (required .gguf model file), "backend" (auto|cpu|gpu|cuda|vulkan|metal, default auto), "args" (optional extra llama-server arguments), "url" (optional: connect to an existing service instead of launching one), "token" (optional API token) and "port" (optional port of the launched server, the Mr.Spawner default is 9931).</p>
 <p>The backend is mapped to the GPU layer offload argument of the llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda, vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no offload argument (the llama.cpp default). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00166">166</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00223">223</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a87534c0568f3af779b3c2acec32f0da9" name="a87534c0568f3af779b3c2acec32f0da9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a87534c0568f3af779b3c2acec32f0da9">&#9670;&#160;</a></span>Mode</h2>
@@ -310,7 +324,7 @@ Static Public Member Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00172">172</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00229">229</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -391,7 +405,7 @@ Static Public Member Functions</h2></td></tr>
 <p>abort stops an in-flight model query </p>
 <p>The <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498" title="abort stops an in-flight model query. The default implementation does nothing; protocols that run net...">INetworkProtocol::abort()</a> contract: the request of the running query is cancelled and the query is ended. The managed llama-server process is NOT touched - aborting one query must not throw away the loaded model - and the method is safe to call before the query started, after it finished and multiple times. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01940">1940</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02247">2247</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -450,7 +464,41 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01704">1704</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01710">1710</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a2c2c5f2ee2e7a89d1e34582d39e2c722" name="a2c2c5f2ee2e7a89d1e34582d39e2c722"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2c2c5f2ee2e7a89d1e34582d39e2c722">&#9670;&#160;</a></span>completionChunk</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::completionChunk </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>chunk</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>completionChunk a chunk of the model answer arrived </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">chunk</td><td>the streamed answer text chunk of the running completion</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The answer chunks of the streamed chat request are reported as they arrive (issue #59): the protocol of the plugin relays them to the response signal of the <a class="el" href="classMrSpawner_1_1INetworkProtocol.html" title="The INetworkProtocol interface.">INetworkProtocol</a> interface. </p>
 
 </div>
 </div>
@@ -484,6 +532,40 @@ Here is the caller graph for this function:</div>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="aa1e3445f2c7263dc59d311c1a4cac01f" name="aa1e3445f2c7263dc59d311c1a4cac01f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa1e3445f2c7263dc59d311c1a4cac01f">&#9670;&#160;</a></span>completionMetrics</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::completionMetrics </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structMrSpawner_1_1GenerationMetrics.html">GenerationMetrics</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>metrics</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>completionMetrics the performance report of the running completion arrived </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">metrics</td><td>the generation statistics and the context window usage of the query (the "timings" and the "usage" objects of the answer of the llama.cpp service)</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The report is emitted before the <a class="el" href="#a51cb6ac7cb763eb05d09b9858108936c" title="completionReady the completion of the service arrived">completionReady()</a> signal of the query (issue #59): the protocol of the plugin reports it to the host of the agent through the progress signal of the <a class="el" href="classMrSpawner_1_1INetworkProtocol.html" title="The INetworkProtocol interface.">INetworkProtocol</a> interface (the generation speed in tokens per second, the prompt processing speed and the context window usage of the query). </p>
 
 </div>
 </div>
@@ -539,6 +621,93 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>the current configuration (valid after <a class="el" href="#a9dd3106bdc7b5c6b6eb0d3be9dfed0f9" title="loadConfig reads and validates the configuration">loadConfig()</a>) </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00325">325</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a58323fdd92eb7e9591dd5c78852f1235" name="a58323fdd92eb7e9591dd5c78852f1235"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a58323fdd92eb7e9591dd5c78852f1235">&#9670;&#160;</a></span>contextInfo</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::contextInfo </td>
+          <td>(</td>
+          <td class="paramtype">qint64</td>          <td class="paramname"><span class="paramname"><em>contextSize</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>contextInfo the context window size of the service is known </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">contextSize</td><td>the context window size of the service in tokens (0: the service does not report one) </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_cgraph" id="aclassMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_cgraph">
+<area shape="rect" title="contextInfo the context window size of the service is known" alt="" coords="5,5,196,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#ac41ccbefc19734dfc3bb285780bc6299" title="contextSize the context window size of the service" alt="" coords="244,5,434,50"/>
+<area shape="poly" title=" " alt="" coords="196,25,231,27,226,28,196,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_icgraph" id="aclassMrSpawner_1_1LlamaService_a58323fdd92eb7e9591dd5c78852f1235_icgraph">
+<area shape="rect" title="contextInfo the context window size of the service is known" alt="" coords="244,5,434,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a7460abf09837379ece00ab61aa03b87b" title="fetchContextInfo reads the context window size of the service" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ac41ccbefc19734dfc3bb285780bc6299" name="ac41ccbefc19734dfc3bb285780bc6299"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac41ccbefc19734dfc3bb285780bc6299">&#9670;&#160;</a></span>contextSize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">qint64 MrSpawner::LlamaService::contextSize </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>contextSize the context window size of the service </p>
+<dl class="section return"><dt>Returns</dt><dd>the context window size of the service in tokens (0: the service did not report one) </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01983">1983</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_ac41ccbefc19734dfc3bb285780bc6299_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_ac41ccbefc19734dfc3bb285780bc6299_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_ac41ccbefc19734dfc3bb285780bc6299_icgraph" id="aclassMrSpawner_1_1LlamaService_ac41ccbefc19734dfc3bb285780bc6299_icgraph">
+<area shape="rect" title="contextSize the context window size of the service" alt="" coords="482,5,672,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the context window size of the service is known" alt="" coords="244,5,434,50"/>
+<area shape="poly" title=" " alt="" coords="464,28,434,30,434,25,469,28"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a7460abf09837379ece00ab61aa03b87b" title="fetchContextInfo reads the context window size of the service" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -605,6 +774,16 @@ Here is the caller graph for this function:</div>
 <p>The llamaCppUrl (or the "url" field of the recommendation config) when it is set, otherwise <a href="http://127.0.0.1:">http://127.0.0.1:</a>&lt;port&gt; for the locally managed modes (the port of the managed server, the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default). </p><dl class="section return"><dt>Returns</dt><dd>the base URL without a trailing slash </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00329">329</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph" id="aclassMrSpawner_1_1LlamaService_aace925d72b5701cc7c644e5747929c2e_icgraph">
+<area shape="rect" title="effectiveUrl the base URL of the service" alt="" coords="244,5,434,50"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a7460abf09837379ece00ab61aa03b87b" title="fetchContextInfo reads the context window size of the service" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -647,6 +826,42 @@ Here is the call graph for this function:</div>
 
 </div>
 </div>
+<a id="a7460abf09837379ece00ab61aa03b87b" name="a7460abf09837379ece00ab61aa03b87b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7460abf09837379ece00ab61aa03b87b">&#9670;&#160;</a></span>fetchContextInfo()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::fetchContextInfo </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>fetchContextInfo reads the context window size of the service </p>
+<p>Best effort operation of the connection (issue #59): it GETs the /props endpoint of the llama.cpp server and keeps the context window size the service reports for it (the "default_generation_settings.n_ctx" value of the server, with the "default_generation_settings.params.n_ctx" and the top level "n_ctx" fallbacks of the older servers). The result is reported through <a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the context window size of the service is known">contextInfo()</a> (0 when the service does not answer or does not report a context window size); the operation never fails the connection of the protocol. </p>
+
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01965">1965</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaService_a7460abf09837379ece00ab61aa03b87b_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaService_a7460abf09837379ece00ab61aa03b87b_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaService_a7460abf09837379ece00ab61aa03b87b_cgraph" id="aclassMrSpawner_1_1LlamaService_a7460abf09837379ece00ab61aa03b87b_cgraph">
+<area shape="rect" title="fetchContextInfo reads the context window size of the service" alt="" coords="5,40,196,85"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the context window size of the service is known" alt="" coords="244,5,434,50"/>
+<area shape="poly" title=" " alt="" coords="196,46,231,43,226,44,197,51"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#aace925d72b5701cc7c644e5747929c2e" title="effectiveUrl the base URL of the service" alt="" coords="244,75,434,119"/>
+<area shape="poly" title=" " alt="" coords="196,74,231,81,226,81,196,79"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#ac41ccbefc19734dfc3bb285780bc6299" title="contextSize the context window size of the service" alt="" coords="482,5,672,50"/>
+<area shape="poly" title=" " alt="" coords="434,25,469,27,464,28,435,30"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="a2419f938038a142543bccfba9ac26c2a" name="a2419f938038a142543bccfba9ac26c2a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2419f938038a142543bccfba9ac26c2a">&#9670;&#160;</a></span>healthCheck()</h2>
 
@@ -665,7 +880,7 @@ Here is the call graph for this function:</div>
 <p>healthCheck queries the /health endpoint of the service </p>
 <p>Asynchronous operation of the service: the health JSON body of the server is reported through <a class="el" href="#a81e63d662e2edb47e5319dd2fbffb068" title="healthChecked the health endpoint answered">healthChecked()</a>, the failure through <a class="el" href="#a8aa78a5527211aecc7d0d6bb81356a8b" title="healthCheckFailed the health endpoint did not answer">healthCheckFailed()</a>. The probe uses the short healthRequestTimeoutMs so an unreachable service fails fast on every platform (on the Apple platforms a connect to a closed port can hang until the timeout expires instead of being refused at once). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01631">1631</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01637">1637</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -938,6 +1153,40 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="a6e181f6bb57350dbcd94f310ff332980" name="a6e181f6bb57350dbcd94f310ff332980"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e181f6bb57350dbcd94f310ff332980">&#9670;&#160;</a></span>reasoningChunk</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::LlamaService::reasoningChunk </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>chunk</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoningChunk a chunk of the model reasoning arrived </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">chunk</td><td>the streamed reasoning text chunk (the chain of thought of the model) of the running completion</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The reasoning tokens of a reasoning model are reported as they arrive (issue #59): the protocol of the plugin relays them to the reasoning signal of the <a class="el" href="classMrSpawner_1_1INetworkProtocol.html" title="The INetworkProtocol interface.">INetworkProtocol</a> interface, so the host of the agent can display the live reasoning output of the model. </p>
+
+</div>
+</div>
 <a id="a2e4d0a9432ae31969bb9e3ddf3165c83" name="a2e4d0a9432ae31969bb9e3ddf3165c83"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2e4d0a9432ae31969bb9e3ddf3165c83">&#9670;&#160;</a></span>releaseAssetName()</h2>
 
@@ -1141,7 +1390,7 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>the "id" of the model of the model list of the service (empty when the model list was not resolved or the service does not provide one)</dd></dl>
 <p>The OpenAI compatible chat request of the plugin carries the identifier of the model of the query in its "model" field: the llama.cpp server serves one model and ignores the field, but the other OpenAI compatible model services reject a request without it with the HTTP 400 status. The identifier is resolved with the model list of the service (GET /v1/models) when the agent did not select a model of its own. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01782">1782</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01788">1788</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -1203,7 +1452,7 @@ Here is the call graph for this function:</div>
 <p>stopServer stops the server started by the plugin (cleanup) </p>
 <p>Asynchronous operation of the service: sends a terminate to the managed process and kills it when it does not exit in time, reporting the result through <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a>. Servers that were not started by the plugin (manual mode, external services) are left untouched. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01921">1921</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02228">2228</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">

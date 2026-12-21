@@ -60,12 +60,12 @@ var NAVTREEINDEX =
 [
 "ContextMessage_8h.html",
 "classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d",
-"classMrSpawner_1_1INetworkProtocol.html#a9c5abd5de84c9ab9825776ce81551bf6",
-"classMrSpawner_1_1LlamaCppPlugin.html#afaf128f803a779aa9533dddd50082bd9",
-"classMrSpawner_1_1McpGatewayTool.html#a5e8809a1f920ef565b2c8cce74a80c2d",
-"classMrSpawner_1_1PluginManager.html#a680dbeadca80760d2743c337e078e93a",
-"functions_func_l.html",
-"structMrSpawner_1_1LlamaService_1_1Config.html#af159b4324c27907b49ece5f74f4a0eb1"
+"classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498",
+"classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f",
+"classMrSpawner_1_1McpConnection.html#adcb388389ebf9780dff233af4a50c435",
+"classMrSpawner_1_1PluginManager.html",
+"functions_b.html",
+"structMrSpawner_1_1LlamaService_1_1Config.html#a129978c4110e2d306128e180cce6549e"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

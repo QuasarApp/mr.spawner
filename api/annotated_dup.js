@@ -13,6 +13,7 @@ var annotated_dup =
       [ "DeleteFileTool", "classMrSpawner_1_1DeleteFileTool.html", "classMrSpawner_1_1DeleteFileTool" ],
       [ "EditFileTool", "classMrSpawner_1_1EditFileTool.html", "classMrSpawner_1_1EditFileTool" ],
       [ "FindFilesTool", "classMrSpawner_1_1FindFilesTool.html", "classMrSpawner_1_1FindFilesTool" ],
+      [ "GenerationMetrics", "structMrSpawner_1_1GenerationMetrics.html", "structMrSpawner_1_1GenerationMetrics" ],
       [ "GrepSearchTool", "classMrSpawner_1_1GrepSearchTool.html", "classMrSpawner_1_1GrepSearchTool" ],
       [ "IAgent", "classMrSpawner_1_1IAgent.html", "classMrSpawner_1_1IAgent" ],
       [ "IAgentProvider", "classMrSpawner_1_1IAgentProvider.html", "classMrSpawner_1_1IAgentProvider" ],

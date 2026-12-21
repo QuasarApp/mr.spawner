@@ -1,0 +1,9 @@
+<map id="MrSpawner::LlamaService::fetchContextInfo" name="MrSpawner::LlamaService::fetchContextInfo">
+<area shape="rect" id="Node000001" title="fetchContextInfo reads the context window size of the service" alt="" coords="5,40,196,85"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the context window size of the service is known" alt="" coords="244,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,46,231,43,226,44,197,51"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1LlamaService.html#aace925d72b5701cc7c644e5747929c2e" title="effectiveUrl the base URL of the service" alt="" coords="244,75,434,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="196,74,231,81,226,81,196,79"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaService.html#ac41ccbefc19734dfc3bb285780bc6299" title="contextSize the context window size of the service" alt="" coords="482,5,672,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="434,25,469,27,464,28,435,30"/>
+</map>

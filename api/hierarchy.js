@@ -2,6 +2,7 @@ var hierarchy =
 [
     [ "MrSpawner::LlamaService::Config", "structMrSpawner_1_1LlamaService_1_1Config.html", null ],
     [ "MrSpawner::ContextMessage", "structMrSpawner_1_1ContextMessage.html", null ],
+    [ "MrSpawner::GenerationMetrics", "structMrSpawner_1_1GenerationMetrics.html", null ],
     [ "MrSpawner::IAgentProvider", "classMrSpawner_1_1IAgentProvider.html", [
       [ "MrSpawner::AgentLoopPlugin", "classMrSpawner_1_1AgentLoopPlugin.html", null ]
     ] ],

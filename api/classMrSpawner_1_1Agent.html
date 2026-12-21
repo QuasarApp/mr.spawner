@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.153.424c91b</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -217,6 +217,8 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memdesc:af2eefda5037125cbfcb09d4489d9772a signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">approvalRequested the agent needs the approval of a tool  <br /></td></tr>
 <tr class="memitem:a112083a232a0c3d38cd5e8f8f12cecb8 signals_classMrSpawner_1_1IAgent" id="r_a112083a232a0c3d38cd5e8f8f12cecb8"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#a112083a232a0c3d38cd5e8f8f12cecb8">response</a> (const QString &amp;chunk)</td></tr>
 <tr class="memdesc:a112083a232a0c3d38cd5e8f8f12cecb8 signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">response a streamed chunk of the model answer arrived  <br /></td></tr>
+<tr class="memitem:a79d8159986076aae1223a87c528bd7c9 signals_classMrSpawner_1_1IAgent" id="r_a79d8159986076aae1223a87c528bd7c9"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#a79d8159986076aae1223a87c528bd7c9">reasoning</a> (const QString &amp;chunk)</td></tr>
+<tr class="memdesc:a79d8159986076aae1223a87c528bd7c9 signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoning a chunk of the model reasoning arrived  <br /></td></tr>
 <tr class="memitem:ad3e69f36f5a1df59190ce3d4899805bf signals_classMrSpawner_1_1IAgent" id="r_ad3e69f36f5a1df59190ce3d4899805bf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IAgent.html#ad3e69f36f5a1df59190ce3d4899805bf">finished</a> (const <a class="el" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result)</td></tr>
 <tr class="memdesc:ad3e69f36f5a1df59190ce3d4899805bf signals_classMrSpawner_1_1IAgent"><td class="mdescLeft">&#160;</td><td class="mdescRight">finished the agent loop ended  <br /></td></tr>
 <tr class="inherit_header pro_methods_classMrSpawner_1_1IAgent"><td colspan="2">Protected Member Functions inherited from <a class="el" href="classMrSpawner_1_1IAgent.html">MrSpawner::IAgent</a></td></tr>
@@ -233,6 +235,7 @@ Additional Inherited Members</h2></td></tr>
 </ol>
 <p>The loop features:</p><ul>
 <li>streaming output: the response chunks of the model protocol are relayed to the response signal of the agent during the query,</li>
+<li>reasoning output: the reasoning chunks of the model (the chain of thought of a reasoning model) are relayed to the reasoning signal of the agent during the query, on the connected protocol path and on the protocol manager path alike (the agents the plugin manager provides run their queries through the protocol manager),</li>
 <li>cancellation: <a class="el" href="#a19511205503e25d200bec264b522bb55" title="cancel stops a RUNNING agent loop. The method aborts the in-flight model query and tool call and the ...">cancel()</a> aborts the in-flight model query (the protocol of the running query) and tool call, the loop ends with the Cancelled state; a cancel that arrives when no loop runs is ignored, so it never cancels a later run,</li>
 <li>retries: a failed model query is retried up to <a class="el" href="#a3cf1b9b083d9a398da87e444dbc706b4" title="maxRetries the retry limit of a failed model call">maxRetries()</a> times,</li>
 <li>error recovery: a failed tool call (including an unknown tool), a rejected tool call (a tool that needs the approval of the user) and a malformed tool call decision are reported to the model as the observation, so the model can self-correct in the next decision step,</li>
@@ -240,7 +243,7 @@ Additional Inherited Members</h2></td></tr>
 <li>iteration limit: the loop runs until the task is done - the default limit is unlimited (DefaultMaxIterations) and the loop stops with the Failed state only when the caller set a concrete limit (setMaxIterations) and the model does not complete the task within those steps, or when the model answers with a malformed tool call in every step (MaxInvalidDecisions). </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00071">71</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00076">76</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5358ff2624f79d7a07c660d783b680d6" name="a5358ff2624f79d7a07c660d783b680d6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5358ff2624f79d7a07c660d783b680d6">&#9670;&#160;</a></span>Agent()</h2>
@@ -1217,7 +1220,7 @@ Here is the caller graph for this function:</div>
 <p>DefaultMaxIterations the default iteration limit of the agent loop: unlimited. </p>
 <p>The agent works on the task until the task is completed, failed or cancelled; <a class="el" href="#a1e2688e4cff6bb1ca8dd3f4350e5c3e0" title="setMaxIterations sets the iteration limit of the agent loop">setMaxIterations()</a> sets a concrete limit for the callers that need one. </p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00082">82</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00087">87</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 
 </div>
 </div>

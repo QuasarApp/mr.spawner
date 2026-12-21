@@ -717,10 +717,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#7-the-protocol-api-of-a-host-application" class="md-nav__link">
+  <a href="#7-the-reasoning-stream-the-generation-statistics-and-the-context-window-tracking" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. The protocol API of a host application
+        7. The reasoning stream, the generation statistics and the context window tracking
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-the-protocol-api-of-a-host-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. The protocol API of a host application
       
     </span>
   </a>
@@ -1046,10 +1057,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#7-the-protocol-api-of-a-host-application" class="md-nav__link">
+  <a href="#7-the-reasoning-stream-the-generation-statistics-and-the-context-window-tracking" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. The protocol API of a host application
+        7. The reasoning stream, the generation statistics and the context window tracking
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-the-protocol-api-of-a-host-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. The protocol API of a host application
       
     </span>
   </a>
@@ -1350,7 +1372,51 @@ accessors.</p>
 model stops or its context fills, which a CPU server may do for longer than any
 fixed total time of a request; the model query of the plugin is bounded by its
 idle (transfer) timeout instead, so a long answer is not cut off.</p>
-<h3 id="7-the-protocol-api-of-a-host-application">7. The protocol API of a host application<a class="headerlink" href="#7-the-protocol-api-of-a-host-application" title="Permanent link">&para;</a></h3>
+<h3 id="7-the-reasoning-stream-the-generation-statistics-and-the-context-window-tracking">7. The reasoning stream, the generation statistics and the context window tracking<a class="headerlink" href="#7-the-reasoning-stream-the-generation-statistics-and-the-context-window-tracking" title="Permanent link">&para;</a></h3>
+<p>The model queries of the plugin are streamed model queries: the chat request of
+the query carries the <code>stream</code> flag of the OpenAI compatible contract with its
+<code>stream_options</code> usage report, so the llama.cpp server answers it with a server
+sent event stream and the plugin reports what the stream carries as it arrives:</p>
+<ul>
+<li><strong>The reasoning stream (the chain of thought):</strong> a reasoning model produces
+  its reasoning (the chain of thought) before its answer; the server carries the
+  reasoning tokens in the <code>reasoning</code> (or the <code>reasoning_content</code>) field of the
+  stream chunks. The plugin relays them as they arrive with the <code>reasoning</code>
+  signal of the <code>INetworkProtocol</code> interface (and with the <code>reasoning</code> signal of
+  the <code>IAgent</code> interface for the hosts of the agent), so the host of the agent
+  displays the live reasoning output of the model as a separate section of the
+  run, before the final answer of it (the <code>mrspawner</code> CLI prints the section
+  <code>--- The reasoning of the model ---</code> + the reasoning tokens +
+  <code>--- End of the reasoning of the model ---</code>). The answer chunks of the stream
+  are relayed with the <code>response</code> signal of the protocol as well. A service
+  that does not stream its queries (a service that ignores the <code>stream</code> flag of
+  the request) answers with the complete JSON answer as before.</li>
+<li><strong>The generation statistics:</strong> the final chunk of the stream carries the
+  <code>timings</code> and the <code>usage</code> objects of the llama.cpp server: the generation
+  speed of the model (<code>predicted_per_second</code>, tokens per second), the prompt
+  processing speed of the service (<code>prompt_per_second</code>) and the token counts of
+  the query. The plugin reports them through the <code>progress</code> signal of the
+  protocol (<code>The model generated N tokens at R tokens/s ...; the M-token prompt
+  was processed at S tokens/s ...</code>), so the host of the agent logs the
+  generation speed and the prompt processing speed of every query. The measures
+  the service does not report are left out of the report (a wrong number is
+  never reported).</li>
+<li><strong>The context window tracking:</strong> the context window size of the service is
+  read with the <code>GET /props</code> probe of the connection (the
+  <code>default_generation_settings.n_ctx</code> value of the llama.cpp server, with the
+  fallbacks of the older servers); the probe is a best effort operation - a
+  service that does not report its context window size keeps the connection
+  (<code>contextSize</code> of the configuration report is 0 then). The context window
+  usage of every query (the tokens the query occupies in the context window:
+  the prompt tokens plus the completion tokens of it) is reported through the
+  <code>progress</code> signal as well (<code>The context window uses U/T tokens (P%).</code>, or
+  <code>The model query used U tokens of the context window (...)</code> when the service
+  reports no context window size). The size the service reports is logged at
+  the connection (<code>The context window of the llama.cpp service is T tokens.</code>)
+  and carried by the <code>contextSize</code> field of the <code>configuration()</code> report of the
+  protocol.</li>
+</ul>
+<h3 id="8-the-protocol-api-of-a-host-application">8. The protocol API of a host application<a class="headerlink" href="#8-the-protocol-api-of-a-host-application" title="Permanent link">&para;</a></h3>
 <p>A host application that embeds the agent uses the protocol through the
 <code>INetworkProtocol</code> interface: <code>configuration()</code> (the resolved configuration of
 the plugin as a JSON object - the API token is never reported in plain text, its
@@ -1369,12 +1435,20 @@ validation of the manual mode, the manual mode against a running service (the
 service), the <code>model</code> field of the chat request (the model of the model list of
 the service, the model of the agent over it and the query without the field when
 the service provides no model list), the reason of a rejected query (the error
-body of the service reported with the HTTP status of the answer), the install
+body of the service reported with the HTTP status of the answer), the streamed
+model query (the live reasoning output of the model in the <code>reasoning</code> and in
+the <code>reasoning_content</code> field shapes of the stream, the streamed answer chunks,
+the generation statistics and the context window usage of the report, the
+<code>stream</code>/<code>stream_options</code> fields of the chat request, the <code>/props</code> context
+window probe of the connection and the query report of a service without a
+context window report), the metrics of the non streaming JSON answer, the install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema
 validation, the config mode with and without the <code>url</code> field of the recommendation
-configuration and the errors of the config mode. The <code>networkProtocolManagerTest</code>
+configuration and the errors of the config mode. The <code>agentTest</code> slot verifies
+the reasoning relay of the agent (the <code>reasoning</code> signal of the agent carries
+the reasoning chunks of the protocol), the <code>networkProtocolManagerTest</code>
 slot verifies the registry the protocol is registered with, and the agent smoke
 test (<code>scripts/smoke-test.sh</code>) runs the whole chain with an actual model.
 The <code>documentationTest</code> slot verifies that this document exists and that every

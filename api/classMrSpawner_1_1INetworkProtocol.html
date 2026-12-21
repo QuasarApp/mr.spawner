@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.153.424c91b</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -152,6 +152,8 @@ Signals</h2></td></tr>
 <tr class="memdesc:a88f2b463c4553bb6ebcf8bfffa7708c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">progress reports a progress message of an in-flight model query  <br /></td></tr>
 <tr class="memitem:af21aaa0d5ce563e154f4465b1449e0bf" id="r_af21aaa0d5ce563e154f4465b1449e0bf"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af21aaa0d5ce563e154f4465b1449e0bf">response</a> (const QString &amp;chunk)</td></tr>
 <tr class="memdesc:af21aaa0d5ce563e154f4465b1449e0bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">response a streamed chunk of the model answer arrived  <br /></td></tr>
+<tr class="memitem:a8127430a4da54e45410f5a6e9ff4859d" id="r_a8127430a4da54e45410f5a6e9ff4859d"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a8127430a4da54e45410f5a6e9ff4859d">reasoning</a> (const QString &amp;chunk)</td></tr>
+<tr class="memdesc:a8127430a4da54e45410f5a6e9ff4859d"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoning a chunk of the model reasoning arrived  <br /></td></tr>
 <tr class="memitem:ab45b911300616bd5142cedae51f4a894" id="r_ab45b911300616bd5142cedae51f4a894"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ab45b911300616bd5142cedae51f4a894">finished</a> (const <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> &amp;result)</td></tr>
 <tr class="memdesc:ab45b911300616bd5142cedae51f4a894"><td class="mdescLeft">&#160;</td><td class="mdescRight">finished the asynchronous model query started by <a class="el" href="#a7f2a8a51dccc1dee0e52e83264e63511" title="send sends a model query and returns immediately. The complete answer is announced through the finish...">send()</a> finished  <br /></td></tr>
 <tr class="memitem:a513986cb3baef41a23f517cd2131dbcb" id="r_a513986cb3baef41a23f517cd2131dbcb"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a513986cb3baef41a23f517cd2131dbcb">connectionError</a> (const QString &amp;error)</td></tr>
@@ -251,7 +253,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00220">220</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00235">235</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -821,6 +823,51 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title="query sends a model query and waits for the complete answer" alt="" coords="268,5,482,50"/>
 <area shape="rect" href="classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511" title="send sends a model query and returns immediately. The complete answer is announced through the finish..." alt="" coords="5,5,220,50"/>
 <area shape="poly" title=" " alt="" coords="249,28,220,30,220,25,255,28"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a8127430a4da54e45410f5a6e9ff4859d" name="a8127430a4da54e45410f5a6e9ff4859d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8127430a4da54e45410f5a6e9ff4859d">&#9670;&#160;</a></span>reasoning</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::INetworkProtocol::reasoning </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>chunk</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoning a chunk of the model reasoning arrived </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">chunk</td><td>the streamed text chunk of the model reasoning (the chain of thought of the model)</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The reasoning chunks are the live reasoning output of a reasoning model (the chain of thought it produces before its answer), reported by the protocols that stream their model queries (the llama.cpp protocol of the project reports the reasoning of the llama.cpp server). The host of the protocol displays them as a separate section of the run (before the final answer of the model); the answer chunks themselves are reported through the response signal. </p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1INetworkProtocol_a8127430a4da54e45410f5a6e9ff4859d_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1INetworkProtocol_a8127430a4da54e45410f5a6e9ff4859d_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1INetworkProtocol_a8127430a4da54e45410f5a6e9ff4859d_icgraph" id="aclassMrSpawner_1_1INetworkProtocol_a8127430a4da54e45410f5a6e9ff4859d_icgraph">
+<area shape="rect" title="reasoning a chunk of the model reasoning arrived" alt="" coords="115,21,329,66"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="13,29,67,57"/>
+<area shape="poly" title=" " alt="" coords="97,44,68,46,68,41,102,42"/>
+<area shape="poly" title=" " alt="" coords="71,17,62,11,40,8,21,10,11,15,9,21,15,29,10,31,3,22,6,12,19,5,40,3,64,6,76,16"/>
 </map>
 </div>
 

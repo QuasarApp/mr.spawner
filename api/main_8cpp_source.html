@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.153.424c91b</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -969,30 +969,69 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('main_8cpp_sour
 <div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>                         askToolApproval(agent, toolManager, *lastDecision, toolName);</div>
 <div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>                     });</div>
 <div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span> </div>
-<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>    <span class="keywordflow">if</span> (!selectedAgent-&gt;start(task)) {</div>
-<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>        qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent &#39;%1&#39; did not start the task.&quot;</span>).arg(agent);</div>
-<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>        <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>    }</div>
-<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span> </div>
-<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>    <span class="keywordflow">if</span> (selectedAgent-&gt;state() == <a class="code hl_enumvalue" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca07ca5050e697392c9ed47e6453f1453f">MrSpawner::AgentState::Completed</a> &amp;&amp; agentResult.<a class="code hl_function" href="structMrSpawner_1_1ToolResult.html#acc81c4db6763e8821a18e1e08807822f">isSuccessful</a>()) {</div>
-<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent completed the task.&quot;</span>).arg(agent);</div>
-<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span> </div>
-<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>        <span class="keyword">const</span> QString answer = agentResult.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#afc7441668341e509af5a3e1d04fcefff">output</a>.trimmed();</div>
-<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>        <span class="keywordflow">if</span> (!answer.isEmpty()) {</div>
-<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>            logAgentAnswer(answer);</div>
-<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>        }</div>
-<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span> </div>
-<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>        <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>    }</div>
-<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span> </div>
-<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>    qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent did not complete the task (%2 state): %3&quot;</span>)</div>
-<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>                                  .arg(agent,</div>
-<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>                                       agentStateName(selectedAgent-&gt;state()),</div>
-<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>                                       agentResult.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#af854c3d4f44bdb77ee511309ea01dc83">error</a>.isEmpty()</div>
-<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>                                               ? QStringLiteral(<span class="stringliteral">&quot;the agent reported no error&quot;</span>)</div>
-<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>                                               : agentResult.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#af854c3d4f44bdb77ee511309ea01dc83">error</a>);</div>
-<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>    <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>}</div>
+<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>    <span class="comment">// The live reasoning output of the model (the chain of thought of the</span></div>
+<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>    <span class="comment">// issue #59): the reasoning chunks of the model protocol are displayed</span></div>
+<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>    <span class="comment">// as they arrive in a separate section of the run, before the final</span></div>
+<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>    <span class="comment">// answer of the model (the standard output stream of the console, like</span></div>
+<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>    <span class="comment">// the interactive approval question of the yolo mode; the section</span></div>
+<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>    <span class="comment">// header is printed with the first reasoning chunk of every decision</span></div>
+<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>    <span class="comment">// step of the model). The section is closed when the decision step of</span></div>
+<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>    <span class="comment">// the model ends (the state of the agent leaves the Thinking state).</span></div>
+<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>    <span class="keyword">const</span> <span class="keyword">auto</span> reasoningOpen = std::make_shared&lt;bool&gt;(<span class="keyword">false</span>);</div>
+<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>    QObject::connect(modelProtocol.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d">MrSpawner::INetworkProtocol::reasoning</a>,</div>
+<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>                     [reasoningOpen](<span class="keyword">const</span> QString &amp;chunk) {</div>
+<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>                         if (!*reasoningOpen) {</div>
+<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>                             *reasoningOpen = true;</div>
+<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>                             std::cout &lt;&lt; <span class="stringliteral">&quot;\n--- The reasoning of the model ---&quot;</span> &lt;&lt; std::endl;</div>
+<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>                         }</div>
+<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>                         std::cout &lt;&lt; chunk.toStdString() &lt;&lt; std::flush;</div>
+<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>                     });</div>
+<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span> </div>
+<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#ab3c60e118bad5d65130af2f9db604810">MrSpawner::IAgent::stateChanged</a>,</div>
+<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>                     [reasoningOpen](<a class="code hl_enumeration" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c">MrSpawner::AgentState</a> state) {</div>
+<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>                         if (state != MrSpawner::AgentState::Thinking &amp;&amp; *reasoningOpen) {</div>
+<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>                             *reasoningOpen = false;</div>
+<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>                             std::cout &lt;&lt; std::endl</div>
+<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>                                       &lt;&lt; <span class="stringliteral">&quot;--- End of the reasoning of the model ---&quot;</span></div>
+<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>                                       &lt;&lt; std::endl;</div>
+<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>                         }</div>
+<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>                     });</div>
+<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span> </div>
+<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>    <span class="comment">// The performance report of the model queries (issue #59): the</span></div>
+<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>    <span class="comment">// generation statistics of every query (the generation speed of the</span></div>
+<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>    <span class="comment">// model in tokens per second and the prompt processing speed of the</span></div>
+<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span>    <span class="comment">// service) and the context window usage of the query (the used tokens</span></div>
+<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>    <span class="comment">// against the context window size of the service) are reported through</span></div>
+<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>    <span class="comment">// the progress signal of the model protocol and logged as they arrive.</span></div>
+<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>    QObject::connect(modelProtocol.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0">MrSpawner::INetworkProtocol::progress</a>,</div>
+<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>                     [](<span class="keyword">const</span> QString &amp;message) {</div>
+<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>                         qInfo().noquote() &lt;&lt; message;</div>
+<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>                     });</div>
+<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span> </div>
+<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>    <span class="keywordflow">if</span> (!selectedAgent-&gt;start(task)) {</div>
+<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span>        qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent &#39;%1&#39; did not start the task.&quot;</span>).arg(agent);</div>
+<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>        <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>    }</div>
+<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span> </div>
+<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>    <span class="keywordflow">if</span> (selectedAgent-&gt;state() == <a class="code hl_enumvalue" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca07ca5050e697392c9ed47e6453f1453f">MrSpawner::AgentState::Completed</a> &amp;&amp; agentResult.isSuccessful()) {</div>
+<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent completed the task.&quot;</span>).arg(agent);</div>
+<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span> </div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>        <span class="keyword">const</span> QString answer = agentResult.output.trimmed();</div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>        <span class="keywordflow">if</span> (!answer.isEmpty()) {</div>
+<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>            logAgentAnswer(answer);</div>
+<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>        }</div>
+<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span> </div>
+<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>    }</div>
+<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span> </div>
+<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>    qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent did not complete the task (%2 state): %3&quot;</span>)</div>
+<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                                  .arg(agent,</div>
+<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>                                       agentStateName(selectedAgent-&gt;state()),</div>
+<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>                                       agentResult.error.isEmpty()</div>
+<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>                                               ? QStringLiteral(<span class="stringliteral">&quot;the agent reported no error&quot;</span>)</div>
+<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>                                               : agentResult.error);</div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>    <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>}</div>
 </div>
 <div class="ttc" id="aIAgentProvider_8h_html"><div class="ttname"><a href="IAgentProvider_8h.html">IAgentProvider.h</a></div></div>
 <div class="ttc" id="aIAgent_8h_html"><div class="ttname"><a href="IAgent_8h.html">IAgent.h</a></div></div>
@@ -1005,8 +1044,11 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('main_8cpp_sour
 <div class="ttc" id="aclassMrSpawner_1_1IAgent_html_a1b26e3d95519afe69935e074654248b6"><div class="ttname"><a href="classMrSpawner_1_1IAgent.html#a1b26e3d95519afe69935e074654248b6">MrSpawner::IAgent::setToolApproved</a></div><div class="ttdeci">virtual void setToolApproved(const QString &amp;toolName, bool approved)=0</div><div class="ttdoc">setToolApproved grants or revokes the approval of a tool</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IAgent_html_a6930237b606a0138ef0cbfb132209d8b"><div class="ttname"><a href="classMrSpawner_1_1IAgent.html#a6930237b606a0138ef0cbfb132209d8b">MrSpawner::IAgent::observationMade</a></div><div class="ttdeci">void observationMade(const QString &amp;toolName, const MrSpawner::ToolResult &amp;result)</div><div class="ttdoc">observationMade the agent appended the result of a tool call to the context of the run as the observa...</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IAgent_html_a99d51b80cffdbada54067658f3622d72"><div class="ttname"><a href="classMrSpawner_1_1IAgent.html#a99d51b80cffdbada54067658f3622d72">MrSpawner::IAgent::decisionMade</a></div><div class="ttdeci">void decisionMade(const QString &amp;decision)</div><div class="ttdoc">decisionMade the AI model answered a decision step</div></div>
+<div class="ttc" id="aclassMrSpawner_1_1IAgent_html_ab3c60e118bad5d65130af2f9db604810"><div class="ttname"><a href="classMrSpawner_1_1IAgent.html#ab3c60e118bad5d65130af2f9db604810">MrSpawner::IAgent::stateChanged</a></div><div class="ttdeci">void stateChanged(MrSpawner::AgentState state)</div><div class="ttdoc">stateChanged the state of the agent loop changed</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IAgent_html_ad3e69f36f5a1df59190ce3d4899805bf"><div class="ttname"><a href="classMrSpawner_1_1IAgent.html#ad3e69f36f5a1df59190ce3d4899805bf">MrSpawner::IAgent::finished</a></div><div class="ttdeci">void finished(const MrSpawner::ToolResult &amp;result)</div><div class="ttdoc">finished the agent loop ended</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IAgent_html_af2eefda5037125cbfcb09d4489d9772a"><div class="ttname"><a href="classMrSpawner_1_1IAgent.html#af2eefda5037125cbfcb09d4489d9772a">MrSpawner::IAgent::approvalRequested</a></div><div class="ttdeci">void approvalRequested(const QString &amp;toolName)</div><div class="ttdoc">approvalRequested the agent needs the approval of a tool</div></div>
+<div class="ttc" id="aclassMrSpawner_1_1INetworkProtocol_html_a8127430a4da54e45410f5a6e9ff4859d"><div class="ttname"><a href="classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d">MrSpawner::INetworkProtocol::reasoning</a></div><div class="ttdeci">void reasoning(const QString &amp;chunk)</div><div class="ttdoc">reasoning a chunk of the model reasoning arrived</div></div>
+<div class="ttc" id="aclassMrSpawner_1_1INetworkProtocol_html_a88f2b463c4553bb6ebcf8bfffa7708c0"><div class="ttname"><a href="classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0">MrSpawner::INetworkProtocol::progress</a></div><div class="ttdeci">void progress(const QString &amp;message)</div><div class="ttdoc">progress reports a progress message of an in-flight model query</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IToolManager_html"><div class="ttname"><a href="classMrSpawner_1_1IToolManager.html">MrSpawner::IToolManager</a></div><div class="ttdoc">The IToolManager interface.</div><div class="ttdef"><b>Definition</b> <a href="IToolManager_8h_source.html#l00033">IToolManager.h:33</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IToolManager_html_a5ba7f1b67e1da1b7a4bf9fd616a54ba8"><div class="ttname"><a href="classMrSpawner_1_1IToolManager.html#a5ba7f1b67e1da1b7a4bf9fd616a54ba8">MrSpawner::IToolManager::tool</a></div><div class="ttdeci">virtual QSharedPointer&lt; ITool &gt; tool(const QString &amp;toolName) const =0</div><div class="ttdoc">tool returns the registered tool</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1PluginManager_html"><div class="ttname"><a href="classMrSpawner_1_1PluginManager.html">MrSpawner::PluginManager</a></div><div class="ttdoc">The PluginManager class.</div><div class="ttdef"><b>Definition</b> <a href="pluginmanager_8h_source.html#l00047">pluginmanager.h:47</a></div></div>

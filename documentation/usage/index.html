@@ -1478,6 +1478,21 @@ server).</p>
   finished with the result:</code>, <code>The tool 'X' failed: ...</code>, <code>The tool call 'X'
   was rejected: ...</code>), so the work of the tools is visible in the log of the
   run, not only the decisions of the model,</li>
+<li>the live reasoning output of the model is displayed as a separate section of
+  the run while it arrives (<code>--- The reasoning of the model ---</code> + the reasoning
+  tokens of the model, <code>--- End of the reasoning of the model ---</code> when the
+  decision step of the model ends): a reasoning model (the chain of thought
+  model of the llama.cpp server) shows its thinking before its answer, see
+  <a href="../plugins/llama_cpp/">plugins/llama_cpp.md</a>,</li>
+<li>the generation statistics of every model query are logged as they arrive
+  (<code>The model generated N tokens at R tokens/s ...; the M-token prompt was
+  processed at S tokens/s ...</code>): the generation speed of the model (tokens per
+  second) and the prompt processing speed of the service,</li>
+<li>the context window usage of every model query is logged as well (<code>The context
+  window uses U/T tokens (P%).</code>): the tokens the query occupies in the context
+  window of the service against the context window size the service reports for
+  it (<code>The context window of the llama.cpp service is T tokens.</code> at the
+  connection),</li>
 <li>the final answer is logged with one log line per answer line (<code>The answer of
   the agent: ...</code>, the continuation lines of a multi-line answer indented).</li>
 </ul>

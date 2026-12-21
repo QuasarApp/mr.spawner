@@ -17,6 +17,7 @@ var classMrSpawner_1_1INetworkProtocol =
     [ "name", "classMrSpawner_1_1INetworkProtocol.html#afb1885cd6a70c9dff1897ea674ffe78c", null ],
     [ "progress", "classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0", null ],
     [ "query", "classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d", null ],
+    [ "reasoning", "classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d", null ],
     [ "response", "classMrSpawner_1_1INetworkProtocol.html#af21aaa0d5ce563e154f4465b1449e0bf", null ],
     [ "selectModel", "classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea", null ],
     [ "send", "classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511", null ],
