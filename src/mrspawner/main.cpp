@@ -1020,6 +1020,45 @@ int main(int argc, char *argv[]) {
                          askToolApproval(agent, toolManager, *lastDecision, toolName);
                      });
 
+    // The live reasoning output of the model (the chain of thought of the
+    // issue #59): the reasoning chunks of the model protocol are displayed
+    // as they arrive in a separate section of the run, before the final
+    // answer of the model (the standard output stream of the console, like
+    // the interactive approval question of the yolo mode; the section
+    // header is printed with the first reasoning chunk of every decision
+    // step of the model). The section is closed when the decision step of
+    // the model ends (the state of the agent leaves the Thinking state).
+    const auto reasoningOpen = std::make_shared<bool>(false);
+    QObject::connect(modelProtocol.data(), &MrSpawner::INetworkProtocol::reasoning,
+                     [reasoningOpen](const QString &chunk) {
+                         if (!*reasoningOpen) {
+                             *reasoningOpen = true;
+                             std::cout << "\n--- The reasoning of the model ---" << std::endl;
+                         }
+                         std::cout << chunk.toStdString() << std::flush;
+                     });
+
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::stateChanged,
+                     [reasoningOpen](MrSpawner::AgentState state) {
+                         if (state != MrSpawner::AgentState::Thinking && *reasoningOpen) {
+                             *reasoningOpen = false;
+                             std::cout << std::endl
+                                       << "--- End of the reasoning of the model ---"
+                                       << std::endl;
+                         }
+                     });
+
+    // The performance report of the model queries (issue #59): the
+    // generation statistics of every query (the generation speed of the
+    // model in tokens per second and the prompt processing speed of the
+    // service) and the context window usage of the query (the used tokens
+    // against the context window size of the service) are reported through
+    // the progress signal of the model protocol and logged as they arrive.
+    QObject::connect(modelProtocol.data(), &MrSpawner::INetworkProtocol::progress,
+                     [](const QString &message) {
+                         qInfo().noquote() << message;
+                     });
+
     if (!selectedAgent->start(task)) {
         qCritical().noquote() << QStringLiteral("The agent '%1' did not start the task.").arg(agent);
         return 1;
