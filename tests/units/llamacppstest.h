@@ -69,6 +69,7 @@ private:
     void reasoningLevelsDetectedFromTheService();
     void reasoningOffDisablesTheReasoning();
     void reasoningWithoutLevelsFallsBack();
+    void singlePropsProbeReadsBothReports();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

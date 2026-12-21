@@ -562,6 +562,7 @@ void LlamaCppTest::test() {
     reasoningLevelsDetectedFromTheService();
     reasoningOffDisablesTheReasoning();
     reasoningWithoutLevelsFallsBack();
+    singlePropsProbeReadsBothReports();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -1539,7 +1540,100 @@ void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
     clearLlamaSettings();
 }
 
-void LlamaCppTest::autoModeInstallFailure() {
+void LlamaCppTest::singlePropsProbeReadsBothReports() {
+    // The connection of the protocol reads the properties of the service
+    // with ONE /props probe that carries BOTH reports (issues #59 and #61):
+    // the context window size of the service AND the reasoning capabilities
+    // of the active model/template. The single request answers both, so a
+    // service that reports its context window does not lose the reasoning
+    // levels of the model (and the other way round).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service reports its context window size AND the reasoning levels
+    // of the chat template of the model.
+    fakeService->setContextSize(4096);
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // ONE request of the /props endpoint answered BOTH reports: the probe of
+    // the connection runs once, so the reports of the service are not read
+    // twice (a second probe of the same endpoint would answer them twice).
+    int propsProbes = 0;
+    for (const QString &path : fakeService->requestPaths()) {
+        if (path.startsWith(QStringLiteral("/props"))) {
+            ++propsProbes;
+        }
+    }
+
+    QVERIFY2(propsProbes == 1,
+             qPrintable(QStringLiteral("The connection ran %1 /props probes instead of one (the "
+                                       "request paths are: %2)")
+                                .arg(propsProbes)
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The context window size of the service is reported by the probe ...
+    const QJsonObject reported = protocol->configuration();
+    QVERIFY2(reported.value(QStringLiteral("contextSize")).toDouble() == 4096.0,
+             qPrintable(QStringLiteral("The configuration reports the context size %1 of a service "
+                                       "that reports 4096 tokens")
+                                .arg(reported.value(QStringLiteral("contextSize")).toDouble())));
+
+    // ... AND the reasoning capabilities of the model are detected from the
+    // SAME answer: the levels of the model are the detected ones (ordered
+    // onto the scale of the mapping) and the default abstract level ("mid")
+    // resolves to the weaker level of the two.
+    QStringList detectedLevels;
+    for (const QJsonValue &level :
+         reported.value(QStringLiteral("availableReasoningLevels")).toArray()) {
+        detectedLevels.append(level.toString());
+    }
+
+    QVERIFY2(detectedLevels == (QStringList{QStringLiteral("low"), QStringLiteral("high")}),
+             qPrintable(QStringLiteral("The configuration reports the reasoning levels %1 of a "
+                                       "service that exposes 'low' and 'high'")
+                                .arg(detectedLevels.join(QStringLiteral(", ")))));
+    QVERIFY2(reported.value(QStringLiteral("reasoningEffort")).toString() == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The 'mid' reasoning level resolved to '%1' instead of the "
+                                       "weaker 'low' level of the model")
+                                .arg(reported.value(QStringLiteral("reasoningEffort")).toString())));
+
+    // The resolved model-specific level is carried by the model query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                 == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the detected 'low' level of the model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                         .toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}void LlamaCppTest::autoModeInstallFailure() {
     // The auto mode installs the llama.cpp runtime during connect(): a
     // failing download URL and a missing binary produce structured
     // errors, the download URL is never fetched from the network in the
