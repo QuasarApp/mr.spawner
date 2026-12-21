@@ -105,7 +105,9 @@ private:
         Start,      //!< startServer() of the service
         Health,     //!< healthCheck() of the service
         Stop,       //!< stopServer() of the service
-        Completion  //!< completion() of the service
+        Completion,  //!< completion() of the service
+        SlotRestore, //!< restoreSlotState() of the service (the session state restore, issue #71)
+        SlotSave     //!< saveSlotState() of the service (the session state save, issue #71)
     };
 
     /**
@@ -148,6 +150,7 @@ private:
     Operation m_pendingOperation = Operation::None; //!< the bridged operation of the moment
     bool m_operationSettled = false; //!< true when the operation already reported its result
     QString m_pendingPrompt; //!< the prompt of the bridged completion
+    QString m_pendingSlotFile; //!< the session state file of the bridged query (issue #71)
     bool m_operationFailed = false; //!< true when the operation reported a failure
     bool m_operationTimedOut = false; //!< true when the operation did not answer in time
     QString m_operationValue; //!< the value of the success signal of the operation
@@ -202,6 +205,36 @@ private slots:
      * @param error the failure message
      */
     void onCompletionFailed(const QString &error);
+
+    /**
+     * @brief onSlotRestoreSucceeded the saved session state of the query
+     * was restored (issue #71)
+     * @param message the status message of the restore
+     */
+    void onSlotRestoreSucceeded(const QString &message);
+
+    /**
+     * @brief onSlotRestoreFailed the saved session state of the query
+     * could not be restored (issue #71)
+     * @param error the failure message (the message history of the
+     *        session is replayed on it)
+     */
+    void onSlotRestoreFailed(const QString &error);
+
+    /**
+     * @brief onSlotSaveSucceeded the session state of the query was
+     * saved (issue #71)
+     * @param message the status message of the save
+     */
+    void onSlotSaveSucceeded(const QString &message);
+
+    /**
+     * @brief onSlotSaveFailed the session state of the query could not
+     * be saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void onSlotSaveFailed(const QString &error);
 
     /**
      * @brief onStopSucceeded the server started by the plugin was stopped

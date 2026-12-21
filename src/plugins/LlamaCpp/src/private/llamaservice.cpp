@@ -696,6 +696,13 @@ bool LlamaService::loadConfig(QString *error) {
 
     m_config.maxTokens = maxTokens;
 
+    // The directory of the session KV cache state files of the agent
+    // sessions (issue #71, the llamaCppSessionPath setting): the managed
+    // server is started with the --slot-save-path option pointing at it,
+    // so the /slots save and restore endpoints of the llama.cpp server can
+    // attach the saved context state of a session to a query.
+    m_config.sessionPath = settings->getStrValue(QStringLiteral("llamaCppSessionPath")).trimmed();
+
     switch (m_config.mode) {
     case Mode::Manual:
         if (url.isEmpty()) {
@@ -1371,6 +1378,16 @@ QStringList LlamaService::serverArguments() const {
         arguments << QStringLiteral("-m") << m_config.model;
     }
 
+    if (!m_config.sessionPath.isEmpty()) {
+        // The session KV cache state files of the agent sessions (issue
+        // #71): the --slot-save-path option of the llama.cpp server
+        // enables the /slots save and restore endpoints of the server, so
+        // the protocol can save the KV cache state of the session after a
+        // query and restore it before the next query of the session
+        // instead of replaying the message history from scratch.
+        arguments << QStringLiteral("--slot-save-path") << m_config.sessionPath;
+    }
+
     if (m_config.mode == Mode::FromConfig) {
         // The backend selection of the model recommendation config: the
         // CPU backend disables the GPU layer offload, every GPU backend
@@ -1508,6 +1525,15 @@ void LlamaService::startServer() {
     // The process is started with the library directories of the install
     // tree in its library path.
     m_process->setProcessEnvironment(serverEnvironment());
+
+    // The session state directory of the managed server (issue #71) is
+    // created before the start: the --slot-save-path directory of the
+    // llama.cpp server must exist for the /slots save endpoint of the
+    // server (the server does not create it itself).
+    if (!m_config.sessionPath.isEmpty()) {
+        QDir().mkpath(m_config.sessionPath);
+    }
+
     m_process->start(binary, serverArguments());
 }
 
@@ -1918,6 +1944,111 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
                                          "field is missing)"));
 }
 
+void LlamaService::restoreSlotState(const QString &fileName) {
+    beginOperation(PendingOperation::SlotRestore);
+    m_pendingSlotFile = fileName;
+    sendSlotRequest(true);
+}
+
+void LlamaService::saveSlotState(const QString &fileName) {
+    beginOperation(PendingOperation::SlotSave);
+    m_pendingSlotFile = fileName;
+    sendSlotRequest(false);
+}
+
+void LlamaService::sendSlotRequest(bool restore) {
+    // The session state operations of the sessions system (issue #71):
+    // the /slots save and restore endpoints of the llama.cpp server carry
+    // the name of the session state file (the KV cache state dump inside
+    // the --slot-save-path directory of the server). The request runs as
+    // an asynchronous QNetworkReply of the QNetworkAccessManager of the
+    // service, bounded by its idle (transfer) timeout (a large state file
+    // is a slow but alive transfer).
+    QJsonObject body;
+    body.insert(QStringLiteral("filename"), m_pendingSlotFile);
+
+    const QString action = restore ? QStringLiteral("restore") : QStringLiteral("save");
+    const QString url = effectiveUrl() + QStringLiteral("/slots/0?action=") + action;
+
+    if (!sendRequest(QStringLiteral("POST"), url, body, m_config.token,
+                     requestIdleTimeoutMs, 0, QString())) {
+        endOperation();
+        if (restore) {
+            emit slotStateRestoreFailed(QStringLiteral("The session state restore request to %1 "
+                                                       "can not be started")
+                                            .arg(effectiveUrl()));
+        } else {
+            emit slotStateSaveFailed(QStringLiteral("The session state save request to %1 can not "
+                                                    "be started")
+                                         .arg(effectiveUrl()));
+        }
+    }
+}
+
+void LlamaService::handleSlotResponse(int httpStatus, const QByteArray &responseBody) {
+    const bool restore = m_pendingOperation == PendingOperation::SlotRestore;
+
+    if (httpStatus != 200) {
+        endOperation();
+
+        // The reason of the rejection of the service (its "error" object
+        // of the answer body) is the part of the failure that says WHAT
+        // the service did not accept (the state file of the session does
+        // not exist, the state was saved by another model, ...).
+        QString reason = serviceErrorMessage(responseBody);
+        if (reason.isEmpty()) {
+            reason = QString::fromUtf8(responseBody.left(512)).trimmed();
+        }
+        if (reason.isEmpty()) {
+            reason = QStringLiteral("the service reported no reason");
+        }
+
+        const QString action = restore ? QStringLiteral("restore") : QStringLiteral("save");
+        const QString failure =
+                QStringLiteral("The llama.cpp service could not %1 the session state file '%2' "
+                               "(HTTP %3): %4")
+                        .arg(action, m_pendingSlotFile)
+                        .arg(httpStatus)
+                        .arg(reason);
+
+        if (restore) {
+            emit slotStateRestoreFailed(failure);
+        } else {
+            emit slotStateSaveFailed(failure);
+        }
+        return;
+    }
+
+    // The success answer of the endpoint carries the number of the tokens
+    // of the restored/saved state (the "n_restored"/"n_saved" fields of
+    // the llama.cpp server); the status message reports it when the
+    // service provides it.
+    int tokenCount = -1;
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(responseBody, &parseError);
+    if (parseError.error == QJsonParseError::NoError && document.isObject()) {
+        const QJsonValue count = document.object().value(restore ? QStringLiteral("n_restored")
+                                                                 : QStringLiteral("n_saved"));
+        if (count.isDouble()) {
+            tokenCount = count.toInt();
+        }
+    }
+
+    endOperation();
+
+    const QString action = restore ? QStringLiteral("restored") : QStringLiteral("saved");
+    QString message = QStringLiteral("The session state file '%1' was %2").arg(m_pendingSlotFile, action);
+    if (tokenCount >= 0) {
+        message += QStringLiteral(" (%1 tokens)").arg(tokenCount);
+    }
+
+    if (restore) {
+        emit slotStateRestored(message);
+    } else {
+        emit slotStateSaved(message);
+    }
+}
+
 void LlamaService::stopServer() {
     beginOperation(PendingOperation::Stop);
 
@@ -2187,6 +2318,12 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
         } else {
             handleCompletionResponse(httpStatus, body);
         }
+        break;
+
+    case PendingOperation::SlotRestore:
+    case PendingOperation::SlotSave:
+        // The session state operations of the sessions system (issue #71).
+        handleSlotResponse(httpStatus, body);
         break;
 
     case PendingOperation::None:

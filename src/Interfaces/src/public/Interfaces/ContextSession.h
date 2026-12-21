@@ -13,6 +13,7 @@
 #include "Interfaces/ContextMessage.h"
 
 #include <QDateTime>
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -66,10 +67,11 @@ public:
                    const QDateTime &sessionCreatedAt,
                    const QDateTime &sessionUpdatedAt,
                    const QList<ContextMessage> &sessionMessages,
+                   const QJsonObject &sessionState = QJsonObject(),
                    QObject *parent = nullptr)
         : QObject(parent), m_id(sessionId), m_title(sessionTitle),
           m_createdAt(sessionCreatedAt), m_updatedAt(sessionUpdatedAt),
-          m_messages(sessionMessages) {
+          m_messages(sessionMessages), m_state(sessionState) {
     }
 
     QString id() const {
@@ -177,6 +179,37 @@ public:
         return true;
     }
 
+    /**
+     * @brief state the serialized state dump of the session
+     *
+     * The state of the session next to its message history: the model
+     * fingerprint of the run that last stored the context (the
+     * compatibility check of the saved inference state of the sessions
+     * system, issue #71) and any other session data the runtime keeps
+     * between the runs of the session.
+     * @return the state object of the session (empty when none was set)
+     */
+    QJsonObject state() const {
+        return m_state;
+    }
+
+    /**
+     * @brief setState stores the serialized state dump of the session
+     *
+     * The state change updates the update time of the session (the
+     * storage persists the session on it) and is announced through the
+     * stateChanged signal.
+     * @param sessionState the new state object of the session
+     */
+    void setState(const QJsonObject &sessionState) {
+        if (sessionState == m_state) {
+            return;
+        }
+        m_state = sessionState;
+        m_updatedAt = QDateTime::currentDateTime();
+        emit stateChanged(m_state);
+    }
+
 signals:
     /**
      * @brief titleChanged the title of the session was changed
@@ -195,12 +228,19 @@ signals:
      */
     void messagesCleared();
 
+    /**
+     * @brief stateChanged the serialized state dump of the session changed
+     * @param state the new state object of the session
+     */
+    void stateChanged(const QJsonObject &state);
+
 private:
     QString m_id;
     QString m_title;
     QDateTime m_createdAt;
     QDateTime m_updatedAt;
     QList<ContextMessage> m_messages;
+    QJsonObject m_state;
 };
 
 }

@@ -61,6 +61,8 @@ private:
     void manualModeAgainstFakeService();
     void chatRequestCarriesTheModelOfTheService();
     void rejectedQueryReportsTheReasonOfTheService();
+    void sessionStateRestoreAndSave();
+    void sessionStateRestoreFailureFallsBackToReplay();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

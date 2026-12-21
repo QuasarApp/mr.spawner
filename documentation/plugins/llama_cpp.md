@@ -48,6 +48,7 @@ value):
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
 | `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
+| `llamaCppSessionPath` | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with `--slot-save-path <dir>`, so the `/slots` save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch |
 
 The API token is sent to the llama.cpp service only: the release API probe and
 the release archive download never carry it, so the token is never leaked to
@@ -197,7 +198,50 @@ model stops or its context fills, which a CPU server may do for longer than any
 fixed total time of a request; the model query of the plugin is bounded by its
 idle (transfer) timeout instead, so a long answer is not cut off.
 
-### 7. The protocol API of a host application
+### 7. The session state restore of the context sessions
+
+The agent runtime keeps the conversation contexts of its runs in the context
+sessions of the context storage (issue #71, the `-session` option of the agent,
+the [usage document](../usage.md)): every session stores its own ordered message
+history and the agent restores the prior context of a session before the task
+runs. For the llama.cpp backend the plugin does not replay the message history
+from scratch on every turn of a session: the saved inference state (the KV cache
+state dump) of the session is attached to the query with the runtime state
+restore options of the llama.cpp server:
+
+* the `llamaCppSessionPath` setting names the directory of the session state
+  files; the managed server (the auto mode and the config mode) starts with the
+  `--slot-save-path <dir>` option pointing at it, so the `/slots` save and
+  restore endpoints of the llama.cpp server are enabled (the agent injects the
+  session store directory of the `-session` option into the setting
+  automatically);
+* before a completion of a query of a session, the protocol restores the saved
+  state file of the session (`POST /slots/0?action=restore` with the file name
+  of the state), so the model continues from the saved context of the session;
+* after a successful completion, the protocol saves the state of the slot (the
+  processed prompt and the generated answer) to the state file
+  (`POST /slots/0?action=save`), so the next turns of the session reuse it;
+* the state files are compatible-checked: the agent stores the model fingerprint
+  of the run in the session state and the state file name carries the fingerprint
+  hash - when the model, the quantization or the context parameters changed, the
+  saved state is not restored (the agent warns in the log and replays the message
+  history of the session);
+* every failure of the restore or of the save is graceful: the query runs with
+  the full message history (the replay fallback) and the reason is reported in
+  the log (a service of a manual mode connection that carries no `/slots`
+  endpoint, a state file that was removed, ...).
+
+The use case is verified by the `llamaCppTest` slot of the test suite
+(`sessionStateRestoreAndSave()`: the state of the session is restored before the
+completion and saved after it against the `/slots` endpoints of the fake service;
+`sessionStateRestoreFailureFallsBackToReplay()`: a rejected restore does not
+fail the query and the message history is replayed;
+`autoModeManagedServerLifecycle()`: the managed server is started with the
+`--slot-save-path` argument of the setting) and by the `agentTest` slot
+(`agentSessionStateInvalidatedOnModelChange()`: the fingerprint invalidation of
+the saved state of a session).
+
+### 8. The protocol API of a host application
 
 A host application that embeds the agent uses the protocol through the
 `INetworkProtocol` interface: `configuration()` (the resolved configuration of
@@ -219,7 +263,10 @@ validation of the manual mode, the manual mode against a running service (the
 service), the `model` field of the chat request (the model of the model list of
 the service, the model of the agent over it and the query without the field when
 the service provides no model list), the reason of a rejected query (the error
-body of the service reported with the HTTP status of the answer), the install
+body of the service reported with the HTTP status of the answer), the session
+state restore and save of the context sessions (the `/slots` endpoints of the
+fake service and the `--slot-save-path` argument of the managed server), the
+install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema

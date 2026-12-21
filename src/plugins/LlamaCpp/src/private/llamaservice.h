@@ -90,6 +90,7 @@ namespace MrSpawner {
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
+ * | llamaCppSessionPath    | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with --slot-save-path <dir>, so the /slots save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -196,6 +197,7 @@ public:
         int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
         int maxTokens = 0;              //!< the "n_predict" value of the completions (0: default)
+        QString sessionPath;            //!< the directory of the session KV cache state files (llamaCppSessionPath)
 
         // The parsed model recommendation config (config mode only).
         QString recommendationName;     //!< the "name" field
@@ -389,6 +391,39 @@ public:
     void completion(const QString &prompt);
 
     /**
+     * @brief restoreSlotState restores the saved session state of a slot
+     *
+     * Asynchronous operation of the service (issue #71, the sessions
+     * system of the agent runtime): POSTs the
+     * /slots/0?action=restore request of the llama.cpp server with the
+     * name of the session state file (the KV cache state dump the server
+     * saved with the --slot-save-path directory of the llamaCppSessionPath
+     * setting), so the model continues from the saved context of the
+     * session instead of replaying the message history from scratch. The
+     * result is reported through slotStateRestored() or
+     * slotStateRestoreFailed(); the caller falls back to replaying the
+     * message history of the session on the failure (the service of a
+     * manual mode connection may not carry the endpoint or the file).
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void restoreSlotState(const QString &fileName);
+
+    /**
+     * @brief saveSlotState saves the session state of a slot
+     *
+     * Asynchronous operation of the service (issue #71): POSTs the
+     * /slots/0?action=save request of the llama.cpp server with the name
+     * of the session state file, so the KV cache state of the slot (the
+     * processed prompt and the generated answer of the query that just
+     * finished) is stored for the next turns of the session. The result
+     * is reported through slotStateSaved() or slotStateSaveFailed().
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void saveSlotState(const QString &fileName);
+
+    /**
      * @brief stopServer stops the server started by the plugin (cleanup)
      *
      * Asynchronous operation of the service: sends a terminate to
@@ -460,6 +495,36 @@ signals:
     void completionFailed(const QString &error);
 
     /**
+     * @brief slotStateRestored the saved session state of a slot was
+     * restored from its state file (issue #71)
+     * @param message the status message of the restore
+     */
+    void slotStateRestored(const QString &message);
+
+    /**
+     * @brief slotStateRestoreFailed the saved session state of a slot
+     * could not be restored (issue #71)
+     * @param error the failure message (the caller replays the message
+     *        history of the session on it)
+     */
+    void slotStateRestoreFailed(const QString &error);
+
+    /**
+     * @brief slotStateSaved the session state of a slot was saved to its
+     * state file (issue #71)
+     * @param message the status message of the save
+     */
+    void slotStateSaved(const QString &message);
+
+    /**
+     * @brief slotStateSaveFailed the session state of a slot could not be
+     * saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void slotStateSaveFailed(const QString &error);
+
+    /**
      * @brief serverStopped the server started by the plugin was stopped
      * @param message the status message of the stop
      */
@@ -476,6 +541,8 @@ private:
         Start,           //!< startServer() is running
         Health,          //!< healthCheck() is running
         Completion,      //!< completion() is running
+        SlotRestore,     //!< restoreSlotState() is running (the session state restore, issue #71)
+        SlotSave,        //!< saveSlotState() is running (the session state save, issue #71)
         Stop             //!< stopServer() is running
     };
 
@@ -515,6 +582,8 @@ private:
     void sendCompletionRequest();
     void resolveServiceModels();
     void handleModelsResponse(int httpStatus, const QByteArray &body);
+    void sendSlotRequest(bool restore);
+    void handleSlotResponse(int httpStatus, const QByteArray &body);
 
     /**
      * @brief serviceErrorMessage the reason of a rejected request of the service
@@ -591,6 +660,7 @@ private:
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
     bool m_awaitingModels = false; //!< the model list request of the running completion is in flight
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
+    QString m_pendingSlotFile; //!< the session state file of the running slot restore/save (issue #71)
 
 private slots:
     /**

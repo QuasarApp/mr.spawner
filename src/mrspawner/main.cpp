@@ -6,6 +6,7 @@
 //
 
 #include "Core/core.h"
+#include "Core/contextstorage.h"
 #include "Core/mcpservermanager.h"
 #include "Core/networkprotocolmanager.h"
 #include "Core/pluginmanager.h"
@@ -34,6 +35,7 @@
 #include <QJsonValue>
 #include <QList>
 #include <QSharedPointer>
+#include <QStandardPaths>
 #include <QStringList>
 #include <iostream>
 #include <memory>
@@ -71,6 +73,18 @@ QList<QCommandLineOption> agentOptions() {
                                              "configuration of the McpServers plugin: a JSON file "
                                              "with the server definitions or a directory with "
                                              "*.json configuration files.", "path"),
+        QCommandLineOption("session", "The id of the context session the agent works in (any "
+                                      "string, e.g. \"my session\"): the prior context of the "
+                                      "session is restored before the task runs, the task "
+                                      "continues the conversation and the new messages are stored "
+                                      "in the session (the session is created lazily when it does "
+                                      "not exist yet). The id is mapped to a safe storage key "
+                                      "automatically, so spaces and special characters do not "
+                                      "break the session files.", "id"),
+        QCommandLineOption("sessionsPath", "The directory of the context session store (the "
+                                           "-session option): the sessions are stored as files in "
+                                           "that directory (the default is ~/.agents/sessions).",
+                           "path"),
         QCommandLineOption("host", "The address of an already running model service (a "
                                    "host or an http(s) URL): the agent connects to that "
                                    "service in the manual mode of the LlamaCpp plugin "
@@ -706,6 +720,18 @@ int main(int argc, char *argv[]) {
     const QString task = config->getStrValue("task");
     const QString model = config->getStrValue("model");
 
+    // The context session of the run (issue #71): the -session option
+    // (or the session setting of the configuration file) names the context
+    // session the agent works in - any id string, e.g. "my session". The
+    // sessions system of the agent runtime restores the prior context of
+    // the session before the task runs, appends the messages of the run to
+    // the session context and persists the updated context, so the next
+    // run of the session continues the conversation. The id is mapped to a
+    // safe storage key by the context storage (ContextStorage::storageKey),
+    // so spaces and special characters never break the session files.
+    const QString sessionId = config->getStrValue(QStringLiteral("session")).trimmed();
+    QString sessionsPath = config->getStrValue(QStringLiteral("sessionsPath")).trimmed();
+
     // The yolo mode of the agent (the approval policy of the tools that
     // report ITool::requiresApproval()) is ONE bool state (enabled/
     // disabled) - the review of EndrII on PR #58: "the yolo mode must be
@@ -789,6 +815,28 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    // The session state directory of the model server (issue #71): the
+    // sessions of the context session system store their KV cache state
+    // dumps in the session store directory, and the managed llama.cpp
+    // server of the LlamaCpp plugin must save its slot states to that
+    // directory (--slot-save-path) for the state restore of the sessions
+    // (the /slots restore endpoint of the llama.cpp server). The setting
+    // is injected with the Manual save mode (the memory of the run only,
+    // like the manual mode settings above): the session store directory of
+    // the -session option becomes the state directory of the plugin.
+    if (!sessionId.isEmpty()) {
+        if (sessionsPath.isEmpty()) {
+            sessionsPath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+                    + QStringLiteral("/.agents/sessions");
+        }
+
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+        config->setStrValue(QStringLiteral("llamaCppSessionPath"), sessionsPath);
+
+        qInfo().noquote() << QStringLiteral("The agent works in the context session '%1' (the "
+                                            "session store: %2)").arg(sessionId, sessionsPath);
+    }
+
     // The tool system of the agent: the tool manager is the registry and
     // the executor of the agent tools, the plugin manager loads the
     // plugin libraries (the base tools of the agent are provided by the
@@ -817,6 +865,14 @@ int main(int argc, char *argv[]) {
     // the agents it takes over from the agent provider plugins).
     const QSharedPointer<MrSpawner::NetworkProtocolManager> protocolManager =
             QSharedPointer<MrSpawner::NetworkProtocolManager>::create();
+    // The context storage of the context session system of the agent
+    // (issue #71): declared before the plugin manager so that it outlives
+    // the agents of the plugins (the plugin manager unloads the plugins -
+    // and with them the agents that hold the raw pointer of the storage -
+    // in its destructor, before the storage of this scope is destroyed).
+    // It is created with the session store directory of the -session
+    // option below, when the agent of the run is selected.
+    QSharedPointer<MrSpawner::ContextStorage> contextStorage;
     MrSpawner::PluginManager pluginManager;
     pluginManager.setToolManager(toolManager);
     pluginManager.setSkillManager(skillManager);
@@ -960,6 +1016,21 @@ int main(int argc, char *argv[]) {
         qInfo().noquote() << QStringLiteral("The agent runs with the yolo mode disabled: the "
                                             "agent asks on the console before it runs a tool "
                                             "that requires the approval of the user.");
+    }
+
+    // The context session system of the agent (issue #71): with the
+    // -session option (or the session setting of the configuration file)
+    // the agent works in the context session of that id - the persistent
+    // context storage of the session store directory is connected to the
+    // agent, so the prior context of the session is restored before the
+    // task runs, the messages of the run are appended to the session
+    // context and the updated context is persisted back to the session
+    // store (the next run of the session continues the conversation).
+    // Without the option the agent runs every task in a fresh context.
+    if (!sessionId.isEmpty()) {
+        contextStorage = QSharedPointer<MrSpawner::ContextStorage>::create(sessionsPath);
+        selectedAgent->setContextStorage(contextStorage.data());
+        selectedAgent->setSessionId(sessionId);
     }
 
     qInfo().noquote() << QStringLiteral("The %1 agent runs the task with the %2 model: %3")

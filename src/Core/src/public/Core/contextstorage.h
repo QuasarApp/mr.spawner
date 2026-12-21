@@ -48,7 +48,43 @@ public:
      */
     explicit ContextStorage(const QString &dataDirectory, QObject *parent = nullptr);
 
+    /**
+     * @brief storageKey maps a session id to a safe storage key
+     *
+     * The session ids of the sessions system are arbitrary strings (the
+     * -session option of the agent takes any id, e.g. "my session").
+     * The storage key is the file name safe form of the id: every
+     * character outside the [a-z0-9_-] set becomes a dash (repeated
+     * dashes collapse, the slug is capped at 48 characters) and the
+     * short SHA-256 hash of the full id is appended, so different ids
+     * that slug to the same text (or to an empty slug - an id of only
+     * special characters) stay different storage keys and no special
+     * character, space or path separator ever reaches a file path.
+     * @param sessionId the id of the session (any string)
+     * @return the storage key of the id, an empty string for an empty id
+     */
+    static QString storageKey(const QString &sessionId);
+
     QSharedPointer<ContextSession> createSession(const QString &sessionTitle = QString()) override;
+
+    /**
+     * @brief createSession creates a new session with the given id
+     *
+     * The id is kept as is (the storage key of the session file is
+     * derived from it, see storageKey()); a session with the id that is
+     * already stored is returned instead of a second one.
+     * @param sessionId the id of the session, an empty id generates a
+     *                  unique id
+     * @param sessionTitle the title of the session, a default title
+     *                     "Session <n>" is used when the title is empty
+     * @return the created (or the already stored) session; the new
+     *         session becomes the active session
+     */
+    QSharedPointer<ContextSession> createSession(const QString &sessionId, const QString &sessionTitle);
+
+    QSharedPointer<ContextSession> ensureSession(const QString &sessionId,
+                                                 const QString &sessionTitle = QString()) override;
+
     QSharedPointer<ContextSession> session(const QString &sessionId) const override;
     QStringList sessions() const override;
     bool removeSession(const QString &sessionId) override;

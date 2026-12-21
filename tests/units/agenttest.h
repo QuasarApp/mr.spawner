@@ -56,6 +56,9 @@ protected:
     void agentCancelAbortsTheManagerProtocol();
     void agentSystemPromptIsSentOnce();
     void agentPluginProvidesAgent();
+    void agentRunsInContextSession();
+    void agentRestoresThePriorContextOfTheSession();
+    void agentSessionStateInvalidatedOnModelChange();
 };
 
 #endif // AGENTTEST_H

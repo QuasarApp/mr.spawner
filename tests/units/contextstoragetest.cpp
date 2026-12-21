@@ -32,6 +32,9 @@ void ContextStorageTest::test() {
     contextMessages();
     clearContext();
     storageSignals();
+    sessionIdNormalization();
+    ensureSessionById();
+    sessionStatePersistence();
     persistenceRoundTrip();
     persistenceRemovalAndCorruption();
 }
@@ -219,6 +222,140 @@ void ContextStorageTest::storageSignals() {
     QCOMPARE(activeSpy.at(1).at(0).toString(), QString());
 }
 
+void ContextStorageTest::sessionIdNormalization() {
+    // The session ids of the sessions system are arbitrary strings (the
+    // -session option of the agent takes any id, e.g. "my session"): the
+    // storage maps them to file name safe storage keys (a slug with a
+    // short hash of the id), so spaces and special characters never break
+    // the session file paths.
+    const QString key = ContextStorage::storageKey(QStringLiteral("my session"));
+    QVERIFY2(!key.isEmpty(), qPrintable(key));
+    QVERIFY2(!key.contains(QLatin1Char(' ')), qPrintable(key));
+    QCOMPARE(key, ContextStorage::storageKey(QStringLiteral("my session")));
+
+    // The slug keeps the readable part of the id.
+    QVERIFY2(key.startsWith(QStringLiteral("my-session-")), qPrintable(key));
+
+    // Different ids stay different storage keys even when they slug to
+    // the same text (the hash of the full id tells them apart).
+    QVERIFY(ContextStorage::storageKey(QStringLiteral("my session"))
+            != ContextStorage::storageKey(QStringLiteral("my-session")));
+
+    // Path separators, traversal, reserved characters, Unicode and very
+    // long ids never break the key: no separator, no traversal, no space
+    // and a bounded length.
+    const QStringList unsafeIds{QStringLiteral("../../etc/passwd"),
+                                QStringLiteral("a/b"),
+                                QStringLiteral("a\\b"),
+                                QStringLiteral("con:*?\"<>|"),
+                                QStringLiteral("###"),
+                                QStringLiteral("ünïcödé ñame"),
+                                QString(200, QLatin1Char('a')) + QStringLiteral("/x")};
+    for (const QString &id : unsafeIds) {
+        const QString unsafeKey = ContextStorage::storageKey(id);
+        QVERIFY2(!unsafeKey.isEmpty(), qPrintable(id));
+        QVERIFY2(!unsafeKey.contains(QLatin1Char('/')) && !unsafeKey.contains(QLatin1Char('\\')),
+                 qPrintable(unsafeKey));
+        QVERIFY2(!unsafeKey.contains(QStringLiteral("..")), qPrintable(unsafeKey));
+        QVERIFY2(!unsafeKey.contains(QLatin1Char(' ')), qPrintable(unsafeKey));
+        QVERIFY2(unsafeKey.size() <= 64, qPrintable(unsafeKey));
+    }
+
+    // An id of only special characters gets the generated slug prefix.
+    QVERIFY2(ContextStorage::storageKey(QStringLiteral("###"))
+                     .startsWith(QStringLiteral("session-")),
+             qPrintable(ContextStorage::storageKey(QStringLiteral("###"))));
+
+    // An empty (or blank) id has no storage key: the session gets a
+    // generated unique id instead.
+    QVERIFY(ContextStorage::storageKey(QString()).isEmpty());
+    QVERIFY(ContextStorage::storageKey(QStringLiteral("   ")).isEmpty());
+}
+
+void ContextStorageTest::ensureSessionById() {
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("sessions"));
+
+    {
+        ContextStorage storage(dataDir);
+
+        // The session does not exist yet: it is initialized lazily with
+        // exactly that id and becomes the active session.
+        QSharedPointer<ContextSession> session = storage.ensureSession(QStringLiteral("my session"));
+        QVERIFY(session);
+        QCOMPARE(session->id(), QString(QStringLiteral("my session")));
+        QCOMPARE(session->messageCount(), 0);
+        QVERIFY(storage.activeSession());
+        QCOMPARE(storage.activeSession()->id(), QString(QStringLiteral("my session")));
+
+        QVERIFY(storage.appendMessage(ContextMessage(MessageRole::User, QStringLiteral("hello"))));
+
+        // The session exists: the SAME session is returned (its context
+        // is restored by the caller, no second session is created).
+        QSharedPointer<ContextSession> again = storage.ensureSession(QStringLiteral("my session"));
+        QVERIFY(again);
+        QCOMPARE(again->id(), QString(QStringLiteral("my session")));
+        QCOMPARE(again->messageCount(), 1);
+        QCOMPARE(storage.sessions().size(), 1);
+
+        // A different id creates a different session.
+        QSharedPointer<ContextSession> other = storage.ensureSession(QStringLiteral("other session"));
+        QVERIFY(other);
+        QCOMPARE(other->id(), QString(QStringLiteral("other session")));
+        QCOMPARE(other->messageCount(), 0);
+        QCOMPARE(storage.sessions().size(), 2);
+
+        // An empty id creates a new session with a generated unique id.
+        QSharedPointer<ContextSession> generated = storage.ensureSession(QString());
+        QVERIFY(generated);
+        QVERIFY(!generated->id().isEmpty());
+        QVERIFY(generated->id() != QString(QStringLiteral("my session")));
+
+        // The session files are named with the storage keys of the ids:
+        // the raw id (with its space) never reaches the file path.
+        QVERIFY(QFile::exists(QDir(dataDir)
+                                      .filePath(ContextStorage::storageKey(QStringLiteral("my session"))
+                                                + QStringLiteral(".json"))));
+        QVERIFY(!QFile::exists(QDir(dataDir).filePath(QStringLiteral("my session.json"))));
+    }
+
+    // The sessions are restored from the store by their ids.
+    ContextStorage reopened(dataDir);
+    QSharedPointer<ContextSession> restored = reopened.session(QStringLiteral("my session"));
+    QVERIFY(restored);
+    QCOMPARE(restored->messageCount(), 1);
+    QCOMPARE(restored->message(0).content, QString(QStringLiteral("hello")));
+
+    QSharedPointer<ContextSession> restoredOther = reopened.session(QStringLiteral("other session"));
+    QVERIFY(restoredOther);
+    QCOMPARE(restoredOther->messageCount(), 0);
+}
+
+void ContextStorageTest::sessionStatePersistence() {
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("state"));
+
+    {
+        ContextStorage storage(dataDir);
+        QSharedPointer<ContextSession> session = storage.ensureSession(QStringLiteral("state session"));
+
+        // The state dump of the session (the model fingerprint of the run
+        // that stored the context, issue #71) is persisted with the
+        // session.
+        QJsonObject state;
+        state[QStringLiteral("fingerprint")] = QStringLiteral("the-model-fingerprint");
+        session->setState(state);
+    }
+
+    ContextStorage reopened(dataDir);
+    QSharedPointer<ContextSession> restored = reopened.session(QStringLiteral("state session"));
+    QVERIFY(restored);
+    QCOMPARE(restored->state().value(QStringLiteral("fingerprint")).toString(),
+             QString(QStringLiteral("the-model-fingerprint")));
+}
+
 void ContextStorageTest::persistenceRoundTrip() {
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
@@ -235,8 +372,11 @@ void ContextStorageTest::persistenceRoundTrip() {
     QVERIFY(storage.appendMessage(ContextMessage(MessageRole::User, "hello world")));
     QVERIFY(storage.appendMessage(ContextMessage(MessageRole::Tool, "written", metadata)));
 
-    // The session is stored as a JSON file in the data directory
-    QVERIFY(QFile::exists(QDir(dataDir).filePath(session->id() + ".json")));
+    // The session is stored as a JSON file in the data directory (the
+    // file is named with the storage key of the session id, issue #71).
+    QVERIFY(QFile::exists(QDir(dataDir)
+                                  .filePath(ContextStorage::storageKey(session->id())
+                                            + QStringLiteral(".json"))));
 
     // A second storage instance loads the stored sessions
     ContextStorage reopened(dataDir);
@@ -269,10 +409,14 @@ void ContextStorageTest::persistenceRemovalAndCorruption() {
 
     ContextStorage storage(dataDir);
     QSharedPointer<ContextSession> session = storage.createSession("doomed");
-    QVERIFY(QFile::exists(QDir(dataDir).filePath(session->id() + ".json")));
+    QVERIFY(QFile::exists(QDir(dataDir)
+                                  .filePath(ContextStorage::storageKey(session->id())
+                                            + QStringLiteral(".json"))));
 
     QVERIFY(storage.removeSession(session->id()));
-    QVERIFY(!QFile::exists(QDir(dataDir).filePath(session->id() + ".json")));
+    QVERIFY(!QFile::exists(QDir(dataDir)
+                                   .filePath(ContextStorage::storageKey(session->id())
+                                             + QStringLiteral(".json"))));
 
     // Corrupted session files are skipped without aborting the load
     QFile corrupt(QDir(dataDir).filePath("corrupted.json"));

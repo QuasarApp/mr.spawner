@@ -8,6 +8,7 @@
 #include "agenttest.h"
 
 #include "Core/agent.h"
+#include "Core/contextstorage.h"
 #include "Core/pluginmanager.h"
 #include "Core/toolmanager.h"
 #include "Interfaces/IAgent.h"
@@ -16,10 +17,13 @@
 #include "Interfaces/ITool.h"
 #include "Interfaces/ToolRequest.h"
 
+#include <QDir>
+#include <QFile>
 #include <QJsonObject>
 #include <QMetaType>
 #include <QSharedPointer>
 #include <QString>
+#include <QTemporaryDir>
 
 #include <functional>
 
@@ -100,6 +104,14 @@ public:
         ++m_aborts;
     }
 
+    QJsonObject configuration() const override {
+        return m_configuration;
+    }
+
+    void setConfiguration(const QJsonObject &configuration) {
+        m_configuration = configuration;
+    }
+
     void setOnQuery(const std::function<void()> &onQuery) {
         m_onQuery = onQuery;
     }
@@ -122,6 +134,57 @@ private:
     MrSpawner::ToolRequest m_lastRequest;
     int m_calls{0};
     int m_aborts{0};
+    QJsonObject m_configuration; //!< the JSON configuration of the fake (the model fingerprint of the agent, issue #71)
+};
+
+/**
+ * @brief The MessageHandlerGuard class
+ *
+ * A scoped qInstallMessageHandler() window of the tests (the audit log
+ * collector pattern of the work_dir boundary tests): it collects the
+ * warning messages of the run and restores the previous handler in its
+ * destructor. The restore must not depend on the end of the test
+ * function: a failing QVERIFY2 returns early, and a handler that points
+ * at a destroyed local object crashes the next message of the run.
+ */
+class MessageHandlerGuard {
+public:
+    MessageHandlerGuard() {
+        s_activeGuard = this;
+        m_previousHandler = qInstallMessageHandler(&MessageHandlerGuard::collect);
+    }
+
+    ~MessageHandlerGuard() {
+        qInstallMessageHandler(m_previousHandler);
+        s_activeGuard = nullptr;
+    }
+
+    MessageHandlerGuard(const MessageHandlerGuard &) = delete;
+    MessageHandlerGuard &operator=(const MessageHandlerGuard &) = delete;
+
+    QStringList messages() const {
+        return m_messages;
+    }
+
+    bool contains(const QString &text) const {
+        for (const QString &message : m_messages) {
+            if (message.contains(text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    static void collect(QtMsgType type, const QMessageLogContext &, const QString &message) {
+        if (s_activeGuard != nullptr && type == QtWarningMsg) {
+            s_activeGuard->m_messages.append(message);
+        }
+    }
+
+    static inline MessageHandlerGuard *s_activeGuard = nullptr;
+    QtMessageHandler m_previousHandler = nullptr;
+    QStringList m_messages;
 };
 
 /**
@@ -328,6 +391,9 @@ void AgentTest::test() {
     agentCancelAbortsTheManagerProtocol();
     agentSystemPromptIsSentOnce();
     agentPluginProvidesAgent();
+    agentRunsInContextSession();
+    agentRestoresThePriorContextOfTheSession();
+    agentSessionStateInvalidatedOnModelChange();
 }
 
 void AgentTest::agentLoopCompletes() {
@@ -1074,4 +1140,229 @@ void AgentTest::agentPluginProvidesAgent() {
     QVERIFY(pluginManager.unloadPlugin(QStringLiteral("agent_loop")));
     QVERIFY(pluginManager.agent().isNull());
     QVERIFY(pluginManager.agents().isEmpty());
+}
+
+void AgentTest::agentRunsInContextSession() {
+    // The context session system of the agent (issue #71): with a
+    // connected context storage the agent works in the context session of
+    // the setSessionId() id - the session is created lazily when it does
+    // not exist yet and the messages of the run are stored in it.
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("sessions"));
+
+    MrSpawner::ContextStorage storage(dataDir);
+
+    FakeProtocol protocol;
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("model"), QStringLiteral("the-model.gguf"));
+    protocol.setConfiguration(configuration);
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+    agent.setContextStorage(&storage);
+    agent.setSessionId(QStringLiteral("my session"));
+    QCOMPARE(agent.sessionId(), QString(QStringLiteral("my session")));
+    QCOMPARE(agent.contextStorage(), static_cast<MrSpawner::IContextStorage *>(&storage));
+
+    protocol.queueStep({false, {}, QStringLiteral("4")});
+    QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    // The session was created lazily with exactly that id and became the
+    // active session of the storage.
+    QSharedPointer<MrSpawner::ContextSession> session = storage.session(QStringLiteral("my session"));
+    QVERIFY(session);
+    QCOMPARE(session->title(), QString(QStringLiteral("Session 1")));
+    QVERIFY(storage.activeSession());
+    QCOMPARE(storage.activeSession()->id(), QString(QStringLiteral("my session")));
+
+    // The messages of the run (the task and the answer of the model) are
+    // stored in the session context.
+    QCOMPARE(session->messageCount(), 2);
+    QCOMPARE(session->message(0).role, MrSpawner::MessageRole::User);
+    QCOMPARE(session->message(0).content, QString(QStringLiteral("What is 2 + 2?")));
+    QCOMPARE(session->message(1).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(session->message(1).content, QString(QStringLiteral("4")));
+
+    // The run context of the agent is the session context.
+    QCOMPARE(agent.messageCount(), 2);
+    QCOMPARE(agent.messages().first().content, QString(QStringLiteral("What is 2 + 2?")));
+
+    // The session file is stored under the safe storage key of the id (a
+    // space never reaches the file path).
+    QVERIFY(QFile::exists(QDir(dataDir)
+                                  .filePath(MrSpawner::ContextStorage::storageKey(QStringLiteral("my session"))
+                                            + QStringLiteral(".json"))));
+
+    // The state dump of the run carries the model fingerprint of the run.
+    QVERIFY(!session->state().value(QStringLiteral("fingerprint")).toString().isEmpty());
+
+    // A second agent of the same session id works in the SAME session.
+    MrSpawner::Agent secondAgent;
+    secondAgent.setProtocol(&protocol);
+    secondAgent.setContextStorage(&storage);
+    secondAgent.setSessionId(QStringLiteral("my session"));
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+    QVERIFY(secondAgent.start(QStringLiteral("Continue.")));
+    QCOMPARE(storage.sessions().size(), 1);
+    QCOMPARE(session->messageCount(), 4);
+}
+
+void AgentTest::agentRestoresThePriorContextOfTheSession() {
+    // The state restoration of the sessions system (issue #71): the prior
+    // context of the session is restored before the task runs, so the
+    // second run of the session continues the conversation (the model
+    // query carries the restored message history).
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("sessions"));
+
+    MrSpawner::ContextStorage storage(dataDir);
+
+    FakeProtocol protocol;
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("model"), QStringLiteral("the-model.gguf"));
+    protocol.setConfiguration(configuration);
+
+    // The first run of the session: the session is created lazily.
+    MrSpawner::Agent firstAgent;
+    firstAgent.setProtocol(&protocol);
+    firstAgent.setContextStorage(&storage);
+    firstAgent.setSessionId(QStringLiteral("my session"));
+    protocol.queueStep({false, {}, QStringLiteral("My name is Qwen.")});
+    QVERIFY(firstAgent.start(QStringLiteral("My name is Qwen. Remember it.")));
+    QCOMPARE(firstAgent.state(), MrSpawner::AgentState::Completed);
+
+    // The second run of the session: the stored session is restored.
+    MrSpawner::Agent secondAgent;
+    secondAgent.setProtocol(&protocol);
+    secondAgent.setContextStorage(&storage);
+    secondAgent.setSessionId(QStringLiteral("my session"));
+    protocol.queueStep({false, {}, QStringLiteral("Qwen.")});
+    QVERIFY(secondAgent.start(QStringLiteral("What is my name?")));
+    QCOMPARE(secondAgent.state(), MrSpawner::AgentState::Completed);
+
+    // The model query of the second run carries the restored history of
+    // the session (the first task and its answer) plus the new task.
+    const QString prompt =
+            protocol.lastRequest().parameters.value(QStringLiteral("prompt")).toString();
+    QVERIFY2(prompt.contains(QStringLiteral("My name is Qwen. Remember it.")),
+             qPrintable(QStringLiteral("The prompt of the second run does not carry the restored "
+                                       "history of the session: %1")
+                                .arg(prompt.left(300))));
+    QVERIFY(prompt.contains(QStringLiteral("My name is Qwen.")));
+    QVERIFY(prompt.contains(QStringLiteral("What is my name?")));
+
+    // The session context accumulated the messages of both runs.
+    QSharedPointer<MrSpawner::ContextSession> session = storage.session(QStringLiteral("my session"));
+    QVERIFY(session);
+    QCOMPARE(session->messageCount(), 4);
+    QCOMPARE(session->message(2).role, MrSpawner::MessageRole::User);
+    QCOMPARE(session->message(2).content, QString(QStringLiteral("What is my name?")));
+
+    // The query of the session carries the session id and the name of the
+    // state file of the compatible saved state of the session (the state
+    // restore request of the model protocol, issue #71).
+    QCOMPARE(protocol.lastRequest().parameters.value(QStringLiteral("sessionId")).toString(),
+             QString(QStringLiteral("my session")));
+    const QString stateFile =
+            protocol.lastRequest().parameters.value(QStringLiteral("sessionStateFile")).toString();
+    QVERIFY2(stateFile.startsWith(MrSpawner::ContextStorage::storageKey(QStringLiteral("my session"))),
+             qPrintable(stateFile));
+    QVERIFY2(stateFile.endsWith(QStringLiteral(".bin")), qPrintable(stateFile));
+
+    // A different session id does not restore the context of the other
+    // session: the run works in a fresh context.
+    MrSpawner::Agent otherAgent;
+    otherAgent.setProtocol(&protocol);
+    otherAgent.setContextStorage(&storage);
+    otherAgent.setSessionId(QStringLiteral("other session"));
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+    QVERIFY(otherAgent.start(QStringLiteral("Hello")));
+    const QString otherPrompt =
+            protocol.lastRequest().parameters.value(QStringLiteral("prompt")).toString();
+    QVERIFY2(!otherPrompt.contains(QStringLiteral("Remember it.")),
+             qPrintable(QStringLiteral("The run of the other session restored the context of the "
+                                       "first session: %1")
+                                .arg(otherPrompt.left(300))));
+    QCOMPARE(storage.sessions().size(), 2);
+}
+
+void AgentTest::agentSessionStateInvalidatedOnModelChange() {
+    // The cache invalidation of the sessions system (issue #71): when the
+    // model or the context parameters changed since the last run of the
+    // session, the saved session state is invalidated - the agent warns
+    // in the log and replays the message history of the session instead
+    // of restoring the saved state (no state restore is requested from
+    // the model protocol).
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("sessions"));
+
+    MrSpawner::ContextStorage storage(dataDir);
+
+    FakeProtocol protocol;
+    QJsonObject configurationA;
+    configurationA.insert(QStringLiteral("model"), QStringLiteral("model-a.gguf"));
+    protocol.setConfiguration(configurationA);
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+    agent.setContextStorage(&storage);
+    agent.setSessionId(QStringLiteral("my session"));
+
+    protocol.queueStep({false, {}, QStringLiteral("4")});
+    QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    // The model (the quantization of it, the context parameters, ...)
+    // changed since the last run of the session.
+    QJsonObject configurationB;
+    configurationB.insert(QStringLiteral("model"), QStringLiteral("model-b.gguf"));
+    protocol.setConfiguration(configurationB);
+
+    // The invalidation is reported in the log (the scoped message handler
+    // window of the test) ...
+    MessageHandlerGuard guard;
+    protocol.queueStep({false, {}, QStringLiteral("42")});
+    QVERIFY(agent.start(QStringLiteral("And now?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    QVERIFY2(guard.contains(QStringLiteral("saved session state is invalidated")),
+             qPrintable(QStringLiteral("The invalidation of the saved session state was not "
+                                       "reported in the log: %1")
+                                .arg(guard.messages().join(QStringLiteral(" | ")))));
+
+    // ... the task still runs with the replayed message history of the
+    // session (the first task is part of the prompt of the second run) ...
+    const QString prompt =
+            protocol.lastRequest().parameters.value(QStringLiteral("prompt")).toString();
+    QVERIFY(prompt.contains(QStringLiteral("What is 2 + 2?")));
+    QVERIFY(prompt.contains(QStringLiteral("And now?")));
+
+    // ... and no state restore is requested for the invalidated run: the
+    // state file name of the query is absent (the state file of the new
+    // model does not exist and the saved state of the old model is not
+    // compatible with it).
+    QVERIFY2(!protocol.lastRequest().parameters.contains(QStringLiteral("sessionStateFile")),
+             qPrintable(QStringLiteral("The invalidated run requested the state restore of the "
+                                       "session: %1")
+                                .arg(protocol.lastRequest().parameters
+                                             .value(QStringLiteral("sessionStateFile"))
+                                             .toString())));
+
+    // The session state carries the fingerprint of the new model now: the
+    // next run of the session with the new model restores the state.
+    QSharedPointer<MrSpawner::ContextSession> session = storage.session(QStringLiteral("my session"));
+    QVERIFY(session);
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-b.gguf")),
+             qPrintable(session->state().value(QStringLiteral("fingerprint")).toString()));
+
+    // The run with the (now compatible) model of the session requests the
+    // state restore again.
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+    QVERIFY(agent.start(QStringLiteral("Again?")));
+    QVERIFY(protocol.lastRequest().parameters.contains(QStringLiteral("sessionStateFile")));
 }

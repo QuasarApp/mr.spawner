@@ -7,6 +7,7 @@
 
 #include "Core/contextstorage.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfoList>
@@ -21,7 +22,11 @@ namespace MrSpawner {
 namespace {
 
 QString sessionFilePath(const QString &dataDirectory, const QString &sessionId) {
-    return QDir(dataDirectory).filePath(sessionId + ".json");
+    // The session files are named with the storage key of the session id
+    // (the safe slug + hash form, see ContextStorage::storageKey()): the
+    // session ids are arbitrary strings and a space, a special character
+    // or a path separator of an id never reaches the file path.
+    return QDir(dataDirectory).filePath(ContextStorage::storageKey(sessionId) + QStringLiteral(".json"));
 }
 
 QJsonObject sessionToJson(const ContextSession *session) {
@@ -42,6 +47,7 @@ QJsonObject sessionToJson(const ContextSession *session) {
         messages.append(msg);
     }
     obj["messages"] = messages;
+    obj["state"] = session->state();
     return obj;
 }
 
@@ -75,10 +81,11 @@ QSharedPointer<ContextSession> sessionFromJson(const QJsonObject &obj) {
     if (!updatedAt.isValid()) {
         updatedAt = createdAt;
     }
-    return QSharedPointer<ContextSession>::create(sessionId, title, createdAt, updatedAt, messages);
+    return QSharedPointer<ContextSession>::create(sessionId, title, createdAt, updatedAt, messages,
+                                                  obj.value("state").toObject());
 }
 
-}
+} // namespace
 
 ContextStorage::ContextStorage(QObject *parent) : IContextStorage(parent) {
 }
@@ -91,14 +98,78 @@ ContextStorage::ContextStorage(const QString &dataDirectory, QObject *parent)
     }
 }
 
+QString ContextStorage::storageKey(const QString &sessionId) {
+    const QString trimmed = sessionId.trimmed();
+    if (trimmed.isEmpty()) {
+        return QString();
+    }
+
+    // The slug of the id: every character outside the file name safe
+    // [a-z0-9_-] set becomes a dash, repeated dashes collapse and the
+    // slug is capped at 48 characters (the tail dashes are trimmed
+    // again). The ASCII range is checked explicitly: a Unicode letter
+    // or symbol of an id never reaches the file name either.
+    QString slug;
+    for (const QChar &character : trimmed) {
+        const bool safe = (character >= QLatin1Char('0') && character <= QLatin1Char('9'))
+                || (character >= QLatin1Char('a') && character <= QLatin1Char('z'))
+                || (character >= QLatin1Char('A') && character <= QLatin1Char('Z'))
+                || character == QLatin1Char('-')
+                || character == QLatin1Char('_');
+        if (safe) {
+            slug.append(character.toLower());
+        } else if (!slug.isEmpty() && !slug.endsWith(QLatin1Char('-'))) {
+            slug.append(QLatin1Char('-'));
+        }
+    }
+
+    if (slug.size() > 48) {
+        slug = slug.left(48);
+    }
+    while (slug.endsWith(QLatin1Char('-'))) {
+        slug.chop(1);
+    }
+
+    // The short hash of the full id: the ids that slug to the same text
+    // (or to an empty slug - an id of only special characters) stay
+    // different storage keys, so two sessions never share a session
+    // file.
+    const QByteArray digest = QCryptographicHash::hash(trimmed.toUtf8(), QCryptographicHash::Sha256)
+                                      .toHex()
+                                      .left(8);
+
+    if (slug.isEmpty()) {
+        slug = QStringLiteral("session");
+    }
+
+    return slug + QLatin1Char('-') + QString::fromLatin1(digest);
+}
+
 QSharedPointer<ContextSession> ContextStorage::createSession(const QString &sessionTitle) {
+    return createSession(QString(), sessionTitle);
+}
+
+QSharedPointer<ContextSession> ContextStorage::createSession(const QString &sessionId,
+                                                             const QString &sessionTitle) {
+    // A session with the id that is already stored is returned instead
+    // of a second one (the lazy creation of ensureSession() checks it
+    // too; the guard keeps the storage consistent when the two-argument
+    // form is called directly).
+    if (!sessionId.isEmpty()) {
+        const QSharedPointer<ContextSession> stored = this->session(sessionId);
+        if (stored) {
+            setActiveSession(stored->id());
+            return stored;
+        }
+    }
+
     m_sessionCounter++;
     QString title = sessionTitle.trimmed();
     if (title.isEmpty()) {
         title = QString("Session %1").arg(m_sessionCounter);
     }
 
-    QSharedPointer<ContextSession> session = QSharedPointer<ContextSession>::create();
+    QSharedPointer<ContextSession> session = QSharedPointer<ContextSession>::create(sessionId);
     session->setTitle(title);
 
     m_sessions.insert(session->id(), session);
@@ -108,6 +179,27 @@ QSharedPointer<ContextSession> ContextStorage::createSession(const QString &sess
     emit sessionCreated(session->id());
     setActiveSession(session->id());
     return session;
+}
+
+QSharedPointer<ContextSession> ContextStorage::ensureSession(const QString &sessionId,
+                                                             const QString &sessionTitle) {
+    if (sessionId.isEmpty()) {
+        // No id is set: a new session with a generated unique id is
+        // initialized (no prior context is restored).
+        return createSession(sessionTitle);
+    }
+
+    const QSharedPointer<ContextSession> stored = this->session(sessionId);
+    if (stored) {
+        // The session exists: it is restored (the caller reads its full
+        // context) and becomes the active session.
+        setActiveSession(sessionId);
+        return stored;
+    }
+
+    // The session does not exist yet: it is initialized with exactly
+    // that id and its context is allocated (empty, new).
+    return createSession(sessionId, sessionTitle);
 }
 
 QSharedPointer<ContextSession> ContextStorage::session(const QString &sessionId) const {
@@ -283,6 +375,9 @@ void ContextStorage::trackSession(const QSharedPointer<ContextSession> &session)
         persistSession(session);
     });
     connect(session.data(), &ContextSession::titleChanged, this, [this, session](const QString &) {
+        persistSession(session);
+    });
+    connect(session.data(), &ContextSession::stateChanged, this, [this, session](const QJsonObject &) {
         persistSession(session);
     });
 }

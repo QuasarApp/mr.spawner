@@ -10,7 +10,9 @@
 #include "Settings/settings.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QHash>
 #include <QTimer>
 
@@ -64,6 +66,7 @@ const QHash<QString, QString> &settingKeyMap() {
         {QStringLiteral("port"), QStringLiteral("llamaCppPort")},
         {QStringLiteral("startTimeoutMs"), QStringLiteral("llamaCppStartTimeoutMs")},
         {QStringLiteral("maxTokens"), QStringLiteral("llamaCppMaxTokens")},
+        {QStringLiteral("sessionPath"), QStringLiteral("llamaCppSessionPath")},
     };
 
     return map;
@@ -139,6 +142,14 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                          this, &LlamaCppProtocol::onCompletionSucceeded);
         QObject::connect(m_service.get(), &LlamaService::completionFailed,
                          this, &LlamaCppProtocol::onCompletionFailed);
+        QObject::connect(m_service.get(), &LlamaService::slotStateRestored,
+                         this, &LlamaCppProtocol::onSlotRestoreSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::slotStateRestoreFailed,
+                         this, &LlamaCppProtocol::onSlotRestoreFailed);
+        QObject::connect(m_service.get(), &LlamaService::slotStateSaved,
+                         this, &LlamaCppProtocol::onSlotSaveSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::slotStateSaveFailed,
+                         this, &LlamaCppProtocol::onSlotSaveFailed);
         QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
     }
@@ -193,6 +204,10 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
+    // The session state directory of the sessions system (issue #71): the
+    // agent reads it with the model fingerprint of the run (the
+    // compatibility check of the saved inference state of the sessions).
+    json.insert(QStringLiteral("sessionPath"), config.sessionPath);
 
     if (!valid) {
         json.insert(QStringLiteral("configurationError"), configError);
@@ -346,8 +361,73 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
                                    .arg(m_service->effectiveUrl(), health.error));
     }
 
+    // The session state of the query (issue #71, the sessions system of
+    // the agent runtime): the agent runs the task in a context session
+    // and passes the name of the saved session state file (the KV cache
+    // state dump of the session) with the "sessionStateFile" parameter
+    // when the saved state of the session is compatible with the model of
+    // the run. The saved state of the llama.cpp server is restored with
+    // the /slots restore endpoint of the service (the KV cache state
+    // loading of the runtime) BEFORE the completion runs, so the model
+    // continues from the saved context of the session instead of
+    // replaying the message history from scratch. Every failure of the
+    // restore is graceful: the completion runs with the full prompt (the
+    // replay fallback of the message history) and the reason is reported
+    // in the log.
+    m_pendingSlotFile = request.parameters.value(QStringLiteral("sessionStateFile")).toString().trimmed();
     m_pendingPrompt = prompt;
-    return runServiceOperation(Operation::Completion);
+
+    if (!m_pendingSlotFile.isEmpty()) {
+        const QString sessionPath = m_service->config().sessionPath;
+        if (sessionPath.isEmpty()) {
+            // The state restore of the sessions system is not configured
+            // for this service: the message history of the session is
+            // replayed with every query.
+            qDebug() << QStringLiteral("The session state restore of the query is not configured "
+                                       "(the llamaCppSessionPath setting): the message history of "
+                                       "the session is replayed");
+        } else if (QFile::exists(QDir(sessionPath).filePath(m_pendingSlotFile))) {
+            const ToolResult restored = runServiceOperation(Operation::SlotRestore);
+            if (restored.isSuccessful()) {
+                qInfo().noquote() << restored.output;
+            } else {
+                qWarning().noquote()
+                        << QStringLiteral("The saved session state '%1' could not be restored "
+                                          "(%2): the message history of the session is replayed "
+                                          "instead")
+                                   .arg(m_pendingSlotFile, restored.error);
+            }
+        } else {
+            // The first query of the session (or the state file of the
+            // session was removed): there is nothing to restore, the
+            // completion saves the state of the slot for the next turns.
+            qDebug() << QStringLiteral("No saved session state '%1' yet: the message history of "
+                                       "the session is replayed")
+                             .arg(m_pendingSlotFile);
+        }
+    }
+
+    const ToolResult completion = runServiceOperation(Operation::Completion);
+
+    // The session state save of the query (issue #71): after a successful
+    // completion the slot state of the service (the KV cache with the
+    // processed prompt and the generated answer of the query) is saved to
+    // the session state file, so the next turns of the session restore it
+    // instead of replaying the message history from scratch. The save is
+    // best effort: its failure is reported in the log and the next turn
+    // of the session replays the message history.
+    if (completion.isSuccessful() && !m_pendingSlotFile.isEmpty()
+            && !m_service->config().sessionPath.isEmpty()) {
+        const ToolResult saved = runServiceOperation(Operation::SlotSave);
+        if (!saved.isSuccessful()) {
+            qWarning().noquote()
+                    << QStringLiteral("The session state file '%1' could not be saved (%2): the "
+                                      "next turn of the session replays the message history")
+                               .arg(m_pendingSlotFile, saved.error);
+        }
+    }
+
+    return completion;
 }
 
 void LlamaCppProtocol::abort() {
@@ -395,6 +475,12 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         break;
     case Operation::Completion:
         m_service->completion(m_pendingPrompt);
+        break;
+    case Operation::SlotRestore:
+        m_service->restoreSlotState(m_pendingSlotFile);
+        break;
+    case Operation::SlotSave:
+        m_service->saveSlotState(m_pendingSlotFile);
         break;
     case Operation::None:
         break;
@@ -528,6 +614,38 @@ void LlamaCppProtocol::onCompletionSucceeded(const QString &text) {
 
 void LlamaCppProtocol::onCompletionFailed(const QString &error) {
     if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onSlotRestoreSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::SlotRestore) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onSlotRestoreFailed(const QString &error) {
+    if (m_pendingOperation != Operation::SlotRestore) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onSlotSaveSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::SlotSave) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onSlotSaveFailed(const QString &error) {
+    if (m_pendingOperation != Operation::SlotSave) {
         return;
     }
 
