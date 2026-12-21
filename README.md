@@ -1,27 +1,32 @@
+
+
+https://github.com/user-attachments/assets/2643d9ff-1416-4996-8b6d-fb30689bc24f
+
 # Mr.Spawner
 
-Light and fast AI agent written on modern C++.
+Light and fast AI agent written in modern C++.
 
 ## Project structure
 
 | Module | Description |
 |--------|-------------|
-| **Core** (`src/Core`) | The main implementation of all project functions. Works without Qt. |
+| **Core** (`src/Core`) | The main implementation of all project functions. Built against Qt Core, the base dependency of every module of the project. |
 | **Interfaces** (`src/Interfaces`) | A super lightweight library that contains all public interfaces of the project. |
 | **mrspawner** (`src/mrspawner`) | A CLI tool for running the agent. Depends on all modules except tests. |
 | **tests** (`tests`) | The testing tool based on QtTest. Depends on Core and Qt. |
 
 ## Building
 
-The project is builded with CMake (3.19+). Qt6 is required only for the
-tests module, the `Core`, `Interfaces` and `mrspawner` modules work without Qt.
+The project is built with CMake (3.19+). Qt6 is required for the whole project
+(the Core component for every module, the Test, the Network and the HttpServer
+components for the tests module).
 
 ```sh
 cmake -B build -DCMAKE_PREFIX_PATH=<path-to-Qt6> -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-To build without the tests module (no Qt required):
+To build without the tests module (Qt Test not required):
 
 ```sh
 cmake -B build -DMRSPAWNER_TESTS=OFF
@@ -50,11 +55,23 @@ The [examples](examples/README.md) directory carries the example files of the
 agent (an example skill, an example MCP server configuration and an example
 llama.cpp model recommendation configuration).
 
+The documentation is published as a Material-style website:
+<https://quasarapp.github.io/mr.spawner/> (issue #63). The `Deploy
+Documentation` workflow of the repository builds the site with the
+`scripts/build-docs.sh` script (the MkDocs Material theme of the
+[mkdocs.yml](mkdocs.yml) configuration): the theme gives every page the
+sidebar navigation, the search, the responsive layout and the light/dark
+theme, and the header of the site carries two action buttons - the **Download**
+button (the latest release of the project) and the **Read API** button (the
+Doxygen API reference, which the build embeds in the `api/` directory of the
+site).
+
 The documentation is verified by the `documentationTest` slot of the test suite:
 the test checks that every plugin has a documentation file, that every documented
 setting is a setting the plugin really reads, that every documented command line
-option is an option the executable really accepts and that every example file of
-the documentation exists.
+option is an option the executable really accepts, that every example file of
+the documentation exists and that every documentation page is navigable on the
+documentation site.
 
 ## Smoke test
 
@@ -71,10 +88,10 @@ scripts/smoke-test.sh
 
 |   Command or make target   |  Description    |
 |------|------|
-| **make test** | The run tests for a project (dependent of QtTest and CQtDeployer) |
-| **make doc** | The generate a documentation for a project (dependent of doxygen) |
-| **make deploy** | The generate distribution for a project (dependent of CQtDeployer) |
-| **make release** | The prepare the release of a project (dependent of CQtDeployer) |
+| **make test** | Runs the test suite of the project (needs QtTest and CQtDeployer) |
+| **make doc** | Generates the documentation of the project (needs doxygen) |
+| **make deploy** | Generates the distribution packages of the project (needs CQtDeployer) |
+| **make release** | Prepares the release of the project (needs CQtDeployer) |
 
 ## CI
 

@@ -36,7 +36,11 @@
  *  - every command line option documented in the usage document is an option the
  *    `mrspawner` executable really accepts (and the other way around),
  *  - every example file the documentation references exists and carries the
- *    documented content.
+ *    documented content,
+ *  - the Material-style documentation site of the project (issue #63) carries
+ *    every documentation page of the repository (and the other way around),
+ *    its header carries the Download and the Read API buttons and its build
+ *    script and Deploy Documentation workflow build and deploy the site.
  */
 class DocumentationTest : public Test
 {
@@ -52,6 +56,7 @@ private:
     void documentedOptionsMatchTheExecutable();
     void documentedExamplesExist();
     void documentedManualModeUseCase();
+    void siteCoversTheDocumentationPages();
 
     // The helpers of the test: the paths of the repository, the readers of the
     // files and the extractors of the documented and of the implemented values.

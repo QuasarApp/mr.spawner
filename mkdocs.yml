@@ -1,0 +1,120 @@
+# The MkDocs Material configuration of the documentation site of the project
+# (issue #63): the Material-style documentation site replaces the Doxygen-only
+# page of the project. The site carries every documentation page of the
+# `documentation/` directory (and the examples of the repository) with the
+# sidebar navigation, the search, the responsive layout and the light/dark
+# theme, plus the two primary action buttons of the site header: the Download
+# button (the latest release of the project) and the Read API button (the
+# Doxygen API reference, embedded in the api/ directory of the site).
+#
+# The site is built by `scripts/build-docs.sh` (the same script the
+# `Deploy Documentation` workflow of `.github/workflows/deploy-docs.yml`
+# runs): the script stages the documentation sources into `build/docs-src`
+# (the `documentation/` and the `examples/` directories of the repository keep
+# their layout, so the relative links of the documents - the links to the
+# example files, for example - resolve inside the site), builds the site from
+# there and embeds the Doxygen output (OUTPUT_DIRECTORY of doxygen.conf.in
+# overridden to `build/doxygen-api`) into the api/ directory of the site.
+site_name: Mr.Spawner
+site_description: >-
+  The documentation of the Mr.Spawner agent: the usage of the agent with every
+  use case of running it, the documentation of every plugin of the project,
+  the example files and the Doxygen API reference of the project.
+site_url: https://quasarapp.github.io/mr.spawner/
+repo_url: https://github.com/QuasarApp/mr.spawner
+repo_name: QuasarApp/mr.spawner
+
+# The staged documentation sources of `scripts/build-docs.sh` (the
+# documentation/ and the examples/ directories of the repository).
+docs_dir: build/docs-src
+site_dir: build/docs-site
+
+theme:
+  name: material
+  # The template overrides of the site (the header with the Download and the
+  # Read API buttons of issue #63) and the stylesheet of the site.
+  custom_dir: documentation/site
+  language: en
+  # The light/dark theme of the site: the toggle of the header switches
+  # between the two schemes (the scheme follows the system preference on the
+  # first load).
+  # The main color of the site: #26c1b6 (the review of the site). The
+  # Material theme applies the palette through the named color schemes of
+  # its palette stylesheet only, so the brand color is carried in the
+  # data-md-color-primary / data-md-color-accent attributes of the theme and
+  # implemented as the CSS variables of the theme in
+  # documentation/site/assets/mrspawner.css (the customization mechanism of
+  # Material for custom colors: the variables of the light and the dark
+  # scheme - the primary color of the header, the tabs, the action buttons
+  # and the text links, and the accent color of the interactive elements).
+  palette:
+    - scheme: default
+      primary: "#26c1b6"
+      accent: "#26c1b6"
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: "#26c1b6"
+      accent: "#26c1b6"
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+    - content.code.copy
+
+extra_css:
+  - documentation/site/assets/mrspawner.css
+
+extra:
+  # The Download button of the site header: the latest release of the project
+  # (the release workflow of the v* tags publishes the distribution packages
+  # of every platform).
+  download_url: https://github.com/QuasarApp/mr.spawner/releases/latest
+  # The Read API button of the site header: the Doxygen API reference of the
+  # project, embedded in the api/ directory of the site by the build script.
+  api_url: api/index.html
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - md_in_html
+  - sane_lists
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+plugins:
+  # The search of the Material theme (the search plugin of the mkdocs-material
+  # package: the theme renders the search box of the header with it).
+  - material/search
+
+# Every documentation page of the repository is a page of the site: the
+# documentationTest slot of the test suite verifies that every *.md file of
+# the `documentation/` directory is listed in this navigation (a new document
+# page fails the test until it is navigable on the site).
+nav:
+  - Home: documentation/README.md
+  - Usage: documentation/usage.md
+  - Plugins:
+      - Agent loop: documentation/plugins/agent_loop.md
+      - Base tools: documentation/plugins/base_tools.md
+      - Binary skills: documentation/plugins/binary_skills.md
+      - Llama.cpp: documentation/plugins/llama_cpp.md
+      - MCP servers: documentation/plugins/mcp_servers.md
+      - Prompt based skills: documentation/plugins/prompt_based_skills.md
+  - Examples:
+      - Overview: examples/README.md
+      - The code style skill: examples/skills/code_style.md

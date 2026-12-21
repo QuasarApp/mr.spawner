@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
-    name: Generate the Doxygen documentation and deploy it to GitHub Pages
+    name: Build the documentation site and deploy it to GitHub Pages
     runs-on: ubuntu-latest
 
     steps:
@@ -35,27 +35,27 @@ jobs:
       - name: Install Graphviz
         uses: ts-graphviz/setup-graphviz@v2.0.2
 
-      - name: Generate the Doxygen configuration file
-        run: |
-          PROJECT_VERSION="0.$(git rev-list --count HEAD).$(git rev-parse --short HEAD)"
-          # The repository has no res/Logo_Web_alpha.png and the referenced
-          # DoxygenLayout.xml does not exist in the submodule either, so both
-          # are cleared to avoid broken references and warnings in the docs.
-          sed -e "s|@MRSPAWNER_VERSION@|${PROJECT_VERSION}|" \
-              -e "s|^PROJECT_LOGO           = .*|PROJECT_LOGO           =|" \
-              -e "s|^LAYOUT_FILE            = .*|LAYOUT_FILE            =|" \
-              doxygen.conf.in > doxygen.conf
-          grep -E '^(PROJECT_NAME|PROJECT_NUMBER|OUTPUT_DIRECTORY)' doxygen.conf
+      # The Material-style documentation site of issue #63 is built with the
+      # MkDocs Material theme: the site carries every documentation page of
+      # the repository (the sidebar navigation, the search, the responsive
+      # layout and the light/dark theme), the Download button of the latest
+      # release and the Read API button of the Doxygen API reference (the
+      # scripts/build-docs.sh script embeds the Doxygen output in the api/
+      # directory of the site and redirects the legacy Doxygen URLs).
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      - name: Generate the Doxygen HTML documentation
-        run: |
-          doxygen doxygen.conf
-          # Doxygen writes the HTML output into docs/ (OUTPUT_DIRECTORY).
-          test -f docs/index.html
+      - name: Install MkDocs Material
+        run: pip install "mkdocs-material==9.7.7"
+
+      - name: Build the documentation site
+        run: scripts/build-docs.sh
 
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
-          folder: docs
+          folder: build/docs-site
           clean: true

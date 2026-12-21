@@ -1,31 +1,72 @@
-# The documentation of Mr.Spawner
+# Mr.Spawner Documentation
 
-The documentation of the Mr.Spawner agent: the usage of the agent (every use
-case of running it) and the documentation of every plugin of the project
-(again with every use case of the plugin).
+Mr.Spawner is a lightweight, fast AI agent written in modern C++ (see the
+[repository](https://github.com/QuasarApp/mr.spawner)). This documentation
+covers the agent and its plugins: a usage guide detailing every way to run the
+agent, and a dedicated page for each plugin covering its use cases, settings,
+and verification tests.
 
-| Document | Description |
-|----------|-------------|
-| [usage.md](usage.md) | The usage of the agent: the build, the command line, the configuration file and **every use case** of running the agent - a task with the model server of the agent (the auto mode of the LlamaCpp plugin), a task with an **already running llama.cpp service** (the manual mode), a task with a model recommendation configuration (the config mode), the skills, the MCP servers, the bounds of a run, the exit codes and the logging. |
-| [plugins/agent_loop.md](plugins/agent_loop.md) | The `agent_loop` plugin: the agent of the project (the state -> decision -> tool call -> observation cycle) and its use cases. |
-| [plugins/base_tools.md](plugins/base_tools.md) | The `base_tools` plugin: the tools of the agent (the filesystem, the project search, the terminal and the task tracking) and the use case of every tool. |
-| [plugins/prompt_based_skills.md](plugins/prompt_based_skills.md) | The `prompt_based_skills` plugin: the text (md) skills of the agent and its use cases. |
-| [plugins/binary_skills.md](plugins/binary_skills.md) | The `binary_skills` plugin: the binary skills of the agent (a skill directory with the documentation and the executables) and its use cases. |
-| [plugins/llama_cpp.md](plugins/llama_cpp.md) | The `llama_cpp` plugin: the llama.cpp model protocol (the auto, the manual and the config modes), every setting of the plugin and the use case of every mode. |
-| [plugins/mcp_servers.md](plugins/mcp_servers.md) | The `mcp_servers` plugin: the Model Context Protocol (MCP) servers of the agent, their configuration and the use cases of the plugin. |
+## Sections
 
-The [examples](../examples/README.md) directory of the repository carries the
-example files of the agent (an example skill, an example MCP server
-configuration and an example llama.cpp model recommendation configuration).
+| [Usage Guide](usage.md) | [agent_loop](plugins/agent_loop.md) | [base_tools](plugins/base_tools.md) | [prompt_based_skills](plugins/prompt_based_skills.md) | [binary_skills](plugins/binary_skills.md) | [llama_cpp](plugins/llama_cpp.md) | [mcp_servers](plugins/mcp_servers.md) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
-## The verification of the documentation
+<details open>
+<summary><strong>Usage Guide</strong> — <code>usage.md</code></summary>
 
-The documentation is verified by the `documentationTest` slot of the test suite
-(`tests/units/documentationtest.cpp`): the test checks that every plugin of the
-project has a documentation file, that every configuration setting documented
-for a plugin is a setting the plugin really reads (and the other way around),
-that every command line option documented in the usage document is an option
-the `mrspawner` executable really accepts, that every example file of the
-documentation exists and carries the documented content, and that every test
-slot the documentation names as the verification of a use case is a real slot
-of the test runner.
+Building, CLI options, configuration file, and **all run modes**: using the agent's built-in model server (LlamaCpp `auto` mode), connecting to an **already running llama.cpp service** (`manual` mode), or using a model recommendation config (`config` mode). Also covers skills, MCP servers, run bounds, exit codes, and logging.
+
+[Open usage.md](usage.md)
+</details>
+
+<details>
+<summary><strong>Agent Loop Plugin</strong> — <code>plugins/agent_loop.md</code></summary>
+
+Core agent execution cycle (`state -> decision -> tool call -> observation`) and its use cases.
+
+[Open plugins/agent_loop.md](plugins/agent_loop.md)
+</details>
+
+<details>
+<summary><strong>Base Tools Plugin</strong> — <code>plugins/base_tools.md</code></summary>
+
+Built-in tools available to the agent (filesystem, project search, terminal, and task tracking) and the use case for each tool.
+
+[Open plugins/base_tools.md](plugins/base_tools.md)
+</details>
+
+<details>
+<summary><strong>Prompt-Based Skills Plugin</strong> — <code>plugins/prompt_based_skills.md</code></summary>
+
+Text-based (`.md`) skills and their use cases.
+
+[Open plugins/prompt_based_skills.md](plugins/prompt_based_skills.md)
+</details>
+
+<details>
+<summary><strong>Binary Skills Plugin</strong> — <code>plugins/binary_skills.md</code></summary>
+
+Binary skills (skill directories containing documentation and executables) and their use cases.
+
+[Open plugins/binary_skills.md](plugins/binary_skills.md)
+</details>
+
+<details>
+<summary><strong>Llama.cpp Plugin</strong> — <code>plugins/llama_cpp.md</code></summary>
+
+The llama.cpp model protocol (`auto`, `manual`, and `config` modes), every plugin setting, and use cases for each mode.
+
+[Open plugins/llama_cpp.md](plugins/llama_cpp.md)
+</details>
+
+<details>
+<summary><strong>MCP Servers Plugin</strong> — <code>plugins/mcp_servers.md</code></summary>
+
+Model Context Protocol (MCP) servers, configuration, and use cases.
+
+[Open plugins/mcp_servers.md](plugins/mcp_servers.md)
+</details>
+
+The [examples](../examples/README.md) directory contains sample files for the
+agent: an example skill, an MCP server configuration, and a llama.cpp model
+recommendation configuration.
