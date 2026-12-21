@@ -108,6 +108,7 @@ plugins:
 nav:
   - Home: documentation/README.md
   - Usage: documentation/usage.md
+  - Installation: documentation/install.md
   - Plugins:
       - Agent loop: documentation/plugins/agent_loop.md
       - Base tools: documentation/plugins/base_tools.md
