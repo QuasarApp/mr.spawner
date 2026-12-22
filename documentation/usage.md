@@ -4,8 +4,8 @@ Every use case of running the Mr.Spawner agent: the build of the project, the
 command line of the `mrspawner` executable, the configuration file and the use
 cases of the agent - a task with the model server of the agent, a task with an
 **already running llama.cpp service**, a task with a model recommendation
-configuration, the skills, the MCP servers, the bounds of a run, the exit codes
-and the logging.
+configuration, the skills, the MCP servers, the context sessions, the bounds of
+a run, the exit codes and the logging.
 
 The documentation of every plugin of the project (with every use case of the
 plugin) is in the [plugins](plugins/) directory; the example files of the agent
@@ -52,6 +52,14 @@ mrspawner [options]
                          of the process (the PWD of the run)
   -skillsPath <path>     the directory with the additional agent skills
   -mcpServersPath <path> the MCP server configuration of the McpServers plugin
+  -session <id>          the context session the agent works in (any id, e.g.
+                         "my session"): the prior context of the session is
+                         restored before the task runs, the task continues the
+                         conversation and the new messages are stored in the
+                         session (the session is created lazily when it does
+                         not exist yet)
+  -sessionsPath <path>   the directory of the context session store (the
+                         -session option; the default is ~/.agents/sessions)
   -host <address>        the address of an already running model service (a
                          host or an http(s) URL): the agent connects to that
                          service (the manual mode of the LlamaCpp plugin,
@@ -491,3 +499,65 @@ The script runs on Linux and on macOS: the parallel job count of the build is
 taken from `nproc` or from the POSIX `getconf _NPROCESSORS_ONLN`, and the bound
 of the run from `timeout` or from the Homebrew `gtimeout` - a host without one
 of them builds and runs unbounded instead of failing on a missing tool.
+
+## 13. Use case: continue a conversation in a context session
+
+The agent keeps the conversation contexts of its runs in the **context
+sessions** of the context storage (issue #71): every session stores its own
+ordered message history, and the `-session` option of the agent names the
+session the run works in:
+
+```sh
+# 1. The first turn of the session: the session does not exist yet - it is
+#    created lazily, the task runs in its fresh context and the messages of
+#    the run (the task, the decisions, the tool observations and the answer)
+#    are stored in the session.
+./src/mrspawner/mrspawner -agent agent_loop \
+    -model ../qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -session "my session" \
+    -task "My name is Qwen. Remember it." \
+    -maxIterations 4
+
+# 2. The next turn: the session with the id exists - its full prior context
+#    is restored before the task runs, so the agent continues the
+#    conversation (the model answers the name of the previous turn).
+./src/mrspawner/mrspawner -agent agent_loop \
+    -model ../qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -session "my session" \
+    -task "What is my name?" \
+    -maxIterations 4
+```
+
+The session id is any string (`-session "my session"` works): the context
+storage maps it to a safe storage key (a slug with a short hash of the id), so
+spaces and special characters never break the session files. The sessions are
+stored as JSON files in the session store directory - the `-sessionsPath`
+directory (the default is `~/.agents/sessions`) - and the updated context is
+persisted back to the store after every message of the run (the checkpoints of
+the run), so the next turn of the session reuses it:
+
+```ini
+#    ~/.config/QuasarApp/MrSpawner.ini
+[General]
+session=my session
+sessionsPath=/home/user/.agents/sessions
+```
+
+For the llama.cpp backend the agent does not replay the message history from
+scratch on every turn of a session: the saved inference state (the KV cache
+state dump) of the session is attached to the query with the runtime state
+restore options of the llama.cpp server - the managed model server saves its
+slot state to the session store directory (`--slot-save-path`, the
+`llamaCppSessionPath` setting, injected by the agent automatically) and the
+protocol restores the state file of the session before the completion and saves
+it after it ([plugins/llama_cpp.md](plugins/llama_cpp.md), the session state
+restore use case). When the model, the quantization or the context parameters
+changed since the last run of the session, the saved state is invalidated: the
+agent warns in the log and replays the message history of the session instead.
+
+The sessions system is verified by the `contextStorageTest` slot of the test
+suite (the session id normalization, the lazy creation and the state
+persistence), by the `agentTest` slot (`agentRunsInContextSession()`,
+`agentRestoresThePriorContextOfTheSession()` and
+`agentSessionStateInvalidatedOnModelChange()`) and by the `llamaCppTest` slot
+(the `/slots` state restore and save of the plugin).

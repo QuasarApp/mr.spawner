@@ -11,6 +11,7 @@
 #include "Interfaces/global.h"
 
 #include "Interfaces/ContextMessage.h"
+#include "Interfaces/IContextStorage.h"
 #include "Interfaces/INetworkProtocol.h"
 #include "Interfaces/INetworkProtocolManager.h"
 #include "Interfaces/IToolManager.h"
@@ -258,12 +259,56 @@ public:
     virtual QString systemPrompt() const = 0;
 
     /**
+     * @brief setContextStorage connects the context storage of the agent
+     * @param contextStorage the storage that keeps the sessions of the
+     *        agent context (an IContextStorage implementation), nullptr
+     *        to disconnect
+     *
+     * With a connected context storage the agent works in a context
+     * session (setSessionId): the session is created lazily when it does
+     * not exist yet, its full prior context is restored before the task
+     * runs and every message of the run (the task, the model decisions,
+     * the tool observations and the final answer) is appended to the
+     * session context, so the next run of the session continues the
+     * conversation (the storage persists the updated context). Without a
+     * storage the agent runs every task in a fresh context.
+     */
+    virtual void setContextStorage(IContextStorage *contextStorage) = 0;
+
+    /**
+     * @brief contextStorage the connected context storage
+     * @return the context storage or nullptr when none is connected
+     */
+    virtual IContextStorage *contextStorage() const = 0;
+
+    /**
+     * @brief setSessionId sets the id of the context session of the agent
+     * @param sessionId the id of the session the agent works in (any
+     *        string, e.g. "my session"); an empty id makes the agent
+     *        create a new session with a generated id on every run
+     *
+     * The id is resolved by the context storage (setContextStorage): an
+     * existing session with the id is restored, a missing one is created
+     * lazily. The storage maps the id to a safe storage key, so special
+     * characters and spaces do not break the session files.
+     */
+    virtual void setSessionId(const QString &sessionId) = 0;
+
+    /**
+     * @brief sessionId the id of the context session of the agent
+     * @return the session id, empty when none is set
+     */
+    virtual QString sessionId() const = 0;
+
+    /**
      * @brief messages the message history of the current task run
      *
      * The history the agent hands to the AI model: the task (user
      * message), the model decisions (assistant messages), the tool
      * observations (tool messages) and the final answer (assistant
-     * message).
+     * message). With a connected context storage (setContextStorage) the
+     * history starts with the restored prior context of the context
+     * session of the run (setSessionId).
      * @return the ordered message history of the current run
      */
     virtual QList<ContextMessage> messages() const = 0;

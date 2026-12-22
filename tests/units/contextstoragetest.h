@@ -37,8 +37,12 @@ protected:
     void contextMessages();
     void clearContext();
     void storageSignals();
+    void sessionIdNormalization();
+    void ensureSessionById();
+    void sessionStatePersistence();
     void persistenceRoundTrip();
     void persistenceRemovalAndCorruption();
+    void legacySessionFileMigration();
 };
 
 #endif // CONTEXTSTORAGETEST_H

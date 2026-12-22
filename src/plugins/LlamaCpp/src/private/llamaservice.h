@@ -155,6 +155,7 @@ struct GenerationMetrics {
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
  * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "mid" - the default - or "max"; "medium" is an alias of "mid")
  * | llamaCppReasoningLevels | all         | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)
+ * | llamaCppSessionPath    | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with --slot-save-path <dir>, so the /slots save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -280,6 +281,7 @@ public:
         int maxTokens = 0;              //!< the "n_predict" value of the completions (0: default)
         ReasoningLevel reasoningLevel = DefaultReasoningLevel; //!< the abstract reasoning level of the model queries (issue #61)
         QStringList reasoningLevels;    //!< the explicit reasoning levels of the model (llamaCppReasoningLevels; empty: detected from the service)
+        QString sessionPath;            //!< the directory of the session KV cache state files (llamaCppSessionPath)
 
         // The parsed model recommendation config (config mode only).
         QString recommendationName;     //!< the "name" field
@@ -540,6 +542,39 @@ public:
     void completion(const QString &prompt);
 
     /**
+     * @brief restoreSlotState restores the saved session state of a slot
+     *
+     * Asynchronous operation of the service (issue #71, the sessions
+     * system of the agent runtime): POSTs the
+     * /slots/0?action=restore request of the llama.cpp server with the
+     * name of the session state file (the KV cache state dump the server
+     * saved with the --slot-save-path directory of the llamaCppSessionPath
+     * setting), so the model continues from the saved context of the
+     * session instead of replaying the message history from scratch. The
+     * result is reported through slotStateRestored() or
+     * slotStateRestoreFailed(); the caller falls back to replaying the
+     * message history of the session on the failure (the service of a
+     * manual mode connection may not carry the endpoint or the file).
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void restoreSlotState(const QString &fileName);
+
+    /**
+     * @brief saveSlotState saves the session state of a slot
+     *
+     * Asynchronous operation of the service (issue #71): POSTs the
+     * /slots/0?action=save request of the llama.cpp server with the name
+     * of the session state file, so the KV cache state of the slot (the
+     * processed prompt and the generated answer of the query that just
+     * finished) is stored for the next turns of the session. The result
+     * is reported through slotStateSaved() or slotStateSaveFailed().
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void saveSlotState(const QString &fileName);
+
+    /**
      * @brief fetchProps reads the properties of the service
      *
      * Best effort operation of the connection (issues #59 and #61): ONE
@@ -641,6 +676,36 @@ signals:
     void completionFailed(const QString &error);
 
     /**
+     * @brief slotStateRestored the saved session state of a slot was
+     * restored from its state file (issue #71)
+     * @param message the status message of the restore
+     */
+    void slotStateRestored(const QString &message);
+
+    /**
+     * @brief slotStateRestoreFailed the saved session state of a slot
+     * could not be restored (issue #71)
+     * @param error the failure message (the caller replays the message
+     *        history of the session on it)
+     */
+    void slotStateRestoreFailed(const QString &error);
+
+    /**
+     * @brief slotStateSaved the session state of a slot was saved to its
+     * state file (issue #71)
+     * @param message the status message of the save
+     */
+    void slotStateSaved(const QString &message);
+
+    /**
+     * @brief slotStateSaveFailed the session state of a slot could not be
+     * saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void slotStateSaveFailed(const QString &error);
+
+    /**
      * @brief reasoningChunk a chunk of the model reasoning arrived
      * @param chunk the streamed reasoning text chunk (the chain of thought
      *        of the model) of the running completion
@@ -717,6 +782,8 @@ private:
         Health,          //!< healthCheck() is running
         Props,           //!< fetchProps() is running (the /props probe)
         Completion,      //!< completion() is running
+        SlotRestore,     //!< restoreSlotState() is running (the session state restore, issue #71)
+        SlotSave,        //!< saveSlotState() is running (the session state save, issue #71)
         Stop             //!< stopServer() is running
     };
 
@@ -763,6 +830,8 @@ private:
     static qint64 contextSizeFromProps(const QJsonObject &root);
     void resolveServiceModels();
     void handleModelsResponse(int httpStatus, const QByteArray &body);
+    void sendSlotRequest(bool restore);
+    void handleSlotResponse(int httpStatus, const QByteArray &body);
 
     /**
      * @brief serviceErrorMessage the reason of a rejected request of the service
@@ -851,6 +920,7 @@ private:
     QString m_streamContent; //!< the answer text accumulated from the stream chunks
     GenerationMetrics m_streamMetrics; //!< the metrics recorded from the stream chunks
     bool m_streamMetricsSeen = false; //!< true when the stream carried the timings/usage report
+    QString m_pendingSlotFile; //!< the session state file of the running slot restore/save (issue #71)
 
 private slots:
     /**

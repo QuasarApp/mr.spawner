@@ -191,6 +191,31 @@ public:
     virtual void abort() {
     }
 
+    /**
+     * @brief sessionStateSaved reports whether the saved inference state
+     * of the context sessions is the current state of the last model query
+     *
+     * The sessions system of the agent runtime (issue #71): a model
+     * protocol that restores the saved context state of a session (the
+     * llama.cpp protocol restores the KV cache state with the /slots
+     * endpoints of the llama.cpp server) saves the state of the slot after
+     * a successful query, so the next query of the session restores it
+     * instead of replaying the message history. The agent stores the model
+     * fingerprint of the run in the session state only while this report is
+     * true: a query whose state save failed leaves the saved state of the
+     * session stale (the protocol invalidates it), and the fingerprint of
+     * that run must not mark the saved state as current (the review of
+     * EndrII on PR #77).
+     *
+     * The default implementation reports true: a protocol that does not
+     * save a session state never marks the session state stale.
+     * @return true when the last query saved the session state successfully
+     *         or no session state save was needed
+     */
+    virtual bool sessionStateSaved() const {
+        return true;
+    }
+
 signals:
     /**
      * @brief progress reports a progress message of an in-flight model query

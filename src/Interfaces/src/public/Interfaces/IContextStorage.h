@@ -48,6 +48,28 @@ public:
     virtual QSharedPointer<ContextSession> createSession(const QString &sessionTitle = QString()) = 0;
 
     /**
+     * @brief ensureSession returns the session with the given id,
+     * creating it lazily when it does not exist yet
+     *
+     * The lazy creation of the sessions system (issue #71): the agent
+     * asks the storage for the session it works in. The stored session
+     * is returned (and becomes the active session) when a session with
+     * the id exists - its full context is restored by the caller - and
+     * a new session with exactly that id is initialized when it does
+     * not. An empty id creates a new session with a generated unique
+     * id (no session is restored).
+     * @param sessionId the id of the session (any string), empty for a
+     *                  generated id
+     * @param sessionTitle the title of the session, a default title
+     *                     "Session <n>" is used when the session is
+     *                     created and the title is empty
+     * @return the existing or the created session; it is the active
+     *         session of the storage
+     */
+    virtual QSharedPointer<ContextSession> ensureSession(const QString &sessionId,
+                                                         const QString &sessionTitle = QString()) = 0;
+
+    /**
      * @brief session returns the session with the given id
      * @param sessionId the id of the session
      * @return the session or a null QSharedPointer when the id is unknown

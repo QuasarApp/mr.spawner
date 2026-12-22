@@ -70,6 +70,9 @@ private:
     void reasoningOffDisablesTheReasoning();
     void reasoningWithoutLevelsFallsBack();
     void singlePropsProbeReadsBothReports();
+    void sessionStateRestoreAndSave();
+    void sessionStateRestoreFailureFallsBackToReplay();
+    void sessionStateSaveFailureInvalidatesTheStaleStateFile();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

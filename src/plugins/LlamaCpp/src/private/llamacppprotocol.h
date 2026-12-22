@@ -101,6 +101,20 @@ public:
     ToolResult query(const ToolRequest &request) override;
     void abort() override;
 
+    /**
+     * @brief sessionStateSaved the report of the session state save of the
+     * last query (the sessions system of the agent runtime, issue #71)
+     *
+     * False while the last query attempted to save the session state file
+     * and the save failed: the stale state file of that failure is removed
+     * by the query (the invalidation of the saved state) and the agent
+     * keeps the fingerprint of the session only after a successful save
+     * (the review of EndrII on PR #77).
+     * @return true when the last query saved the session state successfully
+     *         or no session state save was needed
+     */
+    bool sessionStateSaved() const override;
+
 private:
     /**
      * @brief The Operation enum of the bridged service operation
@@ -112,7 +126,9 @@ private:
         Health,     //!< healthCheck() of the service
         Props,      //!< fetchProps() of the service (the /props probe: the context window size + the reasoning capabilities)
         Stop,       //!< stopServer() of the service
-        Completion  //!< completion() of the service
+        Completion,  //!< completion() of the service
+        SlotRestore, //!< restoreSlotState() of the service (the session state restore, issue #71)
+        SlotSave     //!< saveSlotState() of the service (the session state save, issue #71)
     };
 
     /**
@@ -177,10 +193,18 @@ private:
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
+    // The session state save report of the sessions system (issue #71):
+    // false while the last query attempted to save the session state file
+    // and the save failed (the stale state file of the failure is removed
+    // by the query); the agent stores the model fingerprint of the run in
+    // the session state only while the report is true (the review of
+    // EndrII on PR #77).
+    bool m_sessionStateSaved = true;
 
     Operation m_pendingOperation = Operation::None; //!< the bridged operation of the moment
     bool m_operationSettled = false; //!< true when the operation already reported its result
     QString m_pendingPrompt; //!< the prompt of the bridged completion
+    QString m_pendingSlotFile; //!< the session state file of the bridged query (issue #71)
     bool m_operationFailed = false; //!< true when the operation reported a failure
     bool m_operationTimedOut = false; //!< true when the operation did not answer in time
     QString m_operationValue; //!< the value of the success signal of the operation
@@ -235,6 +259,36 @@ private slots:
      * @param error the failure message
      */
     void onCompletionFailed(const QString &error);
+
+    /**
+     * @brief onSlotRestoreSucceeded the saved session state of the query
+     * was restored (issue #71)
+     * @param message the status message of the restore
+     */
+    void onSlotRestoreSucceeded(const QString &message);
+
+    /**
+     * @brief onSlotRestoreFailed the saved session state of the query
+     * could not be restored (issue #71)
+     * @param error the failure message (the message history of the
+     *        session is replayed on it)
+     */
+    void onSlotRestoreFailed(const QString &error);
+
+    /**
+     * @brief onSlotSaveSucceeded the session state of the query was
+     * saved (issue #71)
+     * @param message the status message of the save
+     */
+    void onSlotSaveSucceeded(const QString &message);
+
+    /**
+     * @brief onSlotSaveFailed the session state of the query could not
+     * be saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void onSlotSaveFailed(const QString &error);
 
     /**
      * @brief onReasoningChunk a chunk of the model reasoning arrived
