@@ -61,11 +61,11 @@ var NAVTREEINDEX =
 "ContextMessage_8h.html",
 "classMrSpawner_1_1ContextSession.html#a5227ab63f6dedebb3a25e8d4a7c79db6",
 "classMrSpawner_1_1IMcpServerManager.html#ab587275da7a14444732a5977b361632f",
-"classMrSpawner_1_1IToolSkillManager.html#ac3d69ca252cd1696b982742bacace358",
-"classMrSpawner_1_1McpConnection.html#a0472abf6b4bd71db6167ce1a8a25740c",
-"classMrSpawner_1_1McpTool.html#aafbefc1b566de7f4ef184991b87cfc67",
-"classMrSpawner_1_1WriteFileTool.html#a9aaa8850ce58f5dff58b20c114754e7d",
-"namespaceMrSpawner_1_1ToolUtils.html#aa41d0c67ff95762b2d20df388a47ccd4"
+"classMrSpawner_1_1IToolSkillManager.html#a49c70b17405a71e80a25be104ef7bad0",
+"classMrSpawner_1_1MarkdownSkill.html#a4453a0b204f257a8593ceee29fd51d22",
+"classMrSpawner_1_1McpStdioTransport.html",
+"classMrSpawner_1_1ToolSkillManager.html#a445f77c932c04d5eb3d4406103d2f0ac",
+"namespaceMrSpawner.html#ad427c4d3bdc65ba5a2f93bba0b8fa705"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

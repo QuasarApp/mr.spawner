@@ -8,6 +8,8 @@ var classMrSpawner_1_1INetworkProtocol =
     [ "configure", "classMrSpawner_1_1INetworkProtocol.html#ab88f5a57ef7cab8bee6bd2a68972ec68", null ],
     [ "connect", "classMrSpawner_1_1INetworkProtocol.html#aa98035518ae9ef503b3d908510ab1fab", null ],
     [ "connectionError", "classMrSpawner_1_1INetworkProtocol.html#a513986cb3baef41a23f517cd2131dbcb", null ],
+    [ "contextTokensAvailable", "classMrSpawner_1_1INetworkProtocol.html#addc308f56ecbaf97ab0313b6de670a9e", null ],
+    [ "contextTokensUsed", "classMrSpawner_1_1INetworkProtocol.html#a29625d3d4ecca6e78a74c1f8afee1f95", null ],
     [ "description", "classMrSpawner_1_1INetworkProtocol.html#aa20c043b268e4b5e4346bdc3fb096e59", null ],
     [ "disconnect", "classMrSpawner_1_1INetworkProtocol.html#a5d005eccf5663bca34f3981110ecc830", null ],
     [ "displayName", "classMrSpawner_1_1INetworkProtocol.html#a56f6d51443acce85fd7fabf641d04c92", null ],
@@ -22,5 +24,7 @@ var classMrSpawner_1_1INetworkProtocol =
     [ "selectModel", "classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea", null ],
     [ "send", "classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511", null ],
     [ "sessionStateSaved", "classMrSpawner_1_1INetworkProtocol.html#aec53fa50ad4fc2273025d1253e574623", null ],
+    [ "tokensGenerated", "classMrSpawner_1_1INetworkProtocol.html#a82487f83c915d03c963ecfc0c6e9f902", null ],
+    [ "tokensPrefilled", "classMrSpawner_1_1INetworkProtocol.html#aed2d2577fefc2aa9151d6c882866c1cd", null ],
     [ "type", "classMrSpawner_1_1INetworkProtocol.html#a031af27ae8227d75e0eea5b641b2c44e", null ]
 ];

@@ -1627,7 +1627,13 @@ server).</p>
   it (<code>The context window of the llama.cpp service is T tokens.</code> at the
   connection),</li>
 <li>the final answer is logged with one log line per answer line (<code>The answer of
-  the agent: ...</code>, the continuation lines of a multi-line answer indented).</li>
+  the agent: ...</code>, the continuation lines of a multi-line answer indented),</li>
+<li>the status of the work of the run is displayed at the end of every run as a
+  block separated with text borders (<code>The status of the work of the agent
+  run:</code>): the tokens the current context window uses, the total context tokens
+  available, the total tokens generated and the total tokens prefilled - the
+  four work status values of the model protocol of the agent (issue #72), a
+  value the protocol does not report displayed as <code>unknown</code>,</li>
 </ul>
 <h2 id="12-the-smoke-test-of-the-agent">12. The smoke test of the agent<a class="headerlink" href="#12-the-smoke-test-of-the-agent" title="Permanent link">&para;</a></h2>
 <p><code>scripts/smoke-test.sh</code> runs the whole chain of the agent with an actual model

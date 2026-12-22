@@ -19,6 +19,7 @@ var classMrSpawner_1_1LlamaService =
     [ "config", "classMrSpawner_1_1LlamaService.html#a67cd7028ee1f257b83c8f8c13f7d0027", null ],
     [ "contextInfo", "classMrSpawner_1_1LlamaService.html#a58323fdd92eb7e9591dd5c78852f1235", null ],
     [ "contextSize", "classMrSpawner_1_1LlamaService.html#ac41ccbefc19734dfc3bb285780bc6299", null ],
+    [ "contextTokensUsed", "classMrSpawner_1_1LlamaService.html#a58f61e67b2ffacf301ea0c06337a8d6c", null ],
     [ "effectiveBinary", "classMrSpawner_1_1LlamaService.html#acc02239c81280b0fabbd056caef91729", null ],
     [ "effectiveReasoningEffort", "classMrSpawner_1_1LlamaService.html#ab1ec2252808f22d6fe3c29654879ce21", null ],
     [ "effectiveUrl", "classMrSpawner_1_1LlamaService.html#aace925d72b5701cc7c644e5747929c2e", null ],
@@ -46,5 +47,7 @@ var classMrSpawner_1_1LlamaService =
     [ "slotStateSaved", "classMrSpawner_1_1LlamaService.html#a33d58dcd3dce003c07f39037e439ac07", null ],
     [ "slotStateSaveFailed", "classMrSpawner_1_1LlamaService.html#a501f631c2fe5c5a439988179729af351", null ],
     [ "startServer", "classMrSpawner_1_1LlamaService.html#aa1a2386f7b677a75f50b64c081ec23fa", null ],
-    [ "stopServer", "classMrSpawner_1_1LlamaService.html#a8a531419dee48279aebe1dcae467b443", null ]
+    [ "stopServer", "classMrSpawner_1_1LlamaService.html#a8a531419dee48279aebe1dcae467b443", null ],
+    [ "tokensGenerated", "classMrSpawner_1_1LlamaService.html#afaf75313ae8867d0224ea9447ae91258", null ],
+    [ "tokensPrefilled", "classMrSpawner_1_1LlamaService.html#a453db83c7f0394ae440d656627733f38", null ]
 ];
