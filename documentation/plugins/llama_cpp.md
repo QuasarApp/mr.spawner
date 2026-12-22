@@ -385,12 +385,17 @@ status methods of the `INetworkProtocol` interface (issue #72):
 The token counts of the model queries are read from the `usage` object of the
 OpenAI compatible chat answers of the service (`prompt_tokens` and
 `completion_tokens`), with the `timings` object of the llama.cpp server answers
-(`prompt_n` and `predicted_n`) as the fallback; a service that reports no token
-counts leaves the work status untouched (no invented numbers). The work status
-belongs to the running server session: the counters are cleared when the server
-starts again. The `mrspawner` executable displays the four values separated with
-the text borders of a display box at the end of every run (the status of the
-work of the agent run).
+(`prompt_n` and `predicted_n`) as the fallback for the answers that carry no
+`usage` field at all. A report is used only when it is COMPLETE - both fields
+of the selected report must be present - so a missing count is never read as
+an invented zero: a partial report (an object with one of its two required
+counts) and a service that reports no token counts leave the work status
+untouched (no invented numbers). The work status belongs to the running server
+session: the counters are cleared when the server starts again. The `mrspawner`
+executable displays the four values separated with the text borders of a
+display box at the end of every run (the status of the work of the agent run);
+a value the protocol does not report (the `0` unknown of the interface) is
+displayed as `unknown` instead of a wrong number.
 
 ## The verification of this documentation
 
@@ -422,8 +427,10 @@ one request, the session state restore and save of the context sessions (the
 restore and the `--slot-save-path` argument of the managed server), the work
 status of the agent run (the `/props` probe of the connection and the
 `contextSize` configuration field, the token counters of the chat answers with
-their `timings` fallback, the counters cleared by a repeated connection and the
-unknown values of a service that reports none), the install
+their `timings` fallback, the counters cleared by a repeated connection, the
+unknown values of a service that reports none and the refusal of the PARTIAL
+reports - an object that carries one of its two required counts only), the
+install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema

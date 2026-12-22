@@ -518,10 +518,16 @@ void logWorkStatus(const QSharedPointer<MrSpawner::INetworkProtocol> &protocol) 
     const qint64 prefilled = protocol->tokensPrefilled();
 
     // The context window line: the used tokens over the available tokens
-    // with the used percentage when the protocol reports the context
-    // window size, the used tokens alone when it does not.
+    // with the used percentage when the protocol reports both values, the
+    // used tokens alone when it reports the used tokens only. 0 is the
+    // unknown sentinel of the work status methods of INetworkProtocol (the
+    // interface does not distinguish a genuinely reported zero from a value
+    // the protocol does not report), so an unreported value is displayed as
+    // unknown instead of a wrong number.
     QString contextValue;
-    if (available > 0) {
+    if (used == 0) {
+        contextValue = QStringLiteral("unknown (the protocol does not report the used context tokens)");
+    } else if (available > 0) {
         const double percent = static_cast<double>(used) * 100.0
                 / static_cast<double>(available);
         contextValue = QStringLiteral("%1 / %2 tokens (%3%)")
@@ -534,14 +540,22 @@ void logWorkStatus(const QSharedPointer<MrSpawner::INetworkProtocol> &protocol) 
             ? QStringLiteral("%1 tokens").arg(available)
             : QStringLiteral("unknown (the service does not report the context window size)");
 
+    // The cumulative token counters: an unreported counter (0, the unknown
+    // sentinel of the interface) is displayed as unknown instead of a wrong
+    // number, so the display never appends "tokens" to an invented zero.
+    const QString generatedValue = generated > 0
+            ? QStringLiteral("%1 tokens").arg(generated)
+            : QStringLiteral("unknown (the protocol does not report the generated tokens)");
+    const QString prefilledValue = prefilled > 0
+            ? QStringLiteral("%1 tokens").arg(prefilled)
+            : QStringLiteral("unknown (the protocol does not report the prefilled tokens)");
+
     const QStringList lines = {
         QStringLiteral("The status of the work of the agent run:"),
         statusLine(QStringLiteral("Context window tokens used"), contextValue),
         statusLine(QStringLiteral("Total context tokens available"), availableValue),
-        statusLine(QStringLiteral("Total tokens generated"),
-                   QStringLiteral("%1 tokens").arg(generated)),
-        statusLine(QStringLiteral("Total tokens prefilled"),
-                   QStringLiteral("%1 tokens").arg(prefilled)),
+        statusLine(QStringLiteral("Total tokens generated"), generatedValue),
+        statusLine(QStringLiteral("Total tokens prefilled"), prefilledValue),
     };
 
     // The text borders of the display: the content width of the box

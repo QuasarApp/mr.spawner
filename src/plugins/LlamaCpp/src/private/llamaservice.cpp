@@ -1942,6 +1942,16 @@ void LlamaService::trackTokenUsage(const QJsonObject &response) {
     // object of the llama.cpp server answers ("prompt_n" and
     // "predicted_n") as the fallback for the services that report the
     // token counts in their timings only.
+    //
+    // A report is used only when it is COMPLETE (the review of EndrII on
+    // PR #76): both fields of the selected report must be present, so a
+    // missing field is never read as an invented zero - a missing count is
+    // an unknown value, not zero. The "timings" fallback applies only when
+    // the answer carries no required "usage" field at all; a PARTIAL
+    // "usage" object (one of its two required fields) is not a usable
+    // report and leaves the work status untouched, instead of adding an
+    // invented zero prompt count to the prefilled total or replacing the
+    // used context window with an invented prompt count.
     qint64 promptTokens = 0;
     qint64 completionTokens = 0;
     bool reported = false;
@@ -1949,26 +1959,40 @@ void LlamaService::trackTokenUsage(const QJsonObject &response) {
     const QJsonValue usageValue = response.value(QStringLiteral("usage"));
     if (usageValue.isObject()) {
         const QJsonObject usage = usageValue.toObject();
-        promptTokens = static_cast<qint64>(usage.value(QStringLiteral("prompt_tokens")).toDouble());
-        completionTokens = static_cast<qint64>(usage.value(QStringLiteral("completion_tokens")).toDouble());
-        reported = usage.contains(QStringLiteral("prompt_tokens"))
-                || usage.contains(QStringLiteral("completion_tokens"));
+        const bool hasPromptTokens = usage.contains(QStringLiteral("prompt_tokens"));
+        const bool hasCompletionTokens = usage.contains(QStringLiteral("completion_tokens"));
+
+        if (hasPromptTokens && hasCompletionTokens) {
+            // The complete "usage" report: both token counts of the query.
+            promptTokens = static_cast<qint64>(usage.value(QStringLiteral("prompt_tokens")).toDouble());
+            completionTokens = static_cast<qint64>(usage.value(QStringLiteral("completion_tokens")).toDouble());
+            reported = true;
+        } else if (hasPromptTokens || hasCompletionTokens) {
+            // The partial "usage" report: the answer DID report usage but
+            // misses one of its two required counts - the work status stays
+            // untouched (the "timings" fallback does not apply: it covers
+            // the answers without any "usage" field only).
+            return;
+        }
     }
 
     if (!reported) {
         const QJsonValue timingsValue = response.value(QStringLiteral("timings"));
         if (timingsValue.isObject()) {
             const QJsonObject timings = timingsValue.toObject();
-            promptTokens = static_cast<qint64>(timings.value(QStringLiteral("prompt_n")).toDouble());
-            completionTokens = static_cast<qint64>(timings.value(QStringLiteral("predicted_n")).toDouble());
-            reported = timings.contains(QStringLiteral("prompt_n"))
-                    || timings.contains(QStringLiteral("predicted_n"));
+            if (timings.contains(QStringLiteral("prompt_n"))
+                    && timings.contains(QStringLiteral("predicted_n"))) {
+                // The complete "timings" fallback report: both token counts.
+                promptTokens = static_cast<qint64>(timings.value(QStringLiteral("prompt_n")).toDouble());
+                completionTokens = static_cast<qint64>(timings.value(QStringLiteral("predicted_n")).toDouble());
+                reported = true;
+            }
         }
     }
 
     if (!reported) {
-        // A service that reports no token counts leaves the work status
-        // untouched: an invented number is never reported.
+        // A service that reports no COMPLETE token counts leaves the work
+        // status untouched: an invented number is never reported.
         return;
     }
 

@@ -210,8 +210,11 @@ public:
      *
      * The "usage" object of the OpenAI compatible chat answer (the
      * "prompt_tokens" and the "completion_tokens" of the work status of
-     * issue #72). A negative value keeps the chat answers without the
-     * "usage" field (the shape of the fake without the token counts).
+     * issue #72). A negative value leaves THAT field out of the answer:
+     * both negative keeps the chat answers without the "usage" field, a
+     * single negative carries the PARTIAL "usage" report of one field only
+     * (the review of EndrII on PR #76: a missing count is an unknown value,
+     * not a zero, and a partial report is never used by the work status).
      */
     void setChatUsage(qint64 promptTokens, qint64 completionTokens) {
         m_chatUsagePrompt = promptTokens;
@@ -224,8 +227,9 @@ public:
      * The "timings" object of the llama.cpp server answers (the
      * "prompt_n" and the "predicted_n" token counts), the fallback shape
      * of the work status of issue #72 for the services that report the
-     * token counts in their timings only. A negative value keeps the chat
-     * answers without the "timings" field.
+     * token counts in their timings only. A negative value leaves THAT
+     * field out of the object (both negative: no "timings" field, a single
+     * negative: the PARTIAL timings report of one field only).
      */
     void setChatTimings(qint64 promptN, qint64 predictedN) {
         m_chatTimingsPromptN = promptN;
@@ -399,26 +403,53 @@ private:
                     // "usage" object of the chat answer and its "timings"
                     // fallback - the root level fields of the answer, siblings
                     // of the "choices" array) are carried by the default answer
-                    // only when the test configures them: the closing "}" of the
-                    // answer object is re-added after them, so the answer object
-                    // stays open while they are appended.
+                    // only when the test configures them: a count with a
+                    // negative value is left out of its object, so the fake can
+                    // carry PARTIAL reports too (an object with one of its two
+                    // required counts - the review of EndrII on PR #76: a
+                    // missing count is an unknown value, not a zero). The
+                    // closing "}" of the answer object is re-added after the
+                    // fields, so the answer object stays open while they are
+                    // appended.
+                    const bool hasUsagePrompt = m_chatUsagePrompt >= 0;
+                    const bool hasUsageCompletion = m_chatUsageCompletion >= 0;
+                    const bool hasTimingsPromptN = m_chatTimingsPromptN >= 0;
+                    const bool hasTimingsPredictedN = m_chatTimingsPredictedN >= 0;
                     if (m_chatAnswer.isEmpty()
-                            && ((m_chatUsagePrompt >= 0 && m_chatUsageCompletion >= 0)
-                                || (m_chatTimingsPromptN >= 0 && m_chatTimingsPredictedN >= 0))) {
+                            && (hasUsagePrompt || hasUsageCompletion
+                                || hasTimingsPromptN || hasTimingsPredictedN)) {
                         body.chop(1); // the closing "}" of the answer object
 
-                        if (m_chatUsagePrompt >= 0 && m_chatUsageCompletion >= 0) {
-                            body += ",\"usage\":{\"prompt_tokens\":"
-                                    + QByteArray::number(m_chatUsagePrompt)
-                                    + ",\"completion_tokens\":"
-                                    + QByteArray::number(m_chatUsageCompletion) + "}";
+                        if (hasUsagePrompt || hasUsageCompletion) {
+                            body += ",\"usage\":{";
+                            if (hasUsagePrompt) {
+                                body += "\"prompt_tokens\":"
+                                        + QByteArray::number(m_chatUsagePrompt);
+                            }
+                            if (hasUsageCompletion) {
+                                if (hasUsagePrompt) {
+                                    body += ",";
+                                }
+                                body += "\"completion_tokens\":"
+                                        + QByteArray::number(m_chatUsageCompletion);
+                            }
+                            body += "}";
                         }
 
-                        if (m_chatTimingsPromptN >= 0 && m_chatTimingsPredictedN >= 0) {
-                            body += ",\"timings\":{\"prompt_n\":"
-                                    + QByteArray::number(m_chatTimingsPromptN)
-                                    + ",\"predicted_n\":"
-                                    + QByteArray::number(m_chatTimingsPredictedN) + "}";
+                        if (hasTimingsPromptN || hasTimingsPredictedN) {
+                            body += ",\"timings\":{";
+                            if (hasTimingsPromptN) {
+                                body += "\"prompt_n\":"
+                                        + QByteArray::number(m_chatTimingsPromptN);
+                            }
+                            if (hasTimingsPredictedN) {
+                                if (hasTimingsPromptN) {
+                                    body += ",";
+                                }
+                                body += "\"predicted_n\":"
+                                        + QByteArray::number(m_chatTimingsPredictedN);
+                            }
+                            body += "}";
                         }
 
                         body += "}"; // the closing "}" of the answer object
@@ -706,6 +737,7 @@ void LlamaCppTest::test() {
     workStatusTracksTheContextAndTheTokens();
     workStatusWithoutTheServiceReport();
     workStatusReadsTheTimingsFallback();
+    workStatusIgnoresThePartialReports();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -2232,6 +2264,95 @@ void LlamaCppTest::workStatusReadsTheTimingsFallback() {
     QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(92));
     QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(12));
     QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(80));
+
+    QVERIFY2(protocol->disconnect().isSuccessful(),
+             qPrintable(QStringLiteral("The disconnect of the work status test failed")));
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::workStatusIgnoresThePartialReports() {
+    // The token reports of the work status must be COMPLETE (the review of
+    // EndrII on PR #76): both fields of the selected report must be present,
+    // so a report with one of its two required counts never reads the missing
+    // field as an invented zero (it would corrupt the context window and the
+    // session totals). The "timings" fallback applies only when the answer
+    // carries no required "usage" field at all; a partial "usage" report
+    // leaves the work status untouched.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    fakeService->setContextSize(2048);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QCOMPARE(protocol->contextTokensAvailable(), static_cast<qint64>(2048));
+
+    // The completion-only "usage" report (no "prompt_tokens" field) is not a
+    // complete report: the query does not add an invented promptTokens = 0
+    // to the prefilled total and does not replace the used context window
+    // with an invented prompt count.
+    fakeService->setChatUsage(-1, 7);
+    const MrSpawner::ToolResult completionOnly = runQuery(QStringLiteral("ping"));
+    QVERIFY2(completionOnly.isSuccessful(), qPrintable(completionOnly.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
+    // The prompt-only "usage" report (no "completion_tokens" field) is
+    // refused the same way.
+    fakeService->setChatUsage(9, -1);
+    const MrSpawner::ToolResult promptOnly = runQuery(QStringLiteral("ping"));
+    QVERIFY2(promptOnly.isSuccessful(), qPrintable(promptOnly.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
+    // A partial "usage" report does not open the "timings" fallback: the
+    // fallback covers the answers without ANY "usage" field only, so a
+    // complete "timings" object next to a partial "usage" object leaves the
+    // work status untouched too.
+    fakeService->setChatUsage(-1, 7);
+    fakeService->setChatTimings(50, 7);
+    const MrSpawner::ToolResult partialUsageWithTimings = runQuery(QStringLiteral("ping"));
+    QVERIFY2(partialUsageWithTimings.isSuccessful(),
+             qPrintable(partialUsageWithTimings.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
+    // The partial "timings" report (no "predicted_n" field) is not a
+    // complete report either: the work status stays untouched.
+    fakeService->setChatUsage(-1, -1);
+    fakeService->setChatTimings(50, -1);
+    const MrSpawner::ToolResult partialTimings = runQuery(QStringLiteral("ping"));
+    QVERIFY2(partialTimings.isSuccessful(), qPrintable(partialTimings.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
+    // The complete "timings" report is still used when the answer carries no
+    // "usage" field at all: the work status keeps tracking the queries.
+    fakeService->setChatTimings(50, 7);
+    const MrSpawner::ToolResult completeTimings = runQuery(QStringLiteral("ping"));
+    QVERIFY2(completeTimings.isSuccessful(), qPrintable(completeTimings.error));
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(57));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(7));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(50));
 
     QVERIFY2(protocol->disconnect().isSuccessful(),
              qPrintable(QStringLiteral("The disconnect of the work status test failed")));

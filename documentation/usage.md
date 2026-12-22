@@ -476,7 +476,8 @@ server).
   block separated with text borders (`The status of the work of the agent
   run:`): the tokens the current context window uses, the total context tokens
   available, the total tokens generated and the total tokens prefilled - the
-  four work status values of the model protocol of the agent (issue #72).
+  four work status values of the model protocol of the agent (issue #72), a
+  value the protocol does not report displayed as `unknown`,
 
 ## 12. The smoke test of the agent
 
