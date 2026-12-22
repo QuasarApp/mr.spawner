@@ -16,6 +16,7 @@
 #include "Interfaces/IAgentProvider.h"
 #include "Interfaces/IPlugin.h"
 #include "Interfaces/INetworkProtocol.h"
+#include "Interfaces/ReasoningLevel.h"
 #include "Interfaces/ToolResult.h"
 
 #include "Params/params.h"
@@ -84,6 +85,16 @@ QList<QCommandLineOption> agentOptions() {
                                     "Bearer authentication token of its model queries (a "
                                     "service that protects its endpoint with an API key).",
                            "token"),
+        QCommandLineOption("reasoning", "The abstract reasoning level of the AI model: 'off' "
+                                        "(the reasoning of the model queries is disabled), 'low' "
+                                        "(the weakest reasoning level the model exposes), 'mid' "
+                                        "(the default: the level closest to the arithmetic mean of "
+                                        "the reasoning levels of the model) or 'max' (the "
+                                        "strongest reasoning level the model exposes). The level "
+                                        "is resolved against the reasoning levels the model "
+                                        "exposes and the resolved level is sent with the model "
+                                        "queries.",
+                           "level"),
         QCommandLineOption("yolo", "The yolo mode of the agent as ONE bool state "
                                    "(enabled/disabled): with the enabled state (the default of "
                                    "every run) the tools that require the approval of the user "
@@ -671,6 +682,26 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    // The abstract reasoning level of the model queries (issue #61) is
+    // validated here as well: an unknown level aborts the run before the
+    // plugins are loaded with the name of the option (the same pattern as
+    // the -port option above). The level is one of 'off', 'low', 'mid'
+    // (the default) or 'max' ('medium' is accepted as the alias of 'mid');
+    // the resolved value is injected into the configuration
+    // service below (the llamaCppReasoningLevel setting of the LlamaCpp
+    // plugin).
+    const QString reasoningLevel = Params::getArg(QStringLiteral("reasoning")).trimmed().toLower();
+    if (!reasoningLevel.isEmpty()) {
+        MrSpawner::ReasoningLevel level = MrSpawner::DefaultReasoningLevel;
+        if (!MrSpawner::reasoningLevelFromString(reasoningLevel, &level)) {
+            std::cerr << "The -reasoning option value '" << reasoningLevel.toStdString()
+                      << "' is not a reasoning level (off, low, mid or max). The agent "
+                         "was not started."
+                      << std::endl;
+            return 1;
+        }
+    }
+
     // The QALogger installs the Qt message handler that writes the
     // messages to the log file (when the -fileLog option is set) and
     // filters them by the -verbose level. It is initialized after the
@@ -787,6 +818,23 @@ int main(int argc, char *argv[]) {
             // memory of the run only).
             config->setStrValue(QStringLiteral("llamaCppToken"), serviceToken);
         }
+    }
+
+    // The reasoning level of the model queries (issue #61): the -reasoning
+    // option of the run is injected into the configuration service with the
+    // Manual save mode (the same pattern as the -host/-port/-token options:
+    // the option of a run never rewrites the configuration file of the
+    // user), so the LlamaCpp plugin resolves the abstract level against
+    // the reasoning levels the model exposes with the level of the run
+    // (the resolved model-specific level is reported with the log of the
+    // run next to the abstract selection of it).
+    if (!reasoningLevel.isEmpty()) {
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+        config->setStrValue(QStringLiteral("llamaCppReasoningLevel"), reasoningLevel);
+
+        qInfo().noquote() << QStringLiteral("The agent uses the %1 reasoning level for the model "
+                                            "queries (resolved against the reasoning levels the "
+                                            "model exposes).").arg(reasoningLevel);
     }
 
     // The tool system of the agent: the tool manager is the registry and

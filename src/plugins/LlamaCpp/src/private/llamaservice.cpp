@@ -23,9 +23,13 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QProcess>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
+
+#include <algorithm>
+#include <cmath>
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -117,6 +121,48 @@ QStringList llamaServerNames() {
 #else
     return {QStringLiteral("llama-server")};
 #endif
+}
+
+/**
+ * @brief reasoningEffortScale the ordered llama.cpp reasoning effort scale
+ *
+ * The scale of the reasoning effort levels of the llama.cpp server (the
+ * --reasoning-effort option and the chat_template_caps
+ * .reasoning_effort_levels field of the /props answer): the "off"/"none"
+ * levels disable the reasoning (they are the weakest levels of the
+ * scale), the effort levels follow from "minimal" to "max" and every
+ * level outside the scale is ordered after the known ones (the total
+ * order of the mapping of issue #61 is deterministic for every set of
+ * levels).
+ */
+const QStringList &reasoningEffortScale() {
+    static const QStringList scale = {
+        QStringLiteral("off"),
+        QStringLiteral("none"),
+        QStringLiteral("minimal"),
+        QStringLiteral("low"),
+        QStringLiteral("medium"),
+        QStringLiteral("high"),
+        QStringLiteral("xhigh"),
+        QStringLiteral("max"),
+    };
+
+    return scale;
+}
+
+/**
+ * @brief reasoningEffortRank the scale rank of a reasoning level name
+ * @param level the reasoning level name of the model
+ * @return the index of the level in the llama.cpp reasoning effort scale;
+ *         the size of the scale for a level outside it (the unknown
+ *         levels are ordered after the known ones, alphabetically among
+ *         themselves)
+ */
+int reasoningEffortRank(const QString &level) {
+    const QStringList &scale = reasoningEffortScale();
+    const int rank = scale.indexOf(level.trimmed().toLower());
+
+    return rank >= 0 ? rank : scale.size();
 }
 
 /**
@@ -695,6 +741,47 @@ bool LlamaService::loadConfig(QString *error) {
     }
 
     m_config.maxTokens = maxTokens;
+
+    // The abstract reasoning level of the model queries (issue #61):
+    // "off" (the reasoning is disabled), "low" (the weakest reasoning
+    // level the model exposes), "mid" (the default: the level closest
+    // to the arithmetic mean of the reasoning levels of the model) or
+    // "max" (the strongest reasoning level the model exposes). The
+    // level is resolved against the reasoning levels the model exposes at
+    // the query time (see resolveReasoningEffort()).
+    const QString reasoningText = settings->getStrValue(QStringLiteral("llamaCppReasoningLevel"))
+                                      .trimmed()
+                                      .toLower();
+    ReasoningLevel reasoningLevel = DefaultReasoningLevel;
+    if (!reasoningText.isEmpty() && !reasoningLevelFromString(reasoningText, &reasoningLevel)) {
+        if (error != nullptr) {
+            *error = QStringLiteral("Unknown llamaCppReasoningLevel value '%1' "
+                                    "(expected 'off', 'low', 'mid' or 'max')")
+                             .arg(reasoningText);
+        }
+
+        return false;
+    }
+
+    m_config.reasoningLevel = reasoningLevel;
+
+    // The explicit reasoning levels of the model (a comma-separated list):
+    // the fallback of the detection of the service (a service that exposes
+    // no reasoning capabilities - an older llama.cpp server or a non
+    // llama.cpp OpenAI compatible service - answers the queries with these
+    // levels; the levels detected from the service win when the service
+    // provides them).
+    const QStringList levelParts = settings->getStrValue(QStringLiteral("llamaCppReasoningLevels"))
+                                           .split(QLatin1Char(','));
+    QStringList reasoningLevels;
+    for (const QString &part : levelParts) {
+        const QString level = part.trimmed();
+        if (!level.isEmpty()) {
+            reasoningLevels.append(level);
+        }
+    }
+
+    m_config.reasoningLevels = reasoningLevels;
 
     switch (m_config.mode) {
     case Mode::Manual:
@@ -1461,11 +1548,14 @@ QProcessEnvironment LlamaService::serverEnvironment() const {
 void LlamaService::startServer() {
     beginOperation(PendingOperation::Start);
 
-    // The context window belongs to the running server: the size the
-    // previous server reported (if any) is dropped here and the /props
-    // probe of the connection (issue #59, the context window tracking)
-    // reads the size of the server that runs now.
+    // The reports of the previous server belong to that server: the
+    // context window size (issue #59, the context window tracking) and the
+    // reasoning capabilities detected from it (issue #61) are dropped here,
+    // so the /props probe of the connection (fetchProps()) reads the
+    // properties of the server that is starting now.
     m_contextSize = 0;
+    m_detectedReasoningLevels.clear();
+    m_reasoningDetectionDone = false;
 
     // The config mode with the "url" field and the manual mode connect
     // to an existing service: only the health check is required.
@@ -1789,6 +1879,120 @@ QString LlamaService::serviceModel() const {
     return m_serviceModel;
 }
 
+QStringList LlamaService::availableReasoningLevels() const {
+    // The reasoning levels detected from the service win; the explicit
+    // llamaCppReasoningLevels setting is the fallback for a service that
+    // exposes no reasoning capabilities (an older llama.cpp server or a
+    // non llama.cpp OpenAI compatible service).
+    if (!m_detectedReasoningLevels.isEmpty()) {
+        return m_detectedReasoningLevels;
+    }
+
+    return m_config.reasoningLevels;
+}
+
+QString LlamaService::effectiveReasoningEffort() const {
+    return resolveReasoningEffort(m_config.reasoningLevel, availableReasoningLevels());
+}
+
+QStringList LlamaService::orderedReasoningLevels(const QStringList &levels) {
+    // The levels are deduplicated case-insensitively (the first spelling
+    // is kept) and ordered onto the deterministic scale of the mapping:
+    // the llama.cpp reasoning effort scale, the unknown levels after the
+    // known ones (alphabetically among themselves).
+    QStringList ordered;
+    QSet<QString> seen;
+    for (const QString &level : levels) {
+        const QString trimmed = level.trimmed();
+        if (trimmed.isEmpty()) {
+            continue;
+        }
+
+        const QString key = trimmed.toLower();
+        if (seen.contains(key)) {
+            continue;
+        }
+
+        seen.insert(key);
+        ordered.append(trimmed);
+    }
+
+    std::stable_sort(ordered.begin(), ordered.end(),
+                     [](const QString &first, const QString &second) {
+                         const int rankFirst = reasoningEffortRank(first);
+                         const int rankSecond = reasoningEffortRank(second);
+                         if (rankFirst != rankSecond) {
+                             return rankFirst < rankSecond;
+                         }
+
+                         return first.toLower() < second.toLower();
+                     });
+
+    return ordered;
+}
+
+QString LlamaService::resolveReasoningEffort(ReasoningLevel level,
+                                             const QStringList &availableLevels) {
+    const QStringList ordered = orderedReasoningLevels(availableLevels);
+    if (ordered.isEmpty()) {
+        // The model exposes no reasoning levels: no effort level is sent
+        // with the query (the query runs with the default of the model and
+        // the fallback of the setting is reported by the caller).
+        return QString();
+    }
+
+    switch (level) {
+    case ReasoningLevel::Off:
+        // The reasoning of the query is disabled: no effort level is
+        // resolved, the caller disables the reasoning with the thinking
+        // switch of the chat template (the chat_template_kwargs field of
+        // the request).
+        return QString();
+
+    case ReasoningLevel::Low:
+        // The weakest (lowest/first) reasoning level the model exposes.
+        return ordered.first();
+
+    case ReasoningLevel::Max:
+        // The strongest (highest/last) reasoning level the model exposes.
+        return ordered.last();
+
+    case ReasoningLevel::Mid: {
+        // The level closest to the arithmetic mean of the 1-based indices
+        // of the ordered levels. A tie is broken deterministically to the
+        // weaker (lower) level: the first level of the pair that carries
+        // the smallest distance to the mean is kept.
+        const int count = ordered.size();
+        const double mean = (count + 1) / 2.0;
+
+        int bestIndex = 1;
+        double bestDistance = std::fabs(1.0 - mean);
+        for (int index = 2; index <= count; ++index) {
+            const double distance = std::fabs(index - mean);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestIndex = index;
+            }
+        }
+
+        return ordered.at(bestIndex - 1);
+    }
+    }
+
+    return QString();
+}
+
+bool LlamaService::hasOffReasoningLevel(const QStringList &levels) {
+    for (const QString &level : levels) {
+        const QString normalized = level.trimmed().toLower();
+        if (normalized == QLatin1String("off") || normalized == QLatin1String("none")) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void LlamaService::sendCompletionRequest() {
     // The stream state of the previous query is dropped: the chat request
     // of this query is a streamed one (issue #59) and its server sent
@@ -1845,6 +2049,53 @@ void LlamaService::sendCompletionRequest() {
         // fills, which a CPU server may do for longer than any fixed total
         // time of a request.
         body.insert(QStringLiteral("max_tokens"), m_config.maxTokens);
+    }
+
+    // The reasoning level of the model query (issue #61): the abstract
+    // level of the configuration ("off", "low", "mid" - the default -
+    // or "max") is resolved against the reasoning levels the model
+    // exposes (the levels detected from the service or the explicit
+    // llamaCppReasoningLevels setting) and the resolved level is sent with
+    // the query in the "reasoning_effort" field of the OpenAI compatible
+    // chat request:
+    //  - "max" -> the highest/last level of the model,
+    //  - "low" -> the lowest/first level of the model,
+    //  - "mid" -> the level closest to the arithmetic mean of the
+    //             levels of the model (the deterministic tie-breaking),
+    //  - "off" -> the reasoning of the query is disabled with the
+    //             thinking switch of the chat template (the
+    //             chat_template_kwargs field of the request).
+    // A model that exposes no reasoning levels does not get a reasoning
+    // field: the query runs with the default of the model and the fallback
+    // of the setting is reported with the warning below.
+    const QStringList availableLevels = availableReasoningLevels();
+    if (m_config.reasoningLevel == ReasoningLevel::Off) {
+        QJsonObject templateKwargs;
+        templateKwargs.insert(QStringLiteral("enable_thinking"), false);
+        body.insert(QStringLiteral("chat_template_kwargs"), templateKwargs);
+
+        if (availableLevels.isEmpty()) {
+            qWarning().noquote() << QStringLiteral("The model exposes no reasoning levels: the 'off' "
+                                                    "reasoning level disables the reasoning with the "
+                                                    "thinking switch of the chat template and the "
+                                                    "model may not support that switch");
+        } else if (!hasOffReasoningLevel(availableLevels)) {
+            qWarning().noquote() << QStringLiteral("The model does not expose an 'off' reasoning "
+                                                    "level: the 'off' reasoning level disables the "
+                                                    "reasoning with the thinking switch of the chat "
+                                                    "template and the model may not support that "
+                                                    "switch");
+        }
+    } else {
+        const QString effort = resolveReasoningEffort(m_config.reasoningLevel, availableLevels);
+        if (effort.isEmpty()) {
+            qWarning().noquote() << QStringLiteral("The model exposes no reasoning levels: the '%1' "
+                                                    "reasoning level has no effect on the model "
+                                                    "query (the query runs with the default of the "
+                                                    "model)").arg(reasoningLevelToString(m_config.reasoningLevel));
+        } else {
+            body.insert(QStringLiteral("reasoning_effort"), effort);
+        }
     }
 
     // The completion runs as an asynchronous QNetworkReply of the
@@ -1962,21 +2213,25 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
                                          "field is missing)"));
 }
 
-void LlamaService::fetchContextInfo() {
-    beginOperation(PendingOperation::ContextInfo);
+void LlamaService::fetchProps() {
+    beginOperation(PendingOperation::Props);
 
-    // The context window size is a best effort report of the connection
-    // (issue #59): the probe uses the short health request timeout (a
+    // The properties of the service are a best effort report of the
+    // connection (issues #59 and #61): ONE request reads the context
+    // window size AND the reasoning capabilities of the active
+    // model/template. The probe uses the short health request timeout (a
     // service that does not provide the /props endpoint must not delay the
-    // connection) and its failure is reported as an unknown context window
-    // size (contextInfo(0)), never as a connection failure.
+    // connection) and its failure is reported as an unknown report
+    // (propsProbeFailed()), never as a connection failure.
     if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/props"),
                      QJsonObject(), m_config.token,
                      healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
-        endOperation();
-        qWarning().noquote() << QStringLiteral("The context window probe to %1/props could not be "
+        const QString failure = QStringLiteral("The properties probe to %1/props could not be "
                                                "started").arg(effectiveUrl());
-        emit contextInfo(0);
+
+        endOperation();
+        qWarning().noquote() << failure;
+        emit propsProbeFailed(failure);
     }
 }
 
@@ -1985,14 +2240,38 @@ qint64 LlamaService::contextSize() const {
 }
 
 void LlamaService::handlePropsResponse(int httpStatus, const QByteArray &body) {
-    endOperation();
+    // The detection state belongs to the running server (issue #61): the
+    // reasoning levels detected from a previous server belong to that
+    // server and are replaced with the levels of this answer.
+    m_reasoningDetectionDone = true;
+    m_detectedReasoningLevels.clear();
 
     qint64 size = 0;
     if (httpStatus == 200) {
         QJsonParseError parseError{};
         const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
         if (parseError.error == QJsonParseError::NoError && document.isObject()) {
-            size = contextSizeFromProps(document.object());
+            const QJsonObject root = document.object();
+
+            // The context window size of the service (issue #59, the
+            // context window tracking).
+            size = contextSizeFromProps(root);
+
+            // The reasoning capabilities of the active model/template
+            // (issue #61): the chat template capabilities object of the
+            // answer lists the reasoning effort levels the chat template of
+            // the model supports. A service that answers without it (or
+            // with an invalid answer) exposes no reasoning levels: the
+            // fallback of the plugin answers the queries with the explicit
+            // llamaCppReasoningLevels setting.
+            const QJsonObject caps = root.value(QStringLiteral("chat_template_caps")).toObject();
+            const QJsonArray levels = caps.value(QStringLiteral("reasoning_effort_levels")).toArray();
+            for (const QJsonValue &levelValue : levels) {
+                const QString level = levelValue.toString().trimmed();
+                if (!level.isEmpty()) {
+                    m_detectedReasoningLevels.append(level);
+                }
+            }
         }
     }
 
@@ -2011,6 +2290,7 @@ void LlamaService::handlePropsResponse(int httpStatus, const QByteArray &body) {
                                      .arg(effectiveUrl());
     }
 
+    endOperation();
     emit contextInfo(m_contextSize);
 }
 
@@ -2535,7 +2815,14 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
         }
         break;
 
-    case PendingOperation::ContextInfo:
+    case PendingOperation::Props:
+        // The answer of the /props probe of the connection (issues #59 and
+        // #61): the answer carries the context window size of the service
+        // AND the reasoning capabilities of the active model/template (a
+        // service that does not provide the endpoint or that does not
+        // expose reasoning capabilities leaves the corresponding report of
+        // the run empty: the queries fall back to the explicit
+        // llamaCppReasoningLevels setting).
         handlePropsResponse(httpStatus, body);
         break;
 
@@ -2588,15 +2875,16 @@ void LlamaService::onNetworkFailed(const QString &error) {
         reportHealthProbe(false, error);
         break;
 
-    case PendingOperation::ContextInfo:
-        // The context window probe is a best effort report of the
-        // connection (issue #59): its failure is reported as an unknown
-        // context window size and the connection of the protocol is not
-        // failed by it.
+    case PendingOperation::Props:
+        // The /props probe is a best effort report of the connection
+        // (issues #59 and #61): its failure leaves the context window size
+        // and the reasoning capabilities of the model unknown and the
+        // connection of the protocol is not failed by it (the protocol
+        // logs the reason of the missing report).
         endOperation();
-        qWarning().noquote() << QStringLiteral("The context window probe of the llama.cpp service "
+        qWarning().noquote() << QStringLiteral("The properties probe of the llama.cpp service "
                                                "failed: %1").arg(error);
-        emit contextInfo(0);
+        emit propsProbeFailed(error);
         break;
 
     case PendingOperation::Completion:
@@ -2642,15 +2930,15 @@ void LlamaService::onNetworkAuthenticationRequired() {
         reportHealthProbe(false, failure);
         break;
 
-    case PendingOperation::ContextInfo:
-        // The context window probe is a best effort report of the
-        // connection (issue #59): a rejected probe is reported as an
-        // unknown context window size and the connection of the protocol
-        // is not failed by it.
+    case PendingOperation::Props:
+        // The properties of the service are protected by the API token of
+        // the service: a rejected probe leaves the context window size and
+        // the reasoning capabilities of the model unknown and the
+        // connection of the protocol is not failed by it.
         endOperation();
-        qWarning().noquote() << QStringLiteral("The context window probe of the llama.cpp service "
+        qWarning().noquote() << QStringLiteral("The properties probe of the llama.cpp service "
                                                "was rejected: %1").arg(failure);
-        emit contextInfo(0);
+        emit propsProbeFailed(failure);
         break;
 
     case PendingOperation::Completion:

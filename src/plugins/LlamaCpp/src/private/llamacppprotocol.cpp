@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QHash>
+#include <QJsonArray>
 #include <QTimer>
 
 #include <cmath>
@@ -64,6 +65,8 @@ const QHash<QString, QString> &settingKeyMap() {
         {QStringLiteral("port"), QStringLiteral("llamaCppPort")},
         {QStringLiteral("startTimeoutMs"), QStringLiteral("llamaCppStartTimeoutMs")},
         {QStringLiteral("maxTokens"), QStringLiteral("llamaCppMaxTokens")},
+        {QStringLiteral("reasoningLevel"), QStringLiteral("llamaCppReasoningLevel")},
+        {QStringLiteral("reasoningLevels"), QStringLiteral("llamaCppReasoningLevels")},
     };
 
     return map;
@@ -149,6 +152,8 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                          this, &LlamaCppProtocol::onContextInfo);
         QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::propsProbeFailed,
+                         this, &LlamaCppProtocol::onPropsProbeFailed);
     }
 }
 
@@ -205,6 +210,24 @@ QJsonObject LlamaCppProtocol::configuration() const {
     // the /props probe of the connection read from the service (0: the
     // service does not report one).
     json.insert(QStringLiteral("contextSize"), m_service->contextSize());
+
+    // The reasoning level of the model queries (issue #61): the abstract
+    // selection of it, the reasoning levels the model exposes (detected
+    // from the service or the explicit llamaCppReasoningLevels setting,
+    // ordered onto the scale of the mapping) and the resolved
+    // model-specific level of the abstract selection (empty when the model
+    // exposes no reasoning levels or the reasoning is disabled with the
+    // "off" level).
+    json.insert(QStringLiteral("reasoningLevel"),
+                reasoningLevelToString(config.reasoningLevel));
+    QJsonArray availableReasoningLevels;
+    for (const QString &level : LlamaService::orderedReasoningLevels(
+                 m_service->availableReasoningLevels())) {
+        availableReasoningLevels.append(level);
+    }
+
+    json.insert(QStringLiteral("availableReasoningLevels"), availableReasoningLevels);
+    json.insert(QStringLiteral("reasoningEffort"), m_service->effectiveReasoningEffort());
 
     if (!valid) {
         json.insert(QStringLiteral("configurationError"), configError);
@@ -312,23 +335,33 @@ ToolResult LlamaCppProtocol::connect() {
         return start;
     }
 
-    // The context window tracking of the connection (issue #59): the /props
-    // probe of the service reads the context window size of the service.
-    // The probe is a best effort operation of the connection - a service
-    // that does not report its context window size keeps the connection
-    // (the context window report of the model queries then carries the
-    // used tokens only) - so its failure is logged and not reported as a
-    // connection failure.
-    const ToolResult contextInfo = runServiceOperation(Operation::Props);
-    if (contextInfo.status == ToolStatus::Error) {
-        qWarning().noquote() << QStringLiteral("The context window of the llama.cpp service was "
-                                               "not read: %1").arg(contextInfo.error);
+    // The properties of the service are read with ONE best effort /props
+    // probe of the connection (issues #59 and #61): the answer carries the
+    // context window size of the service (the context window tracking of
+    // the model queries) AND the reasoning capabilities of the active
+    // model/template (the reasoning levels the abstract
+    // llamaCppReasoningLevel selection of the plugin is resolved against
+    // at the query time).
+    //
+    // The probe is NOT fatal: a service that does not provide the endpoint
+    // keeps the connection (the context window report of the model queries
+    // then carries the used tokens only and the queries fall back to the
+    // explicit llamaCppReasoningLevels setting), so the failure of it is
+    // logged and not reported as a connection failure. The resolved
+    // reasoning level is logged next to the abstract selection of it (the
+    // transparency of the mapping).
+    const ToolResult props = runServiceOperation(Operation::Props);
+    if (props.status == ToolStatus::Error) {
+        qWarning().noquote() << QStringLiteral("The properties of the llama.cpp service could not "
+                                                "be read: %1").arg(props.error);
     } else {
         const qint64 contextSize = m_service->contextSize();
         if (contextSize > 0) {
             qInfo().noquote() << QStringLiteral("The context window of the llama.cpp service is "
                                                 "%1 tokens.").arg(contextSize);
         }
+
+        logReasoningResolution();
     }
 
     m_connected = true;
@@ -422,7 +455,7 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         m_service->healthCheck();
         break;
     case Operation::Props:
-        m_service->fetchContextInfo();
+        m_service->fetchProps();
         break;
     case Operation::Stop:
         m_service->stopServer();
@@ -610,10 +643,11 @@ void LlamaCppProtocol::onContextInfo(qint64 contextSize) {
         return;
     }
 
-    // The /props probe of the connection settled (issue #59): the context
-    // window size of the service is kept by the service (its configuration
-    // report reads it) and the query reports carry it; the probe never
-    // fails the connection, so the operation settles with its value.
+    // The /props probe of the connection settled (issues #59 and #61): the
+    // context window size AND the reasoning capabilities of the model are
+    // kept by the service (its configuration report reads them) and the
+    // query reports carry the context window size; the probe never fails
+    // the connection, so the operation settles with its value.
     finishOperation(QString::number(contextSize), QString(), false, false);
 }
 
@@ -691,6 +725,48 @@ void LlamaCppProtocol::onOperationTimedOut() {
     finishOperation(QString(),
                     QStringLiteral("The llama.cpp service operation timed out"),
                     false, true);
+}
+
+void LlamaCppProtocol::onPropsProbeFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Props) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::logReasoningResolution() {
+    // The resolved reasoning level is reported next to the abstract
+    // selection of it (issue #61): the log of the run shows which
+    // model-specific level the abstract level maps to for the reasoning
+    // levels the model exposes.
+    const ReasoningLevel level = m_service->config().reasoningLevel;
+    const QString abstract = reasoningLevelToString(level);
+    const QStringList available = LlamaService::orderedReasoningLevels(
+                                      m_service->availableReasoningLevels());
+
+    if (level == ReasoningLevel::Off) {
+        qInfo().noquote() << QStringLiteral("The reasoning level 'off' is selected: the reasoning "
+                                            "of the model queries is disabled (the thinking switch "
+                                            "of the chat template). The model exposes %1")
+                                 .arg(available.isEmpty()
+                                              ? QStringLiteral("no reasoning levels")
+                                              : QStringLiteral("the reasoning levels: %1")
+                                                    .arg(available.join(QStringLiteral(", "))));
+        return;
+    }
+
+    const QString effort = m_service->effectiveReasoningEffort();
+    if (effort.isEmpty()) {
+        qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
+                                            "exposes no reasoning levels, the model queries run "
+                                            "with the default of the model.").arg(abstract);
+    } else {
+        qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
+                                            "queries use the '%2' reasoning level of the model "
+                                            "(the model exposes: %3)")
+                                 .arg(abstract, effort, available.join(QStringLiteral(", ")));
+    }
 }
 
 ToolResult LlamaCppProtocol::errorResult(const QString &message) {

@@ -46,6 +46,27 @@ QList<QCommandLineOption> testAgentOptions() {
     };
 }
 
+// The timing budget of the fixtures of this test and of the event loop waits
+// that collect their answers.
+//
+// The fixtures run on the loopback interface of the test process, but the CI
+// runners are shared machines: on a loaded windows-2025 runner the FIRST
+// request of the Streamable HTTP fixture (the one that pays the start up of
+// the network stack of Qt) took longer than a 5 second budget, the request
+// timer of the MCP connection cancelled it and the whole mcpServersTest
+// failed with "The MCP server 'http_fixture' did not answer the 'initialize'
+// request in 5000 ms" although the very same fixture answered every request
+// that followed it (the re-run of the same commit is green).
+//
+// The budget is generous enough for a loaded runner, and the event loop waits
+// of the test stay ABOVE it: the cancellation of the MCP connection settles an
+// operation that does not answer (the production behaviour under test) instead
+// of the patience of the test running out first and reporting a missing
+// signal.
+constexpr int kFixtureRequestTimeoutMs = 15000;
+constexpr int kFixtureWaitMs = 30000;
+constexpr int kFixtureAnswerWaitMs = 10000;
+
 /**
  * @brief jsonText serializes a JSON object into a compact string
  * @param object the JSON object
@@ -102,7 +123,7 @@ void McpServersTest::initTestCase() {
     httpHeaders.insert(QLatin1String("X-Fixture"), QStringLiteral("yes"));
     httpServer.insert(QLatin1String("headers"), httpHeaders);
     httpServer.insert(QLatin1String("roots"), QJsonArray{QStringLiteral("file:///fixture/root")});
-    httpServer.insert(QLatin1String("requestTimeoutMs"), 5000);
+    httpServer.insert(QLatin1String("requestTimeoutMs"), kFixtureRequestTimeoutMs);
 
     QJsonObject stdioServer;
     stdioServer.insert(QLatin1String("displayName"), QStringLiteral("Stdio fixture MCP"));
@@ -111,7 +132,7 @@ void McpServersTest::initTestCase() {
     stdioServer.insert(QLatin1String("transport"), QStringLiteral("stdio"));
     stdioServer.insert(QLatin1String("command"), m_fixtureExecutable);
     stdioServer.insert(QLatin1String("args"), QJsonArray{QStringLiteral("--mcp-stdio-fixture")});
-    stdioServer.insert(QLatin1String("requestTimeoutMs"), 5000);
+    stdioServer.insert(QLatin1String("requestTimeoutMs"), kFixtureRequestTimeoutMs);
 
     QJsonObject brokenServer;
     brokenServer.insert(QLatin1String("transport"), QStringLiteral("ftp"));
@@ -342,7 +363,7 @@ void McpServersTest::waitFixtureAnswer(const QString &requestId) {
     QElapsedTimer elapsed;
     elapsed.start();
 
-    while (elapsed.elapsed() < 3000) {
+    while (elapsed.elapsed() < kFixtureAnswerWaitMs) {
         QTest::qWait(10);
         if (!answerFor(m_httpFixture->received(), requestId).isEmpty()) {
             return;
@@ -374,7 +395,7 @@ MrSpawner::ToolResult McpServersTest::executeTool(const MrSpawner::ToolRequest &
     // test): the production code has no wait of its own.
     QElapsedTimer elapsed;
     elapsed.start();
-    while (spy.count() == 0 && elapsed.elapsed() < 15000) {
+    while (spy.count() == 0 && elapsed.elapsed() < kFixtureWaitMs) {
         QTest::qWait(10);
     }
 
@@ -420,7 +441,7 @@ MrSpawner::ToolResult McpServersTest::connectServer(const MrSpawner::ToolRequest
     // test): the production code has no wait of its own.
     QElapsedTimer elapsed;
     elapsed.start();
-    while (spy.count() == 0 && elapsed.elapsed() < 15000) {
+    while (spy.count() == 0 && elapsed.elapsed() < kFixtureWaitMs) {
         QTest::qWait(10);
     }
 
@@ -621,7 +642,7 @@ void McpServersTest::httpServerProtocol() {
     // of expecting the re-discovery inside the tool call.
     QElapsedTimer reDiscovery;
     reDiscovery.start();
-    while (server->tools().size() < 9 && reDiscovery.elapsed() < 15000) {
+    while (server->tools().size() < 9 && reDiscovery.elapsed() < kFixtureWaitMs) {
         QTest::qWait(10);
     }
 

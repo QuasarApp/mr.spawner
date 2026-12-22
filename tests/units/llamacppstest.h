@@ -65,6 +65,11 @@ private:
     void streamedReasoningContentFieldShape();
     void nonStreamAnswerCarriesTheMetrics();
     void contextWindowTrackingWithoutContextReport();
+    void reasoningLevelMapping();
+    void reasoningLevelsDetectedFromTheService();
+    void reasoningOffDisablesTheReasoning();
+    void reasoningWithoutLevelsFallsBack();
+    void singlePropsProbeReadsBothReports();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();
