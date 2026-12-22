@@ -1,21 +1,25 @@
 <map id="src/plugins/LlamaCpp/src/private/llamacppprotocol.cpp" name="src/plugins/LlamaCpp/src/private/llamacppprotocol.cpp">
-<area shape="rect" id="Node000001" title=" " alt="" coords="1593,5,1832,50"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="1665,5,1904,50"/>
 <area shape="rect" id="Node000002" href="$llamacppprotocol_8h.html" title=" " alt="" coords="1065,98,1261,126"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1590,47,1267,98,1266,92,1596,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1662,45,1277,98,1276,93,1667,44"/>
 <area shape="rect" id="Node000019" title=" " alt="" coords="1285,98,1428,126"/>
-<area shape="poly" id="edge30_Node000001_Node000019" title=" " alt="" coords="1621,50,1429,97,1428,91,1615,51"/>
+<area shape="poly" id="edge30_Node000001_Node000019" title=" " alt="" coords="1673,50,1440,97,1439,92,1668,51"/>
 <area shape="rect" id="Node000020" title=" " alt="" coords="1452,98,1586,126"/>
-<area shape="poly" id="edge31_Node000001_Node000020" title=" " alt="" coords="1664,50,1565,94,1563,89,1659,51"/>
-<area shape="rect" id="Node000021" title=" " alt="" coords="1611,98,1710,126"/>
-<area shape="poly" id="edge32_Node000001_Node000021" title=" " alt="" coords="1701,49,1678,87,1675,82,1697,52"/>
-<area shape="rect" id="Node000022" title=" " alt="" coords="1734,98,1798,126"/>
-<area shape="poly" id="edge33_Node000001_Node000022" title=" " alt="" coords="1728,48,1751,86,1746,84,1725,53"/>
-<area shape="rect" id="Node000023" title=" " alt="" coords="1822,98,1915,126"/>
-<area shape="poly" id="edge34_Node000001_Node000023" title=" " alt="" coords="1754,48,1833,91,1827,90,1753,53"/>
-<area shape="rect" id="Node000024" title=" " alt="" coords="1939,98,2008,126"/>
-<area shape="poly" id="edge35_Node000001_Node000024" title=" " alt="" coords="1782,48,1927,95,1921,95,1782,53"/>
-<area shape="rect" id="Node000025" title=" " alt="" coords="2032,98,2094,126"/>
-<area shape="poly" id="edge36_Node000001_Node000025" title=" " alt="" coords="1817,48,2019,97,2014,97,1817,53"/>
+<area shape="poly" id="edge31_Node000001_Node000020" title=" " alt="" coords="1717,50,1576,96,1575,90,1711,51"/>
+<area shape="rect" id="Node000021" title=" " alt="" coords="1610,98,1660,126"/>
+<area shape="poly" id="edge32_Node000001_Node000021" title=" " alt="" coords="1747,50,1673,93,1671,88,1742,51"/>
+<area shape="rect" id="Node000022" title=" " alt="" coords="1684,98,1783,126"/>
+<area shape="poly" id="edge33_Node000001_Node000022" title=" " alt="" coords="1773,49,1751,87,1748,82,1769,52"/>
+<area shape="rect" id="Node000023" title=" " alt="" coords="1808,98,1862,126"/>
+<area shape="poly" id="edge34_Node000001_Node000023" title=" " alt="" coords="1799,48,1821,86,1817,84,1797,53"/>
+<area shape="rect" id="Node000024" title=" " alt="" coords="1887,98,1951,126"/>
+<area shape="poly" id="edge35_Node000001_Node000024" title=" " alt="" coords="1821,48,1887,90,1882,89,1820,53"/>
+<area shape="rect" id="Node000025" title=" " alt="" coords="1975,98,2068,126"/>
+<area shape="poly" id="edge36_Node000001_Node000025" title=" " alt="" coords="1848,48,1972,93,1967,92,1847,53"/>
+<area shape="rect" id="Node000026" title=" " alt="" coords="2092,98,2162,126"/>
+<area shape="poly" id="edge37_Node000001_Node000026" title=" " alt="" coords="1881,48,2080,97,2075,97,1881,53"/>
+<area shape="rect" id="Node000027" title=" " alt="" coords="2185,98,2248,126"/>
+<area shape="poly" id="edge38_Node000001_Node000027" title=" " alt="" coords="1904,44,2029,66,2173,97,2167,97,2028,71,1904,49"/>
 <area shape="rect" id="Node000003" href="$INetworkProtocol_8h.html" title=" " alt="" coords="491,174,705,201"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="1062,127,715,174,714,168,1067,125"/>
 <area shape="rect" id="Node000006" title=" " alt="" coords="222,325,323,353"/>

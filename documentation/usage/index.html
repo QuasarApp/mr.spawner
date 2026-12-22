@@ -610,6 +610,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#13-use-case-continue-a-conversation-in-a-context-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Use case: continue a conversation in a context session
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1145,6 +1156,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#13-use-case-continue-a-conversation-in-a-context-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Use case: continue a conversation in a context session
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1170,8 +1192,8 @@
 command line of the <code>mrspawner</code> executable, the configuration file and the use
 cases of the agent - a task with the model server of the agent, a task with an
 <strong>already running llama.cpp service</strong>, a task with a model recommendation
-configuration, the skills, the MCP servers, the bounds of a run, the exit codes
-and the logging.</p>
+configuration, the skills, the MCP servers, the context sessions, the bounds of
+a run, the exit codes and the logging.</p>
 <p>The documentation of every plugin of the project (with every use case of the
 plugin) is in the <a href="../plugins/">plugins</a> directory; the example files of the agent
 are in the <a href="../../examples/">examples</a> directory. The fast install of the
@@ -1210,6 +1232,14 @@ target do).</p>
                          of the process (the PWD of the run)
   -skillsPath &lt;path&gt;     the directory with the additional agent skills
   -mcpServersPath &lt;path&gt; the MCP server configuration of the McpServers plugin
+  -session &lt;id&gt;          the context session the agent works in (any id, e.g.
+                         "my session"): the prior context of the session is
+                         restored before the task runs, the task continues the
+                         conversation and the new messages are stored in the
+                         session (the session is created lazily when it does
+                         not exist yet)
+  -sessionsPath &lt;path&gt;   the directory of the context session store (the
+                         -session option; the default is ~/.agents/sessions)
   -host &lt;address&gt;        the address of an already running model service (a
                          host or an http(s) URL): the agent connects to that
                          service (the manual mode of the LlamaCpp plugin,
@@ -1619,6 +1649,59 @@ quantization of the model file name).</p>
 taken from <code>nproc</code> or from the POSIX <code>getconf _NPROCESSORS_ONLN</code>, and the bound
 of the run from <code>timeout</code> or from the Homebrew <code>gtimeout</code> - a host without one
 of them builds and runs unbounded instead of failing on a missing tool.</p>
+<h2 id="13-use-case-continue-a-conversation-in-a-context-session">13. Use case: continue a conversation in a context session<a class="headerlink" href="#13-use-case-continue-a-conversation-in-a-context-session" title="Permanent link">&para;</a></h2>
+<p>The agent keeps the conversation contexts of its runs in the <strong>context
+sessions</strong> of the context storage (issue #71): every session stores its own
+ordered message history, and the <code>-session</code> option of the agent names the
+session the run works in:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. The first turn of the session: the session does not exist yet - it is</span>
+<span class="c1">#    created lazily, the task runs in its fresh context and the messages of</span>
+<span class="c1">#    the run (the task, the decisions, the tool observations and the answer)</span>
+<span class="c1">#    are stored in the session.</span>
+./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-model<span class="w"> </span>../qwen2.5-1.5b-instruct-q4_k_m.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-session<span class="w"> </span><span class="s2">"my session"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"My name is Qwen. Remember it."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-maxIterations<span class="w"> </span><span class="m">4</span>
+
+<span class="c1"># 2. The next turn: the session with the id exists - its full prior context</span>
+<span class="c1">#    is restored before the task runs, so the agent continues the</span>
+<span class="c1">#    conversation (the model answers the name of the previous turn).</span>
+./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-model<span class="w"> </span>../qwen2.5-1.5b-instruct-q4_k_m.gguf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-session<span class="w"> </span><span class="s2">"my session"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"What is my name?"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-maxIterations<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
+<p>The session id is any string (<code>-session "my session"</code> works): the context
+storage maps it to a safe storage key (a slug with a short hash of the id), so
+spaces and special characters never break the session files. The sessions are
+stored as JSON files in the session store directory - the <code>-sessionsPath</code>
+directory (the default is <code>~/.agents/sessions</code>) - and the updated context is
+persisted back to the store after every message of the run (the checkpoints of
+the run), so the next turn of the session reuses it:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">#    ~/.config/QuasarApp/MrSpawner.ini</span>
+<span class="k">[General]</span>
+<span class="na">session</span><span class="o">=</span><span class="s">my session</span>
+<span class="na">sessionsPath</span><span class="o">=</span><span class="s">/home/user/.agents/sessions</span>
+</code></pre></div>
+<p>For the llama.cpp backend the agent does not replay the message history from
+scratch on every turn of a session: the saved inference state (the KV cache
+state dump) of the session is attached to the query with the runtime state
+restore options of the llama.cpp server - the managed model server saves its
+slot state to the session store directory (<code>--slot-save-path</code>, the
+<code>llamaCppSessionPath</code> setting, injected by the agent automatically) and the
+protocol restores the state file of the session before the completion and saves
+it after it (<a href="../plugins/llama_cpp/">plugins/llama_cpp.md</a>, the session state
+restore use case). When the model, the quantization or the context parameters
+changed since the last run of the session, the saved state is invalidated: the
+agent warns in the log and replays the message history of the session instead.</p>
+<p>The sessions system is verified by the <code>contextStorageTest</code> slot of the test
+suite (the session id normalization, the lazy creation and the state
+persistence), by the <code>agentTest</code> slot (<code>agentRunsInContextSession()</code>,
+<code>agentRestoresThePriorContextOfTheSession()</code> and
+<code>agentSessionStateInvalidatedOnModelChange()</code>) and by the <code>llamaCppTest</code> slot
+(the <code>/slots</code> state restore and save of the plugin).</p>
 
 
 

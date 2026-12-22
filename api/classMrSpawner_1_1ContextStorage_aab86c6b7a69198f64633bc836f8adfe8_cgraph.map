@@ -1,5 +1,7 @@
 <map id="MrSpawner::ContextStorage::load" name="MrSpawner::ContextStorage::load">
-<area shape="rect" id="Node000001" title="load reads all sessions from the data directory" alt="" coords="5,5,209,50"/>
+<area shape="rect" id="Node000001" title="load reads all sessions from the data directory" alt="" coords="5,40,209,85"/>
 <area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4" title="session returns the session with the given id" alt="" coords="257,5,460,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,25,244,27,238,28,209,30"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,46,244,43,238,44,210,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ContextStorage.html#a012f1a4e294c507320f1f355e33e09f0" title="storageKey maps a session id to a safe storage key" alt="" coords="257,75,460,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="209,74,244,81,238,81,209,79"/>
 </map>

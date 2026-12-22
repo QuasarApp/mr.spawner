@@ -1,0 +1,5 @@
+<map id="MrSpawner::IAgent::setContextStorage" name="MrSpawner::IAgent::setContextStorage">
+<area shape="rect" id="Node000001" title="setContextStorage connects the context storage of the agent" alt="" coords="5,5,158,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IAgent.html#a9087c6a29b2dfa84787f76ab6be96370" title="contextStorage the connected context storage" alt="" coords="206,5,358,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="158,25,193,27,188,28,158,30"/>
+</map>

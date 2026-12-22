@@ -1,7 +1,9 @@
 <map id="MrSpawner::Agent::start" name="MrSpawner::Agent::start">
-<area shape="rect" id="Node000001" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,44,184,72"/>
+<area shape="rect" id="Node000001" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,74,184,102"/>
 <area shape="rect" id="Node000002" href="$structMrSpawner_1_1ContextMessage.html#a06a2a12006e0256220500652f55e9c3c" title=" " alt="" coords="232,5,443,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="184,44,219,42,213,44,185,50"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1Agent.html#af16c42f71c17c39df0dbf3a93b45e28b" title="task the task the agent is working on" alt="" coords="249,74,426,102"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="184,66,236,75,231,75,184,72"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="153,71,232,53,227,56,154,76"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1Agent.html#acef34c5cf185441817e018e49d2bcdb8" title="state the current state of the agent loop" alt="" coords="247,74,428,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="184,85,234,87,229,88,185,90"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1Agent.html#af16c42f71c17c39df0dbf3a93b45e28b" title="task the task the agent is working on" alt="" coords="249,126,426,154"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="163,99,257,121,252,123,162,105"/>
 </map>

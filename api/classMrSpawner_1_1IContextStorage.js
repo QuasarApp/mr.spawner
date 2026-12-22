@@ -8,6 +8,7 @@ var classMrSpawner_1_1IContextStorage =
     [ "appendMessage", "classMrSpawner_1_1IContextStorage.html#a331e9b0c76f38341a1ade4101594e124", null ],
     [ "clearContext", "classMrSpawner_1_1IContextStorage.html#a3e24a29644c81a6f4d020bfb6fccc462", null ],
     [ "createSession", "classMrSpawner_1_1IContextStorage.html#ae8ba4df26d20511e62371159d468e102", null ],
+    [ "ensureSession", "classMrSpawner_1_1IContextStorage.html#a5d680fdabb18cf6ac50e6efd2db7a542", null ],
     [ "messageAppended", "classMrSpawner_1_1IContextStorage.html#a5c084a1099b0568d217c96618d28e37b", null ],
     [ "removeSession", "classMrSpawner_1_1IContextStorage.html#a0b65316574a8e4efda77fb270827d894", null ],
     [ "renameSession", "classMrSpawner_1_1IContextStorage.html#a79f8ebfe9d31cc8dcb4353eaa631361c", null ],

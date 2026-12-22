@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.182.198410a6</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.187.fda6f44b</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -206,6 +206,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a6b9cec9229f9763f69969eb57fb77455"><td class="mdescLeft">&#160;</td><td class="mdescRight">setSystemPrompt sets the system prompt of the agent  <br /></td></tr>
 <tr class="memitem:a5d193e8cba0164b6d6f93f59ef284dde" id="r_a5d193e8cba0164b6d6f93f59ef284dde"><td class="memItemLeft">virtual QString&#160;</td><td class="memItemRight"><a class="el" href="#a5d193e8cba0164b6d6f93f59ef284dde">systemPrompt</a> () const =0</td></tr>
 <tr class="memdesc:a5d193e8cba0164b6d6f93f59ef284dde"><td class="mdescLeft">&#160;</td><td class="mdescRight">systemPrompt the system prompt of the agent  <br /></td></tr>
+<tr class="memitem:ae5796ebfb4898579b6333f62aa3a79a5" id="r_ae5796ebfb4898579b6333f62aa3a79a5"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#ae5796ebfb4898579b6333f62aa3a79a5">setContextStorage</a> (<a class="el" href="classMrSpawner_1_1IContextStorage.html">IContextStorage</a> *contextStorage)=0</td></tr>
+<tr class="memdesc:ae5796ebfb4898579b6333f62aa3a79a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">setContextStorage connects the context storage of the agent  <br /></td></tr>
+<tr class="memitem:a9087c6a29b2dfa84787f76ab6be96370" id="r_a9087c6a29b2dfa84787f76ab6be96370"><td class="memItemLeft">virtual <a class="el" href="classMrSpawner_1_1IContextStorage.html">IContextStorage</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a9087c6a29b2dfa84787f76ab6be96370">contextStorage</a> () const =0</td></tr>
+<tr class="memdesc:a9087c6a29b2dfa84787f76ab6be96370"><td class="mdescLeft">&#160;</td><td class="mdescRight">contextStorage the connected context storage  <br /></td></tr>
+<tr class="memitem:a2aede041c23832367e08892a2fd14a1a" id="r_a2aede041c23832367e08892a2fd14a1a"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a2aede041c23832367e08892a2fd14a1a">setSessionId</a> (const QString &amp;sessionId)=0</td></tr>
+<tr class="memdesc:a2aede041c23832367e08892a2fd14a1a"><td class="mdescLeft">&#160;</td><td class="mdescRight">setSessionId sets the id of the context session of the agent  <br /></td></tr>
+<tr class="memitem:ad6591288037d3b0b4bf4bdc83bbab43b" id="r_ad6591288037d3b0b4bf4bdc83bbab43b"><td class="memItemLeft">virtual QString&#160;</td><td class="memItemRight"><a class="el" href="#ad6591288037d3b0b4bf4bdc83bbab43b">sessionId</a> () const =0</td></tr>
+<tr class="memdesc:ad6591288037d3b0b4bf4bdc83bbab43b"><td class="mdescLeft">&#160;</td><td class="mdescRight">sessionId the id of the context session of the agent  <br /></td></tr>
 <tr class="memitem:ae292353b8af30619e054ba8ae0230c2c" id="r_ae292353b8af30619e054ba8ae0230c2c"><td class="memItemLeft">virtual QList&lt; <a class="el" href="structMrSpawner_1_1ContextMessage.html">ContextMessage</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ae292353b8af30619e054ba8ae0230c2c">messages</a> () const =0</td></tr>
 <tr class="memdesc:ae292353b8af30619e054ba8ae0230c2c"><td class="mdescLeft">&#160;</td><td class="mdescRight">messages the message history of the current task run  <br /></td></tr>
 <tr class="memitem:ac879923f395432b0e6a429af9c84bf62" id="r_ac879923f395432b0e6a429af9c84bf62"><td class="memItemLeft">virtual int&#160;</td><td class="memItemRight"><a class="el" href="#ac879923f395432b0e6a429af9c84bf62">messageCount</a> () const =0</td></tr>
@@ -227,7 +235,7 @@ Protected Member Functions</h2></td></tr>
 <p>The Core module provides the concrete implementation of this interface (the <a class="el" href="classMrSpawner_1_1Agent.html" title="The Agent class.">Agent</a> class), and the AgentLoop plugin of the project provides the agent functionality as a plugin (see the <a class="el" href="classMrSpawner_1_1IAgentProvider.html" title="The IAgentProvider interface.">IAgentProvider</a> interface).</p>
 <p><a class="el" href="classMrSpawner_1_1IAgent.html" title="The IAgent interface is the main public contract of the AI agent.">IAgent</a> is a QObject, the Qt base class of the project: the loop progress is announced through the stateChanged, decisionMade, observationMade, approvalRequested, response and finished signals. </p>
 
-<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00080">80</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00081">81</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="abe3e3671e0cf6ed9deeda644b8dd1351" name="abe3e3671e0cf6ed9deeda644b8dd1351"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abe3e3671e0cf6ed9deeda644b8dd1351">&#9670;&#160;</a></span>~IAgent()</h2>
@@ -277,7 +285,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00351">351</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="IAgent_8h_source.html#l00396">396</a> of file <a class="el" href="IAgent_8h_source.html">IAgent.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -363,6 +371,46 @@ Here is the caller graph for this function:</div>
 <p>cancel stops a RUNNING agent loop. The method aborts the in-flight model query and tool call and the loop ends with the Cancelled state and an aborted finished result. The cancel request belongs to the running loop only: when no loop is running (before the first <a class="el" href="#afc88f46e65867e75e210b3b9ba6894ea" title="start runs the agent loop for the given task. The method drives the state -&gt; decision -&gt; tool call -&gt;...">start()</a> or after a finished run) the method does nothing and the next <a class="el" href="#afc88f46e65867e75e210b3b9ba6894ea" title="start runs the agent loop for the given task. The method drives the state -&gt; decision -&gt; tool call -&gt;...">start()</a> runs the task normally - a stray cancel never cancels a later run. It is safe to call the method during the loop and multiple times. </p>
 
 <p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a19511205503e25d200bec264b522bb55">MrSpawner::Agent</a>.</p>
+
+</div>
+</div>
+<a id="a9087c6a29b2dfa84787f76ab6be96370" name="a9087c6a29b2dfa84787f76ab6be96370"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9087c6a29b2dfa84787f76ab6be96370">&#9670;&#160;</a></span>contextStorage()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="classMrSpawner_1_1IContextStorage.html">IContextStorage</a> * MrSpawner::IAgent::contextStorage </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>contextStorage the connected context storage </p>
+<dl class="section return"><dt>Returns</dt><dd>the context storage or nullptr when none is connected </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a5e73c8bee8d34992d6e6063514832293">MrSpawner::Agent</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_a9087c6a29b2dfa84787f76ab6be96370_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_a9087c6a29b2dfa84787f76ab6be96370_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_a9087c6a29b2dfa84787f76ab6be96370_icgraph" id="aclassMrSpawner_1_1IAgent_a9087c6a29b2dfa84787f76ab6be96370_icgraph">
+<area shape="rect" title="contextStorage the connected context storage" alt="" coords="206,5,358,50"/>
+<area shape="rect" href="classMrSpawner_1_1IAgent.html#ae5796ebfb4898579b6333f62aa3a79a5" title="setContextStorage connects the context storage of the agent" alt="" coords="5,5,158,50"/>
+<area shape="poly" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -654,7 +702,7 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>messages the message history of the current task run </p>
-<p>The history the agent hands to the AI model: the task (user message), the model decisions (assistant messages), the tool observations (tool messages) and the final answer (assistant message). </p><dl class="section return"><dt>Returns</dt><dd>the ordered message history of the current run </dd></dl>
+<p>The history the agent hands to the AI model: the task (user message), the model decisions (assistant messages), the tool observations (tool messages) and the final answer (assistant message). With a connected context storage (setContextStorage) the history starts with the restored prior context of the context session of the run (setSessionId). </p><dl class="section return"><dt>Returns</dt><dd>the ordered message history of the current run </dd></dl>
 
 <p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a66cf284ef37415c62bc00d4232bfe183">MrSpawner::Agent</a>.</p>
 
@@ -857,6 +905,92 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="ad6591288037d3b0b4bf4bdc83bbab43b" name="ad6591288037d3b0b4bf4bdc83bbab43b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6591288037d3b0b4bf4bdc83bbab43b">&#9670;&#160;</a></span>sessionId()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual QString MrSpawner::IAgent::sessionId </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>sessionId the id of the context session of the agent </p>
+<dl class="section return"><dt>Returns</dt><dd>the session id, empty when none is set </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#ac23996711d93a9aa66dce73253997f70">MrSpawner::Agent</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_ad6591288037d3b0b4bf4bdc83bbab43b_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_ad6591288037d3b0b4bf4bdc83bbab43b_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_ad6591288037d3b0b4bf4bdc83bbab43b_icgraph" id="aclassMrSpawner_1_1IAgent_ad6591288037d3b0b4bf4bdc83bbab43b_icgraph">
+<area shape="rect" title="sessionId the id of the context session of the agent" alt="" coords="206,5,358,50"/>
+<area shape="rect" href="classMrSpawner_1_1IAgent.html#a2aede041c23832367e08892a2fd14a1a" title="setSessionId sets the id of the context session of the agent" alt="" coords="5,5,158,50"/>
+<area shape="poly" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ae5796ebfb4898579b6333f62aa3a79a5" name="ae5796ebfb4898579b6333f62aa3a79a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae5796ebfb4898579b6333f62aa3a79a5">&#9670;&#160;</a></span>setContextStorage()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void MrSpawner::IAgent::setContextStorage </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classMrSpawner_1_1IContextStorage.html">IContextStorage</a> *</td>          <td class="paramname"><span class="paramname"><em>contextStorage</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>setContextStorage connects the context storage of the agent </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">contextStorage</td><td>the storage that keeps the sessions of the agent context (an <a class="el" href="classMrSpawner_1_1IContextStorage.html" title="The IContextStorage interface.">IContextStorage</a> implementation), nullptr to disconnect</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>With a connected context storage the agent works in a context session (setSessionId): the session is created lazily when it does not exist yet, its full prior context is restored before the task runs and every message of the run (the task, the model decisions, the tool observations and the final answer) is appended to the session context, so the next run of the session continues the conversation (the storage persists the updated context). Without a storage the agent runs every task in a fresh context. </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a9dafe3142092cb59a641df38883cc975">MrSpawner::Agent</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_ae5796ebfb4898579b6333f62aa3a79a5_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_ae5796ebfb4898579b6333f62aa3a79a5_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_ae5796ebfb4898579b6333f62aa3a79a5_cgraph" id="aclassMrSpawner_1_1IAgent_ae5796ebfb4898579b6333f62aa3a79a5_cgraph">
+<area shape="rect" title="setContextStorage connects the context storage of the agent" alt="" coords="5,5,158,50"/>
+<area shape="rect" href="classMrSpawner_1_1IAgent.html#a9087c6a29b2dfa84787f76ab6be96370" title="contextStorage the connected context storage" alt="" coords="206,5,358,50"/>
+<area shape="poly" title=" " alt="" coords="158,25,193,27,188,28,158,30"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="abe228ff2b2e9327f1f6f8a008f7150b0" name="abe228ff2b2e9327f1f6f8a008f7150b0"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abe228ff2b2e9327f1f6f8a008f7150b0">&#9670;&#160;</a></span>setMaxIterations()</h2>
 
@@ -1031,6 +1165,52 @@ Here is the call graph for this function:</div>
 <map name="aclassMrSpawner_1_1IAgent_aaf7b2414caeabc83fad01fd14b9d200b_cgraph" id="aclassMrSpawner_1_1IAgent_aaf7b2414caeabc83fad01fd14b9d200b_cgraph">
 <area shape="rect" title="setProtocolManager connects the protocol manager to the agent" alt="" coords="5,5,158,50"/>
 <area shape="rect" href="classMrSpawner_1_1IAgent.html#aeea83a1fd789591cebf64dcbd6fbe6a8" title="protocolManager the connected protocol manager" alt="" coords="206,5,358,50"/>
+<area shape="poly" title=" " alt="" coords="158,25,193,27,188,28,158,30"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a2aede041c23832367e08892a2fd14a1a" name="a2aede041c23832367e08892a2fd14a1a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2aede041c23832367e08892a2fd14a1a">&#9670;&#160;</a></span>setSessionId()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void MrSpawner::IAgent::setSessionId </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>setSessionId sets the id of the context session of the agent </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionId</td><td>the id of the session the agent works in (any string, e.g. "my session"); an empty id makes the agent create a new session with a generated id on every run</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>The id is resolved by the context storage (setContextStorage): an existing session with the id is restored, a missing one is created lazily. The storage maps the id to a safe storage key, so special characters and spaces do not break the session files. </p>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1Agent.html#a2f9e95f4c3a57903aed6afa050dcb4a9">MrSpawner::Agent</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1IAgent_a2aede041c23832367e08892a2fd14a1a_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1IAgent_a2aede041c23832367e08892a2fd14a1a_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1IAgent_a2aede041c23832367e08892a2fd14a1a_cgraph" id="aclassMrSpawner_1_1IAgent_a2aede041c23832367e08892a2fd14a1a_cgraph">
+<area shape="rect" title="setSessionId sets the id of the context session of the agent" alt="" coords="5,5,158,50"/>
+<area shape="rect" href="classMrSpawner_1_1IAgent.html#ad6591288037d3b0b4bf4bdc83bbab43b" title="sessionId the id of the context session of the agent" alt="" coords="206,5,358,50"/>
 <area shape="poly" title=" " alt="" coords="158,25,193,27,188,28,158,30"/>
 </map>
 </div>

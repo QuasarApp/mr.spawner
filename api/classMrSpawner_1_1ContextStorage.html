@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.182.198410a6</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.187.fda6f44b</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,9 +128,9 @@ Inheritance diagram for MrSpawner::ContextStorage:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1ContextStorage__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1ContextStorage_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1ContextStorage_inherit__map" id="aMrSpawner_1_1ContextStorage_inherit__map">
-<area shape="rect" title="The ContextStorage class." alt="" coords="7,469,200,765"/>
-<area shape="rect" href="classMrSpawner_1_1IContextStorage.html" title="The IContextStorage interface." alt="" coords="5,126,202,421"/>
-<area shape="poly" title=" " alt="" coords="104,433,106,470,101,469,103,439"/>
+<area shape="rect" title="The ContextStorage class." alt="" coords="7,492,200,810"/>
+<area shape="rect" href="classMrSpawner_1_1IContextStorage.html" title="The IContextStorage interface." alt="" coords="5,126,202,444"/>
+<area shape="poly" title=" " alt="" coords="104,456,106,492,101,492,103,461"/>
 <area shape="rect" title=" " alt="" coords="72,5,135,78"/>
 <area shape="poly" title=" " alt="" coords="104,90,106,126,101,126,103,95"/>
 </map>
@@ -140,9 +140,9 @@ Collaboration diagram for MrSpawner::ContextStorage:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1ContextStorage__coll__graph.png" border="0" usemap="#aMrSpawner_1_1ContextStorage_coll__map" loading="lazy" alt="Collaboration graph"/></div>
 <map name="aMrSpawner_1_1ContextStorage_coll__map" id="aMrSpawner_1_1ContextStorage_coll__map">
-<area shape="rect" title="The ContextStorage class." alt="" coords="7,469,200,765"/>
-<area shape="rect" href="classMrSpawner_1_1IContextStorage.html" title="The IContextStorage interface." alt="" coords="5,126,202,421"/>
-<area shape="poly" title=" " alt="" coords="104,433,106,470,101,469,103,439"/>
+<area shape="rect" title="The ContextStorage class." alt="" coords="7,492,200,810"/>
+<area shape="rect" href="classMrSpawner_1_1IContextStorage.html" title="The IContextStorage interface." alt="" coords="5,126,202,444"/>
+<area shape="poly" title=" " alt="" coords="104,456,106,492,101,492,103,461"/>
 <area shape="rect" title=" " alt="" coords="72,5,135,78"/>
 <area shape="poly" title=" " alt="" coords="104,90,106,126,101,126,103,95"/>
 </map>
@@ -156,6 +156,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a306c9968b1df2e37238dd3a7252d7184"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMrSpawner_1_1ContextStorage.html" title="The ContextStorage class.">ContextStorage</a> creates a persistent context storage.  <br /></td></tr>
 <tr class="memitem:ac75f0ad7323bfe5313c95dc0aff5c253" id="r_ac75f0ad7323bfe5313c95dc0aff5c253"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ContextSession.html">ContextSession</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac75f0ad7323bfe5313c95dc0aff5c253">createSession</a> (const QString &amp;sessionTitle=QString()) override</td></tr>
 <tr class="memdesc:ac75f0ad7323bfe5313c95dc0aff5c253"><td class="mdescLeft">&#160;</td><td class="mdescRight">createSession creates a new session with a unique id  <br /></td></tr>
+<tr class="memitem:aac1eee52e11435ac0ae08fafffc06cb0" id="r_aac1eee52e11435ac0ae08fafffc06cb0"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ContextSession.html">ContextSession</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#aac1eee52e11435ac0ae08fafffc06cb0">createSession</a> (const QString &amp;sessionId, const QString &amp;sessionTitle)</td></tr>
+<tr class="memdesc:aac1eee52e11435ac0ae08fafffc06cb0"><td class="mdescLeft">&#160;</td><td class="mdescRight">createSession creates a new session with the given id  <br /></td></tr>
+<tr class="memitem:a343c20dc15c96504572b095522a958a1" id="r_a343c20dc15c96504572b095522a958a1"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ContextSession.html">ContextSession</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a343c20dc15c96504572b095522a958a1">ensureSession</a> (const QString &amp;sessionId, const QString &amp;sessionTitle=QString()) override</td></tr>
+<tr class="memdesc:a343c20dc15c96504572b095522a958a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">ensureSession returns the session with the given id, creating it lazily when it does not exist yet  <br /></td></tr>
 <tr class="memitem:acbe8d6c81f3f5a071f5887f839b7a0f4" id="r_acbe8d6c81f3f5a071f5887f839b7a0f4"><td class="memItemLeft">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ContextSession.html">ContextSession</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#acbe8d6c81f3f5a071f5887f839b7a0f4">session</a> (const QString &amp;sessionId) const override</td></tr>
 <tr class="memdesc:acbe8d6c81f3f5a071f5887f839b7a0f4"><td class="mdescLeft">&#160;</td><td class="mdescRight">session returns the session with the given id  <br /></td></tr>
 <tr class="memitem:a8f7e869097e9e9dfd4e59c5c94b79dc0" id="r_a8f7e869097e9e9dfd4e59c5c94b79dc0"><td class="memItemLeft">QStringList&#160;</td><td class="memItemRight"><a class="el" href="#a8f7e869097e9e9dfd4e59c5c94b79dc0">sessions</a> () const override</td></tr>
@@ -184,6 +188,11 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aab86c6b7a69198f64633bc836f8adfe8"><td class="mdescLeft">&#160;</td><td class="mdescRight">load reads all sessions from the data directory  <br /></td></tr>
 <tr class="inherit_header pub_methods_classMrSpawner_1_1IContextStorage"><td colspan="2">Public Member Functions inherited from <a class="el" href="classMrSpawner_1_1IContextStorage.html">MrSpawner::IContextStorage</a></td></tr>
 <tr class="memitem:ad96db361ad84c6843eb67527ae6484fc pub_methods_classMrSpawner_1_1IContextStorage" id="r_ad96db361ad84c6843eb67527ae6484fc"><td class="memItemLeft">virtual&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1IContextStorage.html#ad96db361ad84c6843eb67527ae6484fc">~IContextStorage</a> ()=default</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a012f1a4e294c507320f1f355e33e09f0" id="r_a012f1a4e294c507320f1f355e33e09f0"><td class="memItemLeft">static QString&#160;</td><td class="memItemRight"><a class="el" href="#a012f1a4e294c507320f1f355e33e09f0">storageKey</a> (const QString &amp;sessionId)</td></tr>
+<tr class="memdesc:a012f1a4e294c507320f1f355e33e09f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">storageKey maps a session id to a safe storage key  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -237,7 +246,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00083">83</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00096">96</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -287,7 +296,7 @@ Here is the call graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00086">86</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00099">99</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -338,7 +347,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a7df7255242c1d3b9150d947aac2c4b74">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00151">151</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00256">256</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 
 </div>
 </div>
@@ -370,7 +379,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a5df6a21a4af7855848805ca7066b2850">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00147">147</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00252">252</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -428,7 +437,7 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a331e9b0c76f38341a1ade4101594e124">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00167">167</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00272">272</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -483,7 +492,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a3e24a29644c81a6f4d020bfb6fccc462">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00180">180</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00285">285</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -497,8 +506,53 @@ Here is the call graph for this function:</div>
 
 </div>
 </div>
+<a id="aac1eee52e11435ac0ae08fafffc06cb0" name="aac1eee52e11435ac0ae08fafffc06cb0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aac1eee52e11435ac0ae08fafffc06cb0">&#9670;&#160;</a></span>createSession() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ContextSession.html">ContextSession</a> &gt; MrSpawner::ContextStorage::createSession </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionTitle</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>createSession creates a new session with the given id </p>
+<p>The id is kept as is (the storage key of the session file is derived from it, see <a class="el" href="#a012f1a4e294c507320f1f355e33e09f0" title="storageKey maps a session id to a safe storage key">storageKey()</a>); a session with the id that is already stored is returned instead of a second one. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionId</td><td>the id of the session, an empty id generates a unique id </td></tr>
+    <tr><td class="paramname">sessionTitle</td><td>the title of the session, a default title "Session &lt;n&gt;" is used when the title is empty </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>the created (or the already stored) session; the new session becomes the active session </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00165">165</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextStorage_aac1eee52e11435ac0ae08fafffc06cb0_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextStorage_aac1eee52e11435ac0ae08fafffc06cb0_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextStorage_aac1eee52e11435ac0ae08fafffc06cb0_cgraph" id="aclassMrSpawner_1_1ContextStorage_aac1eee52e11435ac0ae08fafffc06cb0_cgraph">
+<area shape="rect" title="createSession creates a new session with the given id" alt="" coords="5,40,209,85"/>
+<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4" title="session returns the session with the given id" alt="" coords="259,5,462,50"/>
+<area shape="poly" title=" " alt="" coords="209,46,246,43,241,44,210,51"/>
+<area shape="rect" href="classMrSpawner_1_1IContextStorage.html#aba1581c8556e8ed0e986843163b01922" title="sessionCreated a new session was added to the storage" alt="" coords="257,75,464,119"/>
+<area shape="poly" title=" " alt="" coords="209,74,244,81,239,81,209,79"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="ac75f0ad7323bfe5313c95dc0aff5c253" name="ac75f0ad7323bfe5313c95dc0aff5c253"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac75f0ad7323bfe5313c95dc0aff5c253">&#9670;&#160;</a></span>createSession()</h2>
+<h2 class="memtitle"><span class="permalink"><a href="#ac75f0ad7323bfe5313c95dc0aff5c253">&#9670;&#160;</a></span>createSession() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -531,17 +585,25 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#ae8ba4df26d20511e62371159d468e102">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00094">94</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00161">161</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_cgraph" id="aclassMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_cgraph">
-<area shape="rect" title="createSession creates a new session with a unique id" alt="" coords="5,40,209,85"/>
-<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4" title="session returns the session with the given id" alt="" coords="259,5,462,50"/>
-<area shape="poly" title=" " alt="" coords="209,46,246,43,241,44,210,51"/>
-<area shape="rect" href="classMrSpawner_1_1IContextStorage.html#aba1581c8556e8ed0e986843163b01922" title="sessionCreated a new session was added to the storage" alt="" coords="257,75,464,119"/>
-<area shape="poly" title=" " alt="" coords="209,74,244,81,239,81,209,79"/>
+<area shape="rect" title="createSession creates a new session with a unique id" alt="" coords="5,29,209,74"/>
+<area shape="poly" title=" " alt="" coords="68,28,67,19,73,10,87,5,107,3,129,5,143,14,138,14,127,10,107,8,88,10,77,15,72,21,73,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_icgraph" id="aclassMrSpawner_1_1ContextStorage_ac75f0ad7323bfe5313c95dc0aff5c253_icgraph">
+<area shape="rect" title="createSession creates a new session with a unique id" alt="" coords="257,29,460,74"/>
+<area shape="poly" title=" " alt="" coords="398,14,384,10,358,8,335,10,320,15,314,21,315,30,311,27,309,19,317,10,334,5,358,3,385,5,403,14"/>
+<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#a343c20dc15c96504572b095522a958a1" title="ensureSession returns the session with the given id, creating it lazily when it does not exist yet" alt="" coords="5,29,209,74"/>
+<area shape="poly" title=" " alt="" coords="239,52,209,54,209,49,244,51"/>
 </map>
 </div>
 
@@ -565,7 +627,7 @@ Here is the call graph for this function:</div>
 <p>dataDirectory the directory the sessions are stored in </p>
 <dl class="section return"><dt>Returns</dt><dd>the data directory or an empty string for the in-memory storage </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00190">190</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00295">295</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -574,6 +636,60 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title="dataDirectory the directory the sessions are stored in" alt="" coords="257,5,460,50"/>
 <area shape="rect" href="classMrSpawner_1_1ContextStorage.html#a306c9968b1df2e37238dd3a7252d7184" title="ContextStorage creates a persistent context storage." alt="" coords="5,5,209,50"/>
 <area shape="poly" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a343c20dc15c96504572b095522a958a1" name="a343c20dc15c96504572b095522a958a1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a343c20dc15c96504572b095522a958a1">&#9670;&#160;</a></span>ensureSession()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QSharedPointer&lt; <a class="el" href="classMrSpawner_1_1ContextSession.html">ContextSession</a> &gt; MrSpawner::ContextStorage::ensureSession </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionTitle</em></span><span class="paramdefsep"> = </span><span class="paramdefval">QString()</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>ensureSession returns the session with the given id, creating it lazily when it does not exist yet </p>
+<p>The lazy creation of the sessions system (issue #71): the agent asks the storage for the session it works in. The stored session is returned (and becomes the active session) when a session with the id exists - its full context is restored by the caller - and a new session with exactly that id is initialized when it does not. An empty id creates a new session with a generated unique id (no session is restored). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionId</td><td>the id of the session (any string), empty for a generated id </td></tr>
+    <tr><td class="paramname">sessionTitle</td><td>the title of the session, a default title "Session &lt;n&gt;" is used when the session is created and the title is empty </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>the existing or the created session; it is the active session of the storage </dd></dl>
+
+<p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a5d680fdabb18cf6ac50e6efd2db7a542">MrSpawner::IContextStorage</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00197">197</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextStorage_a343c20dc15c96504572b095522a958a1_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextStorage_a343c20dc15c96504572b095522a958a1_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextStorage_a343c20dc15c96504572b095522a958a1_cgraph" id="aclassMrSpawner_1_1ContextStorage_a343c20dc15c96504572b095522a958a1_cgraph">
+<area shape="rect" title="ensureSession returns the session with the given id, creating it lazily when it does not exist yet" alt="" coords="5,29,209,74"/>
+<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#ac75f0ad7323bfe5313c95dc0aff5c253" title="createSession creates a new session with a unique id" alt="" coords="257,29,460,74"/>
+<area shape="poly" title=" " alt="" coords="209,49,244,51,238,52,209,54"/>
+<area shape="poly" title=" " alt="" coords="311,27,309,19,317,10,334,5,358,3,385,5,403,14,398,14,384,10,358,8,335,10,320,15,314,21,315,30"/>
 </map>
 </div>
 
@@ -597,7 +713,7 @@ Here is the caller graph for this function:</div>
 <p>isPersistent true if the sessions are stored on disk </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the storage uses a data directory </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00194">194</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00299">299</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 
 </div>
 </div>
@@ -619,15 +735,17 @@ Here is the caller graph for this function:</div>
 <p>load reads all sessions from the data directory </p>
 <p>The in-memory sessions are replaced by the sessions found in the data directory. The session with the newest update time becomes the active session. </p><dl class="section return"><dt>Returns</dt><dd>false when the storage is in-memory </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00222">222</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00327">327</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1ContextStorage_aab86c6b7a69198f64633bc836f8adfe8_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextStorage_aab86c6b7a69198f64633bc836f8adfe8_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1ContextStorage_aab86c6b7a69198f64633bc836f8adfe8_cgraph" id="aclassMrSpawner_1_1ContextStorage_aab86c6b7a69198f64633bc836f8adfe8_cgraph">
-<area shape="rect" title="load reads all sessions from the data directory" alt="" coords="5,5,209,50"/>
+<area shape="rect" title="load reads all sessions from the data directory" alt="" coords="5,40,209,85"/>
 <area shape="rect" href="classMrSpawner_1_1ContextStorage.html#acbe8d6c81f3f5a071f5887f839b7a0f4" title="session returns the session with the given id" alt="" coords="257,5,460,50"/>
-<area shape="poly" title=" " alt="" coords="209,25,244,27,238,28,209,30"/>
+<area shape="poly" title=" " alt="" coords="209,46,244,43,238,44,210,51"/>
+<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#a012f1a4e294c507320f1f355e33e09f0" title="storageKey maps a session id to a safe storage key" alt="" coords="257,75,460,119"/>
+<area shape="poly" title=" " alt="" coords="209,74,244,81,238,81,209,79"/>
 </map>
 </div>
 
@@ -667,7 +785,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a0b65316574a8e4efda77fb270827d894">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00121">121</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00226">226</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -722,7 +840,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a79f8ebfe9d31cc8dcb4353eaa631361c">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00139">139</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00244">244</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -760,7 +878,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>false when the storage is in-memory or the session is unknown </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00198">198</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00303">303</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -802,7 +920,7 @@ Here is the caller graph for this function:</div>
 <p>saveAll writes all sessions to the data directory </p>
 <dl class="section return"><dt>Returns</dt><dd>false when the storage is in-memory or a session cannot be written </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00209">209</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00314">314</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -852,7 +970,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#aa3bd68943394d9a62e52b4c3350e5d9b">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00113">113</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00218">218</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -865,7 +983,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="570,185,520,149,459,115,396,95,331,80,210,64,209,59,332,75,398,90,461,111,523,144,575,185"/>
 <area shape="rect" href="classMrSpawner_1_1ContextStorage.html#a6cf2765114b57ac27348203c2d3ad26a" title="clearContext removes all messages of a session context" alt="" coords="257,125,460,170"/>
 <area shape="poly" title=" " alt="" coords="509,191,442,173,442,168,514,190"/>
-<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#ac75f0ad7323bfe5313c95dc0aff5c253" title="createSession creates a new session with a unique id" alt="" coords="257,195,460,239"/>
+<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#aac1eee52e11435ac0ae08fafffc06cb0" title="createSession creates a new session with the given id" alt="" coords="257,195,460,239"/>
 <area shape="poly" title=" " alt="" coords="490,218,461,220,460,214,495,216"/>
 <area shape="rect" href="classMrSpawner_1_1ContextStorage.html#aab86c6b7a69198f64633bc836f8adfe8" title="load reads all sessions from the data directory" alt="" coords="257,264,460,309"/>
 <area shape="poly" title=" " alt="" coords="509,245,443,266,441,261,514,243"/>
@@ -909,7 +1027,54 @@ Here is the caller graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IContextStorage.html#a60372ddd12d77c5d744d0da325b3491d">MrSpawner::IContextStorage</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00117">117</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00222">222</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a012f1a4e294c507320f1f355e33e09f0" name="a012f1a4e294c507320f1f355e33e09f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a012f1a4e294c507320f1f355e33e09f0">&#9670;&#160;</a></span>storageKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString MrSpawner::ContextStorage::storageKey </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>storageKey maps a session id to a safe storage key </p>
+<p>The session ids of the sessions system are arbitrary strings (the -session option of the agent takes any id, e.g. "my session"). The id is preserved EXACTLY: the storage key is derived from the full id without any trimming or normalization, so ids that differ by whitespace or by special characters stay different sessions (the review of EndrII on PR #77).</p>
+<p>The storage key is the file name safe form of the id: every character outside the [a-z0-9_-] set becomes a dash (repeated dashes collapse, the slug is capped at 48 characters) and the 128-bit (32 hex character) prefix of the SHA-256 hash of the full id is appended, so different ids that slug to the same text (or to an empty slug - an id of only special characters) stay different storage keys, no special character, space or path separator ever reaches a file path and unrelated ids never share a session file (the hash prefix is collision-resistant at the 128-bit level). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionId</td><td>the id of the session (any string, kept exactly) </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>the storage key of the id, an empty string for an empty id </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="contextstorage_8cpp_source.html#l00107">107</a> of file <a class="el" href="contextstorage_8cpp_source.html">contextstorage.cpp</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextStorage_a012f1a4e294c507320f1f355e33e09f0_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextStorage_a012f1a4e294c507320f1f355e33e09f0_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextStorage_a012f1a4e294c507320f1f355e33e09f0_icgraph" id="aclassMrSpawner_1_1ContextStorage_a012f1a4e294c507320f1f355e33e09f0_icgraph">
+<area shape="rect" title="storageKey maps a session id to a safe storage key" alt="" coords="257,5,460,50"/>
+<area shape="rect" href="classMrSpawner_1_1ContextStorage.html#aab86c6b7a69198f64633bc836f8adfe8" title="load reads all sessions from the data directory" alt="" coords="5,5,209,50"/>
+<area shape="poly" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>
+</div>
 
 </div>
 </div>

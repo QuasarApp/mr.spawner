@@ -34,11 +34,17 @@ var classMrSpawner_1_1LlamaService =
     [ "propsProbeFailed", "classMrSpawner_1_1LlamaService.html#a44765fc77c66c1b0d7b79bb95bc65247", null ],
     [ "reasoningChunk", "classMrSpawner_1_1LlamaService.html#a6e181f6bb57350dbcd94f310ff332980", null ],
     [ "releaseAssetName", "classMrSpawner_1_1LlamaService.html#a2e4d0a9432ae31969bb9e3ddf3165c83", null ],
+    [ "restoreSlotState", "classMrSpawner_1_1LlamaService.html#a49c6c2adcf7fa31223998220d56a7b42", null ],
+    [ "saveSlotState", "classMrSpawner_1_1LlamaService.html#a8af1d87f0754439f5e23bac51284a9b7", null ],
     [ "serverPid", "classMrSpawner_1_1LlamaService.html#a15f02bbd7ff9e9b8289af8d26f04f9a3", null ],
     [ "serverStarted", "classMrSpawner_1_1LlamaService.html#ade9859e0ded0c6f0570b7dd0a6a4e1f7", null ],
     [ "serverStartFailed", "classMrSpawner_1_1LlamaService.html#ab2c3abffc249ec5cf4a7639a8d0dd726", null ],
     [ "serverStopped", "classMrSpawner_1_1LlamaService.html#a388affa8433a8b29d589a046f6702d76", null ],
     [ "serviceModel", "classMrSpawner_1_1LlamaService.html#ae12bd2a759fb57737bcf9bc10de2d239", null ],
+    [ "slotStateRestored", "classMrSpawner_1_1LlamaService.html#a9c983873a0fa1e222e306e47f478f592", null ],
+    [ "slotStateRestoreFailed", "classMrSpawner_1_1LlamaService.html#a5008e0b55bbc87104ce00cb6ee87dc86", null ],
+    [ "slotStateSaved", "classMrSpawner_1_1LlamaService.html#a33d58dcd3dce003c07f39037e439ac07", null ],
+    [ "slotStateSaveFailed", "classMrSpawner_1_1LlamaService.html#a501f631c2fe5c5a439988179729af351", null ],
     [ "startServer", "classMrSpawner_1_1LlamaService.html#aa1a2386f7b677a75f50b64c081ec23fa", null ],
     [ "stopServer", "classMrSpawner_1_1LlamaService.html#a8a531419dee48279aebe1dcae467b443", null ]
 ];

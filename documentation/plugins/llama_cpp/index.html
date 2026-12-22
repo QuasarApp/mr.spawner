@@ -785,10 +785,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#9-the-protocol-api-of-a-host-application" class="md-nav__link">
+  <a href="#9-the-session-state-restore-of-the-context-sessions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. The protocol API of a host application
+        9. The session state restore of the context sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10-the-protocol-api-of-a-host-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. The protocol API of a host application
       
     </span>
   </a>
@@ -1136,10 +1147,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#9-the-protocol-api-of-a-host-application" class="md-nav__link">
+  <a href="#9-the-session-state-restore-of-the-context-sessions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. The protocol API of a host application
+        9. The session state restore of the context sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10-the-protocol-api-of-a-host-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. The protocol API of a host application
       
     </span>
   </a>
@@ -1332,6 +1354,11 @@ value):</p>
 <td><code>llamaCppReasoningLevels</code></td>
 <td>all</td>
 <td>the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)</td>
+</tr>
+<tr>
+<td><code>llamaCppSessionPath</code></td>
+<td>auto, config</td>
+<td>the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with <code>--slot-save-path &lt;dir&gt;</code>, so the <code>/slots</code> save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch</td>
 </tr>
 </tbody>
 </table>
@@ -1555,7 +1582,59 @@ sent event stream and the plugin reports what the stream carries as it arrives:<
   and carried by the <code>contextSize</code> field of the <code>configuration()</code> report of the
   protocol.</li>
 </ul>
-<h3 id="9-the-protocol-api-of-a-host-application">9. The protocol API of a host application<a class="headerlink" href="#9-the-protocol-api-of-a-host-application" title="Permanent link">&para;</a></h3>
+<h3 id="9-the-session-state-restore-of-the-context-sessions">9. The session state restore of the context sessions<a class="headerlink" href="#9-the-session-state-restore-of-the-context-sessions" title="Permanent link">&para;</a></h3>
+<p>The agent runtime keeps the conversation contexts of its runs in the context
+sessions of the context storage (issue #71, the <code>-session</code> option of the agent,
+the <a href="../../usage/">usage document</a>): every session stores its own ordered message
+history and the agent restores the prior context of a session before the task
+runs. For the llama.cpp backend the plugin does not replay the message history
+from scratch on every turn of a session: the saved inference state (the KV cache
+state dump) of the session is attached to the query with the runtime state
+restore options of the llama.cpp server:</p>
+<ul>
+<li>the <code>llamaCppSessionPath</code> setting names the directory of the session state
+  files; the managed server (the auto mode and the config mode) starts with the
+  <code>--slot-save-path &lt;dir&gt;</code> option pointing at it, so the <code>/slots</code> save and
+  restore endpoints of the llama.cpp server are enabled (the agent injects the
+  session store directory of the <code>-session</code> option into the setting
+  automatically);</li>
+<li>before a completion of a query of a session, the protocol restores the saved
+  state file of the session (<code>POST /slots/0?action=restore</code> with the file name
+  of the state), so the model continues from the saved context of the session;</li>
+<li>after a successful completion, the protocol saves the state of the slot (the
+  processed prompt and the generated answer) to the state file
+  (<code>POST /slots/0?action=save</code>), so the next turns of the session reuse it;</li>
+<li>the state files are compatible-checked: the agent stores the model fingerprint
+  of the run in the session state and the state file name carries the fingerprint
+  hash - when the model, the quantization or the context parameters changed, the
+  saved state is not restored (the agent warns in the log and replays the message
+  history of the session);</li>
+<li>every failure of the restore or of the save is graceful: the query runs with
+  the full message history (the replay fallback) and the reason is reported in
+  the log (a service of a manual mode connection that carries no <code>/slots</code>
+  endpoint, a state file that was removed, ...);</li>
+<li>a failed SAVE does not mark the saved state of the session as current: the
+  protocol removes the stale state file of the failed save and reports the
+  failure through <code>INetworkProtocol::sessionStateSaved()</code>, and the agent stores
+  the model fingerprint of the run in the session state only after a successful
+  save - so the next run of the session replays the message history instead of
+  restoring the stale cache of an earlier query (the review of EndrII on
+  PR #77).</li>
+</ul>
+<p>The use case is verified by the <code>llamaCppTest</code> slot of the test suite
+(<code>sessionStateRestoreAndSave()</code>: the state of the session is restored before the
+completion and saved after it against the <code>/slots</code> endpoints of the fake service;
+<code>sessionStateRestoreFailureFallsBackToReplay()</code>: a rejected restore does not
+fail the query and the message history is replayed;
+<code>sessionStateSaveFailureInvalidatesTheStaleStateFile()</code>: a rejected save removes
+the stale state file and is reported through <code>sessionStateSaved()</code>;
+<code>autoModeManagedServerLifecycle()</code>: the managed server is started with the
+<code>--slot-save-path</code> argument of the setting) and by the <code>agentTest</code> slot
+(<code>agentSessionStateInvalidatedOnModelChange()</code>: the fingerprint invalidation of
+the saved state of a session;
+<code>agentFingerprintIsKeptWhenTheStateSaveFails()</code>: the fingerprint of a run whose
+state save failed is not stored in the session state).</p>
+<h3 id="10-the-protocol-api-of-a-host-application">10. The protocol API of a host application<a class="headerlink" href="#10-the-protocol-api-of-a-host-application" title="Permanent link">&para;</a></h3>
 <p>A host application that embeds the agent uses the protocol through the
 <code>INetworkProtocol</code> interface: <code>configuration()</code> (the resolved configuration of
 the plugin as a JSON object - the API token is never reported in plain text, its
@@ -1589,7 +1668,9 @@ with the thinking switch of the chat template, with and without the levels of
 the model), the query of a model without reasoning levels (no reasoning field,
 the default of the model) and the single <code>/props</code> probe of the connection that
 reads the context window size AND the reasoning capabilities of the model with
-one request, the install
+one request, the session state restore and save of the context sessions (the
+<code>/slots</code> endpoints of the fake service, the replay fallback of a rejected
+restore and the <code>--slot-save-path</code> argument of the managed server), the install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema

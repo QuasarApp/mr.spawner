@@ -18,6 +18,7 @@ var structMrSpawner_1_1LlamaService_1_1Config =
     [ "recommendationBackend", "structMrSpawner_1_1LlamaService_1_1Config.html#af159b4324c27907b49ece5f74f4a0eb1", null ],
     [ "recommendationName", "structMrSpawner_1_1LlamaService_1_1Config.html#a48adc82a7ef649e3d1e64c93415c3b9c", null ],
     [ "release", "structMrSpawner_1_1LlamaService_1_1Config.html#a1dfc5a2779a2aceccf6ba544d54222b9", null ],
+    [ "sessionPath", "structMrSpawner_1_1LlamaService_1_1Config.html#afba3466ddddf8fa70bee2ea76557e68d", null ],
     [ "startTimeoutMs", "structMrSpawner_1_1LlamaService_1_1Config.html#a14bd44c37e243a963e8d6682ac6f2c8c", null ],
     [ "token", "structMrSpawner_1_1LlamaService_1_1Config.html#a97b08307dbfb19804514ed3eb23f2373", null ],
     [ "url", "structMrSpawner_1_1LlamaService_1_1Config.html#a4a1ce46110b58595b9f24ab0a419acc4", null ]

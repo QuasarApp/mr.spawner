@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.182.198410a6</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.187.fda6f44b</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -128,7 +128,7 @@ Inheritance diagram for MrSpawner::ContextSession:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1ContextSession__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1ContextSession_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1ContextSession_inherit__map" id="aMrSpawner_1_1ContextSession_inherit__map">
-<area shape="rect" title="The ContextSession class." alt="" coords="5,126,198,444"/>
+<area shape="rect" title="The ContextSession class." alt="" coords="5,126,198,488"/>
 <area shape="rect" title=" " alt="" coords="70,5,133,78"/>
 <area shape="poly" title=" " alt="" coords="102,90,104,126,99,126,101,95"/>
 </map>
@@ -138,7 +138,7 @@ Collaboration diagram for MrSpawner::ContextSession:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1ContextSession__coll__graph.png" border="0" usemap="#aMrSpawner_1_1ContextSession_coll__map" loading="lazy" alt="Collaboration graph"/></div>
 <map name="aMrSpawner_1_1ContextSession_coll__map" id="aMrSpawner_1_1ContextSession_coll__map">
-<area shape="rect" title="The ContextSession class." alt="" coords="5,126,198,444"/>
+<area shape="rect" title="The ContextSession class." alt="" coords="5,126,198,488"/>
 <area shape="rect" title=" " alt="" coords="70,5,133,78"/>
 <area shape="poly" title=" " alt="" coords="102,90,104,126,99,126,101,95"/>
 </map>
@@ -152,13 +152,15 @@ Signals</h2></td></tr>
 <tr class="memdesc:a5227ab63f6dedebb3a25e8d4a7c79db6"><td class="mdescLeft">&#160;</td><td class="mdescRight">messageAppended a new message was added to the session context  <br /></td></tr>
 <tr class="memitem:a3b6c19f72ad09ce0c6c4f309b23e311f" id="r_a3b6c19f72ad09ce0c6c4f309b23e311f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a3b6c19f72ad09ce0c6c4f309b23e311f">messagesCleared</a> ()</td></tr>
 <tr class="memdesc:a3b6c19f72ad09ce0c6c4f309b23e311f"><td class="mdescLeft">&#160;</td><td class="mdescRight">messagesCleared all messages of the session context were removed  <br /></td></tr>
+<tr class="memitem:a76410206dfec7c00562e727919d3a969" id="r_a76410206dfec7c00562e727919d3a969"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a76410206dfec7c00562e727919d3a969">stateChanged</a> (const QJsonObject &amp;state)</td></tr>
+<tr class="memdesc:a76410206dfec7c00562e727919d3a969"><td class="mdescLeft">&#160;</td><td class="mdescRight">stateChanged the serialized state dump of the session changed  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ad5d66114c18648f67632999ec2360763" id="r_ad5d66114c18648f67632999ec2360763"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#ad5d66114c18648f67632999ec2360763">ContextSession</a> (const QString &amp;sessionId=QString(), QObject *parent=nullptr)</td></tr>
 <tr class="memdesc:ad5d66114c18648f67632999ec2360763"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMrSpawner_1_1ContextSession.html" title="The ContextSession class.">ContextSession</a> creates a new session with the given id.  <br /></td></tr>
-<tr class="memitem:ab607362ac0af30d9323cb54f94a4fc2b" id="r_ab607362ac0af30d9323cb54f94a4fc2b"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#ab607362ac0af30d9323cb54f94a4fc2b">ContextSession</a> (const QString &amp;sessionId, const QString &amp;sessionTitle, const QDateTime &amp;sessionCreatedAt, const QDateTime &amp;sessionUpdatedAt, const QList&lt; <a class="el" href="structMrSpawner_1_1ContextMessage.html">ContextMessage</a> &gt; &amp;sessionMessages, QObject *parent=nullptr)</td></tr>
-<tr class="memdesc:ab607362ac0af30d9323cb54f94a4fc2b"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMrSpawner_1_1ContextSession.html" title="The ContextSession class.">ContextSession</a> restores a session with a serialized state.  <br /></td></tr>
+<tr class="memitem:ac7c0d60f69eae0e86d3c58f69d21dac3" id="r_ac7c0d60f69eae0e86d3c58f69d21dac3"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#ac7c0d60f69eae0e86d3c58f69d21dac3">ContextSession</a> (const QString &amp;sessionId, const QString &amp;sessionTitle, const QDateTime &amp;sessionCreatedAt, const QDateTime &amp;sessionUpdatedAt, const QList&lt; <a class="el" href="structMrSpawner_1_1ContextMessage.html">ContextMessage</a> &gt; &amp;sessionMessages, const QJsonObject &amp;sessionState=QJsonObject(), QObject *parent=nullptr)</td></tr>
+<tr class="memdesc:ac7c0d60f69eae0e86d3c58f69d21dac3"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classMrSpawner_1_1ContextSession.html" title="The ContextSession class.">ContextSession</a> restores a session with a serialized state.  <br /></td></tr>
 <tr class="memitem:a5e1be855cd9518d50cb47cbd0909b654" id="r_a5e1be855cd9518d50cb47cbd0909b654"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#a5e1be855cd9518d50cb47cbd0909b654">id</a> () const</td></tr>
 <tr class="memitem:a0dcf3194d06b8cd4b2b5cb736c7e06b8" id="r_a0dcf3194d06b8cd4b2b5cb736c7e06b8"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#a0dcf3194d06b8cd4b2b5cb736c7e06b8">title</a> () const</td></tr>
 <tr class="memdesc:a0dcf3194d06b8cd4b2b5cb736c7e06b8"><td class="mdescLeft">&#160;</td><td class="mdescRight">title the human readable title of the session  <br /></td></tr>
@@ -178,13 +180,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aaefb63c045c5e42d55a6cbc2ddbf9b44"><td class="mdescLeft">&#160;</td><td class="mdescRight">appendMessage appends a message to the session context  <br /></td></tr>
 <tr class="memitem:ac6caf5333c293a2a5958458d0b0558b9" id="r_ac6caf5333c293a2a5958458d0b0558b9"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ac6caf5333c293a2a5958458d0b0558b9">clearMessages</a> ()</td></tr>
 <tr class="memdesc:ac6caf5333c293a2a5958458d0b0558b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">clearMessages removes all messages of the session context  <br /></td></tr>
+<tr class="memitem:a2cdaeec8b883fa2cf1d26b7c2da63780" id="r_a2cdaeec8b883fa2cf1d26b7c2da63780"><td class="memItemLeft">QJsonObject&#160;</td><td class="memItemRight"><a class="el" href="#a2cdaeec8b883fa2cf1d26b7c2da63780">state</a> () const</td></tr>
+<tr class="memdesc:a2cdaeec8b883fa2cf1d26b7c2da63780"><td class="mdescLeft">&#160;</td><td class="mdescRight">state the serialized state dump of the session  <br /></td></tr>
+<tr class="memitem:a42902d936ef0065be75fb1b527e768f8" id="r_a42902d936ef0065be75fb1b527e768f8"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a42902d936ef0065be75fb1b527e768f8">setState</a> (const QJsonObject &amp;sessionState)</td></tr>
+<tr class="memdesc:a42902d936ef0065be75fb1b527e768f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">setState stores the serialized state dump of the session  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The <a class="el" href="classMrSpawner_1_1ContextSession.html" title="The ContextSession class.">ContextSession</a> class. </p>
 <p>A single session of the agent context storage. A session is one conversation of the agent with a user (see the sessions system of Cline): it has a unique id, a human readable title and the ordered message history of the conversation.</p>
 <p><a class="el" href="classMrSpawner_1_1ContextSession.html" title="The ContextSession class.">ContextSession</a> is a QObject, the Qt base class of the project: the context changes are announced through the messageAppended and the messagesCleared signals. </p>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00035">35</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00036">36</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ad5d66114c18648f67632999ec2360763" name="ad5d66114c18648f67632999ec2360763"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad5d66114c18648f67632999ec2360763">&#9670;&#160;</a></span>ContextSession() <span class="overload">[1/2]</span></h2>
@@ -222,12 +228,12 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00044">44</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00045">45</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>
-<a id="ab607362ac0af30d9323cb54f94a4fc2b" name="ab607362ac0af30d9323cb54f94a4fc2b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab607362ac0af30d9323cb54f94a4fc2b">&#9670;&#160;</a></span>ContextSession() <span class="overload">[2/2]</span></h2>
+<a id="ac7c0d60f69eae0e86d3c58f69d21dac3" name="ac7c0d60f69eae0e86d3c58f69d21dac3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7c0d60f69eae0e86d3c58f69d21dac3">&#9670;&#160;</a></span>ContextSession() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -263,6 +269,11 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">const QJsonObject &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">QJsonObject()</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
           <td class="paramtype">QObject *</td>          <td class="paramname"><span class="paramname"><em>parent</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
@@ -286,7 +297,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00064">64</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00065">65</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>
@@ -323,7 +334,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the stored message; a message with an invalid timestamp is stored with the current time </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00155">155</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00157">157</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -366,7 +377,7 @@ Here is the call graph for this function:</div>
 <p>clearMessages removes all messages of the session context </p>
 <dl class="section return"><dt>Returns</dt><dd>true when the context contained messages </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00170">170</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00172">172</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -406,7 +417,7 @@ Here is the call graph for this function:</div>
 <p>createdAt the creation time of the session </p>
 <dl class="section return"><dt>Returns</dt><dd>the creation time </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00109">109</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00111">111</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>
@@ -433,7 +444,7 @@ Here is the call graph for this function:</div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00075">75</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00077">77</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>
@@ -469,7 +480,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the message or an invalid (empty) message when the index is out of range </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00134">134</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00136">136</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -565,7 +576,7 @@ Here is the caller graph for this function:</div>
 <p>messageCount the number of messages of the session context </p>
 <dl class="section return"><dt>Returns</dt><dd>the message count </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00145">145</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00147">147</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>
@@ -595,7 +606,7 @@ Here is the caller graph for this function:</div>
 <p>messages the ordered message history of the session context </p>
 <dl class="section return"><dt>Returns</dt><dd>the list of context messages </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00125">125</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00127">127</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>
@@ -636,6 +647,53 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="a42902d936ef0065be75fb1b527e768f8" name="a42902d936ef0065be75fb1b527e768f8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a42902d936ef0065be75fb1b527e768f8">&#9670;&#160;</a></span>setState()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::ContextSession::setState </td>
+          <td>(</td>
+          <td class="paramtype">const QJsonObject &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionState</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>setState stores the serialized state dump of the session </p>
+<p>The state change updates the update time of the session (the storage persists the session on it) and is announced through the stateChanged signal. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionState</td><td>the new state object of the session </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00204">204</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextSession_a42902d936ef0065be75fb1b527e768f8_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextSession_a42902d936ef0065be75fb1b527e768f8_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextSession_a42902d936ef0065be75fb1b527e768f8_cgraph" id="aclassMrSpawner_1_1ContextSession_a42902d936ef0065be75fb1b527e768f8_cgraph">
+<area shape="rect" title="setState stores the serialized state dump of the session" alt="" coords="5,5,209,50"/>
+<area shape="rect" href="classMrSpawner_1_1ContextSession.html#a76410206dfec7c00562e727919d3a969" title="stateChanged the serialized state dump of the session changed" alt="" coords="257,5,460,50"/>
+<area shape="poly" title=" " alt="" coords="209,25,244,27,238,28,209,30"/>
+<area shape="rect" href="classMrSpawner_1_1ContextSession.html#a2cdaeec8b883fa2cf1d26b7c2da63780" title="state the serialized state dump of the session" alt="" coords="508,5,711,50"/>
+<area shape="poly" title=" " alt="" coords="460,25,495,28,490,28,461,30"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="ad4ec17eb7fffebe8dd2ed18a87b3db22" name="ad4ec17eb7fffebe8dd2ed18a87b3db22"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad4ec17eb7fffebe8dd2ed18a87b3db22">&#9670;&#160;</a></span>setTitle()</h2>
 
@@ -668,7 +726,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>false when the title is empty </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00092">92</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00094">94</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -680,6 +738,101 @@ Here is the call graph for this function:</div>
 <area shape="rect" href="classMrSpawner_1_1ContextSession.html#a15e2e2e6370a4478b4d2d863313dc43f" title="titleChanged the title of the session was changed" alt="" coords="257,35,460,79"/>
 <area shape="poly" title=" " alt="" coords="209,37,244,43,238,43,209,42"/>
 <area shape="poly" title=" " alt="" coords="460,42,490,42,495,41,461,48"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a2cdaeec8b883fa2cf1d26b7c2da63780" name="a2cdaeec8b883fa2cf1d26b7c2da63780"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2cdaeec8b883fa2cf1d26b7c2da63780">&#9670;&#160;</a></span>state()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QJsonObject MrSpawner::ContextSession::state </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>state the serialized state dump of the session </p>
+<p>The state of the session next to its message history: the model fingerprint of the run that last stored the context (the compatibility check of the saved inference state of the sessions system, issue #71) and any other session data the runtime keeps between the runs of the session. </p><dl class="section return"><dt>Returns</dt><dd>the state object of the session (empty when none was set) </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00192">192</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextSession_a2cdaeec8b883fa2cf1d26b7c2da63780_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextSession_a2cdaeec8b883fa2cf1d26b7c2da63780_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextSession_a2cdaeec8b883fa2cf1d26b7c2da63780_icgraph" id="aclassMrSpawner_1_1ContextSession_a2cdaeec8b883fa2cf1d26b7c2da63780_icgraph">
+<area shape="rect" title="state the serialized state dump of the session" alt="" coords="508,5,711,50"/>
+<area shape="rect" href="classMrSpawner_1_1ContextSession.html#a76410206dfec7c00562e727919d3a969" title="stateChanged the serialized state dump of the session changed" alt="" coords="257,5,460,50"/>
+<area shape="poly" title=" " alt="" coords="490,28,461,30,461,25,495,28"/>
+<area shape="rect" href="classMrSpawner_1_1ContextSession.html#a42902d936ef0065be75fb1b527e768f8" title="setState stores the serialized state dump of the session" alt="" coords="5,5,209,50"/>
+<area shape="poly" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a76410206dfec7c00562e727919d3a969" name="a76410206dfec7c00562e727919d3a969"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a76410206dfec7c00562e727919d3a969">&#9670;&#160;</a></span>stateChanged</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void MrSpawner::ContextSession::stateChanged </td>
+          <td>(</td>
+          <td class="paramtype">const QJsonObject &amp;</td>          <td class="paramname"><span class="paramname"><em>state</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel signal">signal</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>stateChanged the serialized state dump of the session changed </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">state</td><td>the new state object of the session </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_cgraph" id="aclassMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_cgraph">
+<area shape="rect" title="stateChanged the serialized state dump of the session changed" alt="" coords="5,5,209,50"/>
+<area shape="rect" href="classMrSpawner_1_1ContextSession.html#a2cdaeec8b883fa2cf1d26b7c2da63780" title="state the serialized state dump of the session" alt="" coords="257,5,460,50"/>
+<area shape="poly" title=" " alt="" coords="209,25,244,27,238,28,209,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_icgraph" id="aclassMrSpawner_1_1ContextSession_a76410206dfec7c00562e727919d3a969_icgraph">
+<area shape="rect" title="stateChanged the serialized state dump of the session changed" alt="" coords="257,5,460,50"/>
+<area shape="rect" href="classMrSpawner_1_1ContextSession.html#a42902d936ef0065be75fb1b527e768f8" title="setState stores the serialized state dump of the session" alt="" coords="5,5,209,50"/>
+<area shape="poly" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
 </map>
 </div>
 
@@ -711,7 +864,7 @@ Here is the call graph for this function:</div>
 <p>title the human readable title of the session </p>
 <dl class="section return"><dt>Returns</dt><dd>the session title </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00083">83</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00085">85</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -807,7 +960,7 @@ Here is the caller graph for this function:</div>
 <p>updatedAt the time when the session context was changed the last time </p>
 <dl class="section return"><dt>Returns</dt><dd>the update time </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00117">117</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00119">119</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 
 </div>
 </div>

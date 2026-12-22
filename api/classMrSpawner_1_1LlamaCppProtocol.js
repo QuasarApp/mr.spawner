@@ -14,5 +14,6 @@ var classMrSpawner_1_1LlamaCppProtocol =
     [ "name", "classMrSpawner_1_1LlamaCppProtocol.html#a3bb8d4ee3c6803313d837995c8ba9130", null ],
     [ "query", "classMrSpawner_1_1LlamaCppProtocol.html#a0faf663f22de4c457bfa6349bdf0dfbc", null ],
     [ "selectModel", "classMrSpawner_1_1LlamaCppProtocol.html#a08a7d038c5ffb403178ca0d8315bc46f", null ],
+    [ "sessionStateSaved", "classMrSpawner_1_1LlamaCppProtocol.html#a3f48ce675914c10ec89bb8c617867219", null ],
     [ "type", "classMrSpawner_1_1LlamaCppProtocol.html#a7ae8c6a7c5735b0ac5b2c3e53a412218", null ]
 ];

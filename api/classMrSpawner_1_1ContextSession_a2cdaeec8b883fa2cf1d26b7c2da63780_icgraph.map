@@ -1,0 +1,7 @@
+<map id="MrSpawner::ContextSession::state" name="MrSpawner::ContextSession::state">
+<area shape="rect" id="Node000001" title="state the serialized state dump of the session" alt="" coords="508,5,711,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ContextSession.html#a76410206dfec7c00562e727919d3a969" title="stateChanged the serialized state dump of the session changed" alt="" coords="257,5,460,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="490,28,461,30,461,25,495,28"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1ContextSession.html#a42902d936ef0065be75fb1b527e768f8" title="setState stores the serialized state dump of the session" alt="" coords="5,5,209,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,28,209,30,209,25,244,27"/>
+</map>

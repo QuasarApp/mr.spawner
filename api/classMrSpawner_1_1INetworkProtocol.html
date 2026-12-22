@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.182.198410a6</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.187.fda6f44b</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -129,7 +129,7 @@ Inheritance diagram for MrSpawner::INetworkProtocol:</div>
 <div class="center"><img src="classMrSpawner_1_1INetworkProtocol__inherit__graph.png" border="0" usemap="#aMrSpawner_1_1INetworkProtocol_inherit__map" loading="lazy" alt="Inheritance graph"/></div>
 <map name="aMrSpawner_1_1INetworkProtocol_inherit__map" id="aMrSpawner_1_1INetworkProtocol_inherit__map">
 <area shape="rect" title="The INetworkProtocol interface." alt="" coords="8,126,212,444"/>
-<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html" title="The LlamaCppProtocol class." alt="" coords="5,492,215,877"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html" title="The LlamaCppProtocol class." alt="" coords="5,492,215,787"/>
 <area shape="poly" title=" " alt="" coords="111,456,113,492,108,492,110,461"/>
 <area shape="rect" title=" " alt="" coords="79,5,142,78"/>
 <area shape="poly" title=" " alt="" coords="110,90,113,126,108,126,110,95"/>
@@ -192,6 +192,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a7f2a8a51dccc1dee0e52e83264e63511"><td class="mdescLeft">&#160;</td><td class="mdescRight">send sends a model query and returns immediately. The complete answer is announced through the finished signal, streamed response chunks through the response signal. The default implementation runs <a class="el" href="#a77d8d2deca509ae7c5147eee528a307d" title="query sends a model query and waits for the complete answer">query()</a> synchronously and emits finished with its result; streaming protocols override it.  <br /></td></tr>
 <tr class="memitem:a956f46cd28c44a311e30a8c9aa4ee498" id="r_a956f46cd28c44a311e30a8c9aa4ee498"><td class="memItemLeft">virtual void&#160;</td><td class="memItemRight"><a class="el" href="#a956f46cd28c44a311e30a8c9aa4ee498">abort</a> ()</td></tr>
 <tr class="memdesc:a956f46cd28c44a311e30a8c9aa4ee498"><td class="mdescLeft">&#160;</td><td class="mdescRight">abort stops an in-flight model query. The default implementation does nothing; protocols that run network requests override it to stop the request. The method must be safe to call before the query started, after it finished and multiple times.  <br /></td></tr>
+<tr class="memitem:aec53fa50ad4fc2273025d1253e574623" id="r_aec53fa50ad4fc2273025d1253e574623"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#aec53fa50ad4fc2273025d1253e574623">sessionStateSaved</a> () const</td></tr>
+<tr class="memdesc:aec53fa50ad4fc2273025d1253e574623"><td class="mdescLeft">&#160;</td><td class="mdescRight">sessionStateSaved reports whether the saved inference state of the context sessions is the current state of the last model query  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
@@ -253,7 +255,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00235">235</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00260">260</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -989,6 +991,39 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="220,74,255,81,250,81,220,79"/>
 </map>
 </div>
+
+</div>
+</div>
+<a id="aec53fa50ad4fc2273025d1253e574623" name="aec53fa50ad4fc2273025d1253e574623"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec53fa50ad4fc2273025d1253e574623">&#9670;&#160;</a></span>sessionStateSaved()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool MrSpawner::INetworkProtocol::sessionStateSaved </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>sessionStateSaved reports whether the saved inference state of the context sessions is the current state of the last model query </p>
+<p>The sessions system of the agent runtime (issue #71): a model protocol that restores the saved context state of a session (the llama.cpp protocol restores the KV cache state with the /slots endpoints of the llama.cpp server) saves the state of the slot after a successful query, so the next query of the session restores it instead of replaying the message history. The agent stores the model fingerprint of the run in the session state only while this report is true: a query whose state save failed leaves the saved state of the session stale (the protocol invalidates it), and the fingerprint of that run must not mark the saved state as current (the review of EndrII on PR #77).</p>
+<p>The default implementation reports true: a protocol that does not save a session state never marks the session state stale. </p><dl class="section return"><dt>Returns</dt><dd>true when the last query saved the session state successfully or no session state save was needed </dd></dl>
+
+<p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a3f48ce675914c10ec89bb8c617867219">MrSpawner::LlamaCppProtocol</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00215">215</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
 </div>

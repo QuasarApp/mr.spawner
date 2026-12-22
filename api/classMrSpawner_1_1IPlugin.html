@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.182.198410a6</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.187.fda6f44b</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -231,7 +231,7 @@ Protected Member Functions</h2></td></tr>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_a8ec7037bce43bdb8091e8e987f736528"><div class="ttname"><a href="#a8ec7037bce43bdb8091e8e987f736528">MrSpawner::IPlugin::description</a></div><div class="ttdeci">virtual QString description() const =0</div><div class="ttdoc">description the description of the plugin</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_ab857578e0e70cd0de6fb61da0707129c"><div class="ttname"><a href="#ab857578e0e70cd0de6fb61da0707129c">MrSpawner::IPlugin::name</a></div><div class="ttdeci">virtual QString name() const =0</div><div class="ttdoc">name the unique name of the plugin</div></div>
 <div class="ttc" id="aclassMrSpawner_1_1IPlugin_html_ae406e9451c2ee9c5c22cb4c0561d2e89"><div class="ttname"><a href="#ae406e9451c2ee9c5c22cb4c0561d2e89">MrSpawner::IPlugin::version</a></div><div class="ttdeci">virtual QString version() const =0</div><div class="ttdoc">version the version of the plugin</div></div>
-<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="agent_8cpp_source.html#l00016">agent.cpp:16</a></div></div>
+<div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="agent_8cpp_source.html#l00019">agent.cpp:19</a></div></div>
 </div><!-- fragment --><p>The Q_OBJECT, Q_PLUGIN_METADATA() and Q_INTERFACES() macros are the plugin registration of the Qt plugin system: Q_PLUGIN_METADATA() embeds the plugin metadata into the plugin library and Q_INTERFACES() tells the Qt plugin system that the plugin implements this interface.</p>
 <p>The plugin library is loaded with a QPluginLoader and the returned root component is cast to this interface with qobject_cast&lt;MrSpawner::IPlugin *&gt;(). The Q_DECLARE_INTERFACE() declaration below registers the interface in the Qt plugin system, so the cast works across module boundaries.</p>
 <p><a class="el" href="classMrSpawner_1_1IPlugin.html" title="The IPlugin interface.">IPlugin</a> is a QObject, the Qt base class of the project: the agent calls <a class="el" href="#a44a025d9122de7a813602375758138f9" title="initialize initializes the plugin">initialize()</a> after a plugin has been loaded and <a class="el" href="#a97623c2ea1540347c118c6f340862a0b" title="shutdown shuts the plugin down">shutdown()</a> before the plugin library is unloaded. </p>

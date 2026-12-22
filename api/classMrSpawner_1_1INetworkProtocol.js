@@ -21,5 +21,6 @@ var classMrSpawner_1_1INetworkProtocol =
     [ "response", "classMrSpawner_1_1INetworkProtocol.html#af21aaa0d5ce563e154f4465b1449e0bf", null ],
     [ "selectModel", "classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea", null ],
     [ "send", "classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511", null ],
+    [ "sessionStateSaved", "classMrSpawner_1_1INetworkProtocol.html#aec53fa50ad4fc2273025d1253e574623", null ],
     [ "type", "classMrSpawner_1_1INetworkProtocol.html#a031af27ae8227d75e0eea5b641b2c44e", null ]
 ];

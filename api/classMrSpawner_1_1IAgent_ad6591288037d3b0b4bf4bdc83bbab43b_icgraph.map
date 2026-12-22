@@ -1,0 +1,5 @@
+<map id="MrSpawner::IAgent::sessionId" name="MrSpawner::IAgent::sessionId">
+<area shape="rect" id="Node000001" title="sessionId the id of the context session of the agent" alt="" coords="206,5,358,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1IAgent.html#a2aede041c23832367e08892a2fd14a1a" title="setSessionId sets the id of the context session of the agent" alt="" coords="5,5,158,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>
