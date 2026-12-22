@@ -58,8 +58,23 @@ release action of the project:
 | System | Architectures | Package |
 |--------|---------------|---------|
 | Linux | x86_64, aarch64 | `mrspawner_<version>_Linux_<arch>.zip` |
-| macOS | x86_64, arm64 | `mrspawner_<version>_Darwin_<arch>.zip` |
+| macOS | arm64 (Apple Silicon) | `mrspawner_<version>_Darwin_arm64.zip` |
 | Windows | - | the `.exe` installer of the [releases page](https://github.com/QuasarApp/mr.spawner/releases) (the install script is a POSIX sh script) |
+
+The macOS distribution of the project is built on an Apple Silicon host:
+the releases carry the `Darwin_arm64` package only, so an Intel Mac
+reports the reason instead of failing on the download of a missing
+`Darwin_x86_64` asset.
+
+The install script accepts both package layouts of the releases: the
+Linux / Windows package carries the executable in the `bin/` directory of
+the package (the libraries in `lib/`, the Qt plugins in `plugins/`), the
+macOS package is the flat CQtDeployer package with the executable, the
+project libraries and the Qt frameworks in the **root** of the archive.
+The generated launcher of the install carries the library and the
+framework paths of the loader of the platform (`LD_LIBRARY_PATH` on
+Linux, `DYLD_LIBRARY_PATH` / `DYLD_FRAMEWORK_PATH` on macOS) and starts
+the executable of the layout of the package.
 
 ## The environment of the install
 
@@ -86,9 +101,13 @@ The uninstall script removes the install of the install script:
    it is the launcher of the install script - the generated wrapper
    carries the `MRSPAWNER_HOME` marker),
 2. the install directory of the package (it is removed only when it is a
-   mrspawner install - the `.mrspawner-install` marker of the install or
-   the `bin/mrspawner` executable of the package; a foreign directory is
-   refused with a message).
+   mrspawner install: the `.mrspawner-install` marker of the install is
+   **validated** against the directory - the banner line of the install
+   script, the install directory recorded by the marker and the package
+   executable recorded by the marker - or the directory carries the
+   package executable of one of the two package layouts; a foreign
+   directory, a forged marker and a marker of another install are refused
+   with a message).
 
 The uninstall is idempotent: running it without an install reports that
 there is nothing to remove (it does not fail).
@@ -101,3 +120,15 @@ release and installs the package of the platform, the uninstall script
 removes the install, the build script of the site publishes both scripts
 in the root of the site and this documentation page carries the two
 commands of the issue.
+
+The test also runs the REAL scripts as **isolated end-to-end fixtures**
+(the Linux and macOS runners of the test suite; the scripts are POSIX sh
+scripts): a fake release API (the `MRSPAWNER_API_URL` override of the
+install, a `file://` base URL) and fake zip distribution packages of both
+package layouts (the Linux `bin/` layout and the flat macOS layout)
+verify the install of both layouts, the launcher run (the arguments and
+the loader paths of the package reach the executable of the package), the
+uninstall (the install directory and the launcher removed, the idempotent
+second run) and the refusals (the foreign install directory, the forged
+and the mismatched install marker, the Intel macOS report, the temporary
+directory fallback of the machine without a working `mktemp`).

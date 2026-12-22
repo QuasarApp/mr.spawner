@@ -142,10 +142,20 @@ fetch() {
 
 # --- the temporary directory of the download ---
 
+TMP_DIR=""
 if command -v mktemp >/dev/null 2>&1; then
-    TMP_DIR="$(mktemp -d)" || TMP_DIR="/tmp/mrspawner-install.$$"
-else
+    TMP_DIR="$(mktemp -d 2>/dev/null)" || TMP_DIR=""
+fi
+
+if [ -z "$TMP_DIR" ]; then
+    # The fallback temporary directory (the machine carries no working
+    # mktemp) is CREATED with the restricted permissions of the install
+    # (the $$ suffix keeps it unique for the run); a directory that can
+    # not be created is reported as a prerequisite error instead of
+    # failing on the first download into the missing directory.
     TMP_DIR="/tmp/mrspawner-install.$$"
+    mkdir -m 700 "$TMP_DIR" 2>/dev/null \
+        || fail "no temporary directory could be created ($TMP_DIR): the install needs a writable temporary directory (the TMPDIR environment variable or the mktemp command)"
 fi
 
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
@@ -181,6 +191,14 @@ ASSET_URL="$(tr -d '\n' < "$RELEASE_JSON" \
     | head -n 1)"
 
 if [ -z "$ASSET_URL" ]; then
+    # The macOS distribution of the project is built on an Apple Silicon
+    # host: the releases carry the Darwin_arm64 package only, so the Intel
+    # Mac (Darwin_x86_64) install is reported as unavailable with the
+    # reason instead of failing on the download of a missing asset.
+    if [ "$PACKAGE_OS" = "Darwin" ] && [ "$PACKAGE_ARCH" = "x86_64" ]; then
+        fail "the latest stable release carries no Darwin_x86_64 package: the macOS distribution of the project is published for Apple Silicon (Darwin_arm64) only (the macOS build host of the project is an Apple Silicon runner)"
+    fi
+
     ASSET_URL="https://github.com/$REPO/releases/download/$TAG_NAME/$ASSET"
     info "The release answer carries no $ASSET asset, the direct download URL is used"
 fi
@@ -203,16 +221,43 @@ else
     fail "neither unzip nor python3 is available: one of them is required to extract the release package"
 fi
 
-if [ ! -f "$STAGE_DIR/bin/mrspawner" ]; then
-    fail "the downloaded package carries no bin/mrspawner executable ($ASSET)"
+# --- the layout of the package (the executable of the package) ---
+
+# The two package layouts of the releases: the Linux and the Windows
+# packages carry the mrspawner executable in the bin/ directory of the
+# package (the libraries in lib/, the Qt plugins in plugins/), the macOS
+# package is the flat CQtDeployer package with the executable, the
+# project libraries and the Qt frameworks in the ROOT of the archive (no
+# bin/, lib/ or plugins/ directories - the project plugins of the macOS
+# package are next to the executable). The script accepts both layouts
+# and the launcher starts the executable of the layout of the package.
+if [ -f "$STAGE_DIR/bin/mrspawner" ]; then
+    PACKAGE_LAYOUT="bin"
+    PACKAGE_EXECUTABLE="bin/mrspawner"
+elif [ -f "$STAGE_DIR/mrspawner" ]; then
+    PACKAGE_LAYOUT="flat"
+    PACKAGE_EXECUTABLE="mrspawner"
+else
+    fail "the downloaded package carries no mrspawner executable ($ASSET: neither bin/mrspawner nor the mrspawner of the archive root)"
 fi
+
+# The executable bit of the package executable is restored (the zip
+# archives of some tools do not carry it and the launcher starts the
+# executable of the package).
+chmod +x "$STAGE_DIR/$PACKAGE_EXECUTABLE" \
+    || fail "the package executable could not be made executable ($ASSET)"
 
 # --- the install of the package ---
 
 # An existing mrspawner install is replaced by the new package; a foreign
 # non-empty directory is not touched (the install fails with a message).
+# The directory is recognized as a mrspawner install by the package
+# executable of the two package layouts (bin/mrspawner of the Linux /
+# Windows packages, the mrspawner of the archive root of the flat macOS
+# package) - a marker file alone (a marker of a foreign directory or of a
+# broken install) does not authorize the replacement.
 if [ -e "$INSTALL_DIR" ]; then
-    if [ -f "$INSTALL_DIR/bin/mrspawner" ] || [ -f "$INSTALL_DIR/$MARKER_NAME" ]; then
+    if [ -f "$INSTALL_DIR/bin/mrspawner" ] || [ -f "$INSTALL_DIR/mrspawner" ]; then
         info "Removing the previous install ($INSTALL_DIR)"
         rm -rf "$INSTALL_DIR"
     else
@@ -225,7 +270,9 @@ mkdir -p "$INSTALL_PARENT" || fail "the parent directory of the install director
 mv "$STAGE_DIR" "$INSTALL_DIR" || fail "the install directory could not be created ($INSTALL_DIR)"
 
 # The install marker: the uninstall script reads the recorded directories
-# of the install from it.
+# and the recorded package executable of the install from it (the
+# uninstall validates the marker against the directory and the executable
+# before it removes the install).
 {
     echo "# The install marker of the mrspawner install script (issue #78): the uninstall script of the project removes the install with the recorded directories."
     echo "version=$VERSION"
@@ -233,6 +280,7 @@ mv "$STAGE_DIR" "$INSTALL_DIR" || fail "the install directory could not be creat
     echo "installDir=$INSTALL_DIR"
     echo "binDir=$BIN_DIR"
     echo "launcher=$BIN_DIR/mrspawner"
+    echo "executable=$PACKAGE_EXECUTABLE"
     echo "package=$ASSET"
 } > "$INSTALL_DIR/$MARKER_NAME"
 
@@ -255,18 +303,39 @@ fi
 # path (the single quotes of the path are escaped for the sh quoting).
 INSTALL_DIR_ESCAPED="$(printf '%s' "$INSTALL_DIR" | sed "s/'/'\\\\''/g")"
 
+# The library and the framework path of the launcher: the Linux and the
+# Windows packages carry the libraries of the package in the lib/
+# directory of the package, the flat macOS package carries the project
+# libraries and the Qt frameworks in the ROOT of the package next to the
+# executable. The launcher exports the DYLD_* paths of the macOS dynamic
+# loader next to the LD_* path of the Linux loader (every loader ignores
+# the variables of the other ones).
+# shellcheck disable=SC2016
+if [ "$PACKAGE_LAYOUT" = "flat" ]; then
+    PACKAGE_LIB_PATH='$MRSPAWNER_HOME'
+else
+    PACKAGE_LIB_PATH='$MRSPAWNER_HOME/lib'
+fi
+
 cat > "$BIN_DIR/mrspawner" <<EOF
 #!/bin/sh
 #
 # The mrspawner launcher of the install script of the Mr.Spawner project
 # (issue #78): it starts the mrspawner executable of the install
-# directory with the library and the plugin paths of the distribution
-# package of the project (the executable of the package is linked against
-# the Qt libraries and the plugins of the package next to it).
+# directory with the library, the framework and the plugin paths of the
+# distribution package of the project (the executable of the package is
+# linked against the Qt libraries and the plugins of the package next to
+# it).
 MRSPAWNER_HOME='$INSTALL_DIR_ESCAPED'
 
-LD_LIBRARY_PATH="\$MRSPAWNER_HOME/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+LD_LIBRARY_PATH="$PACKAGE_LIB_PATH\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 export LD_LIBRARY_PATH
+
+DYLD_LIBRARY_PATH="$PACKAGE_LIB_PATH\${DYLD_LIBRARY_PATH:+:\$DYLD_LIBRARY_PATH}"
+export DYLD_LIBRARY_PATH
+
+DYLD_FRAMEWORK_PATH="$PACKAGE_LIB_PATH\${DYLD_FRAMEWORK_PATH:+:\$DYLD_FRAMEWORK_PATH}"
+export DYLD_FRAMEWORK_PATH
 
 QT_PLUGIN_PATH="\$MRSPAWNER_HOME/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
 export QT_PLUGIN_PATH
@@ -274,7 +343,7 @@ export QT_PLUGIN_PATH
 QT_QPA_PLATFORM_PLUGIN_PATH="\$MRSPAWNER_HOME/plugins/platforms\${QT_QPA_PLATFORM_PLUGIN_PATH:+:\$QT_QPA_PLATFORM_PLUGIN_PATH}"
 export QT_QPA_PLATFORM_PLUGIN_PATH
 
-exec "\$MRSPAWNER_HOME/bin/mrspawner" "\$@"
+exec "\$MRSPAWNER_HOME/$PACKAGE_EXECUTABLE" "\$@"
 EOF
 
 chmod +x "$BIN_DIR/mrspawner" || fail "the launcher could not be made executable ($BIN_DIR/mrspawner)"

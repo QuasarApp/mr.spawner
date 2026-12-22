@@ -16,8 +16,13 @@
 #      generated wrapper carries the MRSPAWNER_HOME marker),
 #   2. it removes the install directory of the package (the default:
 #      $HOME/.mrspawner) - the directory is removed only when it is a
-#      mrspawner install (the .mrspawner-install marker of the install or
-#      the bin/mrspawner executable of the package), a foreign directory
+#      mrspawner install: the .mrspawner-install marker of the install is
+#      validated against the directory (the banner line of the install
+#      script, the install directory recorded by the marker and the
+#      package executable recorded by the marker) or the directory
+#      carries the package executable of one of the two package layouts
+#      (bin/mrspawner of the Linux / Windows packages, the mrspawner of
+#      the archive root of the flat macOS package); a foreign directory
 #      is refused with a message,
 #   3. it prints the result of the uninstall.
 #
@@ -92,13 +97,44 @@ LAUNCHER="$BIN_DIR/mrspawner"
 REMOVED=0
 
 if [ -d "$INSTALL_DIR" ]; then
-    if [ ! -f "$MARKER" ] && [ ! -f "$INSTALL_DIR/bin/mrspawner" ]; then
-        fail "$INSTALL_DIR exists but it is not a mrspawner install (no $MARKER_NAME marker and no bin/mrspawner executable): refusing to remove it"
-    fi
+    TARGET_DIR="${INSTALL_DIR%/}"
 
-    info "Removing the install directory ($INSTALL_DIR)"
-    rm -rf "$INSTALL_DIR"
-    REMOVED=1
+    if [ -f "$MARKER" ]; then
+        # The marker authorizes the removal of the install directory only
+        # when it is the marker of the install script of THIS directory:
+        # the banner line of the install script, the install directory
+        # recorded by the marker equal to the directory that is going to
+        # be removed and the package executable of the install recorded
+        # by the marker (a foreign directory that carries or is given a
+        # marker file, and the marker of another install, do not authorize
+        # the removal of this directory).
+        MARKER_DIR="$(sed -n 's/^installDir=//p' "$MARKER" | head -n 1)"
+        MARKER_EXECUTABLE="$(sed -n 's/^executable=//p' "$MARKER" | head -n 1)"
+        if [ -z "$MARKER_EXECUTABLE" ]; then
+            # The markers of the installs of the older script versions
+            # carry no executable field: the Linux layout executable of
+            # the package (bin/mrspawner) is the recorded one for them.
+            MARKER_EXECUTABLE="bin/mrspawner"
+        fi
+
+        if head -n 1 "$MARKER" | grep -q 'install marker of the mrspawner install script' \
+                && [ -n "$MARKER_DIR" ] && [ "${MARKER_DIR%/}" = "$TARGET_DIR" ] \
+                && [ -f "$INSTALL_DIR/$MARKER_EXECUTABLE" ]; then
+            info "Removing the install directory ($INSTALL_DIR)"
+            rm -rf "$INSTALL_DIR"
+            REMOVED=1
+        else
+            fail "$INSTALL_DIR carries a $MARKER_NAME marker that does not belong to a mrspawner install of this directory (the marker must carry the banner of the install script, the install directory of this directory and the package executable of the install): refusing to remove it"
+        fi
+    elif [ -f "$INSTALL_DIR/bin/mrspawner" ] || [ -f "$INSTALL_DIR/mrspawner" ]; then
+        # Without a marker the directory is removed only when it carries
+        # the package executable of one of the two package layouts.
+        info "Removing the install directory ($INSTALL_DIR)"
+        rm -rf "$INSTALL_DIR"
+        REMOVED=1
+    else
+        fail "$INSTALL_DIR exists but it is not a mrspawner install (no $MARKER_NAME marker and no mrspawner executable of the package): refusing to remove it"
+    fi
 else
     info "The install directory does not exist ($INSTALL_DIR)"
 fi
