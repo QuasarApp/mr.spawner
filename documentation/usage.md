@@ -41,6 +41,15 @@ mrspawner [options]
                          model file of the llama.cpp protocol)
   -maxIterations <count> the maximum number of the decision steps of one task
                          run (below 1: the unlimited default of the agent)
+  -workDirectories <paths>
+                         the working directories whitelist of the agent: a
+                         comma separated list of directories the agent
+                         modifies (the file tools of the base tools plugin
+                         reject every mutation outside them), every
+                         subdirectory of them is allowed recursively and the
+                         access outside them is read-only; without the option
+                         the whitelist carries the current working directory
+                         of the process (the PWD of the run)
   -skillsPath <path>     the directory with the additional agent skills
   -mcpServersPath <path> the MCP server configuration of the McpServers plugin
   -host <address>        the address of an already running model service (a
@@ -77,6 +86,41 @@ file of the run).
 Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.
+
+The `-workDirectories` option carries the **working directories whitelist** of
+the agent (the `workDirectories` setting of the configuration file carries the
+same comma separated list with the same priority): the file tools of the agent
+modify only the files inside the whitelisted directories and the access outside
+them is read-only -
+
+* the whitelist is a comma separated list of directories (for example
+  `-workDirectories ../my-project,/tmp/scratch`): the user adds the
+  directories the agent may modify, every subdirectory of them is allowed
+  recursively;
+* with the whitelist set, the mutations inside it (`write_file`,
+  `edit_file`, `delete_file`) succeed as expected;
+* every mutation attempt outside the whitelist (an absolute path, a
+  `..` traversal out of the directories, a prefix bypass - a sibling
+  directory that shares the prefix of a whitelisted directory - or a
+  path that carries a whitelisted directory in the middle of the
+  string) is rejected with an explicit permission error (the target
+  path and the whitelist are named in the error, the rejection is fed
+  back to the model as the observation and logged for the
+  observability of the run);
+* the boundary check resolves the target path with the Qt path
+  functions only (`QFileInfo::absoluteFilePath()`, `QDir::cleanPath()`
+  - the `..` components are resolved lexically) and tests it with the
+  indexOf method against every directory of the list: the target is
+  allowed when its path starts with the directory (the index of the
+  directory prefix is 0, every subdirectory of them is allowed
+  recursively; a prefix found somewhere in the middle of the string is
+  not a match); the symlinks are not resolved by the check - the file
+  system resolves them when the file is opened;
+* reading files outside the whitelist (`read_file`, `list_dir`,
+  `find_files`, `grep_search`) stays functional;
+* without the option (and without the setting) the whitelist carries the
+  current working directory of the process (the PWD of the run): the agent
+  modifies only the files inside the directory the run was started from.
 
 The `-yolo` option carries the **yolo mode** of the agent as ONE bool state
 (enabled/disabled) - the approval policy of the tools that require the
@@ -361,6 +405,11 @@ server).
 
 * `-maxIterations <count>` bounds the number of the decision steps of one task
   run (below 1: the unlimited default of the agent),
+* `-workDirectories <paths>` bounds the file modifications of the agent to the
+  working directories whitelist (a comma separated list of directories, the
+  PWD of the run by default; every subdirectory of them is allowed, the access
+  outside the whitelist is read-only and every mutation outside it is
+  rejected),
 * the `llamaCppMaxTokens` setting bounds the length of the answer of the model
   (without it a CPU server generates until the model stops or its context
   fills),
