@@ -14,7 +14,6 @@
 
 #include <QList>
 #include <QSharedPointer>
-#include <QStringList>
 
 namespace MrSpawner {
 
@@ -68,17 +67,18 @@ private:
     /**
      * @brief appendTool registers a tool of the plugin with the working
      *        directories whitelist of the agent (issue #60)
-     * @param tool the tool object (the plugin owns it through the shared
-     *             pointer of the tool registry)
+     * @param tool the shared pointer of the tool, created at the call site
+     *             with the QSharedPointer::create() method (the review of
+     *             PR #66 - no raw "new" of the tool objects)
      *
      * The whitelist is applied before the tool is registered: the first
      * directory of the whitelist becomes the working directory of the tool,
      * so the relative paths of the tool resolve inside it.
      */
-    void appendTool(BaseTool *tool);
+    void appendTool(const QSharedPointer<BaseTool> &tool);
 
     QList<QSharedPointer<ITool>> m_tools;
-    QStringList m_workDirs; //!< the working directories whitelist of the tools (issue #60)
+    QList<QString> m_workDirs; //!< the working directories whitelist of the tools (issue #60)
 };
 
 }

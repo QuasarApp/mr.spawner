@@ -17,8 +17,8 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QList>
 #include <QString>
-#include <QStringList>
 
 namespace MrSpawner {
 
@@ -56,8 +56,9 @@ public:
     /**
      * @brief workDirs the working directories whitelist of the tool
      *        (issue #60, the whitelist review of PR #66)
-     * @return the canonical whitelist directories of the boundary, empty
-     *         when the tool runs without a boundary
+     * @return the whitelist directories of the boundary (the QList<QString>
+     *         storage of the review), empty when the tool runs without a
+     *         boundary
      *
      * The whitelist is the set of directories the tool modifies: with a
      * whitelist set, every directory of it (and every subdirectory of it,
@@ -66,11 +67,13 @@ public:
      * permission error and the access outside the whitelist stays
      * read-only (the reads work everywhere). The first directory of the
      * list is the working directory the tool resolves its relative paths
-     * against. Every whitelist directory is the canonical form of the
-     * configured value (the symlinks and the ".." components resolved,
-     * the path made absolute).
+     * against. Every entry is saved in the absolute Qt form of the
+     * configured value (QFileInfo::absoluteFilePath() + QDir::cleanPath():
+     * the path made absolute, the separators normalized, the "." and ".."
+     * components resolved lexically - the Qt path functions only, no own
+     * path implementation).
      */
-    QStringList workDirs() const {
+    QList<QString> workDirs() const {
         return m_workDirs;
     }
 
@@ -84,33 +87,27 @@ public:
      * stay inside the whitelist. An empty list (or a list without a usable
      * directory) clears the boundary: the tool runs without a restriction.
      */
-    void setWorkDirs(const QStringList &directories) {
-        QStringList canonical;
+    void setWorkDirs(const QList<QString> &directories) {
+        QList<QString> entries;
         for (const QString &directory : directories) {
             const QString trimmed = directory.trimmed();
             if (trimmed.isEmpty()) {
                 continue;
             }
 
-            // The whitelist directory is made absolute against the current
-            // working directory of the tool; the ".." components are
-            // preserved until the canonical resolution below (the file
-            // system resolves a ".." behind a symlink component the POSIX
-            // way, a lexical cleanup would cancel the symlink instead of
-            // following it).
-            QString absolute = trimmed;
-            if (!QFileInfo(absolute).isAbsolute()) {
-                absolute = m_workingDirectory.absolutePath() + QDir::separator() + trimmed;
-            }
-
-            // The whitelist directory itself is canonicalized (the symlinks
-            // and the ".." components resolved), so a whitelist directory
-            // that carries a symlink does not leak the mutations outside of
-            // it.
-            canonical.append(canonicalPath(absolute));
+            // The Qt path resolution of the review of PR #66 (no own path
+            // implementation): QFileInfo::absoluteFilePath() makes the entry
+            // absolute (the relative entries resolve against the current
+            // directory of the process) and QDir::cleanPath() normalizes it
+            // to the Qt internal form (the separators normalized, the "."
+            // and ".." components resolved lexically) - the same form the
+            // target paths are checked in (checkMutationPath()).
+            entries.append(QDir::cleanPath(QFileInfo(trimmed).absoluteFilePath()));
         }
 
-        if (canonical.isEmpty()) {
+        if (entries.isEmpty()) {
+            // No usable directory: the boundary is cleared (the tool runs
+            // without a restriction).
             m_workDirs.clear();
             return;
         }
@@ -118,8 +115,8 @@ public:
         // The first directory of the whitelist becomes the working
         // directory of the tool: the relative paths of the tool resolve
         // inside it.
-        m_workingDirectory = QDir(canonical.first());
-        m_workDirs = canonical;
+        m_workingDirectory = QDir(entries.first());
+        m_workDirs = entries;
     }
 
 protected:
@@ -221,104 +218,6 @@ protected:
     }
 
     /**
-     * @brief canonicalPath resolves a path canonically (issue #60)
-     * @param path the path to resolve, absolute or relative to the working
-     *             directory of the tool
-     * @return the canonical path of the parameter
-     *
-     * The resolution is symlink-aware and it prevents the boundary
-     * bypasses of the mutations: an existing path is resolved with
-     * QFileInfo::canonicalFilePath() (the file system resolves the
-     * symlinks and the ".." components, the POSIX way), a path that does
-     * not exist yet (the file a write creates, for example) is resolved
-     * through its deepest existing ancestor - the ancestor is canonicalized
-     * and the missing tail is appended and lexically cleaned. The ".."
-     * components are preserved until the canonical resolution of an
-     * existing path, so a ".." behind a symlink follows the symlink
-     * instead of cancelling it lexically.
-     */
-    QString canonicalPath(const QString &path) const {
-        QString absolute = path;
-        if (!QFileInfo(absolute).isAbsolute()) {
-            absolute = m_workingDirectory.absolutePath() + QDir::separator() + path;
-        }
-
-        // An existing path is resolved by the file system (the symlinks
-        // and the ".." components included).
-        const QFileInfo wholeInfo(absolute);
-        if (wholeInfo.exists()) {
-            const QString canonical = wholeInfo.canonicalFilePath();
-            if (!canonical.isEmpty()) {
-                return QDir::cleanPath(canonical);
-            }
-        }
-
-        // The target does not exist: the deepest existing ancestor of it
-        // is resolved canonically and the missing tail components are
-        // appended. The climb cuts the path component by component
-        // (string-wise, BOTH separators are recognized): QDir::cdUp() is
-        // existence-checked and it stops at the first missing component of
-        // the tail, and QFileInfo::absolutePath() collapses the ".."
-        // components lexically - both would lose the tail (the duplicated
-        // tail of the missing components) or the physical ".." resolution
-        // behind a symlink component. The preserved components are
-        // canonicalized with the deepest existing ancestor below, so the
-        // result matches the path the file system really resolves (the
-        // symlinks of the tail included). The walk stops at the file
-        // system root, so a target under a missing root is resolved
-        // lexically.
-        QString current = absolute;
-        QStringList missing;
-        while (!QFileInfo(current).exists()) {
-            int separator = -1;
-            for (int i = current.size() - 1; i >= 0; --i) {
-                const QChar character = current.at(i);
-                if (character == QLatin1Char('/') || character == QLatin1Char('\\')) {
-                    separator = i;
-                    break;
-                }
-            }
-
-            if (separator < 0) {
-                // No parent component (the file system root or a drive
-                // root that does not exist): the tail is lexical.
-                break;
-            }
-
-            const QString component = current.mid(separator + 1);
-            if (component.isEmpty()) {
-                // A trailing separator: the directory itself is the
-                // missing component, drop the separator and re-check it.
-                current.chop(1);
-                continue;
-            }
-
-            missing.prepend(component);
-            current = current.left(separator);
-            if (current.isEmpty()) {
-                current = QStringLiteral("/");
-            }
-        }
-
-        QString base;
-        const QFileInfo baseInfo(current);
-        if (baseInfo.exists()) {
-            const QString canonical = baseInfo.canonicalFilePath();
-            base = canonical.isEmpty() ? QDir::cleanPath(current)
-                                       : QDir::cleanPath(canonical);
-        } else {
-            base = QDir::cleanPath(current);
-        }
-
-        if (missing.isEmpty()) {
-            return base;
-        }
-
-        return QDir::cleanPath(base + QDir::separator()
-                               + missing.join(QString(QDir::separator())));
-    }
-
-    /**
      * @brief checkMutationPath validates a mutation target against the
      *        working directories whitelist (issue #60)
      * @param path the target path of the mutation (the raw parameter
@@ -328,34 +227,47 @@ protected:
      *         permission error message of the rejection
      *
      * With a working directories whitelist set (see setWorkDirs()), the
-     * mutation is allowed only inside the whitelist: the canonical path of
-     * the target (see canonicalPath()) must be a whitelist directory
-     * itself or must live inside it (every subdirectory of a whitelist
-     * directory is allowed recursively) - the separator-qualified prefix
-     * comparison rejects the prefix bypasses (a sibling directory that
-     * shares the prefix of a whitelist directory), the canonical resolution
-     * rejects the ".." traversals and the symlink escapes. Every rejection
-     * is logged with qWarning() (the audit log of the rejected mutations of
-     * the run). Without a whitelist (an empty list) every mutation is
-     * allowed.
+     * mutation is allowed only inside the whitelist. The target path is
+     * resolved with the Qt path functions only (the review of PR #66 - no
+     * own path implementation): resolvePath() makes it absolute
+     * (QFileInfo::absoluteFilePath() / QDir::absoluteFilePath()) and
+     * QDir::cleanPath() puts it in the Qt internal form (the "." and ".."
+     * components are resolved lexically, the separators normalized - the
+     * same form the whitelist entries are saved in). The whitelist is
+     * saved in a QList<QString> and EVERY entry of it is tested against
+     * the target path with the contains method: the target lives inside a
+     * working directory when its path carries the directory (every
+     * subdirectory of a working directory is allowed recursively), the
+     * separator-qualified prefix (the directory + "/") rejects the prefix
+     * bypasses (a sibling directory that shares the prefix of a working
+     * directory). The symlinks are not resolved by the check (the file
+     * system resolves them when the file is opened - the accepted lexical
+     * boundary of the review). Every rejection is logged with qWarning()
+     * (the audit log of the rejected mutations of the run). Without a
+     * whitelist (an empty list) every mutation is allowed.
      */
     QString checkMutationPath(const QString &path) const {
         if (m_workDirs.isEmpty()) {
             return QString();
         }
 
-        const QString canonical = canonicalPath(path);
-        // The canonical paths are in the Qt internal form (QDir::cleanPath
-        // converts the native separators to "/"), so the separator-qualified
-        // prefixes are built with "/" as well - QDir::separator() is "\" on
-        // Windows and no canonical path would ever match the whitelist
-        // there (every mutation inside the working directories would be
-        // rejected).
+        // The Qt path resolution of the review of PR #66: the target is
+        // made absolute (resolvePath()) and cleaned to the Qt internal form
+        // (QDir::cleanPath() - the "." and ".." components resolved
+        // lexically, the separators normalized).
+        const QString target = QDir::cleanPath(resolvePath(path));
+
+        // The whitelist check of the review: the working directories are
+        // saved in a QList<QString>, every entry is tested against the
+        // target path with the contains method. The prefix is
+        // separator-qualified with the "/" of the Qt internal form (the
+        // native separator of Windows would reject every mutation inside
+        // the working directories there).
         for (const QString &workDir : m_workDirs) {
             const QString prefix = workDir.endsWith(QLatin1Char('/'))
                     ? workDir
                     : workDir + QLatin1Char('/');
-            if (canonical == workDir || canonical.startsWith(prefix)) {
+            if (target.contains(prefix) || target == workDir) {
                 return QString();
             }
         }
@@ -365,13 +277,13 @@ protected:
                     "directories whitelist '%3'. The agent modifies only the files inside the "
                     "working directories (all their subdirectories), the access outside them is "
                     "read-only.")
-                .arg(name(), canonical, m_workDirs.join(QStringLiteral(", ")));
+                .arg(name(), target, m_workDirs.join(QStringLiteral(", ")));
         qWarning().noquote() << message;
         return message;
     }
 
     QDir m_workingDirectory{QDir::currentPath()};
-    QStringList m_workDirs; //!< the working directories whitelist, empty: no boundary (issue #60)
+    QList<QString> m_workDirs; //!< the working directories whitelist, empty: no boundary (issue #60)
 };
 
 }

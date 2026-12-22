@@ -124,30 +124,18 @@ private:
  * @brief createSymlink creates a symbolic link with the platform tool
  * ('ln -s' on the Unix platforms, the 'mklink' builtin of cmd.exe on
  * Windows - the test executable has no Qt API for the symlink creation)
- * @param target the file (or the directory) the symlink points to
+ * @param target the file the symlink points to
  * @param linkPath the path of the symlink to create
- * @param directory true when the symlink points to a directory (the
- *                  'mklink /D' flag of the Windows backend; 'ln -s'
- *                  creates the symlink of a file and of a directory the
- *                  same way on the Unix platforms)
  * @return true when the symlink was created, false when the platform can
  * not create symlinks (e.g. Windows without the developer mode) and the
- * symlink cases of the test are not verified in this run
+ * symlink case of the test is not verified in this run
  */
-bool createSymlink(const QString &target, const QString &linkPath, bool directory = false) {
+bool createSymlink(const QString &target, const QString &linkPath) {
 #if defined(Q_OS_WIN)
     // mklink is a cmd.exe builtin: the /c flag runs it and exits with it.
-    // The /D flag creates the symlink of a directory (a file symlink of a
-    // directory target is not a directory link on Windows).
     QProcess process;
-    if (directory) {
-        process.start(QStringLiteral("cmd"),
-                      {QStringLiteral("/c"), QStringLiteral("mklink"), QStringLiteral("/D"),
-                       linkPath, target});
-    } else {
-        process.start(QStringLiteral("cmd"),
-                      {QStringLiteral("/c"), QStringLiteral("mklink"), linkPath, target});
-    }
+    process.start(QStringLiteral("cmd"),
+                  {QStringLiteral("/c"), QStringLiteral("mklink"), linkPath, target});
 #else
     QProcess process;
     process.start(QStringLiteral("ln"), {QStringLiteral("-s"), target, linkPath});
@@ -264,8 +252,6 @@ void BaseToolsTest::initTestCase() {
                           QStringLiteral("outside edit content\n")));
     QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("outside-delete.txt")),
                           QStringLiteral("outside delete content\n")));
-    QVERIFY(writeTestFile(m_outside->filePath(QStringLiteral("symlink-target.txt")),
-                          QStringLiteral("symlink target content\n")));
 
     // The second directory of the working directories whitelist of the
     // workDirBoundary() test (the whitelist review of PR #66): the user
@@ -777,7 +763,10 @@ void BaseToolsTest::workDirBoundary() {
     // is the PWD of the process, the user adds the directories of the agent
     // to the "workDirectories" whitelist (every subdirectory of them is
     // allowed recursively) and the tools modify only the files inside the
-    // whitelist (the access outside it is read-only).
+    // whitelist (the access outside it is read-only). The boundary check of
+    // the review resolves the target path with the Qt path functions only
+    // (QFileInfo::absoluteFilePath() + QDir::cleanPath()) and tests it with
+    // the contains method over the QList<QString> storage of the whitelist.
 
     const QString outsideFile = m_outside->filePath(QStringLiteral("outside.txt"));
     const QString outsideEditFile = m_outside->filePath(QStringLiteral("outside-edit.txt"));
@@ -810,8 +799,19 @@ void BaseToolsTest::workDirBoundary() {
     // (the tool parameters carry absolute paths).
     QVERIFY(QDir::setCurrent(savedDirectory));
 
+    // The boundary check resolves the current working directory of the
+    // process with the file system (QDir::currentPath() returns the
+    // physical path - the macOS temporary directories live behind the
+    // /var -> /private/var symlink), so the target is written through the
+    // canonical path of the temporary directory (the canonical form is the
+    // directory itself on the platforms where the temporary path carries
+    // no symlink).
+    const QString pwdCanonical = QFileInfo(pwdDirectory.path()).canonicalFilePath();
+    QVERIFY(!pwdCanonical.isEmpty());
+
     QJsonObject parameters;
-    parameters.insert(QStringLiteral("path"), pwdDirectory.filePath(QStringLiteral("pwd-default.txt")));
+    parameters.insert(QStringLiteral("path"),
+                      pwdCanonical + QLatin1Char('/') + QStringLiteral("pwd-default.txt"));
     parameters.insert(QStringLiteral("content"), QStringLiteral("written inside the PWD\n"));
     MrSpawner::ToolResult result = runTool(QStringLiteral("write_file"), parameters);
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
@@ -920,8 +920,9 @@ void BaseToolsTest::workDirBoundary() {
     QVERIFY(QFile::exists(outsideDeleteFile));
 
     // ---- 5. The ".." traversal out of the working directory is rejected
-    // (the path carries the ".." component, the canonical resolution
-    // resolves it outside the boundary).
+    // (the path carries the ".." component, the Qt path resolution of the
+    // target - QFileInfo::absoluteFilePath() + QDir::cleanPath() - resolves
+    // the component lexically, so the target lands outside the whitelist).
     const QString outsideName = QFileInfo(m_outside->path()).fileName();
     const QString traversalNew = m_project->filePath(QStringLiteral(".."))
             + QDir::separator() + outsideName
@@ -964,79 +965,40 @@ void BaseToolsTest::workDirBoundary() {
              qPrintable(result.error));
     QVERIFY(!QFile::exists(QDir(siblingDir).filePath(QStringLiteral("bypass.txt"))));
     QDir(siblingDir).removeRecursively();
-    // ---- 7. The symlink escape is rejected: a symlink inside the working
-    // directory that points to a file outside it is resolved canonically,
-    // so the mutation through the symlink is rejected and the outside file
-    // stays untouched. A symlink that points INSIDE the working directory
-    // allows the mutation (its canonical target is inside the boundary).
-    const QString escapeLink = m_project->filePath(QStringLiteral("escape-link.txt"));
-    if (createSymlink(m_outside->filePath(QStringLiteral("symlink-target.txt")), escapeLink)) {
-        QJsonObject throughLink;
-        throughLink.insert(QStringLiteral("path"), escapeLink);
-        throughLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
-        result = runTool(QStringLiteral("write_file"), throughLink);
-        QVERIFY(!result.isSuccessful());
-        QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
-                 qPrintable(result.error));
-        QCOMPARE(readTestFile(m_outside->filePath(QStringLiteral("symlink-target.txt"))),
-                 QStringLiteral("symlink target content\n"));
+    // ---- 7. The symlink case of the lexical boundary check (the review
+    // of PR #66): the check resolves the target path with the Qt path
+    // functions (QFileInfo::absoluteFilePath() + QDir::cleanPath()) and
+    // tests it with the contains method over the QList<QString> storage of
+    // the whitelist - it does not resolve the symlinks (the file system
+    // resolves them when the file is opened). A symlink that points INSIDE
+    // the working directory allows the mutation (the link path is inside
+    // the whitelist), both through its absolute path and through the
+    // relative path (the relative path resolves against the working
+    // directory of the tool - the first directory of the whitelist).
+    const QString innerTarget = m_project->filePath(QStringLiteral("boundary-inner.txt"));
+    QVERIFY(writeTestFile(innerTarget, QStringLiteral("inner target\n")));
+    const QString innerLink = m_project->filePath(QStringLiteral("inner-link.txt"));
+    if (createSymlink(innerTarget, innerLink)) {
+        QJsonObject innerWrite;
+        innerWrite.insert(QStringLiteral("path"), innerLink);
+        innerWrite.insert(QStringLiteral("content"), QStringLiteral("written through the inner link\n"));
+        result = runTool(QStringLiteral("write_file"), innerWrite);
+        QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+        QCOMPARE(readTestFile(innerTarget), QStringLiteral("written through the inner link\n"));
 
-        // A relative path through the symlink is resolved the same way.
-        QJsonObject relativeLink;
-        relativeLink.insert(QStringLiteral("path"), QStringLiteral("escape-link.txt"));
-        relativeLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
-        result = runTool(QStringLiteral("write_file"), relativeLink);
-        QVERIFY(!result.isSuccessful());
-        QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
-                 qPrintable(result.error));
-
-        // The symlink that points inside the working directory allows the
-        // mutation: the canonical target is inside the boundary.
-        const QString innerTarget = m_project->filePath(QStringLiteral("boundary-inner.txt"));
-        QVERIFY(writeTestFile(innerTarget, QStringLiteral("inner target\n")));
-        const QString innerLink = m_project->filePath(QStringLiteral("inner-link.txt"));
-        if (createSymlink(innerTarget, innerLink)) {
-            QJsonObject innerWrite;
-            innerWrite.insert(QStringLiteral("path"), innerLink);
-            innerWrite.insert(QStringLiteral("content"), QStringLiteral("written through the inner link\n"));
-            result = runTool(QStringLiteral("write_file"), innerWrite);
-            QVERIFY2(result.isSuccessful(), qPrintable(result.error));
-            QCOMPARE(readTestFile(innerTarget), QStringLiteral("written through the inner link\n"));
-        }
-
-        // A missing file under a symlinked DIRECTORY ancestor (the
-        // canonical resolution fix of the review cycle): the file does not
-        // exist yet and its parent chain carries a missing component behind
-        // the symlink - the kernel resolves the symlink of the ancestor, so
-        // the write would create the file OUTSIDE the whitelist through it;
-        // the canonical resolution of the missing tail follows the symlink
-        // too (the deepest existing ancestor is canonicalized), so the
-        // mutation is rejected and the outside target stays untouched.
-        const QString dirLink = m_project->filePath(QStringLiteral("escape-dir-link"));
-        if (createSymlink(m_outside->path(), dirLink, true)) {
-            QJsonObject throughDirLink;
-            throughDirLink.insert(QStringLiteral("path"),
-                                  dirLink + QLatin1String("/")
-                                          + QStringLiteral("nested-deep/new-file.txt"));
-            throughDirLink.insert(QStringLiteral("content"), QStringLiteral("escape must not pass\n"));
-            result = runTool(QStringLiteral("write_file"), throughDirLink);
-            QVERIFY(!result.isSuccessful());
-            QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
-                     qPrintable(result.error));
-            QVERIFY(!QFile::exists(m_outside->filePath(QStringLiteral("nested-deep/new-file.txt"))));
-        } else {
-            // Windows without the developer mode can not create the
-            // directory symlink: the missing-file escape case is not
-            // verified in this run.
-            qWarning() << "The platform can not create the directory symlink: the missing-file"
-                          " escape case of the work dir boundary is not verified in this run.";
-        }
+        // The relative path through the link resolves against the working
+        // directory of the tool the same way.
+        QJsonObject relativeInner;
+        relativeInner.insert(QStringLiteral("path"), QStringLiteral("inner-link.txt"));
+        relativeInner.insert(QStringLiteral("content"), QStringLiteral("relative through the link\n"));
+        result = runTool(QStringLiteral("write_file"), relativeInner);
+        QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+        QCOMPARE(readTestFile(innerTarget), QStringLiteral("relative through the link\n"));
     } else {
         // Windows without the developer mode can not create the symlinks:
-        // the symlink escape cases are not verified in this run (the
-        // traversal and the prefix bypass cases above are).
-        qWarning() << "The platform can not create the symlinks: the symlink escape"
-                      " cases of the work dir boundary are not verified in this run.";
+        // the symlink case is not verified in this run.
+        qWarning() << "The platform can not create the symlinks: the symlink case"
+                      " of the work dir boundary is not verified in this run.";
     }
 
     // ---- 8. The reads outside the whitelist stay functional

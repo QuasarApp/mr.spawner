@@ -111,11 +111,15 @@ configuration file) bounds the file modifications of the agent to the working
 directories whitelist: the mutations inside the whitelisted directories
 (`write_file`, `edit_file`, `delete_file`) succeed as expected, every mutation
 attempt outside the whitelist - an absolute path, a `..` traversal out of the
-directories, a prefix bypass (a sibling directory that shares the prefix of a
-whitelisted directory) or a symlink that escapes them - is rejected with an
-explicit permission error (the rejection is logged for the observability of the
-run), and the reads outside the whitelist stay functional (the agent can
-inspect the system, it can only change the whitelisted directories). Without
+directories or a prefix bypass (a sibling directory that shares the prefix of a
+whitelisted directory) - is rejected with an explicit permission error (the
+rejection is logged for the observability of the run), and the reads outside
+the whitelist stay functional (the agent can inspect the system, it can only
+change the whitelisted directories). The check resolves the target path with
+the Qt path functions only (`QFileInfo::absoluteFilePath()`, `QDir::cleanPath()`
+- the `..` components are resolved lexically) and tests it with the contains
+method against every directory of the list; the symlinks are not resolved by
+the check - the file system resolves them when the file is opened. Without
 the option the whitelist carries the current working directory of the process
 (the PWD of the run): the agent modifies only the files inside the directory
 the run was started from.
@@ -132,7 +136,7 @@ whitelist of issue #60 (the default working directory of the run is the PWD of
 the process, the mutations inside the whitelisted directories - including the
 directories the user adds to the list and their recursive subdirectories -
 succeed, the mutations outside the whitelist - the absolute paths, the `..`
-traversals, the prefix bypasses and the symlink escapes - are rejected with the
-permission error and the audit log, the reads outside it stay functional). The
-`documentationTest` slot verifies that this document exists and that the plugin
+traversals and the prefix bypasses - are rejected with the permission error and
+the audit log, the reads outside it stay functional). The `documentationTest`
+slot verifies that this document exists and that the plugin
 it documents is a plugin of the project.

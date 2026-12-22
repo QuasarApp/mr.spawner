@@ -98,11 +98,18 @@ them is read-only -
   `edit_file`, `delete_file`) succeed as expected;
 * every mutation attempt outside the whitelist (an absolute path, a
   `..` traversal out of the directories, a prefix bypass - a sibling
-  directory that shares the prefix of a whitelisted directory - or a
-  symlink that escapes them) is rejected with an explicit permission error
-  (the target path and the whitelist are named in the error, the rejection
-  is fed back to the model as the observation and logged for the
-  observability of the run);
+  directory that shares the prefix of a whitelisted directory) is
+  rejected with an explicit permission error (the target path and the
+  whitelist are named in the error, the rejection is fed back to the
+  model as the observation and logged for the observability of the
+  run);
+* the boundary check resolves the target path with the Qt path
+  functions only (`QFileInfo::absoluteFilePath()`, `QDir::cleanPath()`
+  - the `..` components are resolved lexically) and tests it with the
+  contains method against every directory of the list (every
+  subdirectory of them is allowed recursively); the symlinks are not
+  resolved by the check - the file system resolves them when the file
+  is opened;
 * reading files outside the whitelist (`read_file`, `list_dir`,
   `find_files`, `grep_search`) stays functional;
 * without the option (and without the setting) the whitelist carries the

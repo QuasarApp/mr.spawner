@@ -104,16 +104,18 @@ bool BaseToolsPlugin::initialize() {
 
         // Create the core toolset of the agent. The tools are recreated
         // on every initialization, so the plugin can be initialized
-        // again after a shutdown.
-        appendTool(new ReadFileTool);
-        appendTool(new WriteFileTool);
-        appendTool(new EditFileTool);
-        appendTool(new DeleteFileTool);
-        appendTool(new ListDirTool);
-        appendTool(new FindFilesTool);
-        appendTool(new GrepSearchTool);
-        appendTool(new RunCommandTool);
-        appendTool(new TodoWriteTool);
+        // again after a shutdown. The shared pointers of the tools are
+        // created with the QSharedPointer::create() method (the review of
+        // PR #66 - no raw "new" of the tool objects).
+        appendTool(QSharedPointer<ReadFileTool>::create());
+        appendTool(QSharedPointer<WriteFileTool>::create());
+        appendTool(QSharedPointer<EditFileTool>::create());
+        appendTool(QSharedPointer<DeleteFileTool>::create());
+        appendTool(QSharedPointer<ListDirTool>::create());
+        appendTool(QSharedPointer<FindFilesTool>::create());
+        appendTool(QSharedPointer<GrepSearchTool>::create());
+        appendTool(QSharedPointer<RunCommandTool>::create());
+        appendTool(QSharedPointer<TodoWriteTool>::create());
     }
 
     setInitialized(true);
@@ -121,15 +123,15 @@ bool BaseToolsPlugin::initialize() {
     return true;
 }
 
-void BaseToolsPlugin::appendTool(BaseTool *tool) {
+void BaseToolsPlugin::appendTool(const QSharedPointer<BaseTool> &tool) {
     // The working directories whitelist is applied before the tool is
     // registered: the first directory of the whitelist becomes the working
     // directory the tool resolves its relative paths against (issue #60).
     tool->setWorkDirs(m_workDirs);
 
-    // The shared pointer is constructed from the concrete tool object
-    // (the ITool base is abstract).
-    m_tools.append(QSharedPointer<ITool>(tool));
+    // The tool is owned by the tool registry through its shared pointer
+    // (the registry stores the ITool interface pointer of the tool).
+    m_tools.append(tool);
 }
 
 void BaseToolsPlugin::shutdown() {
