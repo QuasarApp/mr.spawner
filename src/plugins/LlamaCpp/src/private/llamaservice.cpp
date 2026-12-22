@@ -1565,12 +1565,13 @@ QProcessEnvironment LlamaService::serverEnvironment() const {
 void LlamaService::startServer() {
     beginOperation(PendingOperation::Start);
 
-    // The reports of the previous server belong to that server: the
-    // context window size (issue #59, the context window tracking) and the
-    // reasoning capabilities detected from it (issue #61) are dropped here,
-    // so the /props probe of the connection (fetchProps()) reads the
-    // properties of the server that is starting now.
-    m_contextSize = 0;
+    // The reports of the previous server belong to that server: the work
+    // status of the agent (issue #72: the context window size, the used
+    // tokens and the generated/prefilled token counters) and the reasoning
+    // capabilities detected from it (issue #61) are dropped here, so the
+    // /props probe of the connection (fetchProps()) reads the properties
+    // of the server that is starting now.
+    resetWorkStatus();
     m_detectedReasoningLevels.clear();
     m_reasoningDetectionDone = false;
 
@@ -1905,6 +1906,105 @@ QString LlamaService::serviceModel() const {
     return m_serviceModel;
 }
 
+qint64 LlamaService::contextSize() const {
+    return m_contextSize;
+}
+
+qint64 LlamaService::contextTokensUsed() const {
+    return m_contextTokensUsed;
+}
+
+qint64 LlamaService::tokensGenerated() const {
+    return m_tokensGenerated;
+}
+
+qint64 LlamaService::tokensPrefilled() const {
+    return m_tokensPrefilled;
+}
+
+void LlamaService::resetWorkStatus() {
+    // The work status of the agent (the context window size, the used
+    // tokens and the generated/prefilled token counters) belongs to the
+    // running server session: a new server start clears the report of the
+    // previous session, so the status of the work never mixes the numbers
+    // of two different servers or of two different runs.
+    m_contextSize = 0;
+    m_contextTokensUsed = 0;
+    m_tokensGenerated = 0;
+    m_tokensPrefilled = 0;
+}
+
+void LlamaService::trackTokenUsage(const QJsonObject &response) {
+    // The token counts of the model query of the work status of the agent
+    // (issue #72): the OpenAI compatible "usage" object of the chat answer
+    // ("prompt_tokens" - the prefilled prompt tokens - and
+    // "completion_tokens" - the generated tokens), with the "timings"
+    // object of the llama.cpp server answers ("prompt_n" and
+    // "predicted_n") as the fallback for the services that report the
+    // token counts in their timings only.
+    //
+    // A report is used only when it is COMPLETE (the review of EndrII on
+    // PR #76): both fields of the selected report must be present, so a
+    // missing field is never read as an invented zero - a missing count is
+    // an unknown value, not zero. The "timings" fallback applies only when
+    // the answer carries no required "usage" field at all; a PARTIAL
+    // "usage" object (one of its two required fields) is not a usable
+    // report and leaves the work status untouched, instead of adding an
+    // invented zero prompt count to the prefilled total or replacing the
+    // used context window with an invented prompt count.
+    qint64 promptTokens = 0;
+    qint64 completionTokens = 0;
+    bool reported = false;
+
+    const QJsonValue usageValue = response.value(QStringLiteral("usage"));
+    if (usageValue.isObject()) {
+        const QJsonObject usage = usageValue.toObject();
+        const bool hasPromptTokens = usage.contains(QStringLiteral("prompt_tokens"));
+        const bool hasCompletionTokens = usage.contains(QStringLiteral("completion_tokens"));
+
+        if (hasPromptTokens && hasCompletionTokens) {
+            // The complete "usage" report: both token counts of the query.
+            promptTokens = static_cast<qint64>(usage.value(QStringLiteral("prompt_tokens")).toDouble());
+            completionTokens = static_cast<qint64>(usage.value(QStringLiteral("completion_tokens")).toDouble());
+            reported = true;
+        } else if (hasPromptTokens || hasCompletionTokens) {
+            // The partial "usage" report: the answer DID report usage but
+            // misses one of its two required counts - the work status stays
+            // untouched (the "timings" fallback does not apply: it covers
+            // the answers without any "usage" field only).
+            return;
+        }
+    }
+
+    if (!reported) {
+        const QJsonValue timingsValue = response.value(QStringLiteral("timings"));
+        if (timingsValue.isObject()) {
+            const QJsonObject timings = timingsValue.toObject();
+            if (timings.contains(QStringLiteral("prompt_n"))
+                    && timings.contains(QStringLiteral("predicted_n"))) {
+                // The complete "timings" fallback report: both token counts.
+                promptTokens = static_cast<qint64>(timings.value(QStringLiteral("prompt_n")).toDouble());
+                completionTokens = static_cast<qint64>(timings.value(QStringLiteral("predicted_n")).toDouble());
+                reported = true;
+            }
+        }
+    }
+
+    if (!reported) {
+        // A service that reports no COMPLETE token counts leaves the work
+        // status untouched: an invented number is never reported.
+        return;
+    }
+
+    m_tokensPrefilled += promptTokens;
+    m_tokensGenerated += completionTokens;
+
+    // The agent resends the whole conversation with every query, so the
+    // last query carries the context window the work uses now: its
+    // prefilled prompt tokens plus its generated tokens.
+    m_contextTokensUsed = promptTokens + completionTokens;
+}
+
 QStringList LlamaService::availableReasoningLevels() const {
     // The reasoning levels detected from the service win; the explicit
     // llamaCppReasoningLevels setting is the fallback for a service that
@@ -2182,6 +2282,13 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
 
     const QJsonObject root = document.object();
 
+    // The token counts of the query are recorded for the work status of
+    // the agent (issue #72: the context window usage, the generated and
+    // the prefilled token counters of the run) before the answer text is
+    // extracted: the counts are reported for every accepted answer shape
+    // of the service.
+    trackTokenUsage(root);
+
     // The performance report of the non streaming answer (issue #59): the
     // "timings" and the "usage" objects of the answer of the llama.cpp
     // server carry the generation statistics (the prompt processing speed
@@ -2259,10 +2366,6 @@ void LlamaService::fetchProps() {
         qWarning().noquote() << failure;
         emit propsProbeFailed(failure);
     }
-}
-
-qint64 LlamaService::contextSize() const {
-    return m_contextSize;
 }
 
 void LlamaService::handlePropsResponse(int httpStatus, const QByteArray &body) {
@@ -2414,10 +2517,14 @@ void LlamaService::processStreamChunk(const QJsonObject &chunk) {
 
     // The final chunk of the stream (the empty "choices" array of the
     // llama.cpp server) carries the "usage" and the "timings" objects of
-    // the answer: the generation statistics of the query (issue #59).
+    // the answer: the generation statistics of the query (issue #59) and
+    // the token counts of the work status of the agent (issue #72 - the
+    // streamed query carries its token counts with the stream like the
+    // non streaming JSON answer carries them).
     const GenerationMetrics metrics = metricsFromAnswer(chunk);
     if (metrics.promptTokens > 0 || metrics.completionTokens > 0
             || metrics.promptTokensPerSecond > 0.0 || metrics.predictedTokensPerSecond > 0.0) {
+        trackTokenUsage(chunk);
         m_streamMetrics = metrics;
         m_streamMetricsSeen = true;
     }

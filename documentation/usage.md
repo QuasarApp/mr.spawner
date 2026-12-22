@@ -471,7 +471,13 @@ server).
   it (`The context window of the llama.cpp service is T tokens.` at the
   connection),
 * the final answer is logged with one log line per answer line (`The answer of
-  the agent: ...`, the continuation lines of a multi-line answer indented).
+  the agent: ...`, the continuation lines of a multi-line answer indented),
+* the status of the work of the run is displayed at the end of every run as a
+  block separated with text borders (`The status of the work of the agent
+  run:`): the tokens the current context window uses, the total context tokens
+  available, the total tokens generated and the total tokens prefilled - the
+  four work status values of the model protocol of the agent (issue #72), a
+  value the protocol does not report displayed as `unknown`,
 
 ## 12. The smoke test of the agent
 

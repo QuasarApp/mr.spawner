@@ -98,6 +98,11 @@ public:
     ToolResult disconnect() override;
     bool isConnected() const override;
 
+    qint64 contextTokensUsed() const override;
+    qint64 contextTokensAvailable() const override;
+    qint64 tokensGenerated() const override;
+    qint64 tokensPrefilled() const override;
+
     ToolResult query(const ToolRequest &request) override;
     void abort() override;
 
@@ -328,12 +333,12 @@ private slots:
      * @param contextSize the context window size of the service in tokens
      *        (0: the service does not report one)
      *
-     * The handler of the /props probe of the connection (issues #59 and
-     * #61): it settles the bridged Props operation (the probe is a best
+     * The handler of the /props probe of the connection (issues #59, #61
+     * and #72): it settles the bridged Props operation (the probe is a best
      * effort operation of the connection, its answer carries the context
-     * window size AND the reasoning capabilities of the model - both are
-     * kept by the service and reported through the configuration report of
-     * the protocol).
+     * window size AND the reasoning capabilities of the model - the size is
+     * kept by the service and feeds the work status of the agent of issue
+     * #72, both reports go to the configuration report of the protocol).
      */
     void onContextInfo(qint64 contextSize);
 

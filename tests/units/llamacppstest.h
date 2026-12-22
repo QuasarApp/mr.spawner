@@ -73,6 +73,10 @@ private:
     void sessionStateRestoreAndSave();
     void sessionStateRestoreFailureFallsBackToReplay();
     void sessionStateSaveFailureInvalidatesTheStaleStateFile();
+    void workStatusTracksTheContextAndTheTokens();
+    void workStatusWithoutTheServiceReport();
+    void workStatusReadsTheTimingsFallback();
+    void workStatusIgnoresThePartialReports();
     void autoModeInstallFailure();
     void autoModeInstallAndExtract();
     void autoModeSymlinkArchiveExtraction();

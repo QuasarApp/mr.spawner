@@ -217,9 +217,11 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("latestReleaseUrl"), config.latestReleaseUrl);
     json.insert(QStringLiteral("backend"), config.backend);
     json.insert(QStringLiteral("connected"), m_connected);
-    // The context window tracking of the issue #59: the context window size
-    // the /props probe of the connection read from the service (0: the
-    // service does not report one).
+    // The context window size of the service (the /props probe of the
+    // connection): the context window tracking of the issue #59 carries it
+    // with the configuration report and the work status of the agent of
+    // the issue #72 reads it with the contextTokensAvailable() method
+    // (0: the service does not report one).
     json.insert(QStringLiteral("contextSize"), m_service->contextSize());
 
     // The reasoning level of the model queries (issue #61): the abstract
@@ -352,20 +354,22 @@ ToolResult LlamaCppProtocol::connect() {
     }
 
     // The properties of the service are read with ONE best effort /props
-    // probe of the connection (issues #59 and #61): the answer carries the
-    // context window size of the service (the context window tracking of
-    // the model queries) AND the reasoning capabilities of the active
-    // model/template (the reasoning levels the abstract
+    // probe of the connection (issues #59, #61 and #72): the answer carries
+    // the context window size of the service (the context window tracking
+    // of the model queries and the contextTokensAvailable() method of the
+    // work status of the agent of issue #72) AND the reasoning capabilities
+    // of the active model/template (the reasoning levels the abstract
     // llamaCppReasoningLevel selection of the plugin is resolved against
     // at the query time).
     //
     // The probe is NOT fatal: a service that does not provide the endpoint
     // keeps the connection (the context window report of the model queries
-    // then carries the used tokens only and the queries fall back to the
-    // explicit llamaCppReasoningLevels setting), so the failure of it is
-    // logged and not reported as a connection failure. The resolved
-    // reasoning level is logged next to the abstract selection of it (the
-    // transparency of the mapping).
+    // then carries the used tokens only, the work status reports the
+    // unknown context size and the queries fall back to the explicit
+    // llamaCppReasoningLevels setting), so the failure of it is logged and
+    // not reported as a connection failure. The resolved reasoning level is
+    // logged next to the abstract selection of it (the transparency of the
+    // mapping).
     const ToolResult props = runServiceOperation(Operation::Props);
     if (props.status == ToolStatus::Error) {
         qWarning().noquote() << QStringLiteral("The properties of the llama.cpp service could not "
@@ -398,6 +402,51 @@ ToolResult LlamaCppProtocol::disconnect() {
 
 bool LlamaCppProtocol::isConnected() const {
     return m_connected;
+}
+
+qint64 LlamaCppProtocol::contextTokensUsed() const {
+    // The work status of the agent (issue #72): the tokens the current
+    // context window uses - the prefilled prompt tokens of the last model
+    // query plus the tokens it generated (the agent resends the whole
+    // conversation with every query, so the last query carries the used
+    // window). The counters of the service are cleared when its server
+    // starts again.
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->contextTokensUsed();
+}
+
+qint64 LlamaCppProtocol::contextTokensAvailable() const {
+    // The total number of the context tokens available: the "n_ctx" value
+    // of the /props endpoint of the llama.cpp server, read with the best
+    // effort probe of the connection (0: the service does not report it).
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->contextSize();
+}
+
+qint64 LlamaCppProtocol::tokensGenerated() const {
+    // The total number of the tokens the model generated in the current
+    // work session (the sum of the completion tokens of every query).
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->tokensGenerated();
+}
+
+qint64 LlamaCppProtocol::tokensPrefilled() const {
+    // The total number of the tokens prefilled for the model in the
+    // current work session (the sum of the prompt tokens of every query).
+    if (m_service.isNull()) {
+        return 0;
+    }
+
+    return m_service->tokensPrefilled();
 }
 
 ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
@@ -789,11 +838,12 @@ void LlamaCppProtocol::onContextInfo(qint64 contextSize) {
         return;
     }
 
-    // The /props probe of the connection settled (issues #59 and #61): the
-    // context window size AND the reasoning capabilities of the model are
-    // kept by the service (its configuration report reads them) and the
-    // query reports carry the context window size; the probe never fails
-    // the connection, so the operation settles with its value.
+    // The /props probe of the connection settled (issues #59, #61 and #72):
+    // the context window size AND the reasoning capabilities of the model
+    // are kept by the service (its configuration report reads them, the
+    // contextTokensAvailable() work status method of issue #72 reads the
+    // size) and the query reports carry the context window size; the probe
+    // never fails the connection, so the operation settles with its value.
     finishOperation(QString::number(contextSize), QString(), false, false);
 }
 

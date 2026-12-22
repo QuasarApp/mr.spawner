@@ -253,6 +253,17 @@ void NetworkProtocolTest::dummyProtocolContract() {
     QCOMPARE(protocol->displayName(), QString("gpt"));
     QVERIFY(!protocol->description().isEmpty());
 
+    // The work status methods of the protocol interface (issue #72: the
+    // tokens the current context window uses, the total context tokens
+    // available, the total tokens generated and the total tokens
+    // prefilled) report the unknown values (0) by default: a protocol
+    // that does not track the work status of the agent never invents
+    // token counts.
+    QCOMPARE(protocol->contextTokensUsed(), static_cast<qint64>(0));
+    QCOMPARE(protocol->contextTokensAvailable(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensGenerated(), static_cast<qint64>(0));
+    QCOMPARE(protocol->tokensPrefilled(), static_cast<qint64>(0));
+
     // A query without the required parameter must report an error.
     MrSpawner::ToolRequest emptyRequest;
     emptyRequest.tool = protocol->name();
