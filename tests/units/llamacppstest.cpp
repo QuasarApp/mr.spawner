@@ -23,7 +23,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSharedPointer>
+#include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QTcpServer>
 #include <QTcpSocket>
 
@@ -89,6 +91,37 @@ public:
     }
 
     /**
+     * @brief setReasoningCapabilities the reasoning capabilities of the fake service
+     *
+     * The /props answer of the llama.cpp server (the chat_template_caps
+     * object with the reasoning_effort_levels field of the fake): the
+     * reasoning levels the plugin detects for the abstract reasoning level
+     * mapping (issue #61). An empty level list keeps the fake without the
+     * capabilities (it answers the /props path with the 404 status of an
+     * unknown path), so the plugin falls back to its explicit
+     * llamaCppReasoningLevels setting.
+     */
+    void setReasoningCapabilities(const QStringList &levels) {
+        if (levels.isEmpty()) {
+            m_propsBody.clear();
+            return;
+        }
+
+        QJsonArray levelsJson;
+        for (const QString &level : levels) {
+            levelsJson.append(level);
+        }
+
+        QJsonObject caps;
+        caps.insert(QStringLiteral("supports_reasoning_effort"), true);
+        caps.insert(QStringLiteral("reasoning_effort_levels"), levelsJson);
+
+        QJsonObject props;
+        props.insert(QStringLiteral("chat_template_caps"), caps);
+        m_propsBody = QJsonDocument(props).toJson(QJsonDocument::Compact);
+    }
+
+    /**
      * @brief setChatFailure the answer of the chat endpoint of the fake service
      *
      * The rejected-request answer of the service (its status and its error
@@ -98,6 +131,48 @@ public:
     void setChatFailure(int status, const QByteArray &body) {
         m_chatFailureStatus = status;
         m_chatFailureBody = body;
+    }
+
+    /**
+     * @brief setContextSize the context window size the /props endpoint reports
+     *
+     * The context window size of the service (the "n_ctx" value of the
+     * llama.cpp server): a value above 0 makes the fake answer the /props
+     * endpoint of the connection with the "default_generation_settings.n_ctx"
+     * shape of the server (issue #59, the context window tracking); 0 keeps
+     * the fake without the /props endpoint (its 404 answer of an unknown
+     * path).
+     */
+    void setContextSize(qint64 nCtx) {
+        m_contextSize = nCtx;
+    }
+
+    /**
+     * @brief setChatStream the streamed chat answer of the fake service
+     *
+     * The server sent event stream of the llama.cpp server (issue #59): the
+     * chat endpoint answers the query with the stream that carries the
+     * reasoning chunks (the field name of the reasoning delta, the
+     * "reasoning" field of the server by default, the "reasoning_content"
+     * field of the deepseek style reasoning format), the answer chunks and
+     * the final usage/timings chunk of the stream. The stream is answered in
+     * two transfers (the reasoning part first, the rest of it 10 ms later),
+     * so the plugin parses the stream as it arrives.
+     */
+    void setChatStream(bool stream, const QString &reasoningField = QString()) {
+        m_chatStream = stream;
+        m_streamReasoningField = reasoningField;
+    }
+
+    /**
+     * @brief setChatAnswer the plain JSON chat answer of the fake service
+     *
+     * The answer body of the chat endpoint when the fake does not stream its
+     * answers (a service that ignores the "stream" flag of the request): an
+     * empty body keeps the default OpenAI compatible chat answer of the fake.
+     */
+    void setChatAnswer(const QByteArray &body) {
+        m_chatAnswer = body;
     }
 
     QStringList requestPaths() const {
@@ -169,6 +244,34 @@ private:
         int status = 200;
         if (path.startsWith("/health")) {
             body = "{\"status\":\"ok\"}";
+        } else if (path.startsWith("/props") && (m_contextSize > 0 || !m_propsBody.isEmpty())) {
+            // The props endpoint of the llama.cpp server: ONE answer of the
+            // endpoint carries BOTH reports the single /props probe of the
+            // connection reads (issues #59 and #61) - the context window
+            // size of the service in the "default_generation_settings.n_ctx"
+            // shape of the server AND the "chat_template_caps" object with
+            // the reasoning effort levels of the chat template of the model.
+            QJsonObject props;
+
+            if (m_contextSize > 0) {
+                QJsonObject generationSettings;
+                generationSettings.insert(QStringLiteral("n_ctx"),
+                                          static_cast<double>(m_contextSize));
+                props.insert(QStringLiteral("default_generation_settings"), generationSettings);
+                props.insert(QStringLiteral("total_slots"), 1);
+            }
+
+            if (!m_propsBody.isEmpty()) {
+                const QJsonDocument capsDocument = QJsonDocument::fromJson(m_propsBody);
+                if (capsDocument.isObject()) {
+                    const QJsonObject capsObject = capsDocument.object();
+                    for (auto it = capsObject.constBegin(); it != capsObject.constEnd(); ++it) {
+                        props.insert(it.key(), it.value());
+                    }
+                }
+            }
+
+            body = QJsonDocument(props).toJson(QJsonDocument::Compact);
         } else if (path.startsWith("/v1/models") && !m_serviceModelId.isEmpty()) {
             // The model list of the service: the identifier of the model the
             // service serves (the OpenAI compatible "data"/"id" shape).
@@ -196,6 +299,13 @@ private:
                 if (!authorized) {
                     status = 401;
                     body = "{\"error\":\"invalid api key\"}";
+                } else if (m_chatStream) {
+                    // The streamed chat answer of the fake service: the
+                    // server sent event stream of the llama.cpp server
+                    // (issue #59), answered in two transfers so the plugin
+                    // parses the stream as it arrives.
+                    answerStream(socket);
+                    return;
                 } else {
                     // The answer carries the OpenAI compatible chat shape of the
                     // llama.cpp server ONLY (the generated text of the first
@@ -206,8 +316,10 @@ private:
                     // review of issue #55). The fallback shapes are answered by
                     // a real llama.cpp server (the agent smoke test), never by
                     // this fake.
-                    body = "{\"choices\":[{\"message\":{\"role\":\"assistant\","
-                           "\"content\":\"pong from fake llama.cpp\"}}]}";
+                    body = m_chatAnswer.isEmpty()
+                                   ? QByteArray("{\"choices\":[{\"message\":{\"role\":\"assistant\","
+                                                "\"content\":\"pong from fake llama.cpp\"}}]}")
+                                   : m_chatAnswer;
                 }
             }
         } else if (!m_releaseInfo.isEmpty() && path.startsWith("/releases/latest")) {
@@ -238,13 +350,80 @@ private:
         socket->disconnectFromHost();
     }
 
+    /**
+     * @brief answerStream answers the chat request with the server sent
+     *  event stream of the llama.cpp server (issue #59)
+     *
+     * The stream carries the role announcement chunk, the reasoning chunks
+     * (the chain of thought of the model, in the configured reasoning delta
+     * field), the answer chunks, the finish chunk and the final usage and
+     * timings chunk of the stream (the generation statistics of the query),
+     * closed with the "[DONE]" event of the server. The first part of the
+     * stream (the headers and the reasoning chunks) is written immediately
+     * and the rest of it 10 ms later, in a second transfer, so the plugin
+     * parses the stream as it arrives instead of parsing it as a whole.
+     * @param socket the connection of the chat request
+     */
+    void answerStream(QTcpSocket *socket) {
+        const QByteArray reasoningField = m_streamReasoningField.isEmpty()
+                ? QByteArray("reasoning")
+                : m_streamReasoningField.toUtf8();
+
+        QByteArray first;
+        first += "HTTP/1.1 200 OK\r\n";
+        first += "Content-Type: text/event-stream\r\n";
+        first += "Connection: close\r\n\r\n";
+        first += "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":"
+                 "{\"role\":\"assistant\",\"content\":null}}],"
+                 "\"object\":\"chat.completion.chunk\"}\n\n";
+        first += "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"";
+        first += reasoningField;
+        first += "\":\"Let \"}}],\"object\":\"chat.completion.chunk\"}\n\n";
+        first += "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":{\"";
+        first += reasoningField;
+        first += "\":\"think\"}}],\"object\":\"chat.completion.chunk\"}\n\n";
+
+        socket->write(first);
+        socket->flush();
+
+        QTimer::singleShot(10, this, [this, socket]() {
+            if (socket->state() != QAbstractSocket::ConnectedState) {
+                return;
+            }
+
+            QByteArray second;
+            second += "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":"
+                      "{\"content\":\"pong\"}}],\"object\":\"chat.completion.chunk\"}\n\n";
+            second += "data: {\"choices\":[{\"finish_reason\":null,\"index\":0,\"delta\":"
+                      "{\"content\":\" from streamed fake\"}}],"
+                      "\"object\":\"chat.completion.chunk\"}\n\n";
+            second += "data: {\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"delta\":{}}],"
+                      "\"object\":\"chat.completion.chunk\"}\n\n";
+            second += "data: {\"choices\":[],\"object\":\"chat.completion.chunk\","
+                      "\"usage\":{\"prompt_tokens\":31,\"completion_tokens\":6,\"total_tokens\":37},"
+                      "\"timings\":{\"cache_n\":0,\"prompt_n\":31,\"prompt_ms\":100.0,"
+                      "\"prompt_per_second\":310.0,\"predicted_n\":6,\"predicted_ms\":200.0,"
+                      "\"predicted_per_second\":30.0}}\n\n";
+            second += "data: [DONE]\n\n";
+
+            socket->write(second);
+            socket->flush();
+            socket->disconnectFromHost();
+        });
+    }
+
     QTcpServer m_server;
     QString m_token;
     QByteArray m_archive;
     QByteArray m_releaseInfo;
     QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
+    QByteArray m_propsBody; //!< the /props answer of the fake (empty: the fake has no reasoning capabilities)
     int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
     QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
+    QByteArray m_chatAnswer; //!< the plain JSON answer body of the chat endpoint (empty: the default answer)
+    qint64 m_contextSize = 0; //!< the context window size the /props endpoint reports (0: no /props endpoint)
+    bool m_chatStream = false; //!< true: the chat endpoint answers with the server sent event stream
+    QString m_streamReasoningField; //!< the reasoning delta field of the stream (empty: "reasoning")
     QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
     QList<QByteArray> m_chatBodies; //!< the bodies of the answered chat requests (the request shape assertions)
 };
@@ -360,6 +539,8 @@ const QStringList llamaSettingKeys = {
     QStringLiteral("llamaCppPort"),
     QStringLiteral("llamaCppStartTimeoutMs"),
     QStringLiteral("llamaCppMaxTokens"),
+    QStringLiteral("llamaCppReasoningLevel"),
+    QStringLiteral("llamaCppReasoningLevels"),
 };
 
 }
@@ -373,6 +554,15 @@ void LlamaCppTest::test() {
     manualModeAgainstFakeService();
     chatRequestCarriesTheModelOfTheService();
     rejectedQueryReportsTheReasonOfTheService();
+    streamedReasoningAndGenerationMetrics();
+    streamedReasoningContentFieldShape();
+    nonStreamAnswerCarriesTheMetrics();
+    contextWindowTrackingWithoutContextReport();
+    reasoningLevelMapping();
+    reasoningLevelsDetectedFromTheService();
+    reasoningOffDisablesTheReasoning();
+    reasoningWithoutLevelsFallsBack();
+    singlePropsProbeReadsBothReports();
     autoModeInstallFailure();
     autoModeInstallAndExtract();
     autoModeSymlinkArchiveExtraction();
@@ -771,7 +961,679 @@ void LlamaCppTest::rejectedQueryReportsTheReasonOfTheService() {
     clearLlamaSettings();
 }
 
-void LlamaCppTest::autoModeInstallFailure() {
+void LlamaCppTest::streamedReasoningAndGenerationMetrics() {
+    // The model query is a streamed one (issue #59): the llama.cpp server
+    // answers the chat request with a server sent event stream that carries
+    // the reasoning tokens (the chain of thought of the model), the answer
+    // chunks and the final usage/timings chunk of the stream.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setChatStream(true);
+    fakeService->setContextSize(4096);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    QVERIFY2(protocol->connect().isSuccessful(),
+             qPrintable(QStringLiteral("The manual mode connection failed")));
+
+    // The spies of the streamed signals of the protocol: the live reasoning
+    // output of the model, the streamed answer chunks and the performance
+    // report of the query (issue #59).
+    QSignalSpy reasoningSpy(protocol.get(), &MrSpawner::INetworkProtocol::reasoning);
+    QSignalSpy responseSpy(protocol.get(), &MrSpawner::INetworkProtocol::response);
+    QSignalSpy progressSpy(protocol.get(), &MrSpawner::INetworkProtocol::progress);
+    QVERIFY(reasoningSpy.isValid());
+    QVERIFY(responseSpy.isValid());
+    QVERIFY(progressSpy.isValid());
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    // The complete answer of the query is the concatenation of the answer
+    // chunks of the stream.
+    QVERIFY2(pong.output == QStringLiteral("pong from streamed fake"),
+             qPrintable(QStringLiteral("The streamed answer is '%1'").arg(pong.output)));
+
+    // The reasoning chunks of the stream are relayed as they arrive (the
+    // live reasoning display of the issue #59).
+    QCOMPARE(reasoningSpy.count(), 2);
+    QString reasoning;
+    for (const QList<QVariant> &arguments : reasoningSpy) {
+        reasoning += arguments.first().toString();
+    }
+    QCOMPARE(reasoning, QStringLiteral("Let think"));
+
+    // The answer chunks of the stream are relayed through the response
+    // signal of the protocol.
+    QString streamed;
+    for (const QList<QVariant> &arguments : responseSpy) {
+        streamed += arguments.first().toString();
+    }
+    QCOMPARE(streamed, QStringLiteral("pong from streamed fake"));
+
+    // The generation statistics and the context window usage of the query
+    // (the "timings" and the "usage" objects of the final chunk of the
+    // stream) are reported through the progress signal: the generation
+    // speed (30.00 tokens/s), the prompt processing speed (310.00 tokens/s)
+    // and the context window usage (37/4096 tokens).
+    QCOMPARE(progressSpy.count(), 2);
+    QString report;
+    for (const QList<QVariant> &arguments : progressSpy) {
+        report += arguments.first().toString() + QLatin1Char('\n');
+    }
+    QVERIFY2(report.contains(QStringLiteral("The model generated 6 tokens at 30.00 tokens/s")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+    QVERIFY2(report.contains(QStringLiteral("the 31-token prompt was processed at 310.00 tokens/s")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+    QVERIFY2(report.contains(QStringLiteral("The context window uses 37/4096 tokens (0.9%).")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+
+    // The chat request of the query is a streamed one: it carries the
+    // "stream" flag and the "stream_options" usage report of the OpenAI
+    // compatible contract.
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.first().value(QStringLiteral("stream")).toBool(),
+             qPrintable(QStringLiteral("The chat request is not a streamed one")));
+    QVERIFY2(bodies.first().value(QStringLiteral("stream_options")).toObject()
+                      .value(QStringLiteral("include_usage")).toBool(),
+             qPrintable(QStringLiteral("The chat request carries no stream usage report")));
+
+    // The context window tracking of the connection: the /props probe read
+    // the context window size of the service and the configuration report
+    // of the protocol carries it.
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+    QVERIFY2(protocol->configuration().value(QStringLiteral("contextSize")).toDouble() == 4096.0,
+             qPrintable(QStringLiteral("The configuration reports the context size '%1'")
+                                .arg(protocol->configuration()
+                                             .value(QStringLiteral("contextSize"))
+                                             .toVariant()
+                                             .toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::streamedReasoningContentFieldShape() {
+    // The reasoning streams of the llama.cpp server carry the chain of
+    // thought of the model in the "reasoning" field of the OpenAI compatible
+    // delta and in the "reasoning_content" field of the deepseek style
+    // reasoning format of the server: both field shapes are relayed (issue
+    // #59).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setChatStream(true, QStringLiteral("reasoning_content"));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    QVERIFY2(protocol->connect().isSuccessful(),
+             qPrintable(QStringLiteral("The manual mode connection failed")));
+
+    QSignalSpy reasoningSpy(protocol.get(), &MrSpawner::INetworkProtocol::reasoning);
+    QVERIFY(reasoningSpy.isValid());
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    // The "reasoning_content" chunks of the stream are relayed as the
+    // reasoning of the model.
+    QCOMPARE(reasoningSpy.count(), 2);
+    QString reasoning;
+    for (const QList<QVariant> &arguments : reasoningSpy) {
+        reasoning += arguments.first().toString();
+    }
+    QCOMPARE(reasoning, QStringLiteral("Let think"));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::nonStreamAnswerCarriesTheMetrics() {
+    // A service that ignores the "stream" flag of the chat request answers
+    // it with the complete JSON answer: the answer is parsed as before and
+    // the "timings"/"usage" objects of that answer are reported through the
+    // performance report of the query (issue #59).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setChatAnswer("{\"choices\":[{\"message\":{\"role\":\"assistant\","
+                               "\"content\":\"pong from fake llama.cpp\"}}],"
+                               "\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":4,"
+                               "\"total_tokens\":14},"
+                               "\"timings\":{\"prompt_n\":10,\"prompt_ms\":50.0,"
+                               "\"prompt_per_second\":200.0,\"predicted_n\":4,"
+                               "\"predicted_ms\":80.0,\"predicted_per_second\":50.0}}");
+    fakeService->setContextSize(2048);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    QVERIFY2(protocol->connect().isSuccessful(),
+             qPrintable(QStringLiteral("The manual mode connection failed")));
+
+    QSignalSpy progressSpy(protocol.get(), &MrSpawner::INetworkProtocol::progress);
+    QVERIFY(progressSpy.isValid());
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+    QVERIFY2(pong.output == QStringLiteral("pong from fake llama.cpp"),
+             qPrintable(QStringLiteral("The answer is '%1'").arg(pong.output)));
+
+    // The performance report of the JSON answer: the generation speed, the
+    // prompt processing speed and the context window usage of the query.
+    QCOMPARE(progressSpy.count(), 2);
+    QString report;
+    for (const QList<QVariant> &arguments : progressSpy) {
+        report += arguments.first().toString() + QLatin1Char('\n');
+    }
+    QVERIFY2(report.contains(QStringLiteral("The model generated 4 tokens at 50.00 tokens/s")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+    QVERIFY2(report.contains(QStringLiteral("the 10-token prompt was processed at 200.00 tokens/s")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+    QVERIFY2(report.contains(QStringLiteral("The context window uses 14/2048 tokens (0.7%).")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::contextWindowTrackingWithoutContextReport() {
+    // A service that does not report its context window (no /props endpoint,
+    // the 404 answer of the fake for an unknown path): the context window
+    // probe of the connection is a best effort operation - the connection
+    // stays up, the context window size of the configuration report is 0 and
+    // the query report carries the used tokens of the context window only
+    // (issue #59).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setChatStream(true);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The connection is not failed by the missing context report.
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QVERIFY2(protocol->configuration().value(QStringLiteral("contextSize")).toDouble() == 0.0,
+             qPrintable(QStringLiteral("The configuration reports a context size for a service "
+                                       "without one")));
+
+    QSignalSpy progressSpy(protocol.get(), &MrSpawner::INetworkProtocol::progress);
+    QVERIFY(progressSpy.isValid());
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    QCOMPARE(progressSpy.count(), 2);
+    QString report;
+    for (const QList<QVariant> &arguments : progressSpy) {
+        report += arguments.first().toString() + QLatin1Char('\n');
+    }
+    QVERIFY2(report.contains(QStringLiteral("The model query used 37 tokens of the context window")),
+             qPrintable(QStringLiteral("The progress report is: %1").arg(report)));
+    QVERIFY2(!report.contains(QStringLiteral("The context window uses")),
+             qPrintable(QStringLiteral("The progress report carries a context window usage of a "
+                                       "service without a context window size: %1").arg(report)));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningLevelMapping() {
+    // The abstract reasoning level of the model queries (issue #61) is
+    // resolved against the reasoning levels the model exposes: with the
+    // explicit llamaCppReasoningLevels setting (the fallback of the
+    // detection for a service that exposes no reasoning capabilities) the
+    // mapping is verified end to end - "max" picks the top level of
+    // the model, "low" picks the bottom one and "mid" picks the level
+    // closest to the arithmetic mean of the levels (the deterministic
+    // tie-breaking).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The mapping cases: the reasoning levels of the model, the abstract
+    // level of the selection and the resolved model-specific level of the
+    // chat request.
+    struct MappingCase {
+        QStringList levels;
+        QString abstractLevel;
+        QString expectedEffort;
+    };
+
+    const QList<MappingCase> cases = {
+        // The full llama.cpp reasoning effort scale: the mean of the six
+        // levels is between "medium" and "high", the tie is broken to the
+        // weaker level.
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "max", "max"},
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "low", "minimal"},
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "mid", "medium"},
+        // A two level model: both levels are equidistant from the mean,
+        // the deterministic tie-breaking picks the weaker one.
+        {{"low", "high"}, "mid", "low"},
+        {{"low", "high"}, "max", "high"},
+        {{"low", "high"}, "low", "low"},
+        // An unordered set of levels is ordered onto the scale before the
+        // mapping runs.
+        {{"high", "minimal", "low"}, "max", "high"},
+        {{"high", "minimal", "low"}, "low", "minimal"},
+        {{"high", "minimal", "low"}, "mid", "low"},
+        // A single level model resolves every abstract level to it.
+        {{"medium"}, "max", "medium"},
+        {{"medium"}, "low", "medium"},
+        {{"medium"}, "mid", "medium"},
+        // The levels outside the known llama.cpp scale are ordered after
+        // the known ones (the total order is deterministic).
+        {{"low", "zzz"}, "max", "zzz"},
+        {{"low", "zzz"}, "low", "low"},
+    };
+
+    for (const MappingCase &testCase : cases) {
+        setLlamaSetting(QStringLiteral("llamaCppReasoningLevels"),
+                        testCase.levels.join(QStringLiteral(", ")));
+        setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), testCase.abstractLevel);
+
+        const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+        const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+        QVERIFY2(!bodies.isEmpty(),
+                 qPrintable(QStringLiteral("The service received no chat request")));
+        const QString effort = bodies.last().value(QStringLiteral("reasoning_effort")).toString();
+        QVERIFY2(effort == testCase.expectedEffort,
+                 qPrintable(QStringLiteral("The '%1' reasoning level resolved to '%2' instead of "
+                                           "'%3' for the model levels %4")
+                                .arg(testCase.abstractLevel, effort, testCase.expectedEffort,
+                                     testCase.levels.join(QStringLiteral(", ")))));
+    }
+
+    // An unknown abstract reasoning level is a structured configuration
+    // error (the four levels of the issue are the only accepted values).
+    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("turbo"));
+    const MrSpawner::ToolResult rejected = runQuery(QStringLiteral("ping"));
+    QVERIFY(!rejected.isSuccessful());
+    QVERIFY2(rejected.error.contains(QStringLiteral("llamaCppReasoningLevel")),
+             qPrintable(QStringLiteral("The error of the query with the unknown reasoning level "
+                                       "does not name the setting: %1").arg(rejected.error)));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningLevelsDetectedFromTheService() {
+    // The reasoning levels of the model are detected from the service with
+    // the /props probe of the connection (issue #61): the abstract
+    // reasoning level is resolved against the detected levels and the
+    // resolved model-specific level is sent with the model query in its
+    // "reasoning_effort" field.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // A two level model: both levels are equidistant from the arithmetic
+    // mean of the scale, the deterministic tie-breaking of "mid" picks
+    // the weaker one.
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The capabilities probe ran against the service.
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The default abstract level ("mid") resolved to the weaker level
+    // of the two and the resolved level is carried by the query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                     == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the weaker level of the two level model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                             .toString())));
+
+    // The protocol configuration reports the abstract selection, the
+    // detected levels and the resolved level (the transparency of the
+    // mapping next to the abstract selection).
+    const QJsonObject configurationReport = protocol->configuration();
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
+             QString(QStringLiteral("mid")));
+    const QJsonArray available = configurationReport.value(QStringLiteral("availableReasoningLevels"))
+                                        .toArray();
+    QCOMPARE(available.size(), 2);
+    QCOMPARE(available.first().toString(), QString(QStringLiteral("low")));
+    QCOMPARE(available.last().toString(), QString(QStringLiteral("high")));
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningEffort")).toString(),
+             QString(QStringLiteral("low")));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningOffDisablesTheReasoning() {
+    // The "off" reasoning level disables the reasoning of the model query
+    // with the thinking switch of the chat template (the
+    // chat_template_kwargs field of the request - issue #61): no effort
+    // level is sent with the query.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The model exposes reasoning levels, none of them is an "off" level:
+    // the plugin disables the reasoning with the thinking switch of the
+    // chat template and reports the fallback with the warning of the query.
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
+             qPrintable(QStringLiteral("The 'off' reasoning level sent the effort '%1' with the "
+                                       "query")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                             .toString())));
+    const QJsonObject templateKwargs = bodies.last()
+                                               .value(QStringLiteral("chat_template_kwargs"))
+                                               .toObject();
+    QVERIFY2(templateKwargs.contains(QStringLiteral("enable_thinking")),
+             qPrintable(QStringLiteral("The 'off' reasoning level did not send the thinking "
+                                       "switch of the chat template")));
+    QVERIFY2(!templateKwargs.value(QStringLiteral("enable_thinking")).toBool(),
+             qPrintable(QStringLiteral("The thinking switch of the chat template is enabled "
+                                       "with the 'off' reasoning level")));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
+    // A model that exposes no reasoning levels (the service does not
+    // provide the capabilities endpoint and no explicit levels are
+    // configured): the query runs with the default of the model - no
+    // reasoning field is sent with it (issue #61, the fallback case of the
+    // mapping).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The default abstract level ("mid") of a model without reasoning
+    // levels: the query succeeds without any reasoning field.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
+             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
+                                       "the reasoning effort field")));
+    QVERIFY2(!bodies.last().contains(QStringLiteral("chat_template_kwargs")),
+             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
+                                       "the chat template kwargs field")));
+
+    // The protocol configuration reports the empty level list and the
+    // empty resolved level next to the abstract selection.
+    const QJsonObject configurationReport = protocol->configuration();
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
+             QString(QStringLiteral("mid")));
+    QVERIFY(configurationReport.value(QStringLiteral("availableReasoningLevels"))
+                .toArray()
+                .isEmpty());
+    QVERIFY(configurationReport.value(QStringLiteral("reasoningEffort")).toString().isEmpty());
+
+    // The "off" level of a model without reasoning levels still disables
+    // the reasoning with the thinking switch of the chat template (the
+    // plugin reports that the model may not support that switch).
+    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
+    const MrSpawner::ToolResult offPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(offPong.isSuccessful(), qPrintable(offPong.error));
+
+    const QList<QJsonObject> offBodies = fakeService->chatRequestBodies();
+    QVERIFY2(!offBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!offBodies.last().contains(QStringLiteral("reasoning_effort")),
+             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
+                                       "levels sent the effort field")));
+    const QJsonObject offKwargs = offBodies.last()
+                                         .value(QStringLiteral("chat_template_kwargs"))
+                                         .toObject();
+    QVERIFY2(offKwargs.contains(QStringLiteral("enable_thinking")) &&
+                 !offKwargs.value(QStringLiteral("enable_thinking")).toBool(),
+             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
+                                       "levels did not disable the reasoning with the thinking "
+                                       "switch of the chat template")));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::singlePropsProbeReadsBothReports() {
+    // The connection of the protocol reads the properties of the service
+    // with ONE /props probe that carries BOTH reports (issues #59 and #61):
+    // the context window size of the service AND the reasoning capabilities
+    // of the active model/template. The single request answers both, so a
+    // service that reports its context window does not lose the reasoning
+    // levels of the model (and the other way round).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service reports its context window size AND the reasoning levels
+    // of the chat template of the model.
+    fakeService->setContextSize(4096);
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // ONE request of the /props endpoint answered BOTH reports: the probe of
+    // the connection runs once, so the reports of the service are not read
+    // twice (a second probe of the same endpoint would answer them twice).
+    int propsProbes = 0;
+    for (const QString &path : fakeService->requestPaths()) {
+        if (path.startsWith(QStringLiteral("/props"))) {
+            ++propsProbes;
+        }
+    }
+
+    QVERIFY2(propsProbes == 1,
+             qPrintable(QStringLiteral("The connection ran %1 /props probes instead of one (the "
+                                       "request paths are: %2)")
+                                .arg(propsProbes)
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The context window size of the service is reported by the probe ...
+    const QJsonObject reported = protocol->configuration();
+    QVERIFY2(reported.value(QStringLiteral("contextSize")).toDouble() == 4096.0,
+             qPrintable(QStringLiteral("The configuration reports the context size %1 of a service "
+                                       "that reports 4096 tokens")
+                                .arg(reported.value(QStringLiteral("contextSize")).toDouble())));
+
+    // ... AND the reasoning capabilities of the model are detected from the
+    // SAME answer: the levels of the model are the detected ones (ordered
+    // onto the scale of the mapping) and the default abstract level ("mid")
+    // resolves to the weaker level of the two.
+    QStringList detectedLevels;
+    for (const QJsonValue &level :
+         reported.value(QStringLiteral("availableReasoningLevels")).toArray()) {
+        detectedLevels.append(level.toString());
+    }
+
+    QVERIFY2(detectedLevels == (QStringList{QStringLiteral("low"), QStringLiteral("high")}),
+             qPrintable(QStringLiteral("The configuration reports the reasoning levels %1 of a "
+                                       "service that exposes 'low' and 'high'")
+                                .arg(detectedLevels.join(QStringLiteral(", ")))));
+    QVERIFY2(reported.value(QStringLiteral("reasoningEffort")).toString() == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The 'mid' reasoning level resolved to '%1' instead of the "
+                                       "weaker 'low' level of the model")
+                                .arg(reported.value(QStringLiteral("reasoningEffort")).toString())));
+
+    // The resolved model-specific level is carried by the model query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                 == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the detected 'low' level of the model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                         .toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}void LlamaCppTest::autoModeInstallFailure() {
     // The auto mode installs the llama.cpp runtime during connect(): a
     // failing download URL and a missing binary produce structured
     // errors, the download URL is never fetched from the network in the

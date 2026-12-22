@@ -16,6 +16,7 @@
 #include "Interfaces/IAgentProvider.h"
 #include "Interfaces/IPlugin.h"
 #include "Interfaces/INetworkProtocol.h"
+#include "Interfaces/ReasoningLevel.h"
 #include "Interfaces/ToolResult.h"
 
 #include "Params/params.h"
@@ -93,6 +94,16 @@ QList<QCommandLineOption> agentOptions() {
                                     "Bearer authentication token of its model queries (a "
                                     "service that protects its endpoint with an API key).",
                            "token"),
+        QCommandLineOption("reasoning", "The abstract reasoning level of the AI model: 'off' "
+                                        "(the reasoning of the model queries is disabled), 'low' "
+                                        "(the weakest reasoning level the model exposes), 'mid' "
+                                        "(the default: the level closest to the arithmetic mean of "
+                                        "the reasoning levels of the model) or 'max' (the "
+                                        "strongest reasoning level the model exposes). The level "
+                                        "is resolved against the reasoning levels the model "
+                                        "exposes and the resolved level is sent with the model "
+                                        "queries.",
+                           "level"),
         QCommandLineOption("yolo", "The yolo mode of the agent as ONE bool state "
                                    "(enabled/disabled): with the enabled state (the default of "
                                    "every run) the tools that require the approval of the user "
@@ -680,6 +691,26 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    // The abstract reasoning level of the model queries (issue #61) is
+    // validated here as well: an unknown level aborts the run before the
+    // plugins are loaded with the name of the option (the same pattern as
+    // the -port option above). The level is one of 'off', 'low', 'mid'
+    // (the default) or 'max' ('medium' is accepted as the alias of 'mid');
+    // the resolved value is injected into the configuration
+    // service below (the llamaCppReasoningLevel setting of the LlamaCpp
+    // plugin).
+    const QString reasoningLevel = Params::getArg(QStringLiteral("reasoning")).trimmed().toLower();
+    if (!reasoningLevel.isEmpty()) {
+        MrSpawner::ReasoningLevel level = MrSpawner::DefaultReasoningLevel;
+        if (!MrSpawner::reasoningLevelFromString(reasoningLevel, &level)) {
+            std::cerr << "The -reasoning option value '" << reasoningLevel.toStdString()
+                      << "' is not a reasoning level (off, low, mid or max). The agent "
+                         "was not started."
+                      << std::endl;
+            return 1;
+        }
+    }
+
     // The QALogger installs the Qt message handler that writes the
     // messages to the log file (when the -fileLog option is set) and
     // filters them by the -verbose level. It is initialized after the
@@ -796,6 +827,23 @@ int main(int argc, char *argv[]) {
             // memory of the run only).
             config->setStrValue(QStringLiteral("llamaCppToken"), serviceToken);
         }
+    }
+
+    // The reasoning level of the model queries (issue #61): the -reasoning
+    // option of the run is injected into the configuration service with the
+    // Manual save mode (the same pattern as the -host/-port/-token options:
+    // the option of a run never rewrites the configuration file of the
+    // user), so the LlamaCpp plugin resolves the abstract level against
+    // the reasoning levels the model exposes with the level of the run
+    // (the resolved model-specific level is reported with the log of the
+    // run next to the abstract selection of it).
+    if (!reasoningLevel.isEmpty()) {
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+        config->setStrValue(QStringLiteral("llamaCppReasoningLevel"), reasoningLevel);
+
+        qInfo().noquote() << QStringLiteral("The agent uses the %1 reasoning level for the model "
+                                            "queries (resolved against the reasoning levels the "
+                                            "model exposes).").arg(reasoningLevel);
     }
 
     // The tool system of the agent: the tool manager is the registry and
@@ -1027,6 +1075,45 @@ int main(int argc, char *argv[]) {
                       toolManager = toolManager.data(),
                       lastDecision](const QString &toolName) {
                          askToolApproval(agent, toolManager, *lastDecision, toolName);
+                     });
+
+    // The live reasoning output of the model (the chain of thought of the
+    // issue #59): the reasoning chunks of the model protocol are displayed
+    // as they arrive in a separate section of the run, before the final
+    // answer of the model (the standard output stream of the console, like
+    // the interactive approval question of the yolo mode; the section
+    // header is printed with the first reasoning chunk of every decision
+    // step of the model). The section is closed when the decision step of
+    // the model ends (the state of the agent leaves the Thinking state).
+    const auto reasoningOpen = std::make_shared<bool>(false);
+    QObject::connect(modelProtocol.data(), &MrSpawner::INetworkProtocol::reasoning,
+                     [reasoningOpen](const QString &chunk) {
+                         if (!*reasoningOpen) {
+                             *reasoningOpen = true;
+                             std::cout << "\n--- The reasoning of the model ---" << std::endl;
+                         }
+                         std::cout << chunk.toStdString() << std::flush;
+                     });
+
+    QObject::connect(selectedAgent.data(), &MrSpawner::IAgent::stateChanged,
+                     [reasoningOpen](MrSpawner::AgentState state) {
+                         if (state != MrSpawner::AgentState::Thinking && *reasoningOpen) {
+                             *reasoningOpen = false;
+                             std::cout << std::endl
+                                       << "--- End of the reasoning of the model ---"
+                                       << std::endl;
+                         }
+                     });
+
+    // The performance report of the model queries (issue #59): the
+    // generation statistics of every query (the generation speed of the
+    // model in tokens per second and the prompt processing speed of the
+    // service) and the context window usage of the query (the used tokens
+    // against the context window size of the service) are reported through
+    // the progress signal of the model protocol and logged as they arrive.
+    QObject::connect(modelProtocol.data(), &MrSpawner::INetworkProtocol::progress,
+                     [](const QString &message) {
+                         qInfo().noquote() << message;
                      });
 
     if (!selectedAgent->start(task)) {
