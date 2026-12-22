@@ -1,5 +1,6 @@
 <map id="MrSpawner::LlamaService::stopServer" name="MrSpawner::LlamaService::stopServer">
-<area shape="rect" id="Node000001" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,5,196,50"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped" alt="" coords="244,5,434,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,25,231,27,226,28,196,30"/>
+<area shape="rect" id="Node000001" title="stopServer stops the server started by the plugin (cleanup)" alt="" coords="5,29,196,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="55,28,54,19,61,10,77,5,101,3,126,5,143,14,138,14,125,10,100,8,78,10,64,15,59,21,60,29"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped" alt="" coords="244,29,434,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,49,231,51,226,52,196,54"/>
 </map>

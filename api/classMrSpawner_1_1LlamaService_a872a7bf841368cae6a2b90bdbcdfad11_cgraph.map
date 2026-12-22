@@ -1,0 +1,6 @@
+<map id="MrSpawner::LlamaService::resolveReasoningEffort" name="MrSpawner::LlamaService::resolveReasoningEffort">
+<area shape="rect" id="Node000001" title="resolveReasoningEffort maps an abstract reasoning level to a model&#45;specific reasoning level (the mapp..." alt="" coords="5,29,196,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="55,28,54,19,61,10,77,5,101,3,126,5,143,14,138,14,125,10,100,8,78,10,64,15,59,21,60,29"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#a00cc2b269aa2b2852f751183cab5c316" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map..." alt="" coords="244,29,434,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,49,231,51,226,52,196,54"/>
+</map>

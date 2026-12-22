@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.165.0b5890d</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -156,7 +156,7 @@ Public Attributes</h2></td></tr>
 <p>The generation statistics and the context window tracking of the issue #59, collected from the answer of the llama.cpp service: the "timings" object of the OpenAI compatible chat answer carries the prompt processing and the generation speed of the server (tokens per second) and the "usage" object carries the token counts of the query. The context window usage is the token count the query occupies in the context window of the service (the prompt tokens plus the completion tokens of the query), and the context window size is the size the service reports for it (the "n_ctx" value of the /props endpoint of the llama.cpp server).</p>
 <p>A value of 0 marks an unknown measure: a service that reports neither the timings nor the usage of its answers (or an answer without them) leaves the corresponding fields of the report empty, and the protocol of the plugin reports the unknown measures as such instead of reporting wrong numbers. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00048">48</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00050">50</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="ac9246b9d6b46322868c17c1d800a835f" name="ac9246b9d6b46322868c17c1d800a835f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac9246b9d6b46322868c17c1d800a835f">&#9670;&#160;</a></span>completionTokens</h2>
@@ -172,7 +172,7 @@ Public Attributes</h2></td></tr>
 
 <p>the tokens the model generated (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00050">50</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00052">52</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -190,7 +190,7 @@ Public Attributes</h2></td></tr>
 
 <p>the context window size of the service (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00056">56</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00058">58</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -208,7 +208,7 @@ Public Attributes</h2></td></tr>
 
 <p>the tokens the query occupies in the context window (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00055">55</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00057">57</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -226,7 +226,7 @@ Public Attributes</h2></td></tr>
 
 <p>the generation time of the server in ms (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00054">54</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00056">56</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -244,7 +244,7 @@ Public Attributes</h2></td></tr>
 
 <p>the generation speed of the server, t/s (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00052">52</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00054">54</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -262,7 +262,7 @@ Public Attributes</h2></td></tr>
 
 <p>the prompt processing time of the server in ms (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00053">53</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00055">55</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -280,7 +280,7 @@ Public Attributes</h2></td></tr>
 
 <p>the tokens of the prompt of the query (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00049">49</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00051">51</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -298,7 +298,7 @@ Public Attributes</h2></td></tr>
 
 <p>the prompt processing speed of the server (0: unknown) </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00051">51</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00053">53</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>

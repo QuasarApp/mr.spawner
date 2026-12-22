@@ -1,5 +1,13 @@
 var NAVTREEINDEX5 =
 {
+"classMrSpawner_1_1NetworkProtocolManager.html#a74c6cc44c5a4476f4e2793b2121dc7aa":[1,0,0,49,1],
+"classMrSpawner_1_1NetworkProtocolManager.html#a7ca540653058e30c57487a60f24bbdbd":[0,0,0,50,2],
+"classMrSpawner_1_1NetworkProtocolManager.html#a7ca540653058e30c57487a60f24bbdbd":[1,0,0,49,2],
+"classMrSpawner_1_1NetworkProtocolManager.html#ae31ed6ab8c7af3eba096d8d560b20cbd":[0,0,0,50,4],
+"classMrSpawner_1_1NetworkProtocolManager.html#ae31ed6ab8c7af3eba096d8d560b20cbd":[1,0,0,49,4],
+"classMrSpawner_1_1NetworkProtocolManager.html#ae5c689da0406524077d01479c52ad6d0":[0,0,0,50,8],
+"classMrSpawner_1_1NetworkProtocolManager.html#ae5c689da0406524077d01479c52ad6d0":[1,0,0,49,8],
+"classMrSpawner_1_1PluginManager.html":[0,0,0,51],
 "classMrSpawner_1_1PluginManager.html":[1,0,0,50],
 "classMrSpawner_1_1PluginManager.html#a0bd222122c742a4665abc4af2265e8c3":[0,0,0,51,9],
 "classMrSpawner_1_1PluginManager.html#a0bd222122c742a4665abc4af2265e8c3":[1,0,0,50,9],
@@ -241,13 +249,5 @@ var NAVTREEINDEX5 =
 "dir_fab2116175804e80e4df7802d5d19eb3.html":[2,0,0,1,0,0,0],
 "editfiletool_8cpp.html":[2,0,0,3,1,0,0,0,2],
 "editfiletool_8cpp_source.html":[2,0,0,3,1,0,0,0,2],
-"editfiletool_8h.html":[2,0,0,3,1,0,0,0,3],
-"editfiletool_8h_source.html":[2,0,0,3,1,0,0,0,3],
-"files.html":[2,0],
-"findfilestool_8cpp.html":[2,0,0,3,1,0,0,0,4],
-"findfilestool_8cpp_source.html":[2,0,0,3,1,0,0,0,4],
-"findfilestool_8h.html":[2,0,0,3,1,0,0,0,5],
-"findfilestool_8h_source.html":[2,0,0,3,1,0,0,0,5],
-"functions.html":[1,3,0],
-"functions.html":[1,3,0,0]
+"editfiletool_8h.html":[2,0,0,3,1,0,0,0,3]
 };

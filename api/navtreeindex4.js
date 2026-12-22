@@ -1,5 +1,13 @@
 var NAVTREEINDEX4 =
 {
+"classMrSpawner_1_1McpConnection.html#ac83f17d3dda63ff58fc0a7e25998293a":[1,0,0,34,13],
+"classMrSpawner_1_1McpConnection.html#aca2374c47e999956c4e3e9f447ee763f":[0,0,0,35,19],
+"classMrSpawner_1_1McpConnection.html#aca2374c47e999956c4e3e9f447ee763f":[1,0,0,34,19],
+"classMrSpawner_1_1McpConnection.html#ad8058d71acee2cd5b410f0efa069eabe":[0,0,0,35,7],
+"classMrSpawner_1_1McpConnection.html#ad8058d71acee2cd5b410f0efa069eabe":[1,0,0,34,7],
+"classMrSpawner_1_1McpConnection.html#ad83c1c8d7425dbf1a62a9b84158dfe56":[0,0,0,35,2],
+"classMrSpawner_1_1McpConnection.html#ad83c1c8d7425dbf1a62a9b84158dfe56":[1,0,0,34,2],
+"classMrSpawner_1_1McpConnection.html#adcb388389ebf9780dff233af4a50c435":[0,0,0,35,32],
 "classMrSpawner_1_1McpConnection.html#adcb388389ebf9780dff233af4a50c435":[1,0,0,34,32],
 "classMrSpawner_1_1McpConnection.html#af255c5ae6135c0007d314f6ba479716a":[0,0,0,35,1],
 "classMrSpawner_1_1McpConnection.html#af255c5ae6135c0007d314f6ba479716a":[1,0,0,34,1],
@@ -241,13 +249,5 @@ var NAVTREEINDEX4 =
 "classMrSpawner_1_1NetworkProtocolManager.html#a69eeffda3bb69f0af3f78e7cb78f0d54":[1,0,0,49,9],
 "classMrSpawner_1_1NetworkProtocolManager.html#a6b947460a499c12f0fceb38b3da9d879":[0,0,0,50,0],
 "classMrSpawner_1_1NetworkProtocolManager.html#a6b947460a499c12f0fceb38b3da9d879":[1,0,0,49,0],
-"classMrSpawner_1_1NetworkProtocolManager.html#a74c6cc44c5a4476f4e2793b2121dc7aa":[0,0,0,50,1],
-"classMrSpawner_1_1NetworkProtocolManager.html#a74c6cc44c5a4476f4e2793b2121dc7aa":[1,0,0,49,1],
-"classMrSpawner_1_1NetworkProtocolManager.html#a7ca540653058e30c57487a60f24bbdbd":[0,0,0,50,2],
-"classMrSpawner_1_1NetworkProtocolManager.html#a7ca540653058e30c57487a60f24bbdbd":[1,0,0,49,2],
-"classMrSpawner_1_1NetworkProtocolManager.html#ae31ed6ab8c7af3eba096d8d560b20cbd":[0,0,0,50,4],
-"classMrSpawner_1_1NetworkProtocolManager.html#ae31ed6ab8c7af3eba096d8d560b20cbd":[1,0,0,49,4],
-"classMrSpawner_1_1NetworkProtocolManager.html#ae5c689da0406524077d01479c52ad6d0":[0,0,0,50,8],
-"classMrSpawner_1_1NetworkProtocolManager.html#ae5c689da0406524077d01479c52ad6d0":[1,0,0,49,8],
-"classMrSpawner_1_1PluginManager.html":[0,0,0,51]
+"classMrSpawner_1_1NetworkProtocolManager.html#a74c6cc44c5a4476f4e2793b2121dc7aa":[0,0,0,50,1]
 };

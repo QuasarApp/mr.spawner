@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.156.4622ca4</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.165.0b5890d</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -305,6 +305,12 @@ Enumerations</h2></td></tr>
 <br />
  }</td></tr>
 <tr class="memdesc:a5c37602fcd0e8d5aabecf394c99d0777"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="#a5c37602fcd0e8d5aabecf394c99d0777" title="The MCPPurpose enum.">MCPPurpose</a> enum.  <a href="#a5c37602fcd0e8d5aabecf394c99d0777">More...</a><br /></td></tr>
+<tr class="memitem:ac94629abf510b6fbb48ff0fbc58c4896" id="r_ac94629abf510b6fbb48ff0fbc58c4896"><td class="memItemLeft">enum class &#160;</td><td class="memItemRight"><a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a> { <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896ad15305d7a4e34e02489c74a5ef542f36">Off</a>
+, <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896a28d0edd045e05cf5af64e35ae0c4c6ef">Low</a>
+, <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049">Mid</a>
+, <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896a6a061313d22e51e0f25b7cd4dc065233">Max</a>
+ }</td></tr>
+<tr class="memdesc:ac94629abf510b6fbb48ff0fbc58c4896"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896" title="The ReasoningLevel enum.">ReasoningLevel</a> enum.  <a href="#ac94629abf510b6fbb48ff0fbc58c4896">More...</a><br /></td></tr>
 <tr class="memitem:a9b0ff8b52b956154e87d80ad91073538" id="r_a9b0ff8b52b956154e87d80ad91073538"><td class="memItemLeft">enum class &#160;</td><td class="memItemRight"><a class="el" href="#a9b0ff8b52b956154e87d80ad91073538">SkillCategory</a> { <br />
 &#160;&#160;<a class="el" href="#a9b0ff8b52b956154e87d80ad91073538a88183b946cc5f0e8c96b2e66e1c74a7e">Unknown</a> = 0
 , <a class="el" href="#a9b0ff8b52b956154e87d80ad91073538a13348442cc6a27032d2b4aa28b75a5d3">Search</a>
@@ -331,6 +337,17 @@ Functions</h2></td></tr>
 <tr class="memdesc:ad427c4d3bdc65ba5a2f93bba0b8fa705"><td class="mdescLeft">&#160;</td><td class="mdescRight">init main initialize method of The Core library  <br /></td></tr>
 <tr class="memitem:aff88a9468f22211d0c774cf0d62e5ad8" id="r_aff88a9468f22211d0c774cf0d62e5ad8"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#aff88a9468f22211d0c774cf0d62e5ad8">version</a> ()</td></tr>
 <tr class="memdesc:aff88a9468f22211d0c774cf0d62e5ad8"><td class="mdescLeft">&#160;</td><td class="mdescRight">version This method return string value of a library version  <br /></td></tr>
+<tr class="memitem:acb844691568db189e1087b9f561b4b5f" id="r_acb844691568db189e1087b9f561b4b5f"><td class="memItemLeft">QStringList&#160;</td><td class="memItemRight"><a class="el" href="#acb844691568db189e1087b9f561b4b5f">reasoningLevelNames</a> ()</td></tr>
+<tr class="memdesc:acb844691568db189e1087b9f561b4b5f"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoningLevelNames the names of the abstract reasoning levels (the setting values of the plugins and the command line values of the agent): "off", "low", "mid" and "max".  <br /></td></tr>
+<tr class="memitem:a674cc3dd946acd9e005509911d6926a7" id="r_a674cc3dd946acd9e005509911d6926a7"><td class="memItemLeft">QString&#160;</td><td class="memItemRight"><a class="el" href="#a674cc3dd946acd9e005509911d6926a7">reasoningLevelToString</a> (<a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a> level)</td></tr>
+<tr class="memdesc:a674cc3dd946acd9e005509911d6926a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoningLevelToString the name of an abstract reasoning level  <br /></td></tr>
+<tr class="memitem:a0c60338a349ecb1df27e5a35ae7c19fc" id="r_a0c60338a349ecb1df27e5a35ae7c19fc"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a0c60338a349ecb1df27e5a35ae7c19fc">reasoningLevelFromString</a> (const QString &amp;value, <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a> *level)</td></tr>
+<tr class="memdesc:a0c60338a349ecb1df27e5a35ae7c19fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">reasoningLevelFromString parses the name of an abstract reasoning level (the value of the reasoning level setting of a plugin, of the -reasoning option of the agent or of the JSON configuration of a protocol): the name is case-insensitive and is trimmed; "medium" is accepted as the alias of "mid" (the llama.cpp reasoning effort scale names that level "medium").  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a590db8aced01f6bb95971acfa248e70c" id="r_a590db8aced01f6bb95971acfa248e70c"><td class="memItemLeft">constexpr <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a>&#160;</td><td class="memItemRight"><a class="el" href="#a590db8aced01f6bb95971acfa248e70c">DefaultReasoningLevel</a> = <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049">ReasoningLevel::Mid</a></td></tr>
+<tr class="memdesc:a590db8aced01f6bb95971acfa248e70c"><td class="mdescLeft">&#160;</td><td class="mdescRight">DefaultReasoningLevel the default abstract reasoning level of the model queries of the agent: Mid (the level closest to the arithmetic mean of the reasoning levels the model exposes).  <br /></td></tr>
 </table>
 <a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Enumeration Type Documentation</h2>
 <a id="ad8505f59708a473aa7b2b7561db0137c" name="ad8505f59708a473aa7b2b7561db0137c"></a>
@@ -496,6 +513,50 @@ Functions</h2></td></tr>
 </table>
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00031">31</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+
+</div>
+</div>
+<a id="ac94629abf510b6fbb48ff0fbc58c4896" name="ac94629abf510b6fbb48ff0fbc58c4896"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac94629abf510b6fbb48ff0fbc58c4896">&#9670;&#160;</a></span>ReasoningLevel</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">MrSpawner::ReasoningLevel</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel strong">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896" title="The ReasoningLevel enum.">ReasoningLevel</a> enum. </p>
+<p>The abstract reasoning levels of the model queries of the agent (issue #61): a unified, protocol independent selection of the depth of the reasoning (the thinking) of the AI model, resolved by the network protocol against the reasoning levels the active model actually supports (the llama.cpp protocol resolves it against the reasoning effort levels its model server exposes for the active model/template):</p>
+<ul>
+<li>Off: the reasoning of the queries is disabled;</li>
+<li>Low: the weakest (lowest) reasoning level the model exposes;</li>
+<li>Mid: the level closest to the arithmetic mean of the reasoning levels the model exposes (the default);</li>
+<li>Max: the strongest (highest) reasoning level the model exposes.</li>
+</ul>
+<p>The enum is a plain header contract (no QObject, no metatable): the consumers (the executable, the plugins, the host applications) use the inline conversion helpers below and never store the enum in a QVariant/signal of the Qt meta object system. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="ac94629abf510b6fbb48ff0fbc58c4896ad15305d7a4e34e02489c74a5ef542f36" name="ac94629abf510b6fbb48ff0fbc58c4896ad15305d7a4e34e02489c74a5ef542f36"></a>Off&#160;</td><td class="fielddoc"><p>the reasoning of the model queries is disabled </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ac94629abf510b6fbb48ff0fbc58c4896a28d0edd045e05cf5af64e35ae0c4c6ef" name="ac94629abf510b6fbb48ff0fbc58c4896a28d0edd045e05cf5af64e35ae0c4c6ef"></a>Low&#160;</td><td class="fielddoc"><p>the weakest (lowest) reasoning level the model exposes </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049" name="ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049"></a>Mid&#160;</td><td class="fielddoc"><p>the level closest to the arithmetic mean of the model levels (the default) </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ac94629abf510b6fbb48ff0fbc58c4896a6a061313d22e51e0f25b7cd4dc065233" name="ac94629abf510b6fbb48ff0fbc58c4896a6a061313d22e51e0f25b7cd4dc065233"></a>Max&#160;</td><td class="fielddoc"><p>the strongest (highest) reasoning level the model exposes </p>
+</td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="ReasoningLevel_8h_source.html#l00037">37</a> of file <a class="el" href="ReasoningLevel_8h_source.html">ReasoningLevel.h</a>.</p>
 
 </div>
 </div>
@@ -666,6 +727,176 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="a0c60338a349ecb1df27e5a35ae7c19fc" name="a0c60338a349ecb1df27e5a35ae7c19fc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0c60338a349ecb1df27e5a35ae7c19fc">&#9670;&#160;</a></span>reasoningLevelFromString()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool MrSpawner::reasoningLevelFromString </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a> *</td>          <td class="paramname"><span class="paramname"><em>level</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoningLevelFromString parses the name of an abstract reasoning level (the value of the reasoning level setting of a plugin, of the -reasoning option of the agent or of the JSON configuration of a protocol): the name is case-insensitive and is trimmed; "medium" is accepted as the alias of "mid" (the llama.cpp reasoning effort scale names that level "medium"). </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">value</td><td>the name of the reasoning level </td></tr>
+    <tr><td class="paramname">level</td><td>the parsed reasoning level (assigned on success) </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>true when the value is one of the four reasoning levels </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="ReasoningLevel_8h_source.html#l00093">93</a> of file <a class="el" href="ReasoningLevel_8h_source.html">ReasoningLevel.h</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="namespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_cgraph.png" border="0" usemap="#anamespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_cgraph" loading="lazy" alt=""/></div>
+<map name="anamespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_cgraph" id="anamespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_cgraph">
+<area shape="rect" title="reasoningLevelFromString parses the name of an abstract reasoning level (the value of the reasoning l..." alt="" coords="5,29,207,74"/>
+<area shape="poly" title=" " alt="" coords="67,28,66,19,73,10,86,5,106,3,127,5,142,14,137,14,126,10,106,8,87,10,76,15,71,21,72,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="namespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_icgraph.png" border="0" usemap="#anamespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_icgraph" loading="lazy" alt=""/></div>
+<map name="anamespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_icgraph" id="anamespaceMrSpawner_a0c60338a349ecb1df27e5a35ae7c19fc_icgraph">
+<area shape="rect" title="reasoningLevelFromString parses the name of an abstract reasoning level (the value of the reasoning l..." alt="" coords="244,48,445,93"/>
+<area shape="poly" title=" " alt="" coords="383,33,369,29,344,27,322,29,307,33,302,39,303,49,298,46,296,38,304,29,320,23,344,21,371,24,388,33"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaService.html#a9dd3106bdc7b5c6b6eb0d3be9dfed0f9" title="loadConfig reads and validates the configuration" alt="" coords="5,5,196,50"/>
+<area shape="poly" title=" " alt="" coords="225,50,196,47,196,42,231,50"/>
+<area shape="rect" href="main_8cpp.html#a0ddf1224851353fc92bfbff6f499fa97" title=" " alt="" coords="73,98,128,126"/>
+<area shape="poly" title=" " alt="" coords="231,90,128,110,128,105,226,90"/>
+<area shape="poly" title=" " alt="" coords="139,94,144,88,140,83,125,78,101,76,72,79,59,85,59,92,76,103,70,104,55,95,54,83,70,74,100,71,127,73,143,79,149,88,143,99"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="acb844691568db189e1087b9f561b4b5f" name="acb844691568db189e1087b9f561b4b5f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acb844691568db189e1087b9f561b4b5f">&#9670;&#160;</a></span>reasoningLevelNames()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QStringList MrSpawner::reasoningLevelNames </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoningLevelNames the names of the abstract reasoning levels (the setting values of the plugins and the command line values of the agent): "off", "low", "mid" and "max". </p>
+<dl class="section return"><dt>Returns</dt><dd>the names of the four reasoning levels </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="ReasoningLevel_8h_source.html#l00057">57</a> of file <a class="el" href="ReasoningLevel_8h_source.html">ReasoningLevel.h</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="namespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_cgraph.png" border="0" usemap="#anamespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_cgraph" loading="lazy" alt=""/></div>
+<map name="anamespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_cgraph" id="anamespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_cgraph">
+<area shape="rect" title="reasoningLevelNames the names of the abstract reasoning levels (the setting values of the plugins and..." alt="" coords="5,29,207,74"/>
+<area shape="poly" title=" " alt="" coords="67,28,66,19,73,10,86,5,106,3,127,5,142,14,137,14,126,10,106,8,87,10,76,15,71,21,72,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="namespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_icgraph.png" border="0" usemap="#anamespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_icgraph" loading="lazy" alt=""/></div>
+<map name="anamespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_icgraph" id="anamespaceMrSpawner_acb844691568db189e1087b9f561b4b5f_icgraph">
+<area shape="rect" title="reasoningLevelNames the names of the abstract reasoning levels (the setting values of the plugins and..." alt="" coords="5,29,207,74"/>
+<area shape="poly" title=" " alt="" coords="137,14,126,10,106,8,87,10,76,15,71,21,72,30,67,28,66,19,73,10,86,5,106,3,127,5,142,14"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="a674cc3dd946acd9e005509911d6926a7" name="a674cc3dd946acd9e005509911d6926a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a674cc3dd946acd9e005509911d6926a7">&#9670;&#160;</a></span>reasoningLevelToString()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">QString MrSpawner::reasoningLevelToString </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a></td>          <td class="paramname"><span class="paramname"><em>level</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>reasoningLevelToString the name of an abstract reasoning level </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">level</td><td>the reasoning level </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>"off", "low", "mid" or "max" </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="ReasoningLevel_8h_source.html#l00067">67</a> of file <a class="el" href="ReasoningLevel_8h_source.html">ReasoningLevel.h</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="namespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_cgraph.png" border="0" usemap="#anamespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_cgraph" loading="lazy" alt=""/></div>
+<map name="anamespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_cgraph" id="anamespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_cgraph">
+<area shape="rect" title="reasoningLevelToString the name of an abstract reasoning level" alt="" coords="5,29,207,74"/>
+<area shape="poly" title=" " alt="" coords="67,28,66,19,73,10,86,5,106,3,127,5,142,14,137,14,126,10,106,8,87,10,76,15,71,21,72,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="namespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_icgraph.png" border="0" usemap="#anamespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_icgraph" loading="lazy" alt=""/></div>
+<map name="anamespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_icgraph" id="anamespaceMrSpawner_a674cc3dd946acd9e005509911d6926a7_icgraph">
+<area shape="rect" title="reasoningLevelToString the name of an abstract reasoning level" alt="" coords="542,29,743,74"/>
+<area shape="poly" title=" " alt="" coords="683,14,669,10,643,8,618,10,603,15,597,21,598,30,594,27,592,19,600,10,617,5,643,3,671,5,689,15"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,29,494,74"/>
+<area shape="poly" title=" " alt="" coords="524,52,494,54,494,49,529,52"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#a8e68db0840ad535a623afbabcde01cf8" title="configure applies a new configuration to the protocol" alt="" coords="5,29,226,74"/>
+<area shape="poly" title=" " alt="" coords="256,52,226,54,226,49,261,52"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="aff88a9468f22211d0c774cf0d62e5ad8" name="aff88a9468f22211d0c774cf0d62e5ad8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aff88a9468f22211d0c774cf0d62e5ad8">&#9670;&#160;</a></span>version()</h2>
 
@@ -710,6 +941,33 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="152,93,155,87,150,83,137,78,114,76,87,79,75,85,75,92,89,102,84,104,70,94,70,82,85,74,114,71,138,73,153,78,160,87,156,96"/>
 </map>
 </div>
+
+</div>
+</div>
+<a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">Variable Documentation</h2>
+<a id="a590db8aced01f6bb95971acfa248e70c" name="a590db8aced01f6bb95971acfa248e70c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a590db8aced01f6bb95971acfa248e70c">&#9670;&#160;</a></span>DefaultReasoningLevel</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896">ReasoningLevel</a> MrSpawner::DefaultReasoningLevel = <a class="el" href="#ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049">ReasoningLevel::Mid</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>DefaultReasoningLevel the default abstract reasoning level of the model queries of the agent: Mid (the level closest to the arithmetic mean of the reasoning levels the model exposes). </p>
+
+<p class="definition">Definition at line <a class="el" href="ReasoningLevel_8h_source.html#l00049">49</a> of file <a class="el" href="ReasoningLevel_8h_source.html">ReasoningLevel.h</a>.</p>
 
 </div>
 </div>

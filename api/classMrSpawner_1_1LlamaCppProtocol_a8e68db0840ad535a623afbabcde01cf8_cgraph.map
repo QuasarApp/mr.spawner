@@ -1,7 +1,12 @@
 <map id="MrSpawner::LlamaCppProtocol::configure" name="MrSpawner::LlamaCppProtocol::configure">
-<area shape="rect" id="Node000001" title="configure applies a new configuration to the protocol" alt="" coords="5,5,226,50"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,5,494,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="226,25,261,28,256,28,226,30"/>
-<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaService.html#a98367ae2c5ab4d580b89f7757a02f7b7" title="modeName the display name of the mode" alt="" coords="542,5,732,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="494,25,529,28,524,28,494,30"/>
+<area shape="rect" id="Node000001" title="configure applies a new configuration to the protocol" alt="" coords="5,75,226,119"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaCppProtocol.html#a86da082f20b16c8c6759b523cd88c6d8" title="configuration the current configuration of the protocol" alt="" coords="274,75,494,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="226,94,261,96,256,98,227,100"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaService.html#a98367ae2c5ab4d580b89f7757a02f7b7" title="modeName the display name of the mode" alt="" coords="548,5,738,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="469,71,545,54,539,55,471,77"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1LlamaService.html#a00cc2b269aa2b2852f751183cab5c316" title="orderedReasoningLevels orders the reasoning levels of a model onto the deterministic scale of the map..." alt="" coords="548,75,738,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="494,94,535,97,529,97,495,100"/>
+<area shape="rect" id="Node000005" href="$namespaceMrSpawner.html#a674cc3dd946acd9e005509911d6926a7" title="reasoningLevelToString the name of an abstract reasoning level" alt="" coords="542,168,743,213"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="448,117,567,162,561,162,447,122"/>
+<area shape="poly" id="edge5_Node000005_Node000005" title=" " alt="" coords="594,166,592,158,600,149,617,143,643,141,671,144,689,153,683,152,669,149,643,147,618,149,603,153,597,159,598,169"/>
 </map>

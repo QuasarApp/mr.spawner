@@ -59,13 +59,13 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "ContextMessage_8h.html",
-"classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d",
-"classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498",
-"classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f",
-"classMrSpawner_1_1McpConnection.html#adcb388389ebf9780dff233af4a50c435",
-"classMrSpawner_1_1PluginManager.html",
-"functions_b.html",
-"structMrSpawner_1_1LlamaService_1_1Config.html#a129978c4110e2d306128e180cce6549e"
+"classMrSpawner_1_1ContextStorage.html",
+"classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0",
+"classMrSpawner_1_1LlamaCppPlugin.html#ac5c30d7aff37dc46d27d540dd2676423",
+"classMrSpawner_1_1McpConnection.html#ac83f17d3dda63ff58fc0a7e25998293a",
+"classMrSpawner_1_1NetworkProtocolManager.html#a74c6cc44c5a4476f4e2793b2121dc7aa",
+"editfiletool_8h_source.html",
+"structMrSpawner_1_1GenerationMetrics.html#a33c2667e0d64c7f285a0779140a932d4"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

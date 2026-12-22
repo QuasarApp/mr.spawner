@@ -12,6 +12,8 @@ var structMrSpawner_1_1LlamaService_1_1Config =
     [ "mode", "structMrSpawner_1_1LlamaService_1_1Config.html#a8e5a00616ff7f5e7f0eea6b02890d6d2", null ],
     [ "model", "structMrSpawner_1_1LlamaService_1_1Config.html#a1f9b108218cd703f76b9cbb8cfc451cc", null ],
     [ "port", "structMrSpawner_1_1LlamaService_1_1Config.html#a838d708a7fb2869b0a8862c7e1a026ca", null ],
+    [ "reasoningLevel", "structMrSpawner_1_1LlamaService_1_1Config.html#ad22bc57650278e479cbfa7e05841245b", null ],
+    [ "reasoningLevels", "structMrSpawner_1_1LlamaService_1_1Config.html#a6dce6f43f9e672da91466faeca4ccdcb", null ],
     [ "recommendationArgs", "structMrSpawner_1_1LlamaService_1_1Config.html#a73316ed8c4a8244eaf5887262843e882", null ],
     [ "recommendationBackend", "structMrSpawner_1_1LlamaService_1_1Config.html#af159b4324c27907b49ece5f74f4a0eb1", null ],
     [ "recommendationName", "structMrSpawner_1_1LlamaService_1_1Config.html#a48adc82a7ef649e3d1e64c93415c3b9c", null ],

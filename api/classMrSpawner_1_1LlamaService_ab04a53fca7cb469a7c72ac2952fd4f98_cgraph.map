@@ -1,0 +1,8 @@
+<map id="MrSpawner::LlamaService::fetchProps" name="MrSpawner::LlamaService::fetchProps">
+<area shape="rect" id="Node000001" title="fetchProps reads the properties of the service" alt="" coords="5,40,196,85"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="55,39,54,30,61,21,77,15,101,13,126,16,143,24,138,25,125,21,100,19,78,21,64,25,59,31,60,40"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1LlamaService.html#aace925d72b5701cc7c644e5747929c2e" title="effectiveUrl the base URL of the service" alt="" coords="244,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,46,231,43,226,44,197,51"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1LlamaService.html#a44765fc77c66c1b0d7b79bb95bc65247" title="propsProbeFailed the /props probe of the connection could not be run" alt="" coords="244,75,434,119"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="196,74,231,81,226,81,196,79"/>
+</map>
