@@ -91,6 +91,37 @@ public:
     }
 
     /**
+     * @brief setReasoningCapabilities the reasoning capabilities of the fake service
+     *
+     * The /props answer of the llama.cpp server (the chat_template_caps
+     * object with the reasoning_effort_levels field of the fake): the
+     * reasoning levels the plugin detects for the abstract reasoning level
+     * mapping (issue #61). An empty level list keeps the fake without the
+     * capabilities (it answers the /props path with the 404 status of an
+     * unknown path), so the plugin falls back to its explicit
+     * llamaCppReasoningLevels setting.
+     */
+    void setReasoningCapabilities(const QStringList &levels) {
+        if (levels.isEmpty()) {
+            m_propsBody.clear();
+            return;
+        }
+
+        QJsonArray levelsJson;
+        for (const QString &level : levels) {
+            levelsJson.append(level);
+        }
+
+        QJsonObject caps;
+        caps.insert(QStringLiteral("supports_reasoning_effort"), true);
+        caps.insert(QStringLiteral("reasoning_effort_levels"), levelsJson);
+
+        QJsonObject props;
+        props.insert(QStringLiteral("chat_template_caps"), caps);
+        m_propsBody = QJsonDocument(props).toJson(QJsonDocument::Compact);
+    }
+
+    /**
      * @brief setChatFailure the answer of the chat endpoint of the fake service
      *
      * The rejected-request answer of the service (its status and its error
@@ -100,6 +131,35 @@ public:
     void setChatFailure(int status, const QByteArray &body) {
         m_chatFailureStatus = status;
         m_chatFailureBody = body;
+    }
+
+    /**
+     * @brief setSlotRestoreFailure the answer of the /slots restore endpoint
+     *
+     * The rejected restore answer of the service (its status and its error
+     * body): the session state restore of the plugin falls back to the
+     * replay of the message history of the session on it (issue #71). The
+     * default (status 0) answers the 200 status of a successful restore.
+     */
+    void setSlotRestoreFailure(int status, const QByteArray &body) {
+        m_slotRestoreStatus = status;
+        m_slotRestoreBody = body;
+    }
+
+    /**
+     * @brief setSlotSaveFailure the answer of the /slots save endpoint
+     *
+     * The rejected save answer of the service (its status and its error
+     * body): the session state save of the plugin fails on it - the stale
+     * state file of the session is removed and the protocol reports the
+     * failed save through INetworkProtocol::sessionStateSaved() (the
+     * review of EndrII on PR #77: a failed save must not mark the saved
+     * state of the session as current). The default (status 0) answers the
+     * 200 status of a successful save.
+     */
+    void setSlotSaveFailure(int status, const QByteArray &body) {
+        m_slotSaveStatus = status;
+        m_slotSaveBody = body;
     }
 
     /**
@@ -192,6 +252,23 @@ public:
         return bodies;
     }
 
+    /**
+     * @brief slotRequestBodies the bodies of the /slots requests of the fake service
+     * @return the parsed JSON body of every answered /slots save/restore request
+     *         (the session state file name of the request, issue #71)
+     */
+    QList<QJsonObject> slotRequestBodies() const {
+        QList<QJsonObject> bodies;
+        for (const QByteArray &rawBody : m_slotBodies) {
+            const QJsonDocument document = QJsonDocument::fromJson(rawBody);
+            if (document.isObject()) {
+                bodies.append(document.object());
+            }
+        }
+
+        return bodies;
+    }
+
 private slots:
     void onNewConnection() {
         while (m_server.hasPendingConnections()) {
@@ -241,12 +318,34 @@ private:
         int status = 200;
         if (path.startsWith("/health")) {
             body = "{\"status\":\"ok\"}";
-        } else if (path.startsWith("/props") && m_contextSize > 0) {
-            // The props endpoint of the llama.cpp server: the context window
+        } else if (path.startsWith("/props") && (m_contextSize > 0 || !m_propsBody.isEmpty())) {
+            // The props endpoint of the llama.cpp server: ONE answer of the
+            // endpoint carries BOTH reports the single /props probe of the
+            // connection reads (issues #59 and #61) - the context window
             // size of the service in the "default_generation_settings.n_ctx"
-            // shape of the server (issue #59, the context window tracking).
-            body = "{\"default_generation_settings\":{\"n_ctx\":" +
-                    QByteArray::number(m_contextSize) + "},\"total_slots\":1}";
+            // shape of the server AND the "chat_template_caps" object with
+            // the reasoning effort levels of the chat template of the model.
+            QJsonObject props;
+
+            if (m_contextSize > 0) {
+                QJsonObject generationSettings;
+                generationSettings.insert(QStringLiteral("n_ctx"),
+                                          static_cast<double>(m_contextSize));
+                props.insert(QStringLiteral("default_generation_settings"), generationSettings);
+                props.insert(QStringLiteral("total_slots"), 1);
+            }
+
+            if (!m_propsBody.isEmpty()) {
+                const QJsonDocument capsDocument = QJsonDocument::fromJson(m_propsBody);
+                if (capsDocument.isObject()) {
+                    const QJsonObject capsObject = capsDocument.object();
+                    for (auto it = capsObject.constBegin(); it != capsObject.constEnd(); ++it) {
+                        props.insert(it.key(), it.value());
+                    }
+                }
+            }
+
+            body = QJsonDocument(props).toJson(QJsonDocument::Compact);
         } else if (path.startsWith("/v1/models") && !m_serviceModelId.isEmpty()) {
             // The model list of the service: the identifier of the model the
             // service serves (the OpenAI compatible "data"/"id" shape).
@@ -326,6 +425,29 @@ private:
                     }
                 }
             }
+        } else if (path.startsWith("/slots/")) {
+            // The session state endpoints of the llama.cpp server (issue
+            // #71): /slots/0?action=save and /slots/0?action=restore carry
+            // the name of the session state file in the JSON body of the
+            // request. The restore endpoint can be set to a rejected
+            // answer (setSlotRestoreFailure): the plugin falls back to the
+            // replay of the message history of the session on it.
+            m_slotBodies.append(data.mid(headerEnd + 4));
+
+            if (path.contains("action=restore") && m_slotRestoreStatus != 0) {
+                status = m_slotRestoreStatus;
+                body = m_slotRestoreBody;
+            } else if (path.contains("action=restore")) {
+                body = "{\"id_slot\":0,\"filename\":\"session-state.bin\","
+                       "\"n_restored\":1745,\"n_read\":14309796}";
+            } else if (m_slotSaveStatus != 0) {
+                // The rejected save answer of the service (setSlotSaveFailure).
+                status = m_slotSaveStatus;
+                body = m_slotSaveBody;
+            } else {
+                body = "{\"id_slot\":0,\"filename\":\"session-state.bin\","
+                       "\"n_saved\":1745,\"n_written\":14309796}";
+            }
         } else if (!m_releaseInfo.isEmpty() && path.startsWith("/releases/latest")) {
             // The latest release API answer of the dynamic release
             // resolution of the auto mode install.
@@ -343,7 +465,8 @@ private:
                 (status == 200 ? " OK\r\n"
                  : (status == 400 ? " Bad Request\r\n"
                     : (status == 401 ? " Unauthorized\r\n"
-                       : " Not Found\r\n")));
+                       : (status == 500 ? " Internal Server Error\r\n"
+                          : " Not Found\r\n"))));
         response += "Content-Type: application/json\r\n";
         response += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
         response += "Connection: close\r\n\r\n";
@@ -421,8 +544,13 @@ private:
     QByteArray m_archive;
     QByteArray m_releaseInfo;
     QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
+    QByteArray m_propsBody; //!< the /props answer of the fake (empty: the fake has no reasoning capabilities)
     int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
     QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
+    int m_slotRestoreStatus = 0; //!< the status the /slots restore endpoint answers (0: the normal answer)
+    QByteArray m_slotRestoreBody; //!< the error body the /slots restore endpoint answers with its failure status
+    int m_slotSaveStatus = 0; //!< the status the /slots save endpoint answers (0: the normal answer)
+    QByteArray m_slotSaveBody; //!< the error body the /slots save endpoint answers with its failure status
     QByteArray m_chatAnswer; //!< the plain JSON answer body of the chat endpoint (empty: the default answer)
     qint64 m_contextSize = 0; //!< the context window size the /props endpoint reports (0: no /props endpoint)
     bool m_chatStream = false; //!< true: the chat endpoint answers with the server sent event stream
@@ -433,6 +561,7 @@ private:
     qint64 m_chatUsageCompletion = -1; //!< the "completion_tokens" of the chat answers (-1: no "usage" field)
     qint64 m_chatTimingsPromptN = -1; //!< the "prompt_n" of the chat answers (-1: no "timings" field)
     qint64 m_chatTimingsPredictedN = -1; //!< the "predicted_n" of the chat answers (-1: no "timings" field)
+    QList<QByteArray> m_slotBodies; //!< the bodies of the answered /slots requests (the session state assertions)
 };
 
 /**
@@ -546,6 +675,9 @@ const QStringList llamaSettingKeys = {
     QStringLiteral("llamaCppPort"),
     QStringLiteral("llamaCppStartTimeoutMs"),
     QStringLiteral("llamaCppMaxTokens"),
+    QStringLiteral("llamaCppReasoningLevel"),
+    QStringLiteral("llamaCppReasoningLevels"),
+    QStringLiteral("llamaCppSessionPath"),
 };
 
 }
@@ -563,6 +695,14 @@ void LlamaCppTest::test() {
     streamedReasoningContentFieldShape();
     nonStreamAnswerCarriesTheMetrics();
     contextWindowTrackingWithoutContextReport();
+    reasoningLevelMapping();
+    reasoningLevelsDetectedFromTheService();
+    reasoningOffDisablesTheReasoning();
+    reasoningWithoutLevelsFallsBack();
+    singlePropsProbeReadsBothReports();
+    sessionStateRestoreAndSave();
+    sessionStateRestoreFailureFallsBackToReplay();
+    sessionStateSaveFailureInvalidatesTheStaleStateFile();
     workStatusTracksTheContextAndTheTokens();
     workStatusWithoutTheServiceReport();
     workStatusReadsTheTimingsFallback();
@@ -1242,6 +1382,693 @@ void LlamaCppTest::contextWindowTrackingWithoutContextReport() {
     clearLlamaSettings();
 }
 
+void LlamaCppTest::reasoningLevelMapping() {
+    // The abstract reasoning level of the model queries (issue #61) is
+    // resolved against the reasoning levels the model exposes: with the
+    // explicit llamaCppReasoningLevels setting (the fallback of the
+    // detection for a service that exposes no reasoning capabilities) the
+    // mapping is verified end to end - "max" picks the top level of
+    // the model, "low" picks the bottom one and "mid" picks the level
+    // closest to the arithmetic mean of the levels (the deterministic
+    // tie-breaking).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The mapping cases: the reasoning levels of the model, the abstract
+    // level of the selection and the resolved model-specific level of the
+    // chat request.
+    struct MappingCase {
+        QStringList levels;
+        QString abstractLevel;
+        QString expectedEffort;
+    };
+
+    const QList<MappingCase> cases = {
+        // The full llama.cpp reasoning effort scale: the mean of the six
+        // levels is between "medium" and "high", the tie is broken to the
+        // weaker level.
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "max", "max"},
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "low", "minimal"},
+        {{"minimal", "low", "medium", "high", "xhigh", "max"}, "mid", "medium"},
+        // A two level model: both levels are equidistant from the mean,
+        // the deterministic tie-breaking picks the weaker one.
+        {{"low", "high"}, "mid", "low"},
+        {{"low", "high"}, "max", "high"},
+        {{"low", "high"}, "low", "low"},
+        // An unordered set of levels is ordered onto the scale before the
+        // mapping runs.
+        {{"high", "minimal", "low"}, "max", "high"},
+        {{"high", "minimal", "low"}, "low", "minimal"},
+        {{"high", "minimal", "low"}, "mid", "low"},
+        // A single level model resolves every abstract level to it.
+        {{"medium"}, "max", "medium"},
+        {{"medium"}, "low", "medium"},
+        {{"medium"}, "mid", "medium"},
+        // The levels outside the known llama.cpp scale are ordered after
+        // the known ones (the total order is deterministic).
+        {{"low", "zzz"}, "max", "zzz"},
+        {{"low", "zzz"}, "low", "low"},
+    };
+
+    for (const MappingCase &testCase : cases) {
+        setLlamaSetting(QStringLiteral("llamaCppReasoningLevels"),
+                        testCase.levels.join(QStringLiteral(", ")));
+        setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), testCase.abstractLevel);
+
+        const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+        const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+        QVERIFY2(!bodies.isEmpty(),
+                 qPrintable(QStringLiteral("The service received no chat request")));
+        const QString effort = bodies.last().value(QStringLiteral("reasoning_effort")).toString();
+        QVERIFY2(effort == testCase.expectedEffort,
+                 qPrintable(QStringLiteral("The '%1' reasoning level resolved to '%2' instead of "
+                                           "'%3' for the model levels %4")
+                                .arg(testCase.abstractLevel, effort, testCase.expectedEffort,
+                                     testCase.levels.join(QStringLiteral(", ")))));
+    }
+
+    // An unknown abstract reasoning level is a structured configuration
+    // error (the four levels of the issue are the only accepted values).
+    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("turbo"));
+    const MrSpawner::ToolResult rejected = runQuery(QStringLiteral("ping"));
+    QVERIFY(!rejected.isSuccessful());
+    QVERIFY2(rejected.error.contains(QStringLiteral("llamaCppReasoningLevel")),
+             qPrintable(QStringLiteral("The error of the query with the unknown reasoning level "
+                                       "does not name the setting: %1").arg(rejected.error)));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningLevelsDetectedFromTheService() {
+    // The reasoning levels of the model are detected from the service with
+    // the /props probe of the connection (issue #61): the abstract
+    // reasoning level is resolved against the detected levels and the
+    // resolved model-specific level is sent with the model query in its
+    // "reasoning_effort" field.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // A two level model: both levels are equidistant from the arithmetic
+    // mean of the scale, the deterministic tie-breaking of "mid" picks
+    // the weaker one.
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The capabilities probe ran against the service.
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The default abstract level ("mid") resolved to the weaker level
+    // of the two and the resolved level is carried by the query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                     == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the weaker level of the two level model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                             .toString())));
+
+    // The protocol configuration reports the abstract selection, the
+    // detected levels and the resolved level (the transparency of the
+    // mapping next to the abstract selection).
+    const QJsonObject configurationReport = protocol->configuration();
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
+             QString(QStringLiteral("mid")));
+    const QJsonArray available = configurationReport.value(QStringLiteral("availableReasoningLevels"))
+                                        .toArray();
+    QCOMPARE(available.size(), 2);
+    QCOMPARE(available.first().toString(), QString(QStringLiteral("low")));
+    QCOMPARE(available.last().toString(), QString(QStringLiteral("high")));
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningEffort")).toString(),
+             QString(QStringLiteral("low")));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningOffDisablesTheReasoning() {
+    // The "off" reasoning level disables the reasoning of the model query
+    // with the thinking switch of the chat template (the
+    // chat_template_kwargs field of the request - issue #61): no effort
+    // level is sent with the query.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The model exposes reasoning levels, none of them is an "off" level:
+    // the plugin disables the reasoning with the thinking switch of the
+    // chat template and reports the fallback with the warning of the query.
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
+             qPrintable(QStringLiteral("The 'off' reasoning level sent the effort '%1' with the "
+                                       "query")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                             .toString())));
+    const QJsonObject templateKwargs = bodies.last()
+                                               .value(QStringLiteral("chat_template_kwargs"))
+                                               .toObject();
+    QVERIFY2(templateKwargs.contains(QStringLiteral("enable_thinking")),
+             qPrintable(QStringLiteral("The 'off' reasoning level did not send the thinking "
+                                       "switch of the chat template")));
+    QVERIFY2(!templateKwargs.value(QStringLiteral("enable_thinking")).toBool(),
+             qPrintable(QStringLiteral("The thinking switch of the chat template is enabled "
+                                       "with the 'off' reasoning level")));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
+    // A model that exposes no reasoning levels (the service does not
+    // provide the capabilities endpoint and no explicit levels are
+    // configured): the query runs with the default of the model - no
+    // reasoning field is sent with it (issue #61, the fallback case of the
+    // mapping).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The default abstract level ("mid") of a model without reasoning
+    // levels: the query succeeds without any reasoning field.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
+             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
+                                       "the reasoning effort field")));
+    QVERIFY2(!bodies.last().contains(QStringLiteral("chat_template_kwargs")),
+             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
+                                       "the chat template kwargs field")));
+
+    // The protocol configuration reports the empty level list and the
+    // empty resolved level next to the abstract selection.
+    const QJsonObject configurationReport = protocol->configuration();
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
+             QString(QStringLiteral("mid")));
+    QVERIFY(configurationReport.value(QStringLiteral("availableReasoningLevels"))
+                .toArray()
+                .isEmpty());
+    QVERIFY(configurationReport.value(QStringLiteral("reasoningEffort")).toString().isEmpty());
+
+    // The "off" level of a model without reasoning levels still disables
+    // the reasoning with the thinking switch of the chat template (the
+    // plugin reports that the model may not support that switch).
+    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
+    const MrSpawner::ToolResult offPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(offPong.isSuccessful(), qPrintable(offPong.error));
+
+    const QList<QJsonObject> offBodies = fakeService->chatRequestBodies();
+    QVERIFY2(!offBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(!offBodies.last().contains(QStringLiteral("reasoning_effort")),
+             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
+                                       "levels sent the effort field")));
+    const QJsonObject offKwargs = offBodies.last()
+                                         .value(QStringLiteral("chat_template_kwargs"))
+                                         .toObject();
+    QVERIFY2(offKwargs.contains(QStringLiteral("enable_thinking")) &&
+                 !offKwargs.value(QStringLiteral("enable_thinking")).toBool(),
+             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
+                                       "levels did not disable the reasoning with the thinking "
+                                       "switch of the chat template")));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::singlePropsProbeReadsBothReports() {
+    // The connection of the protocol reads the properties of the service
+    // with ONE /props probe that carries BOTH reports (issues #59 and #61):
+    // the context window size of the service AND the reasoning capabilities
+    // of the active model/template. The single request answers both, so a
+    // service that reports its context window does not lose the reasoning
+    // levels of the model (and the other way round).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service reports its context window size AND the reasoning levels
+    // of the chat template of the model.
+    fakeService->setContextSize(4096);
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // ONE request of the /props endpoint answered BOTH reports: the probe of
+    // the connection runs once, so the reports of the service are not read
+    // twice (a second probe of the same endpoint would answer them twice).
+    int propsProbes = 0;
+    for (const QString &path : fakeService->requestPaths()) {
+        if (path.startsWith(QStringLiteral("/props"))) {
+            ++propsProbes;
+        }
+    }
+
+    QVERIFY2(propsProbes == 1,
+             qPrintable(QStringLiteral("The connection ran %1 /props probes instead of one (the "
+                                       "request paths are: %2)")
+                                .arg(propsProbes)
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The context window size of the service is reported by the probe ...
+    const QJsonObject reported = protocol->configuration();
+    QVERIFY2(reported.value(QStringLiteral("contextSize")).toDouble() == 4096.0,
+             qPrintable(QStringLiteral("The configuration reports the context size %1 of a service "
+                                       "that reports 4096 tokens")
+                                .arg(reported.value(QStringLiteral("contextSize")).toDouble())));
+
+    // ... AND the reasoning capabilities of the model are detected from the
+    // SAME answer: the levels of the model are the detected ones (ordered
+    // onto the scale of the mapping) and the default abstract level ("mid")
+    // resolves to the weaker level of the two.
+    QStringList detectedLevels;
+    for (const QJsonValue &level :
+         reported.value(QStringLiteral("availableReasoningLevels")).toArray()) {
+        detectedLevels.append(level.toString());
+    }
+
+    QVERIFY2(detectedLevels == (QStringList{QStringLiteral("low"), QStringLiteral("high")}),
+             qPrintable(QStringLiteral("The configuration reports the reasoning levels %1 of a "
+                                       "service that exposes 'low' and 'high'")
+                                .arg(detectedLevels.join(QStringLiteral(", ")))));
+    QVERIFY2(reported.value(QStringLiteral("reasoningEffort")).toString() == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The 'mid' reasoning level resolved to '%1' instead of the "
+                                       "weaker 'low' level of the model")
+                                .arg(reported.value(QStringLiteral("reasoningEffort")).toString())));
+
+    // The resolved model-specific level is carried by the model query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                 == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the detected 'low' level of the model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                         .toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::sessionStateRestoreAndSave() {
+    clearLlamaSettings();
+
+    // The session state restore and save of the sessions system (issue
+    // #71): the protocol restores the saved KV cache state of the session
+    // with the /slots restore endpoint of the llama.cpp server BEFORE the
+    // completion (so the model continues from the saved context instead of
+    // replaying the message history from scratch) and saves the state of
+    // the slot with the /slots save endpoint AFTER a successful completion
+    // (so the next turns of the session reuse it).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The session state directory of the plugin (llamaCppSessionPath) with
+    // the state file of the session: the protocol restores it before the
+    // completion because it exists in the directory.
+    const QString sessionPath = QDir(m_temp->path()).filePath(QStringLiteral("session-state"));
+    QVERIFY(QDir().mkpath(sessionPath));
+    const QString stateFile = QStringLiteral("my-session-1a2b3c4d.bin");
+    QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
+    QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
+    stateFileHandle.write("the-kv-cache-state-dump-of-the-session");
+    stateFileHandle.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionPath);
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The query of the session: the state file is carried with the
+    // "sessionStateFile" parameter of the agent (the session id with it).
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("llama_cpp");
+    QJsonObject parameters;
+    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
+    parameters.insert(QStringLiteral("sessionId"), QStringLiteral("my session"));
+    parameters.insert(QStringLiteral("sessionStateFile"), stateFile);
+    request.parameters = parameters;
+
+    const MrSpawner::ToolResult result = protocol->query(request);
+    QVERIFY2(result.isSuccessful(), qPrintable(result.error));
+    QVERIFY(result.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    // The restore ran BEFORE the completion and the save AFTER it: the
+    // model continues from the saved context of the session instead of
+    // replaying the message history from scratch.
+    const QStringList paths = fakeService->requestPaths();
+    const int restoreIndex = paths.indexOf(QStringLiteral("/slots/0?action=restore"));
+    const int completionIndex = paths.indexOf(QStringLiteral("/v1/chat/completions"));
+    const int saveIndex = paths.indexOf(QStringLiteral("/slots/0?action=save"));
+    QVERIFY2(restoreIndex >= 0,
+             qPrintable(QStringLiteral("The session state was not restored: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+    QVERIFY2(completionIndex >= 0,
+             qPrintable(QStringLiteral("The completion did not run: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+    QVERIFY2(saveIndex >= 0,
+             qPrintable(QStringLiteral("The session state was not saved: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+    QVERIFY2(restoreIndex < completionIndex && completionIndex < saveIndex,
+             qPrintable(QStringLiteral("The session state operations did not run around the "
+                                       "completion: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+
+    // The /slots requests carry the name of the session state file.
+    const QList<QJsonObject> slotBodies = fakeService->slotRequestBodies();
+    QVERIFY2(slotBodies.size() >= 2,
+             qPrintable(QStringLiteral("The service received %1 /slots request(s)")
+                                .arg(slotBodies.size())));
+    QCOMPARE(slotBodies.first().value(QStringLiteral("filename")).toString(), stateFile);
+    QCOMPARE(slotBodies.last().value(QStringLiteral("filename")).toString(), stateFile);
+
+    // The protocol reports the successful save: the agent stores the model
+    // fingerprint of the run in the session state only after a successful
+    // save (the review of EndrII on PR #77).
+    QVERIFY2(protocol->sessionStateSaved(),
+             qPrintable(QStringLiteral("The successful session state save was not reported as the "
+                                       "current session state")));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::sessionStateRestoreFailureFallsBackToReplay() {
+    clearLlamaSettings();
+
+    // The graceful fallback of the session state restore (issue #71): a
+    // service that rejects the restore of the session state (the state
+    // file does not exist on the service, the service carries no
+    // compatible state, ...) does not fail the query - the completion runs
+    // with the full message history (the replay fallback) and the state of
+    // the slot is still saved for the next turns of the session.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setSlotRestoreFailure(
+            404,
+            "{\"error\":{\"message\":\"the session state file does not exist\","
+            "\"type\":\"not_found\"}}");
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const QString sessionPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("rejected-session-state"));
+    QVERIFY(QDir().mkpath(sessionPath));
+    const QString stateFile = QStringLiteral("rejected-session-9a8b7c6d.bin");
+    QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
+    QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
+    stateFileHandle.write("stale-state-of-the-session");
+    stateFileHandle.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionPath);
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The query with the state file of the session: the restore is
+    // attempted and rejected by the service, but the query succeeds with
+    // the replayed message history ...
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("llama_cpp");
+    QJsonObject parameters;
+    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
+    parameters.insert(QStringLiteral("sessionId"), QStringLiteral("my session"));
+    parameters.insert(QStringLiteral("sessionStateFile"), stateFile);
+    request.parameters = parameters;
+
+    const MrSpawner::ToolResult result = protocol->query(request);
+    QVERIFY2(result.isSuccessful(),
+             qPrintable(QStringLiteral("The rejected session state restore failed the query: %1")
+                                .arg(result.error)));
+    QVERIFY(result.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    const QStringList paths = fakeService->requestPaths();
+    QVERIFY2(paths.contains(QStringLiteral("/slots/0?action=restore")),
+             qPrintable(QStringLiteral("The session state restore was not attempted: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+    QVERIFY2(paths.contains(QStringLiteral("/v1/chat/completions")),
+             qPrintable(QStringLiteral("The completion did not run: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+    QVERIFY2(paths.contains(QStringLiteral("/slots/0?action=save")),
+             qPrintable(QStringLiteral("The session state was not saved for the next turns: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+
+    // A query of the session without a saved state file: the restore is
+    // not attempted (there is nothing to restore), the completion runs and
+    // the state of the slot is saved for the next turns.
+    MrSpawner::ToolRequest secondRequest;
+    secondRequest.tool = QStringLiteral("llama_cpp");
+    QJsonObject secondParameters;
+    secondParameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
+    secondParameters.insert(QStringLiteral("sessionId"), QStringLiteral("my session"));
+    secondParameters.insert(QStringLiteral("sessionStateFile"),
+                            QStringLiteral("missing-session-state.bin"));
+    secondRequest.parameters = secondParameters;
+
+    const MrSpawner::ToolResult secondResult = protocol->query(secondRequest);
+    QVERIFY2(secondResult.isSuccessful(),
+             qPrintable(QStringLiteral("The query without a saved session state failed: %1")
+                                .arg(secondResult.error)));
+
+    const QStringList finalPaths = fakeService->requestPaths();
+    QCOMPARE(finalPaths.count(QStringLiteral("/slots/0?action=restore")), 1);
+    QCOMPARE(finalPaths.count(QStringLiteral("/slots/0?action=save")), 2);
+    QCOMPARE(finalPaths.count(QStringLiteral("/v1/chat/completions")), 2);
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::sessionStateSaveFailureInvalidatesTheStaleStateFile() {
+    clearLlamaSettings();
+
+    // The review of EndrII on PR #77: a /slots save failure must not mark
+    // the saved state of the session as current. The protocol removes the
+    // stale state file of the failed save (the invalidation of the saved
+    // state) and reports the failure through INetworkProtocol::
+    // sessionStateSaved(): the agent stores the model fingerprint of the
+    // run in the session state only after a successful save, so the next
+    // run of the session replays the message history instead of restoring
+    // the stale cache of an earlier query.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    fakeService->setSlotSaveFailure(
+            500,
+            "{\"error\":{\"message\":\"the state file could not be written\","
+            "\"type\":\"server_error\"}}");
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The session state directory of the plugin (llamaCppSessionPath) with
+    // the STALE state file of the session (the state of an earlier query
+    // of the session).
+    const QString sessionPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("save-failure-session-state"));
+    QVERIFY(QDir().mkpath(sessionPath));
+    const QString stateFile = QStringLiteral("save-failure-1a2b3c4d.bin");
+    QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
+    QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
+    stateFileHandle.write("the-stale-kv-cache-state-dump-of-the-session");
+    stateFileHandle.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionPath);
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The query of the session: the completion succeeds, the state save is
+    // rejected by the service - the query itself is NOT failed (the save
+    // is a best effort operation of the sessions system).
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("llama_cpp");
+    QJsonObject parameters;
+    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
+    parameters.insert(QStringLiteral("sessionId"), QStringLiteral("my session"));
+    parameters.insert(QStringLiteral("sessionStateFile"), stateFile);
+    request.parameters = parameters;
+
+    const MrSpawner::ToolResult result = protocol->query(request);
+    QVERIFY2(result.isSuccessful(),
+             qPrintable(QStringLiteral("The failed session state save failed the query: %1")
+                                .arg(result.error)));
+    QVERIFY(result.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    // The stale state file is removed (the invalidation of the saved
+    // state): the next query of the session finds no state to restore and
+    // replays the message history instead of restoring the stale cache.
+    QVERIFY2(!QFile::exists(QDir(sessionPath).filePath(stateFile)),
+             qPrintable(QStringLiteral("The stale session state file survived the failed save")));
+
+    // The protocol reports the failed save: the agent stores the model
+    // fingerprint of the run in the session state only after a successful
+    // save (INetworkProtocol::sessionStateSaved).
+    QVERIFY2(!protocol->sessionStateSaved(),
+             qPrintable(QStringLiteral("The failed session state save was reported as the current "
+                                       "session state")));
+
+    // The /slots operations ran around the completion (the restore before
+    // it, the failed save after it).
+    const QStringList paths = fakeService->requestPaths();
+    QVERIFY2(paths.contains(QStringLiteral("/slots/0?action=restore"))
+                     && paths.contains(QStringLiteral("/v1/chat/completions"))
+                     && paths.contains(QStringLiteral("/slots/0?action=save")),
+             qPrintable(QStringLiteral("The session state operations did not run around the "
+                                       "completion: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
 void LlamaCppTest::workStatusTracksTheContextAndTheTokens() {
     // The work status of the agent (issue #72): the connection of the
     // protocol reads the context window size of the service with its
@@ -1823,10 +2650,15 @@ void LlamaCppTest::configModeErrors() {
 
 QString LlamaCppTest::fakeServerProgram() const {
     // The "llama-server" of the managed server lifecycle test: a small
-    // program of the test temporary directory that ignores the arguments
-    // of the plugin and stays running long enough for the health polling
-    // of the server start (the fake llama.cpp HTTP service of the test
-    // answers the /health endpoint of the configured port).
+    // program of the test temporary directory that records the arguments
+    // of the plugin into the argument file of the test (the --slot-save-path
+    // argument assertions of the session state directory of the sessions
+    // system, issue #71) and stays running long enough for the health
+    // polling of the server start (the fake llama.cpp HTTP service of the
+    // test answers the /health endpoint of the configured port).
+    const QString argumentsPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-args.txt"));
+
 #ifdef Q_OS_WIN
     const QString scriptPath = QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server.bat"));
 #else
@@ -1839,9 +2671,17 @@ QString LlamaCppTest::fakeServerProgram() const {
     }
 
 #ifdef Q_OS_WIN
-    script.write("@echo off\r\nping -n 30 127.0.0.1 >nul\r\n");
+    script.write("@echo off\r\n");
+    script.write(QString("echo %*>\"%1\"\r\n")
+                         .arg(QDir::toNativeSeparators(argumentsPath))
+                         .toLocal8Bit());
+    script.write("ping -n 30 127.0.0.1 >nul\r\n");
 #else
-    script.write("#!/bin/sh\nsleep 30\n");
+    script.write("#!/bin/sh\n");
+    script.write(QString("printf '%s\\n' \"$@\" > \"%1\"\n")
+                         .arg(QDir::toNativeSeparators(argumentsPath))
+                         .toLocal8Bit());
+    script.write("sleep 30\n");
 #endif
     script.close();
 
@@ -1944,6 +2784,14 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), serverProgram);
     setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
 
+    // The session state directory of the sessions system (issue #71): the
+    // managed server is started with the --slot-save-path argument of the
+    // llamaCppSessionPath setting (the argument file of the fake server
+    // program records the arguments of the start below).
+    const QString sessionStateDir =
+            QDir(m_temp->path()).filePath(QStringLiteral("managed-session-state"));
+    setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionStateDir);
+
     // A start that does not become healthy (the start timeout of 0 ms
     // expires at the first polling tick) fails with a structured error and
     // leaves the protocol disconnected ...
@@ -1963,6 +2811,39 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     QVERIFY2(started.output.contains(QStringLiteral("The llama.cpp server is running at")),
              qPrintable(started.output));
     QVERIFY(protocol->isConnected());
+
+    // The managed server was started with the --slot-save-path argument of
+    // the session state directory of the sessions system (issue #71): the
+    // /slots save and restore endpoints of the llama.cpp server are enabled
+    // for it, so the protocol can save and restore the KV cache state of
+    // the agent sessions.
+    //
+    // The start of the managed process is asynchronous and the health
+    // endpoint of the start is answered by the fake service of the test
+    // (not by the server program), so the argument file of the server
+    // program is waited for with a bounded poll instead of being read
+    // right after the connect (the process may not have run its first
+    // command yet when the health polling of the start succeeds).
+    const QString argumentsPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-args.txt"));
+    for (int attempt = 0; attempt < 100 && !QFile::exists(argumentsPath); ++attempt) {
+        QTest::qWait(50);
+    }
+
+    QFile argumentsFile(argumentsPath);
+    QVERIFY2(argumentsFile.open(QIODevice::ReadOnly | QIODevice::Text),
+             qPrintable(QStringLiteral("The argument file of the fake server program was not "
+                                       "written")));
+    const QString managedServerArguments = QString::fromLocal8Bit(argumentsFile.readAll());
+    argumentsFile.close();
+    QVERIFY2(managedServerArguments.contains(QStringLiteral("--slot-save-path")),
+             qPrintable(QStringLiteral("The managed server arguments carry no --slot-save-path "
+                                       "argument: %1")
+                                .arg(managedServerArguments.trimmed())));
+    QVERIFY2(managedServerArguments.contains(sessionStateDir),
+             qPrintable(QStringLiteral("The --slot-save-path argument of the managed server is "
+                                       "not the session state directory: %1")
+                                .arg(managedServerArguments.trimmed())));
 
     // The query runs against the started service.
     const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));

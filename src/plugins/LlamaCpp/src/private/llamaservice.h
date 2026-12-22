@@ -8,6 +8,8 @@
 #ifndef LLAMACPP_LLAMASERVICE_H
 #define LLAMACPP_LLAMASERVICE_H
 
+#include "Interfaces/ReasoningLevel.h"
+
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QList>
@@ -81,7 +83,7 @@ struct GenerationMetrics {
  *
  * The service runs the whole lifecycle asynchronously (the Qt way): the
  * lifecycle methods (ensureInstalled(), startServer(), healthCheck(),
- * fetchContextInfo(), completion() and stopServer()) start their work and
+ * fetchProps(), completion() and stopServer()) start their work and
  * return immediately;
  * the result of every operation is reported asynchronously through the
  * installed()/installFailed(), serverStarted()/serverStartFailed(),
@@ -120,11 +122,15 @@ struct GenerationMetrics {
  * that answer are reported through completionMetrics() as well.
  *
  * The context window size of the service is tracked with the /props
- * endpoint of the llama.cpp server (fetchContextInfo(), the best effort
+ * endpoint of the llama.cpp server (fetchProps(), the best effort
  * operation of the connection): the context window size the service
  * reports is kept for the context window report of the queries and is
  * reported through contextInfo() (0 when the service does not provide
- * one - the connection is not failed by a missing context report).
+ * one - the connection is not failed by a missing context report). The
+ * SAME probe reads the reasoning capabilities of the active
+ * model/template of the service as well (the reasoning levels the
+ * abstract llamaCppReasoningLevel selection is resolved against - see
+ * fetchProps()).
  *
  * All settings are read from the QuasarApp configuration service
  * (QuasarAppUtils::Settings::autoInstance()):
@@ -147,6 +153,9 @@ struct GenerationMetrics {
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
+ * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "mid" - the default - or "max"; "medium" is an alias of "mid")
+ * | llamaCppReasoningLevels | all         | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)
+ * | llamaCppSessionPath    | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with --slot-save-path <dir>, so the /slots save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -219,6 +228,23 @@ struct GenerationMetrics {
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
  * vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no
  * offload argument (the llama.cpp default).
+ *
+ * The reasoning level of the model queries (issue #61): the abstract
+ * reasoning level of the llamaCppReasoningLevel setting ("off", "low",
+ * "mid" - the default - or "max") is resolved against the
+ * reasoning levels the active model/template exposes. The available
+ * levels are detected at the connection time with the /props endpoint of
+ * the llama.cpp server (the chat_template_caps.reasoning_effort_levels
+ * field of the answer - see fetchProps()); the explicit
+ * llamaCppReasoningLevels setting is the fallback of the detection for a
+ * service that exposes no capabilities. The resolved level is sent with
+ * every model query in the "reasoning_effort" field of the OpenAI
+ * compatible chat request ("max" -> the highest/last level of the
+ * model, "low" -> the lowest/first level, "mid" -> the level closest
+ * to the arithmetic mean of the levels with a deterministic tie-breaking;
+ * see resolveReasoningEffort()) and the "off" level disables the
+ * reasoning with the thinking switch of the chat template
+ * (chat_template_kwargs.enable_thinking = false).
  */
 class LlamaService : public QObject {
     Q_OBJECT
@@ -253,6 +279,9 @@ public:
         int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
         int maxTokens = 0;              //!< the "n_predict" value of the completions (0: default)
+        ReasoningLevel reasoningLevel = DefaultReasoningLevel; //!< the abstract reasoning level of the model queries (issue #61)
+        QStringList reasoningLevels;    //!< the explicit reasoning levels of the model (llamaCppReasoningLevels; empty: detected from the service)
+        QString sessionPath;            //!< the directory of the session KV cache state files (llamaCppSessionPath)
 
         // The parsed model recommendation config (config mode only).
         QString recommendationName;     //!< the "name" field
@@ -338,6 +367,73 @@ public:
      *         token counts of the queries
      */
     qint64 tokensPrefilled() const;
+
+    /**
+     * @brief availableReasoningLevels the reasoning levels of the model
+     * @return the reasoning levels the active model exposes: the levels
+     *         detected from the service (fetchProps()) when the
+     *         service provides them, otherwise the explicit
+     *         llamaCppReasoningLevels setting; empty when the model
+     *         exposes no reasoning levels
+     */
+    QStringList availableReasoningLevels() const;
+
+    /**
+     * @brief effectiveReasoningEffort the resolved reasoning level of the queries
+     * @return the model-specific reasoning level the abstract
+     *         llamaCppReasoningLevel selection maps to for the available
+     *         reasoning levels of the model (see resolveReasoningEffort());
+     *         empty when the model exposes no reasoning levels or the
+     *         reasoning is disabled with the "off" level
+     */
+    QString effectiveReasoningEffort() const;
+
+    /**
+     * @brief resolveReasoningEffort maps an abstract reasoning level to a
+     *  model-specific reasoning level (the mapping of issue #61)
+     *
+     * The available reasoning levels of the model are mapped onto an
+     * ordered scale (orderedReasoningLevels(): the llama.cpp reasoning
+     * effort scale, unknown levels after the known ones) and the abstract
+     * level is resolved on that scale:
+     *  - Max -> the highest/last available level,
+     *  - Low -> the lowest/first available level,
+     *  - Mid -> the level closest to the arithmetic mean of the indices
+     *         of the ordered levels (the 1-based indices; a tie is broken
+     *         deterministically to the weaker / lower level),
+     *  - Off     -> no effort level: the reasoning of the query is
+     *               disabled with the thinking switch of the chat
+     *               template (the caller sends the chat_template_kwargs
+     *               field of the request).
+     * @param level the abstract reasoning level of the queries
+     * @param availableLevels the reasoning levels the model exposes
+     * @return the resolved model-specific reasoning level, empty when the
+     *         model exposes no reasoning levels or the level is "off"
+     */
+    static QString resolveReasoningEffort(ReasoningLevel level, const QStringList &availableLevels);
+
+    /**
+     * @brief orderedReasoningLevels orders the reasoning levels of a model
+     *  onto the deterministic scale of the mapping
+     *
+     * The levels are deduplicated case-insensitively (the first spelling
+     * is kept) and ordered by the llama.cpp reasoning effort scale
+     * ("off"/"none", "minimal", "low", "medium", "high", "xhigh", "max");
+     * unknown level names are ordered after the known ones, alphabetically
+     * among themselves (the total order of the scale is deterministic for
+     * every set of levels).
+     * @param levels the reasoning levels of the model (any order)
+     * @return the ordered, deduplicated levels
+     */
+    static QStringList orderedReasoningLevels(const QStringList &levels);
+
+    /**
+     * @brief hasOffReasoningLevel true when the model exposes an "off" level
+     * @param levels the reasoning levels of the model
+     * @return true when one of the levels disables the reasoning
+     *         ("off" or "none")
+     */
+    static bool hasOffReasoningLevel(const QStringList &levels);
 
     /**
      * @brief effectiveUrl the base URL of the service
@@ -480,24 +576,60 @@ public:
     void completion(const QString &prompt);
 
     /**
-     * @brief fetchContextInfo reads the context window size of the service
+     * @brief restoreSlotState restores the saved session state of a slot
      *
-     * Best effort operation of the connection (issue #59, the context
-     * window tracking and the work status of the agent of issue #72): it
-     * GETs the /props endpoint of the llama.cpp server and keeps the context
-     * window size the service reports for it (the "default_generation_settings.n_ctx"
-     * value of the server, with the "default_generation_settings.params.n_ctx"
-     * and the top level "n_ctx" fallbacks of the older servers). The result
-     * is reported through contextInfo() (0 when the service does not answer
-     * or does not report a context window size); the operation never fails
-     * the connection of the protocol. The probe uses the short health
-     * request timeout so an unreachable or a slow service fails fast. The
-     * work status counters of the previous server session (the context
-     * size, the used tokens, the generated and the prefilled tokens) are
-     * cleared when the server starts again (the work status belongs to the
-     * running server).
+     * Asynchronous operation of the service (issue #71, the sessions
+     * system of the agent runtime): POSTs the
+     * /slots/0?action=restore request of the llama.cpp server with the
+     * name of the session state file (the KV cache state dump the server
+     * saved with the --slot-save-path directory of the llamaCppSessionPath
+     * setting), so the model continues from the saved context of the
+     * session instead of replaying the message history from scratch. The
+     * result is reported through slotStateRestored() or
+     * slotStateRestoreFailed(); the caller falls back to replaying the
+     * message history of the session on the failure (the service of a
+     * manual mode connection may not carry the endpoint or the file).
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
      */
-    void fetchContextInfo();
+    void restoreSlotState(const QString &fileName);
+
+    /**
+     * @brief saveSlotState saves the session state of a slot
+     *
+     * Asynchronous operation of the service (issue #71): POSTs the
+     * /slots/0?action=save request of the llama.cpp server with the name
+     * of the session state file, so the KV cache state of the slot (the
+     * processed prompt and the generated answer of the query that just
+     * finished) is stored for the next turns of the session. The result
+     * is reported through slotStateSaved() or slotStateSaveFailed().
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void saveSlotState(const QString &fileName);
+
+    /**
+     * @brief fetchProps reads the properties of the service
+     *
+     * Best effort operation of the connection (issues #59 and #61): ONE
+     * GET /props request of the llama.cpp server reads BOTH reports of the
+     * service - the context window size (the
+     * "default_generation_settings.n_ctx" value of the server, with the
+     * "default_generation_settings.params.n_ctx" and the top level "n_ctx"
+     * fallbacks of the older servers) AND the reasoning capabilities of the
+     * active model/template (the "chat_template_caps.reasoning_effort_levels"
+     * field of the answer - the reasoning effort levels the chat template of
+     * the model supports, the levels the abstract llamaCppReasoningLevel
+     * selection is resolved against). The answer is reported through
+     * contextInfo() (the context window size, 0 when the service does not
+     * answer or does not report one) and the failure of the probe through
+     * propsProbeFailed(); the probe never fails the connection of the
+     * protocol (a service without the endpoint keeps the connection: the
+     * context window report of the queries carries the used tokens only
+     * and the queries fall back to the explicit llamaCppReasoningLevels
+     * setting).
+     */
+    void fetchProps();
 
     /**
      * @brief stopServer stops the server started by the plugin (cleanup)
@@ -571,6 +703,36 @@ signals:
     void completionFailed(const QString &error);
 
     /**
+     * @brief slotStateRestored the saved session state of a slot was
+     * restored from its state file (issue #71)
+     * @param message the status message of the restore
+     */
+    void slotStateRestored(const QString &message);
+
+    /**
+     * @brief slotStateRestoreFailed the saved session state of a slot
+     * could not be restored (issue #71)
+     * @param error the failure message (the caller replays the message
+     *        history of the session on it)
+     */
+    void slotStateRestoreFailed(const QString &error);
+
+    /**
+     * @brief slotStateSaved the session state of a slot was saved to its
+     * state file (issue #71)
+     * @param message the status message of the save
+     */
+    void slotStateSaved(const QString &message);
+
+    /**
+     * @brief slotStateSaveFailed the session state of a slot could not be
+     * saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void slotStateSaveFailed(const QString &error);
+
+    /**
      * @brief reasoningChunk a chunk of the model reasoning arrived
      * @param chunk the streamed reasoning text chunk (the chain of thought
      *        of the model) of the running completion
@@ -607,15 +769,16 @@ signals:
     void completionMetrics(const GenerationMetrics &metrics);
 
     /**
-     * @brief contextInfo the context window size of the service is known
+     * @brief contextInfo the /props probe of the connection answered
      * @param contextSize the context window size of the service in tokens
      *        (0: the service does not report one)
      *
-     * The /props probe of the connection (issue #59, the context window
-     * tracking and the work status of the agent of issue #72) reports the
-     * size it read (0: the service did not answer or did not report one);
-     * the work status methods of the protocol read the size from the
-     * service (the contextTokensAvailable() method).
+     * The answer of the probe carries the context window size AND the
+     * reasoning capabilities of the model (issues #59 and #61): both are
+     * kept by the service (contextSize() and availableReasoningLevels()
+     * read them - the size feeds the contextTokensAvailable() work status
+     * method of the agent of issue #72) and the signal reports the result
+     * of the probe to the protocol of the plugin.
      */
     void contextInfo(qint64 contextSize);
 
@@ -624,6 +787,16 @@ signals:
      * @param message the status message of the stop
      */
     void serverStopped(const QString &message);
+
+    /**
+     * @brief propsProbeFailed the /props probe of the connection could not be run
+     * @param error the failure message of the probe
+     *
+     * The probe of the connection could not reach the service (its request
+     * could not be started or was rejected): neither the context window
+     * size nor the reasoning capabilities of the model are known.
+     */
+    void propsProbeFailed(const QString &error);
 
 private:
     /**
@@ -635,8 +808,10 @@ private:
         ResolveRelease,  //!< the latest release API probe of the install
         Start,           //!< startServer() is running
         Health,          //!< healthCheck() is running
-        ContextInfo,     //!< fetchContextInfo() is running (the /props probe)
+        Props,           //!< fetchProps() is running (the /props probe)
         Completion,      //!< completion() is running
+        SlotRestore,     //!< restoreSlotState() is running (the session state restore, issue #71)
+        SlotSave,        //!< saveSlotState() is running (the session state save, issue #71)
         Stop             //!< stopServer() is running
     };
 
@@ -685,6 +860,8 @@ private:
     void handleModelsResponse(int httpStatus, const QByteArray &body);
     void trackTokenUsage(const QJsonObject &response);
     void resetWorkStatus();
+    void sendSlotRequest(bool restore);
+    void handleSlotResponse(int httpStatus, const QByteArray &body);
 
     /**
      * @brief serviceErrorMessage the reason of a rejected request of the service
@@ -761,7 +938,9 @@ private:
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
     bool m_awaitingModels = false; //!< the model list request of the running completion is in flight
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
-    qint64 m_contextSize = 0; //!< the context window size of the service in tokens (the /props probe, 0: unknown)
+    qint64 m_contextSize = 0; //!< the context window size of the service (the /props probe, 0: unknown)
+    QStringList m_detectedReasoningLevels; //!< the reasoning levels detected from the service (the /props probe)
+    bool m_reasoningDetectionDone = false; //!< true when the reasoning capabilities of the service were probed (the detection state belongs to the running server: startServer() clears it)
     qint64 m_contextTokensUsed = 0; //!< the tokens the current context window uses (the last model query)
     qint64 m_tokensGenerated = 0; //!< the total tokens generated by the model (the work session counters)
     qint64 m_tokensPrefilled = 0; //!< the total tokens prefilled for the model (the work session counters)
@@ -774,6 +953,7 @@ private:
     QString m_streamContent; //!< the answer text accumulated from the stream chunks
     GenerationMetrics m_streamMetrics; //!< the metrics recorded from the stream chunks
     bool m_streamMetricsSeen = false; //!< true when the stream carried the timings/usage report
+    QString m_pendingSlotFile; //!< the session state file of the running slot restore/save (issue #71)
 
 private slots:
     /**

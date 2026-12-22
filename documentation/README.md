@@ -1,72 +1,75 @@
-# Mr.Spawner Documentation
+# Mr.Spawner
 
-Mr.Spawner is a lightweight, fast AI agent written in modern C++ (see the
-[repository](https://github.com/QuasarApp/mr.spawner)). This documentation
-covers the agent and its plugins: a usage guide detailing every way to run the
-agent, and a dedicated page for each plugin covering its use cases, settings,
-and verification tests.
+### Your local AI agent at C++ speed. No extra magic — just results.
 
-## Sections
+A lightweight, fast, and fully controllable agent for working with code, files, and the terminal.  
+Launch local models in one click or connect to an already running `llama.cpp` server.
 
-| [Usage Guide](usage.md) | [agent_loop](plugins/agent_loop.md) | [base_tools](plugins/base_tools.md) | [prompt_based_skills](plugins/prompt_based_skills.md) | [binary_skills](plugins/binary_skills.md) | [llama_cpp](plugins/llama_cpp.md) | [mcp_servers](plugins/mcp_servers.md) |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+[**Get Started**](#-quick-start) **· [Documentation](usage.md) · [Plugins](#-modular-architecture) · [Examples](../examples/README.md)**
 
-<details open>
-<summary><strong>Usage Guide</strong> — <code>usage.md</code></summary>
+---
 
-Building, CLI options, configuration file, and **all run modes**: using the agent's built-in model server (LlamaCpp `auto` mode), connecting to an **already running llama.cpp service** (`manual` mode), or using a model recommendation config (`config` mode). Also covers skills, MCP servers, run bounds, exit codes, and logging.
+## Why Mr.Spawner?
 
-[Open usage.md](usage.md)
-</details>
+| Blazing Fast Start | Modular Out of the Box | Full Control |
+| :--- | :--- | :--- |
+| Written in **modern C++**: minimal resource footprint and instant response without heavy runtimes. | Plug in only what you need: text and binary skills, built-in tools, and external **MCP servers**. | Run locally via **`llama.cpp`** — choose the built-in server (`auto`), an external instance (`manual`), or a recommendation config (`config`). |
 
-<details>
-<summary><strong>Agent Loop Plugin</strong> — <code>plugins/agent_loop.md</code></summary>
+---
 
-Core agent execution cycle (`state -> decision -> tool call -> observation`) and its use cases.
+## Quick Start
 
-[Open plugins/agent_loop.md](plugins/agent_loop.md)
-</details>
+Install the latest stable release with a single command:
 
-<details>
-<summary><strong>Base Tools Plugin</strong> — <code>plugins/base_tools.md</code></summary>
+```sh
+curl -fsSL https://quasarapp.github.io/mr.spawner/install.sh | sh
+```
 
-Built-in tools available to the agent (filesystem, project search, terminal, and task tracking) and the use case for each tool.
+To uninstall the agent, run:
 
-[Open plugins/base_tools.md](plugins/base_tools.md)
-</details>
+```sh
+curl -fsSL https://quasarapp.github.io/mr.spawner/uninstall.sh | sh
+```
 
-<details>
-<summary><strong>Prompt-Based Skills Plugin</strong> — <code>plugins/prompt_based_skills.md</code></summary>
+> [**Learn more about installation and removal →**](install.md)
 
-Text-based (`.md`) skills and their use cases.
+---
 
-[Open plugins/prompt_based_skills.md](plugins/prompt_based_skills.md)
-</details>
+## Choose Your Workflow
 
-<details>
-<summary><strong>Binary Skills Plugin</strong> — <code>plugins/binary_skills.md</code></summary>
+* **"I want to run it right away"** — use **`auto`** mode: the agent automatically starts the built-in model server via `llama.cpp`.
+* **"I already have a server running"** — connect in **`manual`** mode to an existing `llama.cpp` instance.
+* **"I need fine-tuning for my hardware"** — use **`config`** mode with a model recommendation configuration.
 
-Binary skills (skill directories containing documentation and executables) and their use cases.
+[**Open the full Usage Guide (`usage.md`) →**](usage.md)
 
-[Open plugins/binary_skills.md](plugins/binary_skills.md)
-</details>
+---
 
-<details>
-<summary><strong>Llama.cpp Plugin</strong> — <code>plugins/llama_cpp.md</code></summary>
+## Modular Architecture
 
-The llama.cpp model protocol (`auto`, `manual`, and `config` modes), every plugin setting, and use cases for each mode.
+Extend the agent for any task — from simple text instructions to full binary utilities and external protocols.
 
-[Open plugins/llama_cpp.md](plugins/llama_cpp.md)
-</details>
+| Module | What It Gives You | Documentation |
+| :--- | :--- | :--- |
+| **Agent Loop** | Predictable execution cycle (`state → decision → tool call → observation`) and use cases. | [plugins/agent_loop.md](plugins/agent_loop.md) |
+| **Base Tools** | Built-in toolkit: filesystem, project search, terminal, and task tracking. | [plugins/base_tools.md](plugins/base_tools.md) |
+| **Prompt-Based Skills** | Create new skills with plain `.md` files without recompiling. | [plugins/prompt_based_skills.md](plugins/prompt_based_skills.md) |
+| **Binary Skills** | Package documentation and executables into unified skill directories. | [plugins/binary_skills.md](plugins/binary_skills.md) |
+| **Llama.cpp** | Flexible model protocol (`auto`, `manual`, `config`), detailed settings, and use cases. | [plugins/llama_cpp.md](plugins/llama_cpp.md) |
+| **MCP Servers** | Connect to the **Model Context Protocol** ecosystem with ready-to-use configuration schemas. | [plugins/mcp_servers.md](plugins/mcp_servers.md) |
 
-<details>
-<summary><strong>MCP Servers Plugin</strong> — <code>plugins/mcp_servers.md</code></summary>
+---
 
-Model Context Protocol (MCP) servers, configuration, and use cases.
+## Ready-to-Use Examples
 
-[Open plugins/mcp_servers.md](plugins/mcp_servers.md)
-</details>
+Don't start from scratch. The [**`examples/`**](../examples/README.md) directory already includes templates:
 
-The [examples](../examples/README.md) directory contains sample files for the
-agent: an example skill, an MCP server configuration, and a llama.cpp model
-recommendation configuration.
+* an example custom skill;
+* a ready-to-use MCP server configuration;
+* a model recommendation configuration for `llama.cpp`.
+
+---
+
+### Ready to try it?
+
+[**Install**](install.md) · [**Read Usage Guide**](usage.md) · [**View on GitHub**](https://github.com/QuasarApp/mr.spawner)

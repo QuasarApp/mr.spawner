@@ -10,8 +10,11 @@
 #include "Settings/settings.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QEventLoop>
+#include <QFile>
 #include <QHash>
+#include <QJsonArray>
 #include <QTimer>
 
 #include <cmath>
@@ -64,6 +67,9 @@ const QHash<QString, QString> &settingKeyMap() {
         {QStringLiteral("port"), QStringLiteral("llamaCppPort")},
         {QStringLiteral("startTimeoutMs"), QStringLiteral("llamaCppStartTimeoutMs")},
         {QStringLiteral("maxTokens"), QStringLiteral("llamaCppMaxTokens")},
+        {QStringLiteral("reasoningLevel"), QStringLiteral("llamaCppReasoningLevel")},
+        {QStringLiteral("reasoningLevels"), QStringLiteral("llamaCppReasoningLevels")},
+        {QStringLiteral("sessionPath"), QStringLiteral("llamaCppSessionPath")},
     };
 
     return map;
@@ -147,8 +153,18 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                          this, &LlamaCppProtocol::onCompletionMetrics);
         QObject::connect(m_service.get(), &LlamaService::contextInfo,
                          this, &LlamaCppProtocol::onContextInfo);
+        QObject::connect(m_service.get(), &LlamaService::slotStateRestored,
+                         this, &LlamaCppProtocol::onSlotRestoreSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::slotStateRestoreFailed,
+                         this, &LlamaCppProtocol::onSlotRestoreFailed);
+        QObject::connect(m_service.get(), &LlamaService::slotStateSaved,
+                         this, &LlamaCppProtocol::onSlotSaveSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::slotStateSaveFailed,
+                         this, &LlamaCppProtocol::onSlotSaveFailed);
         QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::propsProbeFailed,
+                         this, &LlamaCppProtocol::onPropsProbeFailed);
     }
 }
 
@@ -207,6 +223,29 @@ QJsonObject LlamaCppProtocol::configuration() const {
     // the issue #72 reads it with the contextTokensAvailable() method
     // (0: the service does not report one).
     json.insert(QStringLiteral("contextSize"), m_service->contextSize());
+
+    // The reasoning level of the model queries (issue #61): the abstract
+    // selection of it, the reasoning levels the model exposes (detected
+    // from the service or the explicit llamaCppReasoningLevels setting,
+    // ordered onto the scale of the mapping) and the resolved
+    // model-specific level of the abstract selection (empty when the model
+    // exposes no reasoning levels or the reasoning is disabled with the
+    // "off" level).
+    json.insert(QStringLiteral("reasoningLevel"),
+                reasoningLevelToString(config.reasoningLevel));
+    QJsonArray availableReasoningLevels;
+    for (const QString &level : LlamaService::orderedReasoningLevels(
+                 m_service->availableReasoningLevels())) {
+        availableReasoningLevels.append(level);
+    }
+
+    json.insert(QStringLiteral("availableReasoningLevels"), availableReasoningLevels);
+    json.insert(QStringLiteral("reasoningEffort"), m_service->effectiveReasoningEffort());
+
+    // The session state directory of the sessions system (issue #71): the
+    // agent reads it with the model fingerprint of the run (the
+    // compatibility check of the saved inference state of the sessions).
+    json.insert(QStringLiteral("sessionPath"), config.sessionPath);
 
     if (!valid) {
         json.insert(QStringLiteral("configurationError"), configError);
@@ -314,25 +353,35 @@ ToolResult LlamaCppProtocol::connect() {
         return start;
     }
 
-    // The context window tracking of the connection (issue #59): the /props
-    // probe of the service reads the context window size of the service -
-    // the context window size of the work status of the agent of issue #72
-    // (the contextTokensAvailable() method of the protocol). The probe is a
-    // best effort operation of the connection - a service that does not
-    // report its context window size keeps the connection (the context
-    // window report of the model queries then carries the used tokens
-    // only) - so its failure is logged and not reported as a connection
-    // failure.
-    const ToolResult contextInfo = runServiceOperation(Operation::Props);
-    if (contextInfo.status == ToolStatus::Error) {
-        qWarning().noquote() << QStringLiteral("The context window of the llama.cpp service was "
-                                               "not read: %1").arg(contextInfo.error);
+    // The properties of the service are read with ONE best effort /props
+    // probe of the connection (issues #59, #61 and #72): the answer carries
+    // the context window size of the service (the context window tracking
+    // of the model queries and the contextTokensAvailable() method of the
+    // work status of the agent of issue #72) AND the reasoning capabilities
+    // of the active model/template (the reasoning levels the abstract
+    // llamaCppReasoningLevel selection of the plugin is resolved against
+    // at the query time).
+    //
+    // The probe is NOT fatal: a service that does not provide the endpoint
+    // keeps the connection (the context window report of the model queries
+    // then carries the used tokens only, the work status reports the
+    // unknown context size and the queries fall back to the explicit
+    // llamaCppReasoningLevels setting), so the failure of it is logged and
+    // not reported as a connection failure. The resolved reasoning level is
+    // logged next to the abstract selection of it (the transparency of the
+    // mapping).
+    const ToolResult props = runServiceOperation(Operation::Props);
+    if (props.status == ToolStatus::Error) {
+        qWarning().noquote() << QStringLiteral("The properties of the llama.cpp service could not "
+                                                "be read: %1").arg(props.error);
     } else {
         const qint64 contextSize = m_service->contextSize();
         if (contextSize > 0) {
             qInfo().noquote() << QStringLiteral("The context window of the llama.cpp service is "
                                                 "%1 tokens.").arg(contextSize);
         }
+
+        logReasoningResolution();
     }
 
     m_connected = true;
@@ -426,8 +475,100 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
                                    .arg(m_service->effectiveUrl(), health.error));
     }
 
+    // The session state of the query (issue #71, the sessions system of
+    // the agent runtime): the agent runs the task in a context session
+    // and passes the name of the saved session state file (the KV cache
+    // state dump of the session) with the "sessionStateFile" parameter
+    // when the saved state of the session is compatible with the model of
+    // the run. The saved state of the llama.cpp server is restored with
+    // the /slots restore endpoint of the service (the KV cache state
+    // loading of the runtime) BEFORE the completion runs, so the model
+    // continues from the saved context of the session instead of
+    // replaying the message history from scratch. Every failure of the
+    // restore is graceful: the completion runs with the full prompt (the
+    // replay fallback of the message history) and the reason is reported
+    // in the log.
+    m_pendingSlotFile = request.parameters.value(QStringLiteral("sessionStateFile")).toString().trimmed();
     m_pendingPrompt = prompt;
-    return runServiceOperation(Operation::Completion);
+
+    // The session state directory of the service (the llamaCppSessionPath
+    // setting): the directory of the --slot-save-path of the managed server
+    // and the directory the session state files of the /slots endpoints are
+    // resolved against.
+    const QString sessionPath = m_service->config().sessionPath;
+
+    if (!m_pendingSlotFile.isEmpty()) {
+        if (sessionPath.isEmpty()) {
+            // The state restore of the sessions system is not configured
+            // for this service: the message history of the session is
+            // replayed with every query.
+            qDebug() << QStringLiteral("The session state restore of the query is not configured "
+                                       "(the llamaCppSessionPath setting): the message history of "
+                                       "the session is replayed");
+        } else if (QFile::exists(QDir(sessionPath).filePath(m_pendingSlotFile))) {
+            const ToolResult restored = runServiceOperation(Operation::SlotRestore);
+            if (restored.isSuccessful()) {
+                qInfo().noquote() << restored.output;
+            } else {
+                qWarning().noquote()
+                        << QStringLiteral("The saved session state '%1' could not be restored "
+                                          "(%2): the message history of the session is replayed "
+                                          "instead")
+                                   .arg(m_pendingSlotFile, restored.error);
+            }
+        } else {
+            // The first query of the session (or the state file of the
+            // session was removed): there is nothing to restore, the
+            // completion saves the state of the slot for the next turns.
+            qDebug() << QStringLiteral("No saved session state '%1' yet: the message history of "
+                                       "the session is replayed")
+                             .arg(m_pendingSlotFile);
+        }
+    }
+
+    const ToolResult completion = runServiceOperation(Operation::Completion);
+
+    // The session state save of the query (issue #71): after a successful
+    // completion the slot state of the service (the KV cache with the
+    // processed prompt and the generated answer of the query) is saved to
+    // the session state file, so the next turns of the session restore it
+    // instead of replaying the message history from scratch. The save is
+    // best effort: its failure is reported in the log and the next turn
+    // of the session replays the message history.
+    if (completion.isSuccessful() && !m_pendingSlotFile.isEmpty() && !sessionPath.isEmpty()) {
+        const ToolResult saved = runServiceOperation(Operation::SlotSave);
+        // The save report of the query (the review of EndrII on PR #77):
+        // the agent stores the model fingerprint of the run in the session
+        // state only while the saved session state is current - a failed
+        // save must not mark the saved state of the session as current.
+        m_sessionStateSaved = saved.isSuccessful();
+        if (!saved.isSuccessful()) {
+            qWarning().noquote()
+                    << QStringLiteral("The session state file '%1' could not be saved (%2): the "
+                                      "next turn of the session replays the message history")
+                               .arg(m_pendingSlotFile, saved.error);
+
+            // The invalidation of the saved state of the failed save: the
+            // state file of the session is removed, so the next query of
+            // the session finds no state to restore and replays the message
+            // history instead of restoring the stale state of an earlier
+            // query of the session (the review of EndrII on PR #77: a
+            // failed save must not leave a stale state file behind that
+            // the next run restores as the current state of the session).
+            const QString stateFilePath = QDir(sessionPath).filePath(m_pendingSlotFile);
+            if (QFile::exists(stateFilePath) && !QFile::remove(stateFilePath)) {
+                qWarning().noquote()
+                        << QStringLiteral("The stale session state file '%1' could not be removed "
+                                          "after the failed state save").arg(stateFilePath);
+            }
+        }
+    }
+
+    return completion;
+}
+
+bool LlamaCppProtocol::sessionStateSaved() const {
+    return m_sessionStateSaved;
 }
 
 void LlamaCppProtocol::abort() {
@@ -471,13 +612,19 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         m_service->healthCheck();
         break;
     case Operation::Props:
-        m_service->fetchContextInfo();
+        m_service->fetchProps();
         break;
     case Operation::Stop:
         m_service->stopServer();
         break;
     case Operation::Completion:
         m_service->completion(m_pendingPrompt);
+        break;
+    case Operation::SlotRestore:
+        m_service->restoreSlotState(m_pendingSlotFile);
+        break;
+    case Operation::SlotSave:
+        m_service->saveSlotState(m_pendingSlotFile);
         break;
     case Operation::None:
         break;
@@ -617,6 +764,38 @@ void LlamaCppProtocol::onCompletionFailed(const QString &error) {
     finishOperation(QString(), error, true, false);
 }
 
+void LlamaCppProtocol::onSlotRestoreSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::SlotRestore) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onSlotRestoreFailed(const QString &error) {
+    if (m_pendingOperation != Operation::SlotRestore) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onSlotSaveSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::SlotSave) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onSlotSaveFailed(const QString &error) {
+    if (m_pendingOperation != Operation::SlotSave) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
 void LlamaCppProtocol::onReasoningChunk(const QString &chunk) {
     if (m_pendingOperation != Operation::Completion) {
         return;
@@ -659,12 +838,12 @@ void LlamaCppProtocol::onContextInfo(qint64 contextSize) {
         return;
     }
 
-    // The /props probe of the connection settled (issue #59, the context
-    // window tracking and the work status of the agent of issue #72): the
-    // context window size of the service is kept by the service (its
-    // configuration report and the contextTokensAvailable() work status
-    // method read it) and the query reports carry it; the probe never
-    // fails the connection, so the operation settles with its value.
+    // The /props probe of the connection settled (issues #59, #61 and #72):
+    // the context window size AND the reasoning capabilities of the model
+    // are kept by the service (its configuration report reads them, the
+    // contextTokensAvailable() work status method of issue #72 reads the
+    // size) and the query reports carry the context window size; the probe
+    // never fails the connection, so the operation settles with its value.
     finishOperation(QString::number(contextSize), QString(), false, false);
 }
 
@@ -742,6 +921,48 @@ void LlamaCppProtocol::onOperationTimedOut() {
     finishOperation(QString(),
                     QStringLiteral("The llama.cpp service operation timed out"),
                     false, true);
+}
+
+void LlamaCppProtocol::onPropsProbeFailed(const QString &error) {
+    if (m_pendingOperation != Operation::Props) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::logReasoningResolution() {
+    // The resolved reasoning level is reported next to the abstract
+    // selection of it (issue #61): the log of the run shows which
+    // model-specific level the abstract level maps to for the reasoning
+    // levels the model exposes.
+    const ReasoningLevel level = m_service->config().reasoningLevel;
+    const QString abstract = reasoningLevelToString(level);
+    const QStringList available = LlamaService::orderedReasoningLevels(
+                                      m_service->availableReasoningLevels());
+
+    if (level == ReasoningLevel::Off) {
+        qInfo().noquote() << QStringLiteral("The reasoning level 'off' is selected: the reasoning "
+                                            "of the model queries is disabled (the thinking switch "
+                                            "of the chat template). The model exposes %1")
+                                 .arg(available.isEmpty()
+                                              ? QStringLiteral("no reasoning levels")
+                                              : QStringLiteral("the reasoning levels: %1")
+                                                    .arg(available.join(QStringLiteral(", "))));
+        return;
+    }
+
+    const QString effort = m_service->effectiveReasoningEffort();
+    if (effort.isEmpty()) {
+        qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
+                                            "exposes no reasoning levels, the model queries run "
+                                            "with the default of the model.").arg(abstract);
+    } else {
+        qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
+                                            "queries use the '%2' reasoning level of the model "
+                                            "(the model exposes: %3)")
+                                 .arg(abstract, effort, available.join(QStringLiteral(", ")));
+    }
 }
 
 ToolResult LlamaCppProtocol::errorResult(const QString &message) {

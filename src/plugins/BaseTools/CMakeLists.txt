@@ -23,9 +23,12 @@ file(GLOB_RECURSE SOURCE_CPP
 
 add_library(${CURRENT_PROJECT} MODULE ${SOURCE_CPP})
 
-# The plugin is built against the public interfaces of the project and
-# Qt Core, the base dependency of the project.
-target_link_libraries(${CURRENT_PROJECT} PRIVATE Interfaces Qt${QT_VERSION_MAJOR}::Core)
+# The plugin is built against the public interfaces of the project, the
+# QuasarApp configuration library (the "workDir" setting of the host
+# application is read through the QuasarAppUtils::ISettings service, the
+# same way the PromptBasedSkills plugin reads its "skillsPath" setting)
+# and Qt Core, the base dependency of the project.
+target_link_libraries(${CURRENT_PROJECT} PRIVATE Interfaces QuasarApp Qt${QT_VERSION_MAJOR}::Core)
 
 target_include_directories(${CURRENT_PROJECT} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

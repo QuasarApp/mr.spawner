@@ -65,6 +65,14 @@ private:
     void streamedReasoningContentFieldShape();
     void nonStreamAnswerCarriesTheMetrics();
     void contextWindowTrackingWithoutContextReport();
+    void reasoningLevelMapping();
+    void reasoningLevelsDetectedFromTheService();
+    void reasoningOffDisablesTheReasoning();
+    void reasoningWithoutLevelsFallsBack();
+    void singlePropsProbeReadsBothReports();
+    void sessionStateRestoreAndSave();
+    void sessionStateRestoreFailureFallsBackToReplay();
+    void sessionStateSaveFailureInvalidatesTheStaleStateFile();
     void workStatusTracksTheContextAndTheTokens();
     void workStatusWithoutTheServiceReport();
     void workStatusReadsTheTimingsFallback();

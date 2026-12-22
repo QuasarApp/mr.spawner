@@ -106,6 +106,20 @@ public:
     ToolResult query(const ToolRequest &request) override;
     void abort() override;
 
+    /**
+     * @brief sessionStateSaved the report of the session state save of the
+     * last query (the sessions system of the agent runtime, issue #71)
+     *
+     * False while the last query attempted to save the session state file
+     * and the save failed: the stale state file of that failure is removed
+     * by the query (the invalidation of the saved state) and the agent
+     * keeps the fingerprint of the session only after a successful save
+     * (the review of EndrII on PR #77).
+     * @return true when the last query saved the session state successfully
+     *         or no session state save was needed
+     */
+    bool sessionStateSaved() const override;
+
 private:
     /**
      * @brief The Operation enum of the bridged service operation
@@ -115,9 +129,11 @@ private:
         Install,    //!< ensureInstalled() of the service
         Start,      //!< startServer() of the service
         Health,     //!< healthCheck() of the service
-        Props,      //!< fetchContextInfo() of the service (the /props probe)
+        Props,      //!< fetchProps() of the service (the /props probe: the context window size + the reasoning capabilities)
         Stop,       //!< stopServer() of the service
-        Completion  //!< completion() of the service
+        Completion,  //!< completion() of the service
+        SlotRestore, //!< restoreSlotState() of the service (the session state restore, issue #71)
+        SlotSave     //!< saveSlotState() of the service (the session state save, issue #71)
     };
 
     /**
@@ -155,6 +171,19 @@ private:
                          bool failed, bool timedOut);
 
     /**
+     * @brief logReasoningResolution logs the resolved reasoning level of
+     *  the model queries next to the abstract selection of it (issue #61)
+     *
+     * The log of the run reports which model-specific reasoning level the
+     * abstract llamaCppReasoningLevel selection of the plugin maps to for
+     * the reasoning levels the model exposes (the transparency of the
+     * mapping): the resolved level of the "low", "mid" and "max"
+     * levels and the disabled reasoning of the "off" level, with the
+     * reasoning levels the model exposes.
+     */
+    void logReasoningResolution();
+
+    /**
      * @brief generationReport the display lines of the performance report
      *  of a model query (the generation statistics and the context window
      *  usage of the issue #59)
@@ -169,10 +198,18 @@ private:
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
+    // The session state save report of the sessions system (issue #71):
+    // false while the last query attempted to save the session state file
+    // and the save failed (the stale state file of the failure is removed
+    // by the query); the agent stores the model fingerprint of the run in
+    // the session state only while the report is true (the review of
+    // EndrII on PR #77).
+    bool m_sessionStateSaved = true;
 
     Operation m_pendingOperation = Operation::None; //!< the bridged operation of the moment
     bool m_operationSettled = false; //!< true when the operation already reported its result
     QString m_pendingPrompt; //!< the prompt of the bridged completion
+    QString m_pendingSlotFile; //!< the session state file of the bridged query (issue #71)
     bool m_operationFailed = false; //!< true when the operation reported a failure
     bool m_operationTimedOut = false; //!< true when the operation did not answer in time
     QString m_operationValue; //!< the value of the success signal of the operation
@@ -229,6 +266,36 @@ private slots:
     void onCompletionFailed(const QString &error);
 
     /**
+     * @brief onSlotRestoreSucceeded the saved session state of the query
+     * was restored (issue #71)
+     * @param message the status message of the restore
+     */
+    void onSlotRestoreSucceeded(const QString &message);
+
+    /**
+     * @brief onSlotRestoreFailed the saved session state of the query
+     * could not be restored (issue #71)
+     * @param error the failure message (the message history of the
+     *        session is replayed on it)
+     */
+    void onSlotRestoreFailed(const QString &error);
+
+    /**
+     * @brief onSlotSaveSucceeded the session state of the query was
+     * saved (issue #71)
+     * @param message the status message of the save
+     */
+    void onSlotSaveSucceeded(const QString &message);
+
+    /**
+     * @brief onSlotSaveFailed the session state of the query could not
+     * be saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void onSlotSaveFailed(const QString &error);
+
+    /**
      * @brief onReasoningChunk a chunk of the model reasoning arrived
      * @param chunk the streamed reasoning text chunk of the running query
      *
@@ -262,16 +329,16 @@ private slots:
     void onCompletionMetrics(const GenerationMetrics &metrics);
 
     /**
-     * @brief onContextInfo the context window size of the service is known
+     * @brief onContextInfo the /props probe of the connection answered
      * @param contextSize the context window size of the service in tokens
      *        (0: the service does not report one)
      *
-     * The handler of the /props probe of the connection (issue #59, the
-     * context window tracking and the work status of the agent of issue
-     * #72): it settles the bridged Props operation (the probe is a best
-     * effort operation of the connection, its result is reported through
-     * the contextInfo signal of the service and through the configuration
-     * report and the work status methods of the protocol).
+     * The handler of the /props probe of the connection (issues #59, #61
+     * and #72): it settles the bridged Props operation (the probe is a best
+     * effort operation of the connection, its answer carries the context
+     * window size AND the reasoning capabilities of the model - the size is
+     * kept by the service and feeds the work status of the agent of issue
+     * #72, both reports go to the configuration report of the protocol).
      */
     void onContextInfo(qint64 contextSize);
 
@@ -285,6 +352,17 @@ private slots:
      * @brief onOperationTimedOut the running operation did not answer in time
      */
     void onOperationTimedOut();
+
+    /**
+     * @brief onPropsProbeFailed the /props probe of the connection could not be run
+     * @param error the failure message of the probe
+     *
+     * The handler of the failed /props probe of the connection: it settles
+     * the bridged Props operation as an error (the probe never fails the
+     * connection of the protocol: the connect() of the protocol logs the
+     * reason of the missing report and keeps the connection).
+     */
+    void onPropsProbeFailed(const QString &error);
 };
 
 }

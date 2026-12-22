@@ -334,12 +334,20 @@ void NetworkProtocolTest::protocolConnection() {
     QVERIFY(minimal.disconnect().isSuccessful());
     QVERIFY(!minimal.isConnected());
 
+    // The base class default of the session state report of the sessions
+    // system (issue #71): a protocol that does not save a session state
+    // reports the saved session state as current, so the agent stores the
+    // model fingerprint of the run in the session state (the review of
+    // EndrII on PR #77).
+    QVERIFY(minimal.sessionStateSaved());
+
     auto protocol = QSharedPointer<MrSpawner::INetworkProtocol>(new DummyProtocol("llama_cpp", MrSpawner::ProtocolType::LlamaCpp));
     QVERIFY(!protocol->isConnected());
     QVERIFY(protocol->connect().isSuccessful());
     QVERIFY(protocol->isConnected());
     QVERIFY(protocol->disconnect().isSuccessful());
     QVERIFY(!protocol->isConnected());
+    QVERIFY(protocol->sessionStateSaved());
 }
 
 void NetworkProtocolTest::protocolSendDefaults() {

@@ -48,6 +48,9 @@ value):
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
 | `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
+| `llamaCppReasoningLevel` | all | the abstract reasoning level of the model queries (`off`, `low`, `mid` - the default - or `max`; `medium` is an alias of `mid`) |
+| `llamaCppReasoningLevels` | all | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities) |
+| `llamaCppSessionPath` | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with `--slot-save-path <dir>`, so the `/slots` save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch |
 
 The API token is sent to the llama.cpp service only: the release API probe and
 the release archive download never carry it, so the token is never leaked to
@@ -197,7 +200,54 @@ model stops or its context fills, which a CPU server may do for longer than any
 fixed total time of a request; the model query of the plugin is bounded by its
 idle (transfer) timeout instead, so a long answer is not cut off.
 
-### 7. The reasoning stream, the generation statistics and the context window tracking
+### 7. The reasoning level of the model queries
+
+The depth of the reasoning (the thinking) of the AI model is an abstract
+selection (`llamaCppReasoningLevel`, the `-reasoning` option of the agent)
+with four levels, resolved against the reasoning levels the active
+model/template of the llama.cpp server exposes (issue #61):
+
+| Level | Resolution |
+|-------|------------|
+| `off` | the reasoning of the queries is disabled (the `enable_thinking: false` thinking switch of the chat template, the `chat_template_kwargs` field of the request) |
+| `low` | the lowest/first reasoning level the model exposes |
+| `mid` (the default) | the level closest to the arithmetic mean of the reasoning levels of the model (a tie is broken deterministically to the weaker level) |
+| `max` | the highest/last reasoning level the model exposes |
+
+The available reasoning levels of the model are detected at the connection
+time with the `/props` endpoint of the llama.cpp server (the
+`chat_template_caps.reasoning_effort_levels` field of the answer - the
+reasoning effort levels the chat template of the model supports). The
+detected levels are mapped onto an ordered scale (the llama.cpp reasoning
+effort scale: `off`/`none`, `minimal`, `low`, `medium`, `high`, `xhigh`,
+`max`; the levels outside the scale are ordered after the known ones) and
+the resolved level is sent with every model query in the `reasoning_effort`
+field of the OpenAI compatible chat request. The resolved model-specific
+level is logged next to the abstract selection of it (the transparency of
+the mapping) and the protocol configuration reports it with the
+`reasoningLevel`, `availableReasoningLevels` and `reasoningEffort` fields.
+
+A model that exposes no reasoning levels (the capabilities probe of an
+older llama.cpp server or of a non llama.cpp OpenAI compatible service)
+falls back to the explicit `llamaCppReasoningLevels` setting (a
+comma-separated list of the levels of the model); without any level the
+query runs with the default of the model and the plugin reports that the
+reasoning level has no effect on it. The `off` level of a model that does
+not expose an `off`/`none` level disables the reasoning with the thinking
+switch of the chat template and reports that the model may not support
+that switch.
+
+```ini
+[General]
+llamaCppReasoningLevel=max
+```
+
+```sh
+./src/mrspawner/mrspawner -agent agent_loop -reasoning low \
+    -task "What is 2 + 2? Answer with the number only."
+```
+
+### 8. The reasoning stream, the generation statistics and the context window tracking
 
 The model queries of the plugin are streamed model queries: the chat request of
 the query carries the `stream` flag of the OpenAI compatible contract with its
@@ -230,7 +280,10 @@ sent event stream and the plugin reports what the stream carries as it arrives:
 * **The context window tracking:** the context window size of the service is
   read with the `GET /props` probe of the connection (the
   `default_generation_settings.n_ctx` value of the llama.cpp server, with the
-  fallbacks of the older servers); the probe is a best effort operation - a
+  fallbacks of the older servers) AND the reasoning capabilities of the active
+  model/template (the `chat_template_caps.reasoning_effort_levels` field - the
+  reasoning levels of the reasoning level selection of the section 7) with the
+  SAME request; the probe is a best effort operation - a
   service that does not report its context window size keeps the connection
   (`contextSize` of the configuration report is 0 then). The context window
   usage of every query (the tokens the query occupies in the context window:
@@ -242,7 +295,61 @@ sent event stream and the plugin reports what the stream carries as it arrives:
   and carried by the `contextSize` field of the `configuration()` report of the
   protocol.
 
-### 8. The protocol API of a host application
+### 9. The session state restore of the context sessions
+
+The agent runtime keeps the conversation contexts of its runs in the context
+sessions of the context storage (issue #71, the `-session` option of the agent,
+the [usage document](../usage.md)): every session stores its own ordered message
+history and the agent restores the prior context of a session before the task
+runs. For the llama.cpp backend the plugin does not replay the message history
+from scratch on every turn of a session: the saved inference state (the KV cache
+state dump) of the session is attached to the query with the runtime state
+restore options of the llama.cpp server:
+
+* the `llamaCppSessionPath` setting names the directory of the session state
+  files; the managed server (the auto mode and the config mode) starts with the
+  `--slot-save-path <dir>` option pointing at it, so the `/slots` save and
+  restore endpoints of the llama.cpp server are enabled (the agent injects the
+  session store directory of the `-session` option into the setting
+  automatically);
+* before a completion of a query of a session, the protocol restores the saved
+  state file of the session (`POST /slots/0?action=restore` with the file name
+  of the state), so the model continues from the saved context of the session;
+* after a successful completion, the protocol saves the state of the slot (the
+  processed prompt and the generated answer) to the state file
+  (`POST /slots/0?action=save`), so the next turns of the session reuse it;
+* the state files are compatible-checked: the agent stores the model fingerprint
+  of the run in the session state and the state file name carries the fingerprint
+  hash - when the model, the quantization or the context parameters changed, the
+  saved state is not restored (the agent warns in the log and replays the message
+  history of the session);
+* every failure of the restore or of the save is graceful: the query runs with
+  the full message history (the replay fallback) and the reason is reported in
+  the log (a service of a manual mode connection that carries no `/slots`
+  endpoint, a state file that was removed, ...);
+* a failed SAVE does not mark the saved state of the session as current: the
+  protocol removes the stale state file of the failed save and reports the
+  failure through `INetworkProtocol::sessionStateSaved()`, and the agent stores
+  the model fingerprint of the run in the session state only after a successful
+  save - so the next run of the session replays the message history instead of
+  restoring the stale cache of an earlier query (the review of EndrII on
+  PR #77).
+
+The use case is verified by the `llamaCppTest` slot of the test suite
+(`sessionStateRestoreAndSave()`: the state of the session is restored before the
+completion and saved after it against the `/slots` endpoints of the fake service;
+`sessionStateRestoreFailureFallsBackToReplay()`: a rejected restore does not
+fail the query and the message history is replayed;
+`sessionStateSaveFailureInvalidatesTheStaleStateFile()`: a rejected save removes
+the stale state file and is reported through `sessionStateSaved()`;
+`autoModeManagedServerLifecycle()`: the managed server is started with the
+`--slot-save-path` argument of the setting) and by the `agentTest` slot
+(`agentSessionStateInvalidatedOnModelChange()`: the fingerprint invalidation of
+the saved state of a session;
+`agentFingerprintIsKeptWhenTheStateSaveFails()`: the fingerprint of a run whose
+state save failed is not stored in the session state).
+
+### 10. The protocol API of a host application
 
 A host application that embeds the agent uses the protocol through the
 `INetworkProtocol` interface: `configuration()` (the resolved configuration of
@@ -257,7 +364,7 @@ throw away the loaded model) and the four work status methods of the interface
 (`contextTokensUsed()`, `contextTokensAvailable()`, `tokensGenerated()` and
 `tokensPrefilled()`, see the next use case).
 
-### 9. The work status of the agent run
+### 11. The work status of the agent run
 
 The protocol reports the status of the work of the agent run with the four work
 status methods of the `INetworkProtocol` interface (issue #72):
@@ -299,13 +406,24 @@ body of the service reported with the HTTP status of the answer), the streamed
 model query (the live reasoning output of the model in the `reasoning` and in
 the `reasoning_content` field shapes of the stream, the streamed answer chunks,
 the generation statistics and the context window usage of the report, the
-`stream`/`stream_options` fields of the chat request, the `/props` context
-window probe of the connection and the query report of a service without a
-context window report), the metrics of the non streaming JSON answer, the work
-status of the agent run (the `/props` probe of the connection and the `contextSize`
-configuration field, the token counters of the chat answers with their `timings`
-fallback, the counters cleared by a repeated connection and the unknown values of
-a service that reports none), the install
+`stream`/`stream_options` fields of the chat request, the `/props` probe of the
+connection and the query report of a service without a context window report),
+the metrics of the non streaming JSON answer, the reasoning level mapping (the
+`off`/`low`/`mid`/`max` resolution against the reasoning levels of the model -
+the top, the bottom and the level closest to the arithmetic mean with the
+deterministic tie-breaking - and the detection of the levels from the
+`/props` capabilities of the service), the `off` level (the reasoning disabled
+with the thinking switch of the chat template, with and without the levels of
+the model), the query of a model without reasoning levels (no reasoning field,
+the default of the model) and the single `/props` probe of the connection that
+reads the context window size AND the reasoning capabilities of the model with
+one request, the session state restore and save of the context sessions (the
+`/slots` endpoints of the fake service, the replay fallback of a rejected
+restore and the `--slot-save-path` argument of the managed server), the work
+status of the agent run (the `/props` probe of the connection and the
+`contextSize` configuration field, the token counters of the chat answers with
+their `timings` fallback, the counters cleared by a repeated connection and the
+unknown values of a service that reports none), the install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema

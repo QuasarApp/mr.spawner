@@ -24,6 +24,7 @@
 #include "units/agenttest.h"
 #include "units/llamacppstest.h"
 #include "units/documentationtest.h"
+#include "units/installscripttest.h"
 #include "units/mcpfixtureserver.h"
 
 #define TestCase(name, testClass) \
@@ -64,6 +65,7 @@ private slots:
     TestCase(agentTest, AgentTest);
     TestCase(llamaCppTest, LlamaCppTest);
     TestCase(documentationTest, DocumentationTest);
+    TestCase(installScriptTest, InstallScriptTest);
 
     // END TEST CASES
 

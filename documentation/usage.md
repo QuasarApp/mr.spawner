@@ -4,12 +4,15 @@ Every use case of running the Mr.Spawner agent: the build of the project, the
 command line of the `mrspawner` executable, the configuration file and the use
 cases of the agent - a task with the model server of the agent, a task with an
 **already running llama.cpp service**, a task with a model recommendation
-configuration, the skills, the MCP servers, the bounds of a run, the exit codes
-and the logging.
+configuration, the skills, the MCP servers, the context sessions, the bounds of
+a run, the exit codes and the logging.
 
 The documentation of every plugin of the project (with every use case of the
 plugin) is in the [plugins](plugins/) directory; the example files of the agent
-are in the [examples](../examples/README.md) directory.
+are in the [examples](../examples/README.md) directory. The fast install of the
+agent (the `install.sh` / `uninstall.sh` scripts of the site, the latest stable
+release of the project) is documented in the
+[installation document](install.md).
 
 ## 1. Build the agent
 
@@ -38,8 +41,25 @@ mrspawner [options]
                          model file of the llama.cpp protocol)
   -maxIterations <count> the maximum number of the decision steps of one task
                          run (below 1: the unlimited default of the agent)
+  -workDirectories <paths>
+                         the working directories whitelist of the agent: a
+                         comma separated list of directories the agent
+                         modifies (the file tools of the base tools plugin
+                         reject every mutation outside them), every
+                         subdirectory of them is allowed recursively and the
+                         access outside them is read-only; without the option
+                         the whitelist carries the current working directory
+                         of the process (the PWD of the run)
   -skillsPath <path>     the directory with the additional agent skills
   -mcpServersPath <path> the MCP server configuration of the McpServers plugin
+  -session <id>          the context session the agent works in (any id, e.g.
+                         "my session"): the prior context of the session is
+                         restored before the task runs, the task continues the
+                         conversation and the new messages are stored in the
+                         session (the session is created lazily when it does
+                         not exist yet)
+  -sessionsPath <path>   the directory of the context session store (the
+                         -session option; the default is ~/.agents/sessions)
   -host <address>        the address of an already running model service (a
                          host or an http(s) URL): the agent connects to that
                          service (the manual mode of the LlamaCpp plugin,
@@ -50,6 +70,11 @@ mrspawner [options]
                          service as the Bearer authentication token of the
                          model queries (a service that protects its endpoint
                          with an API key)
+  -reasoning <level>     the abstract reasoning level of the AI model
+                         ('off', 'low', 'mid' - the default - or
+                         'max'): the agent resolves it against the
+                         reasoning levels the model exposes and sends the
+                         resolved level with the model queries
   -yolo <bool>           the yolo mode of the agent as ONE bool state
                          (enabled/disabled, the default of every run is
                          enabled): with the enabled state the tools that
@@ -69,6 +94,41 @@ file of the run).
 Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.
+
+The `-workDirectories` option carries the **working directories whitelist** of
+the agent (the `workDirectories` setting of the configuration file carries the
+same comma separated list with the same priority): the file tools of the agent
+modify only the files inside the whitelisted directories and the access outside
+them is read-only -
+
+* the whitelist is a comma separated list of directories (for example
+  `-workDirectories ../my-project,/tmp/scratch`): the user adds the
+  directories the agent may modify, every subdirectory of them is allowed
+  recursively;
+* with the whitelist set, the mutations inside it (`write_file`,
+  `edit_file`, `delete_file`) succeed as expected;
+* every mutation attempt outside the whitelist (an absolute path, a
+  `..` traversal out of the directories, a prefix bypass - a sibling
+  directory that shares the prefix of a whitelisted directory - or a
+  path that carries a whitelisted directory in the middle of the
+  string) is rejected with an explicit permission error (the target
+  path and the whitelist are named in the error, the rejection is fed
+  back to the model as the observation and logged for the
+  observability of the run);
+* the boundary check resolves the target path with the Qt path
+  functions only (`QFileInfo::absoluteFilePath()`, `QDir::cleanPath()`
+  - the `..` components are resolved lexically) and tests it with the
+  indexOf method against every directory of the list: the target is
+  allowed when its path starts with the directory (the index of the
+  directory prefix is 0, every subdirectory of them is allowed
+  recursively; a prefix found somewhere in the middle of the string is
+  not a match); the symlinks are not resolved by the check - the file
+  system resolves them when the file is opened;
+* reading files outside the whitelist (`read_file`, `list_dir`,
+  `find_files`, `grep_search`) stays functional;
+* without the option (and without the setting) the whitelist carries the
+  current working directory of the process (the PWD of the run): the agent
+  modifies only the files inside the directory the run was started from.
 
 The `-yolo` option carries the **yolo mode** of the agent as ONE bool state
 (enabled/disabled) - the approval policy of the tools that require the
@@ -353,6 +413,11 @@ server).
 
 * `-maxIterations <count>` bounds the number of the decision steps of one task
   run (below 1: the unlimited default of the agent),
+* `-workDirectories <paths>` bounds the file modifications of the agent to the
+  working directories whitelist (a comma separated list of directories, the
+  PWD of the run by default; every subdirectory of them is allowed, the access
+  outside the whitelist is read-only and every mutation outside it is
+  rejected),
 * the `llamaCppMaxTokens` setting bounds the length of the answer of the model
   (without it a CPU server generates until the model stops or its context
   fills),
@@ -439,3 +504,65 @@ The script runs on Linux and on macOS: the parallel job count of the build is
 taken from `nproc` or from the POSIX `getconf _NPROCESSORS_ONLN`, and the bound
 of the run from `timeout` or from the Homebrew `gtimeout` - a host without one
 of them builds and runs unbounded instead of failing on a missing tool.
+
+## 13. Use case: continue a conversation in a context session
+
+The agent keeps the conversation contexts of its runs in the **context
+sessions** of the context storage (issue #71): every session stores its own
+ordered message history, and the `-session` option of the agent names the
+session the run works in:
+
+```sh
+# 1. The first turn of the session: the session does not exist yet - it is
+#    created lazily, the task runs in its fresh context and the messages of
+#    the run (the task, the decisions, the tool observations and the answer)
+#    are stored in the session.
+./src/mrspawner/mrspawner -agent agent_loop \
+    -model ../qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -session "my session" \
+    -task "My name is Qwen. Remember it." \
+    -maxIterations 4
+
+# 2. The next turn: the session with the id exists - its full prior context
+#    is restored before the task runs, so the agent continues the
+#    conversation (the model answers the name of the previous turn).
+./src/mrspawner/mrspawner -agent agent_loop \
+    -model ../qwen2.5-1.5b-instruct-q4_k_m.gguf \
+    -session "my session" \
+    -task "What is my name?" \
+    -maxIterations 4
+```
+
+The session id is any string (`-session "my session"` works): the context
+storage maps it to a safe storage key (a slug with a short hash of the id), so
+spaces and special characters never break the session files. The sessions are
+stored as JSON files in the session store directory - the `-sessionsPath`
+directory (the default is `~/.agents/sessions`) - and the updated context is
+persisted back to the store after every message of the run (the checkpoints of
+the run), so the next turn of the session reuses it:
+
+```ini
+#    ~/.config/QuasarApp/MrSpawner.ini
+[General]
+session=my session
+sessionsPath=/home/user/.agents/sessions
+```
+
+For the llama.cpp backend the agent does not replay the message history from
+scratch on every turn of a session: the saved inference state (the KV cache
+state dump) of the session is attached to the query with the runtime state
+restore options of the llama.cpp server - the managed model server saves its
+slot state to the session store directory (`--slot-save-path`, the
+`llamaCppSessionPath` setting, injected by the agent automatically) and the
+protocol restores the state file of the session before the completion and saves
+it after it ([plugins/llama_cpp.md](plugins/llama_cpp.md), the session state
+restore use case). When the model, the quantization or the context parameters
+changed since the last run of the session, the saved state is invalidated: the
+agent warns in the log and replays the message history of the session instead.
+
+The sessions system is verified by the `contextStorageTest` slot of the test
+suite (the session id normalization, the lazy creation and the state
+persistence), by the `agentTest` slot (`agentRunsInContextSession()`,
+`agentRestoresThePriorContextOfTheSession()` and
+`agentSessionStateInvalidatedOnModelChange()`) and by the `llamaCppTest` slot
+(the `/slots` state restore and save of the plugin).
