@@ -765,8 +765,9 @@ void BaseToolsTest::workDirBoundary() {
     // allowed recursively) and the tools modify only the files inside the
     // whitelist (the access outside it is read-only). The boundary check of
     // the review resolves the target path with the Qt path functions only
-    // (QFileInfo::absoluteFilePath() + QDir::cleanPath()) and tests it with
-    // the contains method over the QList<QString> storage of the whitelist.
+    // (QFileInfo::absoluteFilePath() + QDir::cleanPath()) and tests it over
+    // the QList<QString> storage of the whitelist with the indexOf method:
+    // the directory prefix must sit at index 0 of the target path.
 
     const QString outsideFile = m_outside->filePath(QStringLiteral("outside.txt"));
     const QString outsideEditFile = m_outside->filePath(QStringLiteral("outside-edit.txt"));
@@ -965,12 +966,35 @@ void BaseToolsTest::workDirBoundary() {
              qPrintable(result.error));
     QVERIFY(!QFile::exists(QDir(siblingDir).filePath(QStringLiteral("bypass.txt"))));
     QDir(siblingDir).removeRecursively();
-    // ---- 7. The symlink case of the lexical boundary check (the review
+
+    // ---- 7. The whitelist directory in the middle of the target path is
+    // rejected (the review of PR #66): the boundary check tests the target
+    // with the indexOf method and requires the directory prefix at index 0
+    // - a target that carries the whitelist path somewhere in the middle of
+    // the string (under a directory that repeats the whitelist path) is
+    // OUTSIDE the whitelist, it is not allowed by a prefix match at index
+    // 0 of the target path.
+    const QString parentPath = QFileInfo(m_project->path()).absolutePath();
+    const QString middleTarget = parentPath + m_project->path()
+            + QStringLiteral("/middle-escape.txt");
+    QJsonObject middleWrite;
+    middleWrite.insert(QStringLiteral("path"), middleTarget);
+    middleWrite.insert(QStringLiteral("content"), QStringLiteral("must not be created\n"));
+    result = runTool(QStringLiteral("write_file"), middleWrite);
+    QVERIFY2(!result.isSuccessful(),
+             qPrintable(QStringLiteral("the write under the repeated whitelist path was allowed: %1")
+                                .arg(middleTarget)));
+    QVERIFY2(result.error.contains(QStringLiteral("outside the working directories")),
+             qPrintable(result.error));
+    QVERIFY(!QFile::exists(middleTarget));
+
+    // ---- 8. The symlink case of the lexical boundary check (the review
     // of PR #66): the check resolves the target path with the Qt path
     // functions (QFileInfo::absoluteFilePath() + QDir::cleanPath()) and
-    // tests it with the contains method over the QList<QString> storage of
-    // the whitelist - it does not resolve the symlinks (the file system
-    // resolves them when the file is opened). A symlink that points INSIDE
+    // tests it over the QList<QString> storage of the whitelist with the
+    // indexOf method (the directory prefix at index 0) - it does not
+    // resolve the symlinks (the file system resolves them when the file is
+    // opened). A symlink that points INSIDE
     // the working directory allows the mutation (the link path is inside
     // the whitelist), both through its absolute path and through the
     // relative path (the relative path resolves against the working
@@ -1001,7 +1025,7 @@ void BaseToolsTest::workDirBoundary() {
                       " of the work dir boundary is not verified in this run.";
     }
 
-    // ---- 8. The reads outside the whitelist stay functional
+    // ---- 9. The reads outside the whitelist stay functional
     // (the acceptance criterion of issue #60): read_file and list_dir
     // answer the files and the directory outside the boundary.
     QJsonObject readOutside;
@@ -1016,7 +1040,7 @@ void BaseToolsTest::workDirBoundary() {
     QVERIFY2(result.isSuccessful(), qPrintable(result.error));
     QVERIFY(result.output.contains(QStringLiteral("outside.txt")));
 
-    // ---- 9. The audit log of the rejected mutations (issue #60): the
+    // ---- 10. The audit log of the rejected mutations (issue #60): the
     // rejection is logged with qWarning() for the observability of the
     // run, naming the tool and the whitelist. (The handler window is
     // restored by the MessageHandlerGuard when the test function leaves.)

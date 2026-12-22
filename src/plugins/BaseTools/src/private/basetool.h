@@ -235,16 +235,19 @@ protected:
      * components are resolved lexically, the separators normalized - the
      * same form the whitelist entries are saved in). The whitelist is
      * saved in a QList<QString> and EVERY entry of it is tested against
-     * the target path with the contains method: the target lives inside a
-     * working directory when its path carries the directory (every
-     * subdirectory of a working directory is allowed recursively), the
-     * separator-qualified prefix (the directory + "/") rejects the prefix
-     * bypasses (a sibling directory that shares the prefix of a working
-     * directory). The symlinks are not resolved by the check (the file
-     * system resolves them when the file is opened - the accepted lexical
-     * boundary of the review). Every rejection is logged with qWarning()
-     * (the audit log of the rejected mutations of the run). Without a
-     * whitelist (an empty list) every mutation is allowed.
+     * the target path with the indexOf method: the target lives inside a
+     * working directory when its path starts with the directory (the
+     * index of the separator-qualified prefix - the directory + "/" - is
+     * 0; a prefix found somewhere in the middle of the string is NOT a
+     * match, e.g. a target under a directory that repeats the whitelist
+     * path), every subdirectory of a working directory is allowed
+     * recursively and the prefix bypasses (a sibling directory that
+     * shares the prefix of a working directory) are rejected. The
+     * symlinks are not resolved by the check (the file system resolves
+     * them when the file is opened - the accepted lexical boundary of the
+     * review). Every rejection is logged with qWarning() (the audit log of
+     * the rejected mutations of the run). Without a whitelist (an empty
+     * list) every mutation is allowed.
      */
     QString checkMutationPath(const QString &path) const {
         if (m_workDirs.isEmpty()) {
@@ -259,15 +262,19 @@ protected:
 
         // The whitelist check of the review: the working directories are
         // saved in a QList<QString>, every entry is tested against the
-        // target path with the contains method. The prefix is
-        // separator-qualified with the "/" of the Qt internal form (the
-        // native separator of Windows would reject every mutation inside
-        // the working directories there).
+        // target path with the indexOf method - the prefix must sit at
+        // index 0 (the target path starts with the directory): a prefix
+        // found somewhere in the middle of the string is not a match (a
+        // target under a directory that repeats the whitelist path stays
+        // outside the whitelist). The prefix is separator-qualified with
+        // the "/" of the Qt internal form (the native separator of
+        // Windows would reject every mutation inside the working
+        // directories there).
         for (const QString &workDir : m_workDirs) {
             const QString prefix = workDir.endsWith(QLatin1Char('/'))
                     ? workDir
                     : workDir + QLatin1Char('/');
-            if (target.contains(prefix) || target == workDir) {
+            if (target.indexOf(prefix) == 0 || target == workDir) {
                 return QString();
             }
         }
