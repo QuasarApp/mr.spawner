@@ -278,6 +278,25 @@
   
   
   
+    <li class="md-tabs__item">
+      <a href="install/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Installation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
     
     
       <li class="md-tabs__item">
@@ -482,6 +501,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
     
@@ -496,10 +542,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
             
   
   
@@ -517,8 +563,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -723,10 +769,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
@@ -744,8 +790,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -879,13 +925,15 @@
 <p>Mr.Spawner is a lightweight, fast AI agent written in modern C++ (see the
 <a href="https://github.com/QuasarApp/mr.spawner">repository</a>). This documentation
 covers the agent and its plugins: a usage guide detailing every way to run the
-agent, and a dedicated page for each plugin covering its use cases, settings,
-and verification tests.</p>
+agent, a dedicated page for each plugin covering its use cases, settings, and
+verification tests, and the fast installation of the agent (the <code>install.sh</code> /
+<code>uninstall.sh</code> scripts of the site).</p>
 <h2 id="sections">Sections<a class="headerlink" href="#sections" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th style="text-align: center;"><a href="usage/">Usage Guide</a></th>
+<th style="text-align: center;"><a href="install/">Installation</a></th>
 <th style="text-align: center;"><a href="plugins/agent_loop/">agent_loop</a></th>
 <th style="text-align: center;"><a href="plugins/base_tools/">base_tools</a></th>
 <th style="text-align: center;"><a href="plugins/prompt_based_skills/">prompt_based_skills</a></th>
@@ -903,6 +951,7 @@ and verification tests.</p>
 <td></td>
 <td></td>
 <td></td>
+<td></td>
 </tr>
 </tbody>
 </table>
@@ -912,6 +961,14 @@ and verification tests.</p>
 Building, CLI options, configuration file, and **all run modes**: using the agent's built-in model server (LlamaCpp `auto` mode), connecting to an **already running llama.cpp service** (`manual` mode), or using a model recommendation config (`config` mode). Also covers skills, MCP servers, run bounds, exit codes, and logging.
 
 [Open usage.md](usage.md)
+</details>
+
+<details>
+<summary><strong>Installation</strong> — <code>install.md</code></summary>
+
+The fast install of the agent: the `install.sh` script downloads the latest stable release of the project and installs it on the machine, and the `uninstall.sh` script removes that install; both scripts are published in the root of the site (`curl -fsSL https://quasarapp.github.io/mr.spawner/install.sh | sh`).
+
+[Open install.md](install.md)
 </details>
 
 <details>
