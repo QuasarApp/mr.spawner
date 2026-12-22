@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.171.a2fd6ba</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.173.b5cb223</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
