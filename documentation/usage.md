@@ -9,7 +9,10 @@ and the logging.
 
 The documentation of every plugin of the project (with every use case of the
 plugin) is in the [plugins](plugins/) directory; the example files of the agent
-are in the [examples](../examples/README.md) directory.
+are in the [examples](../examples/README.md) directory. The fast install of the
+agent (the `install.sh` / `uninstall.sh` scripts of the site, the latest stable
+release of the project) is documented in the
+[installation document](install.md).
 
 ## 1. Build the agent
 

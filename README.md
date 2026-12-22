@@ -6,6 +6,24 @@ https://github.com/user-attachments/assets/2643d9ff-1416-4996-8b6d-fb30689bc24f
 
 Light and fast AI agent written in modern C++.
 
+## Installation
+
+The fast install of the agent (the latest stable release of the project, Linux
+and macOS, no root rights needed - the documentation:
+[documentation/install.md](documentation/install.md)):
+
+```sh
+curl -fsSL https://quasarapp.github.io/mr.spawner/install.sh | sh
+```
+
+The install downloads the zip distribution package of the platform, installs it
+into `~/.mrspawner` and writes the `mrspawner` launcher into `~/.local/bin`.
+The uninstall removes the install again:
+
+```sh
+curl -fsSL https://quasarapp.github.io/mr.spawner/uninstall.sh | sh
+```
+
 ## Project structure
 
 | Module | Description |
