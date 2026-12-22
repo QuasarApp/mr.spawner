@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.173.b5cb223</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.182.198410a6</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -170,68 +170,78 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('editfiletool_8
 <div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The old_string parameter must not be empty&quot;</span>));</div>
 <div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    }</div>
 <div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> </div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keyword">const</span> QFileInfo fileInfo(<a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#ab991db89bbd487141b1301cdfc4b85d3">resolvePath</a>(path));</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordflow">if</span> (!fileInfo.exists() || !fileInfo.isFile()) {</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;File not found: %1&quot;</span>).arg(fileInfo.filePath()));</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    }</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    QFile file(fileInfo.filePath());</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordflow">if</span> (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The file can not be read: %1 (%2)&quot;</span>)</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                                   .arg(fileInfo.filePath(), file.errorString()));</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    }</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span> </div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keyword">const</span> QString content = QString::fromUtf8(file.readAll());</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    file.close();</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="comment">// The working directory boundary of the agent (issue #60): the file is</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="comment">// modified only inside the working directory, the mutation outside it</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="comment">// is rejected with a permission error before the file is read or</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="comment">// written.</span></div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keyword">const</span> QString boundaryError = <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#ad1d391a8d540ad98b216fe3a741f95fc">checkMutationPath</a>(path);</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keywordflow">if</span> (!boundaryError.isEmpty()) {</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(boundaryError);</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    }</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keyword">const</span> QFileInfo fileInfo(<a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#ab991db89bbd487141b1301cdfc4b85d3">resolvePath</a>(path));</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keywordflow">if</span> (!fileInfo.exists() || !fileInfo.isFile()) {</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;File not found: %1&quot;</span>).arg(fileInfo.filePath()));</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    }</div>
 <div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span> </div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> occurrences = countOccurrences(content, oldString);</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keywordflow">if</span> (occurrences == 0) {</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The old_string block was not found in %1&quot;</span>).arg(fileInfo.filePath()));</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    }</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span> </div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    <span class="keywordflow">if</span> (occurrences &gt; 1 &amp;&amp; !replaceAll) {</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The old_string block is not unique in %1 (%2 matches). &quot;</span></div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>                                          <span class="stringliteral">&quot;Provide a larger unique block or set replace_all.&quot;</span>)</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>                                   .arg(fileInfo.filePath()).arg(occurrences));</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    }</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span> </div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    QString edited = content;</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    edited.replace(oldString, newString);</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    QFile file(fileInfo.filePath());</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keywordflow">if</span> (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The file can not be read: %1 (%2)&quot;</span>)</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>                                   .arg(fileInfo.filePath(), file.errorString()));</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    }</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span> </div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    <span class="keyword">const</span> QString content = QString::fromUtf8(file.readAll());</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    file.close();</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> occurrences = countOccurrences(content, oldString);</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keywordflow">if</span> (occurrences == 0) {</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The old_string block was not found in %1&quot;</span>).arg(fileInfo.filePath()));</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    }</div>
 <div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span> </div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keywordflow">if</span> (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The file can not be written: %1 (%2)&quot;</span>)</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>                                   .arg(fileInfo.filePath(), file.errorString()));</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    }</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    file.write(edited.toUtf8());</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    file.close();</div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span> </div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> result;</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    result.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#afc7441668341e509af5a3e1d04fcefff">output</a> = QStringLiteral(<span class="stringliteral">&quot;Edited %1 (%2 replacement(s) applied)&quot;</span>)</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>                            .arg(fileInfo.filePath())</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>                            .arg(replaceAll ? occurrences : 1);</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordflow">return</span> result;</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>}</div>
-</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span> </div>
-<div class="foldopen" id="foldopen00101" data-start="{" data-end="}">
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1EditFileTool.html#aea4459c98e2f9aed4f2113b62ec2105a">  101</a></span>QString <a class="code hl_function" href="classMrSpawner_1_1EditFileTool.html#aea4459c98e2f9aed4f2113b62ec2105a">EditFileTool::parametersDescription</a>()<span class="keyword"> const </span>{</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keywordflow">return</span> QStringLiteral(</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>                <span class="stringliteral">&quot;{\&quot;type\&quot;:\&quot;object\&quot;,\&quot;required\&quot;:[\&quot;path\&quot;,\&quot;old_string\&quot;,\&quot;new_string\&quot;],\&quot;properties\&quot;:{&quot;</span></div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>                <span class="stringliteral">&quot;\&quot;path\&quot;:{\&quot;type\&quot;:\&quot;string\&quot;,\&quot;description\&quot;:\&quot;The path of the file to edit\&quot;},&quot;</span></div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>                <span class="stringliteral">&quot;\&quot;old_string\&quot;:{\&quot;type\&quot;:\&quot;string\&quot;,\&quot;description\&quot;:\&quot;The exact block to replace\&quot;},&quot;</span></div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>                <span class="stringliteral">&quot;\&quot;new_string\&quot;:{\&quot;type\&quot;:\&quot;string\&quot;,\&quot;description\&quot;:\&quot;The replacement block\&quot;},&quot;</span></div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>                <span class="stringliteral">&quot;\&quot;replace_all\&quot;:{\&quot;type\&quot;:\&quot;boolean\&quot;,\&quot;description\&quot;:\&quot;Replace every occurrence instead of requiring a unique match\&quot;}}}&quot;</span>);</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keywordflow">if</span> (occurrences &gt; 1 &amp;&amp; !replaceAll) {</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The old_string block is not unique in %1 (%2 matches). &quot;</span></div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>                                          <span class="stringliteral">&quot;Provide a larger unique block or set replace_all.&quot;</span>)</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>                                   .arg(fileInfo.filePath()).arg(occurrences));</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    }</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span> </div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    QString edited = content;</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    edited.replace(oldString, newString);</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span> </div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <span class="keywordflow">if</span> (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">errorResult</a>(QStringLiteral(<span class="stringliteral">&quot;The file can not be written: %1 (%2)&quot;</span>)</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>                                   .arg(fileInfo.filePath(), file.errorString()));</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    }</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span> </div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    file.write(edited.toUtf8());</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    file.close();</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span> </div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">ToolResult</a> result;</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    result.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#afc7441668341e509af5a3e1d04fcefff">output</a> = QStringLiteral(<span class="stringliteral">&quot;Edited %1 (%2 replacement(s) applied)&quot;</span>)</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>                            .arg(fileInfo.filePath())</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>                            .arg(replaceAll ? occurrences : 1);</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="keywordflow">return</span> result;</div>
 <div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>}</div>
 </div>
 <div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span> </div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>}</div>
-<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_a3696c5fbdbc6d48c2eea506f1d238cda"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#a3696c5fbdbc6d48c2eea506f1d238cda">MrSpawner::BaseTool::missingParameter</a></div><div class="ttdeci">static ToolResult missingParameter(const QString &amp;key)</div><div class="ttdoc">missingParameter the structured error result of a missing parameter</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00120">basetool.h:120</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_a9dbc43fd7069709a50666fe51d9cb3ff"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">MrSpawner::BaseTool::errorResult</a></div><div class="ttdeci">static ToolResult errorResult(const QString &amp;message)</div><div class="ttdoc">errorResult the structured error result of a tool failure</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00145">basetool.h:145</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_ab14291c31cca6c09629fc89b48b876d6"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#ab14291c31cca6c09629fc89b48b876d6">MrSpawner::BaseTool::paramBool</a></div><div class="ttdeci">static bool paramBool(const QJsonValue &amp;value, bool defaultValue)</div><div class="ttdoc">paramBool the boolean value of the parameter</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00089">basetool.h:89</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_ab991db89bbd487141b1301cdfc4b85d3"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#ab991db89bbd487141b1301cdfc4b85d3">MrSpawner::BaseTool::resolvePath</a></div><div class="ttdeci">QString resolvePath(const QString &amp;path) const</div><div class="ttdoc">resolvePath resolves the parameter path against the working directory</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00102">basetool.h:102</a></div></div>
+<div class="foldopen" id="foldopen00110" data-start="{" data-end="}">
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno"><a class="line" href="classMrSpawner_1_1EditFileTool.html#aea4459c98e2f9aed4f2113b62ec2105a">  110</a></span>QString <a class="code hl_function" href="classMrSpawner_1_1EditFileTool.html#aea4459c98e2f9aed4f2113b62ec2105a">EditFileTool::parametersDescription</a>()<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="keywordflow">return</span> QStringLiteral(</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>                <span class="stringliteral">&quot;{\&quot;type\&quot;:\&quot;object\&quot;,\&quot;required\&quot;:[\&quot;path\&quot;,\&quot;old_string\&quot;,\&quot;new_string\&quot;],\&quot;properties\&quot;:{&quot;</span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>                <span class="stringliteral">&quot;\&quot;path\&quot;:{\&quot;type\&quot;:\&quot;string\&quot;,\&quot;description\&quot;:\&quot;The path of the file to edit\&quot;},&quot;</span></div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>                <span class="stringliteral">&quot;\&quot;old_string\&quot;:{\&quot;type\&quot;:\&quot;string\&quot;,\&quot;description\&quot;:\&quot;The exact block to replace\&quot;},&quot;</span></div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>                <span class="stringliteral">&quot;\&quot;new_string\&quot;:{\&quot;type\&quot;:\&quot;string\&quot;,\&quot;description\&quot;:\&quot;The replacement block\&quot;},&quot;</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>                <span class="stringliteral">&quot;\&quot;replace_all\&quot;:{\&quot;type\&quot;:\&quot;boolean\&quot;,\&quot;description\&quot;:\&quot;Replace every occurrence instead of requiring a unique match\&quot;}}}&quot;</span>);</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>}</div>
+</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span> </div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>}</div>
+<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_a3696c5fbdbc6d48c2eea506f1d238cda"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#a3696c5fbdbc6d48c2eea506f1d238cda">MrSpawner::BaseTool::missingParameter</a></div><div class="ttdeci">static ToolResult missingParameter(const QString &amp;key)</div><div class="ttdoc">missingParameter the structured error result of a missing parameter</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00188">basetool.h:188</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_a9dbc43fd7069709a50666fe51d9cb3ff"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#a9dbc43fd7069709a50666fe51d9cb3ff">MrSpawner::BaseTool::errorResult</a></div><div class="ttdeci">static ToolResult errorResult(const QString &amp;message)</div><div class="ttdoc">errorResult the structured error result of a tool failure</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00213">basetool.h:213</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_ab14291c31cca6c09629fc89b48b876d6"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#ab14291c31cca6c09629fc89b48b876d6">MrSpawner::BaseTool::paramBool</a></div><div class="ttdeci">static bool paramBool(const QJsonValue &amp;value, bool defaultValue)</div><div class="ttdoc">paramBool the boolean value of the parameter</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00157">basetool.h:157</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_ab991db89bbd487141b1301cdfc4b85d3"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#ab991db89bbd487141b1301cdfc4b85d3">MrSpawner::BaseTool::resolvePath</a></div><div class="ttdeci">QString resolvePath(const QString &amp;path) const</div><div class="ttdoc">resolvePath resolves the parameter path against the working directory</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00170">basetool.h:170</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1BaseTool_html_ad1d391a8d540ad98b216fe3a741f95fc"><div class="ttname"><a href="classMrSpawner_1_1BaseTool.html#ad1d391a8d540ad98b216fe3a741f95fc">MrSpawner::BaseTool::checkMutationPath</a></div><div class="ttdeci">QString checkMutationPath(const QString &amp;path) const</div><div class="ttdoc">checkMutationPath validates a mutation target against the working directories whitelist (issue #60)</div><div class="ttdef"><b>Definition</b> <a href="basetool_8h_source.html#l00252">basetool.h:252</a></div></div>
 <div class="ttc" id="aclassMrSpawner_1_1EditFileTool_html_a24aa2cd0e735d34c40ba5d3874f3bb0e"><div class="ttname"><a href="classMrSpawner_1_1EditFileTool.html#a24aa2cd0e735d34c40ba5d3874f3bb0e">MrSpawner::EditFileTool::execute</a></div><div class="ttdeci">ToolResult execute(const ToolRequest &amp;request) override</div><div class="ttdoc">execute runs the tool with the given request</div><div class="ttdef"><b>Definition</b> <a href="#l00040">editfiletool.cpp:40</a></div></div>
-<div class="ttc" id="aclassMrSpawner_1_1EditFileTool_html_aea4459c98e2f9aed4f2113b62ec2105a"><div class="ttname"><a href="classMrSpawner_1_1EditFileTool.html#aea4459c98e2f9aed4f2113b62ec2105a">MrSpawner::EditFileTool::parametersDescription</a></div><div class="ttdeci">QString parametersDescription() const override</div><div class="ttdoc">parametersDescription the JSON description of the tool input parameters</div><div class="ttdef"><b>Definition</b> <a href="#l00101">editfiletool.cpp:101</a></div></div>
+<div class="ttc" id="aclassMrSpawner_1_1EditFileTool_html_aea4459c98e2f9aed4f2113b62ec2105a"><div class="ttname"><a href="classMrSpawner_1_1EditFileTool.html#aea4459c98e2f9aed4f2113b62ec2105a">MrSpawner::EditFileTool::parametersDescription</a></div><div class="ttdeci">QString parametersDescription() const override</div><div class="ttdoc">parametersDescription the JSON description of the tool input parameters</div><div class="ttdef"><b>Definition</b> <a href="#l00110">editfiletool.cpp:110</a></div></div>
 <div class="ttc" id="aeditfiletool_8h_html"><div class="ttname"><a href="editfiletool_8h.html">editfiletool.h</a></div></div>
 <div class="ttc" id="anamespaceMrSpawner_html"><div class="ttname"><a href="namespaceMrSpawner.html">MrSpawner</a></div><div class="ttdef"><b>Definition</b> <a href="agent_8cpp_source.html#l00016">agent.cpp:16</a></div></div>
 <div class="ttc" id="astructMrSpawner_1_1ToolRequest_html"><div class="ttname"><a href="structMrSpawner_1_1ToolRequest.html">MrSpawner::ToolRequest</a></div><div class="ttdoc">The ToolRequest struct.</div><div class="ttdef"><b>Definition</b> <a href="ToolRequest_8h_source.html#l00028">ToolRequest.h:28</a></div></div>

@@ -684,6 +684,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#4-restrict-the-file-modifications-to-the-working-directories-whitelist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Restrict the file modifications to the working directories whitelist
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1036,6 +1047,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#4-restrict-the-file-modifications-to-the-working-directories-whitelist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Restrict the file modifications to the working directories whitelist
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1098,7 +1120,7 @@ the task tracking).</p>
 </tr>
 <tr>
 <td>Configuration</td>
-<td>none (the tools work in the working directory of the agent)</td>
+<td><code>workDirectories</code> (the working directories whitelist of the file tools, see below)</td>
 </tr>
 <tr>
 <td>Provides</td>
@@ -1107,11 +1129,13 @@ the task tracking).</p>
 </tbody>
 </table>
 <p>The plugin registers its tools with the tool manager of the plugin manager
-automatically, so the tools are available to the agent of every agent plugin
-without any configuration. Every tool resolves its relative paths against the
-working directory of the agent and reports its failures as structured errors
-(the missing parameter, the unknown parameter type and the file errors are
-named in the error message of the result).</p>
+automatically, so the tools are available to the agent of every agent plugin.
+Every tool resolves its relative paths against the first directory of the
+working directories whitelist (the current working directory of the process -
+the PWD of the run - by default) and reports its failures as structured errors
+(the missing parameter, the unknown parameter type, the file errors and the
+working directories whitelist violations are named in the error message of the
+result).</p>
 <h2 id="the-tools-of-the-plugin">The tools of the plugin<a class="headerlink" href="#the-tools-of-the-plugin" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1176,11 +1200,30 @@ with the approval of the user (see the approval use case of the
 (e.g. <code>rm -rf /</code>) are rejected before the execution, the in-flight command is
 stopped gracefully with <code>abort()</code> and the noise directories (<code>.git</code>,
 <code>node_modules</code>, <code>build</code>, ...) are ignored by <code>list_dir</code>.</p>
+<p>With the working directories whitelist set (the <code>workDirectories</code> setting
+below), the file tools of the plugin modify only the files inside the
+whitelisted directories: <code>write_file</code>, <code>edit_file</code> and <code>delete_file</code> reject
+every mutation outside the whitelist with an explicit permission error (the
+target path and the whitelist are named in the error and the rejection is
+logged for the observability of the run), while the reads (<code>read_file</code>,
+<code>list_dir</code>, <code>find_files</code>, <code>grep_search</code>) work everywhere.</p>
 <h2 id="the-configuration-of-the-plugin">The configuration of the plugin<a class="headerlink" href="#the-configuration-of-the-plugin" title="Permanent link">&para;</a></h2>
-<p>The plugin reads no configuration settings: the tools of the plugin work in the
-working directory of the agent and the agent decides which tool runs when (the
-run of the agent is configured with the options of the executable - see
-<a href="../../usage/">usage.md</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workDirectories</code></td>
+<td>The working directories whitelist of the file tools of the plugin (the <code>-workDirectories</code> option of the agent): a comma separated list of directories the agent may modify - every directory of the list and every subdirectory of it (recursively) accepts the mutations, every mutation outside the list is rejected with a permission error and the access outside the list is read-only; the first directory of the list is the working directory the tools resolve their relative paths against; the setting is read from the configuration service of the host application (the priority: command line &gt; configuration file &gt; default value, see <a href="../../usage/">usage.md</a>).</td>
+<td>the current working directory of the process (the PWD of the run)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="the-use-cases-of-the-plugin">The use cases of the plugin<a class="headerlink" href="#the-use-cases-of-the-plugin" title="Permanent link">&para;</a></h2>
 <h3 id="1-let-the-agent-read-and-change-the-project">1. Let the agent read and change the project<a class="headerlink" href="#1-let-the-agent-read-and-change-the-project" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span>-model<span class="w"> </span>&lt;model&gt;<span class="w"> </span><span class="se">\</span>
@@ -1202,15 +1245,55 @@ so the agent can fix what the build reports:</p>
 <p>The <code>todo_write</code> tool maintains the checklist of the subtasks of the current
 workflow (every item has a <code>content</code> and a <code>status</code>), so the agent tracks the
 progress of a long task and reports the state of the plan.</p>
+<h3 id="4-restrict-the-file-modifications-to-the-working-directories-whitelist">4. Restrict the file modifications to the working directories whitelist<a class="headerlink" href="#4-restrict-the-file-modifications-to-the-working-directories-whitelist" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span>-model<span class="w"> </span>&lt;model&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"Fix the failing test of the project."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-workDirectories<span class="w"> </span>../my-project
+</code></pre></div>
+<p>The user can add more directories to the whitelist (a comma separated list,
+every subdirectory of them is allowed recursively):</p>
+<div class="highlight"><pre><span></span><code>./src/mrspawner/mrspawner<span class="w"> </span>-agent<span class="w"> </span>agent_loop<span class="w"> </span>-model<span class="w"> </span>&lt;model&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-task<span class="w"> </span><span class="s2">"Fix the failing test of the project and drop the notes to the scratch directory."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-workDirectories<span class="w"> </span>../my-project,/tmp/scratch
+</code></pre></div>
+<p>The <code>-workDirectories</code> option (the <code>workDirectories</code> setting of the
+configuration file) bounds the file modifications of the agent to the working
+directories whitelist: the mutations inside the whitelisted directories
+(<code>write_file</code>, <code>edit_file</code>, <code>delete_file</code>) succeed as expected, every mutation
+attempt outside the whitelist - an absolute path, a <code>..</code> traversal out of the
+directories, a prefix bypass (a sibling directory that shares the prefix of a
+whitelisted directory) or a path that carries a whitelisted directory in the
+middle of the string - is rejected with an explicit permission error (the
+rejection is logged for the observability of the run), and the reads outside
+the whitelist stay functional (the agent can inspect the system, it can only
+change the whitelisted directories). The check resolves the target path with
+the Qt path functions only (<code>QFileInfo::absoluteFilePath()</code>, <code>QDir::cleanPath()</code>
+- the <code>..</code> components are resolved lexically) and tests it with the indexOf
+method against every directory of the list: the target is allowed when its
+path starts with the directory (the index of the directory prefix is 0; a
+prefix found somewhere in the middle of the string is not a match); the
+symlinks are not resolved by the check - the file system resolves them when
+the file is opened. Without
+the option the whitelist carries the current working directory of the process
+(the PWD of the run): the agent modifies only the files inside the directory
+the run was started from.</p>
 <h2 id="the-verification-of-this-documentation">The verification of this documentation<a class="headerlink" href="#the-verification-of-this-documentation" title="Permanent link">&para;</a></h2>
 <p>The <code>baseToolsTest</code> slot of the test suite (<code>tests/units/basetoolstest.cpp</code>)
 verifies every tool of the plugin: the parameters of every tool, the structured
 errors of the missing and of the invalid parameters, the file operations, the
 project search, the terminal execution (the exit code, the stdout, the stderr
-and the timeout of the run), the checklist of the <code>todo_write</code> tool and the
-approval requirement of the destructive tools. The <code>documentationTest</code> slot
-verifies that this document exists and that the plugin it documents is a plugin
-of the project.</p>
+and the timeout of the run), the checklist of the <code>todo_write</code> tool, the
+approval requirement of the destructive tools and the working directories
+whitelist of issue #60 (the default working directory of the run is the PWD of
+the process, the mutations inside the whitelisted directories - including the
+directories the user adds to the list and their recursive subdirectories -
+succeed, the mutations outside the whitelist - the absolute paths, the <code>..</code>
+traversals, the prefix bypasses and the paths that carry a whitelisted
+directory in the middle of the string - are rejected with the permission error
+and
+the audit log, the reads outside it stay functional). The <code>documentationTest</code>
+slot verifies that this document exists and that the plugin
+it documents is a plugin of the project.</p>
 
 
 

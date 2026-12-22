@@ -1,7 +1,7 @@
 <map id="MrSpawner::FindFilesTool" name="MrSpawner::FindFilesTool">
-<area shape="rect" id="Node000001" title="The FindFilesTool class." alt="" coords="5,813,191,997"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="13,492,183,765"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,777,101,814,96,813,98,782"/>
+<area shape="rect" id="Node000001" title="The FindFilesTool class." alt="" coords="5,902,191,1086"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseTool.html" title="The BaseTool class." alt="" coords="13,492,183,854"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,867,101,903,96,902,98,872"/>
 <area shape="rect" id="Node000003" href="$classMrSpawner_1_1ITool.html" title="The ITool interface." alt="" coords="5,126,191,444"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="99,456,101,492,96,492,98,461"/>
 <area shape="rect" id="Node000004" title=" " alt="" coords="67,5,130,78"/>

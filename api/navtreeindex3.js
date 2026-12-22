@@ -1,5 +1,13 @@
 var NAVTREEINDEX3 =
 {
+"classMrSpawner_1_1LlamaCppPlugin.html#a8c8f77fc1847ed1aa3c845a1217e4551":[1,0,0,30,6],
+"classMrSpawner_1_1LlamaCppPlugin.html#aa7eef6e802541ebb9cd2c5700481b94a":[0,0,0,31,7],
+"classMrSpawner_1_1LlamaCppPlugin.html#aa7eef6e802541ebb9cd2c5700481b94a":[1,0,0,30,7],
+"classMrSpawner_1_1LlamaCppPlugin.html#abf22d02953ed4a292b4bab4c6ba94001":[0,0,0,31,2],
+"classMrSpawner_1_1LlamaCppPlugin.html#abf22d02953ed4a292b4bab4c6ba94001":[1,0,0,30,2],
+"classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2":[0,0,0,31,8],
+"classMrSpawner_1_1LlamaCppPlugin.html#abf59797fac82c895cc59667aedcbe0f2":[1,0,0,30,8],
+"classMrSpawner_1_1LlamaCppPlugin.html#ac5c30d7aff37dc46d27d540dd2676423":[0,0,0,31,3],
 "classMrSpawner_1_1LlamaCppPlugin.html#ac5c30d7aff37dc46d27d540dd2676423":[1,0,0,30,3],
 "classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f":[0,0,0,31,4],
 "classMrSpawner_1_1LlamaCppPlugin.html#ae5e65c2a0f72b33998097935d957fa3f":[1,0,0,30,4],
@@ -241,13 +249,5 @@ var NAVTREEINDEX3 =
 "classMrSpawner_1_1McpConnection.html#a959b1e7fc1077f266361d09b0cf202d3":[1,0,0,34,28],
 "classMrSpawner_1_1McpConnection.html#ab1bd90dcfe7240d82165fae7f9955ed1":[0,0,0,35,33],
 "classMrSpawner_1_1McpConnection.html#ab1bd90dcfe7240d82165fae7f9955ed1":[1,0,0,34,33],
-"classMrSpawner_1_1McpConnection.html#ab275375fa68b25c00892d8920c951865":[0,0,0,35,10],
-"classMrSpawner_1_1McpConnection.html#ab275375fa68b25c00892d8920c951865":[1,0,0,34,10],
-"classMrSpawner_1_1McpConnection.html#abb4e29d0cfa883efcbba2111fa607d81":[0,0,0,35,0],
-"classMrSpawner_1_1McpConnection.html#abb4e29d0cfa883efcbba2111fa607d81":[1,0,0,34,0],
-"classMrSpawner_1_1McpConnection.html#abc0c064b55c77d43e92f25a384b282df":[0,0,0,35,3],
-"classMrSpawner_1_1McpConnection.html#abc0c064b55c77d43e92f25a384b282df":[1,0,0,34,3],
-"classMrSpawner_1_1McpConnection.html#ac573e013841446a23cb80d1f3f97d59a":[0,0,0,35,31],
-"classMrSpawner_1_1McpConnection.html#ac573e013841446a23cb80d1f3f97d59a":[1,0,0,34,31],
-"classMrSpawner_1_1McpConnection.html#ac83f17d3dda63ff58fc0a7e25998293a":[0,0,0,35,13]
+"classMrSpawner_1_1McpConnection.html#ab275375fa68b25c00892d8920c951865":[0,0,0,35,10]
 };

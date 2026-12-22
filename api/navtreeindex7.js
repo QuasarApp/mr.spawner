@@ -1,5 +1,13 @@
 var NAVTREEINDEX7 =
 {
+"structMrSpawner_1_1ContextMessage.html#a6984eed83b84e067041adae1c916f3ce":[0,0,0,7,5],
+"structMrSpawner_1_1ContextMessage.html#a6984eed83b84e067041adae1c916f3ce":[1,0,0,6,5],
+"structMrSpawner_1_1ContextMessage.html#ac3d022e2abef06c0da61ead3d1025a63":[0,0,0,7,6],
+"structMrSpawner_1_1ContextMessage.html#ac3d022e2abef06c0da61ead3d1025a63":[1,0,0,6,6],
+"structMrSpawner_1_1GenerationMetrics.html":[0,0,0,13],
+"structMrSpawner_1_1GenerationMetrics.html":[1,0,0,12],
+"structMrSpawner_1_1GenerationMetrics.html#a1a9a713e5fb5b48408e8b6cfdbdb3f18":[0,0,0,13,1],
+"structMrSpawner_1_1GenerationMetrics.html#a1a9a713e5fb5b48408e8b6cfdbdb3f18":[1,0,0,12,1],
 "structMrSpawner_1_1GenerationMetrics.html#a33c2667e0d64c7f285a0779140a932d4":[0,0,0,13,3],
 "structMrSpawner_1_1GenerationMetrics.html#a33c2667e0d64c7f285a0779140a932d4":[1,0,0,12,3],
 "structMrSpawner_1_1GenerationMetrics.html#a4fc90ffae61910b4ae65bdfe6c0d1e2b":[0,0,0,13,5],

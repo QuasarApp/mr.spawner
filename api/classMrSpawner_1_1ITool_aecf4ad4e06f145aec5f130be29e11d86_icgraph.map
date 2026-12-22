@@ -1,5 +1,13 @@
 <map id="MrSpawner::ITool::name" name="MrSpawner::ITool::name">
-<area shape="rect" id="Node000001" title="name the unique name of the tool in the tool protocol" alt="" coords="280,5,457,33"/>
-<area shape="rect" id="Node000002" href="$classMrSpawner_1_1ITool.html#aa0236721878fb6ce0636a6d0682667fc" title="displayName a short human readable name of the tool" alt="" coords="5,5,232,33"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="261,19,232,22,232,17,267,19"/>
+<area shape="rect" id="Node000001" title="name the unique name of the tool in the tool protocol" alt="" coords="522,114,699,142"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1BaseTool.html#ad1d391a8d540ad98b216fe3a741f95fc" title="checkMutationPath validates a mutation target against the working directories whitelist (issue #60)" alt="" coords="281,75,441,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="504,115,441,110,441,104,509,115"/>
+<area shape="rect" id="Node000006" href="$classMrSpawner_1_1ITool.html#aa0236721878fb6ce0636a6d0682667fc" title="displayName a short human readable name of the tool" alt="" coords="248,143,474,171"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="509,140,475,146,474,141,504,140"/>
+<area shape="rect" id="Node000003" href="$classMrSpawner_1_1DeleteFileTool.html#ac5d8ee5b9274b4863d59999f5ce6e095" title="execute runs the tool with the given request" alt="" coords="5,5,200,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="263,72,189,53,189,48,268,71"/>
+<area shape="rect" id="Node000004" href="$classMrSpawner_1_1EditFileTool.html#a24aa2cd0e735d34c40ba5d3874f3bb0e" title="execute runs the tool with the given request" alt="" coords="14,75,191,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="262,98,192,100,191,94,267,96"/>
+<area shape="rect" id="Node000005" href="$classMrSpawner_1_1WriteFileTool.html#ae258e928bba924eb30a1f562cf8ac0f5" title="execute runs the tool with the given request" alt="" coords="9,144,196,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="268,122,189,146,188,141,263,123"/>
 </map>

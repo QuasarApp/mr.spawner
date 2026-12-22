@@ -1,5 +1,13 @@
 var NAVTREEINDEX1 =
 {
+"classMrSpawner_1_1ContextSession.html#ab607362ac0af30d9323cb54f94a4fc2b":[1,0,0,7,1],
+"classMrSpawner_1_1ContextSession.html#ac6caf5333c293a2a5958458d0b0558b9":[0,0,0,8,3],
+"classMrSpawner_1_1ContextSession.html#ac6caf5333c293a2a5958458d0b0558b9":[1,0,0,7,3],
+"classMrSpawner_1_1ContextSession.html#ad4ec17eb7fffebe8dd2ed18a87b3db22":[0,0,0,8,11],
+"classMrSpawner_1_1ContextSession.html#ad4ec17eb7fffebe8dd2ed18a87b3db22":[1,0,0,7,11],
+"classMrSpawner_1_1ContextSession.html#ad5d66114c18648f67632999ec2360763":[0,0,0,8,0],
+"classMrSpawner_1_1ContextSession.html#ad5d66114c18648f67632999ec2360763":[1,0,0,7,0],
+"classMrSpawner_1_1ContextStorage.html":[0,0,0,9],
 "classMrSpawner_1_1ContextStorage.html":[1,0,0,8],
 "classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d":[0,0,0,9,4],
 "classMrSpawner_1_1ContextStorage.html#a08d67cd4b4cd20e7b4b466f4c4d91d5d":[1,0,0,8,4],
@@ -241,13 +249,5 @@ var NAVTREEINDEX1 =
 "classMrSpawner_1_1INetworkProtocol.html#a56f6d51443acce85fd7fabf641d04c92":[1,0,0,19,10],
 "classMrSpawner_1_1INetworkProtocol.html#a5d005eccf5663bca34f3981110ecc830":[0,0,0,20,9],
 "classMrSpawner_1_1INetworkProtocol.html#a5d005eccf5663bca34f3981110ecc830":[1,0,0,19,9],
-"classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d":[0,0,0,20,16],
-"classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d":[1,0,0,19,16],
-"classMrSpawner_1_1INetworkProtocol.html#a7baa14b4896ddf78e194587315b89376":[0,0,0,20,13],
-"classMrSpawner_1_1INetworkProtocol.html#a7baa14b4896ddf78e194587315b89376":[1,0,0,19,13],
-"classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511":[0,0,0,20,20],
-"classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511":[1,0,0,19,20],
-"classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d":[0,0,0,20,17],
-"classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d":[1,0,0,19,17],
-"classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0":[0,0,0,20,15]
+"classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d":[0,0,0,20,16]
 };
