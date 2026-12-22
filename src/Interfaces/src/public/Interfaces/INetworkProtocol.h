@@ -230,6 +230,21 @@ signals:
     void response(const QString &chunk);
 
     /**
+     * @brief reasoning a chunk of the model reasoning arrived
+     * @param chunk the streamed text chunk of the model reasoning
+     *        (the chain of thought of the model)
+     *
+     * The reasoning chunks are the live reasoning output of a reasoning
+     * model (the chain of thought it produces before its answer), reported
+     * by the protocols that stream their model queries (the llama.cpp
+     * protocol of the project reports the reasoning of the llama.cpp
+     * server). The host of the protocol displays them as a separate section
+     * of the run (before the final answer of the model); the answer chunks
+     * themselves are reported through the response signal.
+     */
+    void reasoning(const QString &chunk);
+
+    /**
      * @brief finished the asynchronous model query started by send() finished
      * @param result the query result with the complete model answer
      */

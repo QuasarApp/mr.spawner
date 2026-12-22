@@ -372,6 +372,19 @@ signals:
     void response(const QString &chunk);
 
     /**
+     * @brief reasoning a chunk of the model reasoning arrived
+     * @param chunk the streamed text chunk of the model reasoning
+     *        (the chain of thought of the model)
+     *
+     * The reasoning chunks of the model query of the running decision step
+     * are relayed to this signal (the reasoning signal of the protocol that
+     * runs the query): the host of the agent displays the live reasoning
+     * output of the model as a separate section of the run, before the
+     * final answer of the model (issue #59).
+     */
+    void reasoning(const QString &chunk);
+
+    /**
      * @brief finished the agent loop ended
      * @param result the loop result: a successful result with the final
      *        answer of the model (Completed), the failure message

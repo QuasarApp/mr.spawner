@@ -33,9 +33,14 @@
 #      redirects the legacy Doxygen URLs of the GitHub Pages deployment (the
 #      pages of the old Doxygen-only site that the gh-pages branch carried) to
 #      the new site,
-#   7. the outcome of the build is verified (the site pages, the embedded API
-#      reference, the search index and the Download / Read API buttons of the
-#      built pages).
+#   7. the fast install and uninstall scripts of the project (issue #78) are
+#      published in the root of the site (the GitHub Pages deployment serves
+#      them verbatim, so the agent is installed with
+#      "curl -fsSL https://quasarapp.github.io/mr.spawner/install.sh | sh" and
+#      the install is removed with the uninstall script of the site),
+#   8. the outcome of the build is verified (the site pages, the embedded API
+#      reference, the search index, the install / uninstall scripts and the
+#      Download / Read API buttons of the built pages).
 #
 # The Deploy Documentation workflow (.github/workflows/deploy-docs.yml) runs
 # this script and deploys build/docs-site to the gh-pages branch.
@@ -235,17 +240,44 @@ and every documentation page is navigable from the site.</p>
 EOF
 echo "==> Wrote the legacy Doxygen URL redirect (${SITE_DIR}/404.html)"
 
-# 7. The verification of the build: the site pages, the embedded API reference,
-#    the search index of the Material theme and the two primary action buttons
-#    of the site header (the Download button of the latest release and the Read
-#    API button of the API reference) are present in the built pages.
+# 7. The fast install and uninstall scripts of the project (issue #78): the
+#     scripts of the repository are published in the root of the site, so the
+#     agent is installed with the one command of the issue:
+#
+#       curl -fsSL https://quasarapp.github.io/mr.spawner/install.sh | sh
+#
+#     and the install is removed with:
+#
+#       curl -fsSL https://quasarapp.github.io/mr.spawner/uninstall.sh | sh
+#
+#     The scripts are POSIX sh scripts, the GitHub Pages deployment serves
+#     them verbatim (the copy keeps the executable bit of the repository).
+cp scripts/install.sh "${SITE_DIR}/install.sh"
+cp scripts/uninstall.sh "${SITE_DIR}/uninstall.sh"
+if [ ! -f "${SITE_DIR}/install.sh" ] || [ ! -f "${SITE_DIR}/uninstall.sh" ]; then
+    echo "error: the fast install / uninstall scripts are missing from the site (${SITE_DIR})" >&2
+    exit 1
+fi
+grep -q 'releases/latest' "${SITE_DIR}/install.sh" || {
+    echo "error: the published install script is not the install script of the repository (${SITE_DIR}/install.sh)" >&2
+    exit 1
+}
+echo "==> Published the fast install / uninstall scripts (${SITE_DIR}/install.sh, ${SITE_DIR}/uninstall.sh)"
+
+# 8. The verification of the build: the site pages, the embedded API reference,
+#    the search index of the Material theme, the fast install / uninstall
+#    scripts of the project (issue #78) and the two primary action buttons of
+#    the site header (the Download button of the latest release and the Read
+#    API button of the API reference) are present in the built site.
 test -f "${SITE_DIR}/index.html"
 test -f "${SITE_DIR}/documentation/index.html"
 test -f "${SITE_DIR}/documentation/plugins/index.html"
 test -f "${SITE_DIR}/search/search_index.json"
+test -f "${SITE_DIR}/install.sh"
+test -f "${SITE_DIR}/uninstall.sh"
 grep -q 'releases/latest' "${SITE_DIR}/documentation/usage/index.html"
 grep -q 'api/index.html' "${SITE_DIR}/documentation/usage/index.html"
 grep -q 'mrspawner-header-button' "${SITE_DIR}/documentation/index.html"
-echo "==> Verified the site: the pages, the search index and the Download / Read API buttons are present"
+echo "==> Verified the site: the pages, the search index, the install / uninstall scripts and the Download / Read API buttons are present"
 
 echo "==> The documentation site is ready: ${SITE_DIR}"

@@ -60,10 +60,16 @@ namespace MrSpawner {
  * (the API token is reported masked, it is never exposed in plain text),
  * models()/activeModel()/selectModel() expose the .gguf model of the
  * configuration, connect()/disconnect() run the lifecycle (install,
- * start, health check, stop/cleanup) and query() runs a text completion
- * against the /completion endpoint of the service. Every failure is
- * reported as a structured ToolResult error and through the
- * connectionError signal.
+ * start, health check, the context window probe of the /props endpoint,
+ * stop/cleanup) and query() runs a streamed text completion against the
+ * /v1/chat/completions endpoint of the service. The streamed completion
+ * reports the live reasoning output of the model (the reasoning signal,
+ * the chain of thought of a reasoning model), the streamed answer chunks
+ * (the response signal) and the performance report of the query through
+ * the progress signal (the generation speed in tokens per second, the
+ * prompt processing speed and the context window usage of the query -
+ * issue #59). Every failure is reported as a structured ToolResult error
+ * and through the connectionError signal.
  *
  * The protocol object shares the LlamaService with the plugin through a
  * QSharedPointer (the Qt parent system is not used for the smart-pointer
@@ -118,6 +124,7 @@ private:
         Install,    //!< ensureInstalled() of the service
         Start,      //!< startServer() of the service
         Health,     //!< healthCheck() of the service
+        Props,      //!< fetchProps() of the service (the /props probe: the context window size + the reasoning capabilities)
         Stop,       //!< stopServer() of the service
         Completion,  //!< completion() of the service
         SlotRestore, //!< restoreSlotState() of the service (the session state restore, issue #71)
@@ -157,6 +164,32 @@ private:
      */
     void finishOperation(const QString &value, const QString &error,
                          bool failed, bool timedOut);
+
+    /**
+     * @brief logReasoningResolution logs the resolved reasoning level of
+     *  the model queries next to the abstract selection of it (issue #61)
+     *
+     * The log of the run reports which model-specific reasoning level the
+     * abstract llamaCppReasoningLevel selection of the plugin maps to for
+     * the reasoning levels the model exposes (the transparency of the
+     * mapping): the resolved level of the "low", "mid" and "max"
+     * levels and the disabled reasoning of the "off" level, with the
+     * reasoning levels the model exposes.
+     */
+    void logReasoningResolution();
+
+    /**
+     * @brief generationReport the display lines of the performance report
+     *  of a model query (the generation statistics and the context window
+     *  usage of the issue #59)
+     * @param metrics the performance report of the service
+     * @return the display lines of the report (the generation statistics
+     *         line with the generation speed in tokens per second and the
+     *         prompt processing speed, and the context window usage line
+     *         with the used and the total tokens of the context window;
+     *         the lines of the unknown measures are left out)
+     */
+    static QStringList generationReport(const GenerationMetrics &metrics);
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
@@ -258,6 +291,53 @@ private slots:
     void onSlotSaveFailed(const QString &error);
 
     /**
+     * @brief onReasoningChunk a chunk of the model reasoning arrived
+     * @param chunk the streamed reasoning text chunk of the running query
+     *
+     * The reasoning chunks of the streamed model query (the chain of
+     * thought of the model, issue #59) are relayed to the reasoning signal
+     * of the protocol interface, so the host of the agent can display the
+     * live reasoning output of the model.
+     */
+    void onReasoningChunk(const QString &chunk);
+
+    /**
+     * @brief onCompletionChunk a chunk of the model answer arrived
+     * @param chunk the streamed answer text chunk of the running query
+     *
+     * The answer chunks of the streamed model query are relayed to the
+     * response signal of the protocol interface.
+     */
+    void onCompletionChunk(const QString &chunk);
+
+    /**
+     * @brief onCompletionMetrics the performance report of the query arrived
+     * @param metrics the generation statistics and the context window usage
+     *        of the running query
+     *
+     * The report of the service (the generation speed in tokens per second,
+     * the prompt processing speed and the context window usage of the query,
+     * issue #59) is formatted by generationReport() and reported to the
+     * host of the agent through the progress signal of the protocol
+     * interface.
+     */
+    void onCompletionMetrics(const GenerationMetrics &metrics);
+
+    /**
+     * @brief onContextInfo the /props probe of the connection answered
+     * @param contextSize the context window size of the service in tokens
+     *        (0: the service does not report one)
+     *
+     * The handler of the /props probe of the connection (issues #59 and
+     * #61): it settles the bridged Props operation (the probe is a best
+     * effort operation of the connection, its answer carries the context
+     * window size AND the reasoning capabilities of the model - both are
+     * kept by the service and reported through the configuration report of
+     * the protocol).
+     */
+    void onContextInfo(qint64 contextSize);
+
+    /**
      * @brief onStopSucceeded the server started by the plugin was stopped
      * @param message the status message of the stop
      */
@@ -267,6 +347,17 @@ private slots:
      * @brief onOperationTimedOut the running operation did not answer in time
      */
     void onOperationTimedOut();
+
+    /**
+     * @brief onPropsProbeFailed the /props probe of the connection could not be run
+     * @param error the failure message of the probe
+     *
+     * The handler of the failed /props probe of the connection: it settles
+     * the bridged Props operation as an error (the probe never fails the
+     * connection of the protocol: the connect() of the protocol logs the
+     * reason of the missing report and keeps the connection).
+     */
+    void onPropsProbeFailed(const QString &error);
 };
 
 }

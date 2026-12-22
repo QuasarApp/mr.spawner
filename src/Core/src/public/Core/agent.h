@@ -44,6 +44,11 @@ namespace MrSpawner {
  * The loop features:
  *  - streaming output: the response chunks of the model protocol are
  *     relayed to the response signal of the agent during the query,
+ *  - reasoning output: the reasoning chunks of the model (the chain of
+ *     thought of a reasoning model) are relayed to the reasoning signal of
+ *     the agent during the query, on the connected protocol path and on the
+ *     protocol manager path alike (the agents the plugin manager provides
+ *     run their queries through the protocol manager),
  *  - cancellation: cancel() aborts the in-flight model query (the
  *     protocol of the running query) and tool call, the loop ends with
  *     the Cancelled state; a cancel that arrives when no loop runs is

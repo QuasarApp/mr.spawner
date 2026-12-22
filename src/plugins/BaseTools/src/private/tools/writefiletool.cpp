@@ -25,6 +25,16 @@ ToolResult WriteFileTool::execute(const ToolRequest &request) {
 
     const QString path = parameters.value(QStringLiteral("path")).toString();
     const QString content = parameters.value(QStringLiteral("content")).toString();
+
+    // The working directory boundary of the agent (issue #60): the file is
+    // created or modified only inside the working directory, the mutation
+    // outside it is rejected with a permission error before any directory
+    // of the target is created.
+    const QString boundaryError = checkMutationPath(path);
+    if (!boundaryError.isEmpty()) {
+        return errorResult(boundaryError);
+    }
+
     const QFileInfo fileInfo(resolvePath(path));
 
     // Create the parent directories of the file when they are missing.
