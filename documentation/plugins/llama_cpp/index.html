@@ -1534,14 +1534,22 @@ model/template of the llama.cpp server exposes (issue #61):</p>
 time with the <code>/props</code> endpoint of the llama.cpp server (the
 <code>chat_template_caps.reasoning_effort_levels</code> field of the answer - the
 reasoning effort levels the chat template of the model supports). The
-detected levels are mapped onto an ordered scale (the llama.cpp reasoning
-effort scale: <code>off</code>/<code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>,
-<code>max</code>; the levels outside the scale are ordered after the known ones) and
-the resolved level is sent with every model query in the <code>reasoning_effort</code>
-field of the OpenAI compatible chat request. The resolved model-specific
-level is logged next to the abstract selection of it (the transparency of
-the mapping) and the protocol configuration reports it with the
-<code>reasoningLevel</code>, <code>availableReasoningLevels</code> and <code>reasoningEffort</code> fields.</p>
+probe carries the model name of the query in its <code>?model=</code> parameter (the
+model of the agent, else the model resolved from the model list of the
+service): the multi-model (router mode) llama.cpp service answers the
+<code>/props</code> request without a model name with the properties of the router
+itself - without the capabilities of any model - and proxies the request
+to the model that serves it only with the parameter, so the reasoning
+levels of the model that serves the queries are determined before the
+first query of the agent (issue #82). The detected levels are mapped onto
+an ordered scale (the llama.cpp reasoning effort scale: <code>off</code>/<code>none</code>,
+<code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>; the levels outside
+the scale are ordered after the known ones) and the resolved level is
+sent with every model query in the <code>reasoning_effort</code> field of the OpenAI
+compatible chat request. The resolved model-specific level is logged next
+to the abstract selection of it (the transparency of the mapping) and the
+protocol configuration reports it with the <code>reasoningLevel</code>,
+<code>availableReasoningLevels</code> and <code>reasoningEffort</code> fields.</p>
 <p>A model that exposes no reasoning levels (the capabilities probe of an
 older llama.cpp server or of a non llama.cpp OpenAI compatible service)
 falls back to the explicit <code>llamaCppReasoningLevels</code> setting (a
