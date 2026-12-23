@@ -585,10 +585,18 @@ public:
      * saved with the --slot-save-path directory of the llamaCppSessionPath
      * setting), so the model continues from the saved context of the
      * session instead of replaying the message history from scratch. The
-     * result is reported through slotStateRestored() or
-     * slotStateRestoreFailed(); the caller falls back to replaying the
-     * message history of the session on the failure (the service of a
-     * manual mode connection may not carry the endpoint or the file).
+     * request carries the model name of the query in its "model" field
+     * (issue #83): the multi-model router mode of the llama.cpp server
+     * (--models-dir / --models-preset) proxies every request to the model
+     * that serves it and rejects a request without a model name with the
+     * HTTP 400 status ("model name is missing from the request") - the
+     * model of the agent, otherwise the model of the model list of the
+     * service (resolved with the model list probe inside this operation
+     * when the agent has none). The result is reported through
+     * slotStateRestored() or slotStateRestoreFailed(); the caller falls
+     * back to replaying the message history of the session on the failure
+     * (the service of a manual mode connection may not carry the endpoint
+     * or the file).
      * @param fileName the name of the session state file inside the
      *        --slot-save-path directory of the server
      */
@@ -601,8 +609,14 @@ public:
      * /slots/0?action=save request of the llama.cpp server with the name
      * of the session state file, so the KV cache state of the slot (the
      * processed prompt and the generated answer of the query that just
-     * finished) is stored for the next turns of the session. The result
-     * is reported through slotStateSaved() or slotStateSaveFailed().
+     * finished) is stored for the next turns of the session. The request
+     * carries the model name of the query in its "model" field (issue
+     * #83, the same resolution as restoreSlotState(): the model of the
+     * agent, otherwise the model of the model list of the service), so
+     * the save of a router mode service is routed to the model that
+     * serves the session instead of being rejected with the HTTP 400
+     * status ("model name is missing from the request"). The result is
+     * reported through slotStateSaved() or slotStateSaveFailed().
      * @param fileName the name of the session state file inside the
      *        --slot-save-path directory of the server
      */
@@ -875,9 +889,11 @@ private:
     bool startModelsProbe();
     QString queryModel() const;
     void handleModelsResponse(int httpStatus, const QByteArray &body);
+    void continueAfterModelsProbe();
     void sendPropsRequest();
     void trackTokenUsage(const QJsonObject &response);
     void resetWorkStatus();
+    void startSlotRequest(bool restore);
     void sendSlotRequest(bool restore);
     void handleSlotResponse(int httpStatus, const QByteArray &body);
 
@@ -954,7 +970,8 @@ private:
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
-    bool m_awaitingModels = false; //!< the model list request of the running completion or properties probe is in flight
+    bool m_awaitingModels = false; //!< the model list request of the running operation is in flight (the completion of the agent, the properties probe of the connection or a session state request)
+    bool m_slotRequestAfterModels = false; //!< true when the model list probe runs for the /slots request of the running session state operation (issue #83)
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
     qint64 m_contextSize = 0; //!< the context window size of the service (the /props probe, 0: unknown)
     QStringList m_detectedReasoningLevels; //!< the reasoning levels detected from the service (the /props probe)

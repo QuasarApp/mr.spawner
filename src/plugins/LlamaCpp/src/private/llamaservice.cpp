@@ -575,10 +575,11 @@ void LlamaService::endOperation() {
     cancelActiveRequest();
 
     // The model list probe of an ended operation (the completion of the
-    // agent or the properties probe of the connection - issue #82) never
-    // answers the next operation (its late answer is dropped with its
-    // reply).
+    // agent, the properties probe of the connection - issue #82 - or a
+    // session state request - issue #83) never answers the next operation
+    // (its late answer is dropped with its reply).
     m_awaitingModels = false;
+    m_slotRequestAfterModels = false;
 
     m_pendingOperation = PendingOperation::None;
 }
@@ -1571,13 +1572,13 @@ void LlamaService::startServer() {
     // status of the agent (issue #72: the context window size, the used
     // tokens and the generated/prefilled token counters), the reasoning
     // capabilities detected from it (issue #61) AND the model resolved from
-    // its model list (issue #82: the /props probe of the connection carries
-    // the model name of the query, so a manual mode connection that
-    // switches the service must not carry the model of a previous one) are
-    // dropped here, so the /props probe of the connection (fetchProps())
-    // reads the properties of the server that is starting now and the model
-    // list probe resolves the model of the new server instead of carrying
-    // the model of a previous one.
+    // its model list (the model name of the /props probe of the connection -
+    // issue #82 - and of the session state requests - issue #83) are dropped
+    // here, so the /props probe of the connection (fetchProps()) reads the
+    // properties of the server that is starting now and the model list probe
+    // resolves the model of the new server instead of carrying the model of
+    // a previous one (a manual mode connection may switch the service
+    // between two connections).
     resetWorkStatus();
     m_serviceModel.clear();
     m_detectedReasoningLevels.clear();
@@ -1868,8 +1869,9 @@ bool LlamaService::startModelsProbe() {
 
     // The model list probe uses the short health request timeout: a service
     // that does not provide a model list (or that does not provide the
-    // endpoint) must not delay the operation that runs it (the completion
-    // of the agent or the properties probe of the connection - issue #82).
+    // endpoint) must not delay the operation that runs it - the completion of
+    // the agent, the properties probe of the connection (issue #82) or the
+    // session state request of the sessions system (issue #83).
     if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/v1/models"),
                      QJsonObject(), m_config.token,
                      healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
@@ -1923,10 +1925,12 @@ void LlamaService::handleModelsResponse(int httpStatus, const QByteArray &body) 
     }
 
     // The answer of the model list is recorded (a missing list, an invalid
-    // JSON answer or a list without a model leaves the service model
-    // empty); the operation that ran the probe continues with the resolved
-    // model (or without it): the completion request of the query or the
-    // properties probe of the connection.
+    // JSON answer or a list without a model leaves the service model empty);
+    // the operation that ran the probe continues with the resolved model (or
+    // without it) - the chat request of the query of the agent, the /props
+    // request of the properties probe of the connection (issue #82) or the
+    // /slots request of the running session state operation (issue #83).
+    continueAfterModelsProbe();
 }
 
 QString LlamaService::serviceModel() const {
@@ -2715,13 +2719,65 @@ qint64 LlamaService::contextSizeFromProps(const QJsonObject &root) {
 void LlamaService::restoreSlotState(const QString &fileName) {
     beginOperation(PendingOperation::SlotRestore);
     m_pendingSlotFile = fileName;
-    sendSlotRequest(true);
+    startSlotRequest(true);
 }
 
 void LlamaService::saveSlotState(const QString &fileName) {
     beginOperation(PendingOperation::SlotSave);
     m_pendingSlotFile = fileName;
-    sendSlotRequest(false);
+    startSlotRequest(false);
+}
+
+void LlamaService::startSlotRequest(bool restore) {
+    // The model name of the session state request (issue #83): the
+    // multi-model router mode of the llama.cpp server (--models-dir /
+    // --models-preset) proxies EVERY request to the model that serves it
+    // and rejects a request without a model name with the HTTP 400 status
+    // ("model name is missing from the request") - the /slots save and
+    // restore endpoints of the sessions system are proxied requests too.
+    // The slot request carries the model of the query in its "model"
+    // field (the same field the chat request carries), and a single-model
+    // server ignores it. The model of the agent wins (queryModel()); when
+    // the agent selected no model and the model of the service is not
+    // resolved yet, the model list of the service is resolved first (the
+    // same bounded graceful probe the completion and the properties probe of
+    // the connection run inside their operation), so the slot request of the
+    // first query of a session carries the model name as well.
+    if (queryModel().isEmpty()) {
+        m_slotRequestAfterModels = true;
+
+        // A model list that can not be requested does not stop the session
+        // state operation: the slot request runs without the "model" field
+        // and reports its own failure.
+        if (!startModelsProbe()) {
+            m_slotRequestAfterModels = false;
+            sendSlotRequest(restore);
+        }
+
+        return;
+    }
+
+    sendSlotRequest(restore);
+}
+
+void LlamaService::continueAfterModelsProbe() {
+    // The ONE continuation of the model list probe (issues #82 and #83): the
+    // /slots request of the running session state operation when the probe
+    // ran for it, the /props request of the running properties probe of the
+    // connection when the probe ran for it, the chat request of the running
+    // completion otherwise.
+    if (m_slotRequestAfterModels) {
+        m_slotRequestAfterModels = false;
+        sendSlotRequest(m_pendingOperation == PendingOperation::SlotRestore);
+        return;
+    }
+
+    if (m_pendingOperation == PendingOperation::Props) {
+        sendPropsRequest();
+        return;
+    }
+
+    sendCompletionRequest();
 }
 
 void LlamaService::sendSlotRequest(bool restore) {
@@ -2734,6 +2790,17 @@ void LlamaService::sendSlotRequest(bool restore) {
     // is a slow but alive transfer).
     QJsonObject body;
     body.insert(QStringLiteral("filename"), m_pendingSlotFile);
+
+    // The model name of the query (issue #83, the queryModel() resolution):
+    // the router mode service routes the request to the model that serves
+    // the session and rejects a request without it; a single-model server
+    // ignores the field. The model is never sent empty: a query without a
+    // known model name runs the slot request without the field (the
+    // graceful fallback of the sessions system).
+    const QString model = queryModel();
+    if (!model.isEmpty()) {
+        body.insert(QStringLiteral("model"), model);
+    }
 
     const QString action = restore ? QStringLiteral("restore") : QStringLiteral("save");
     const QString url = effectiveUrl() + QStringLiteral("/slots/0?action=") + action;
@@ -3143,7 +3210,6 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
             // server proxies the probe to the model that serves it only
             // with the model name).
             handleModelsResponse(httpStatus, body);
-            sendPropsRequest();
         } else {
             handlePropsResponse(httpStatus, body);
         }
@@ -3156,7 +3222,6 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
             // without the "model" field when the service provides no model
             // list).
             handleModelsResponse(httpStatus, body);
-            sendCompletionRequest();
         } else {
             handleCompletionResponse(httpStatus, body);
         }
@@ -3164,8 +3229,15 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
 
     case PendingOperation::SlotRestore:
     case PendingOperation::SlotSave:
-        // The session state operations of the sessions system (issue #71).
-        handleSlotResponse(httpStatus, body);
+        if (m_awaitingModels) {
+            // The model list probe of the running session state operation
+            // answered (issue #83): the /slots request of the operation
+            // runs with the resolved model name (or without the "model"
+            // field when the service provides no model list).
+            handleModelsResponse(httpStatus, body);
+        } else {
+            handleSlotResponse(httpStatus, body);
+        }
         break;
 
     case PendingOperation::None:
@@ -3212,7 +3284,7 @@ void LlamaService::onNetworkFailed(const QString &error) {
             // service answers its own properties or the probe of it fails
             // gracefully like any other properties probe failure.
             m_awaitingModels = false;
-            sendPropsRequest();
+            continueAfterModelsProbe();
             break;
         }
 
@@ -3233,13 +3305,40 @@ void LlamaService::onNetworkFailed(const QString &error) {
             // without the resolved model and the chat request reports its own
             // failure when the service is not reachable.
             m_awaitingModels = false;
-            sendCompletionRequest();
+            continueAfterModelsProbe();
             break;
         }
 
         endOperation();
         emit completionFailed(error);
         break;
+
+    case PendingOperation::SlotRestore:
+    case PendingOperation::SlotSave: {
+        if (m_awaitingModels) {
+            // The model list probe did not reach the service: the /slots
+            // request of the session state operation runs without the
+            // resolved model and reports its own failure (the graceful
+            // fallback of the sessions system: the replay of the message
+            // history of the session).
+            m_awaitingModels = false;
+            continueAfterModelsProbe();
+            break;
+        }
+
+        // The session state request did not reach the service: its failure
+        // is reported to the caller (the protocol falls back to the replay
+        // of the message history of the session on a failed restore and
+        // reports the failed save in the log of the run).
+        const bool restore = m_pendingOperation == PendingOperation::SlotRestore;
+        endOperation();
+        if (restore) {
+            emit slotStateRestoreFailed(error);
+        } else {
+            emit slotStateSaveFailed(error);
+        }
+        break;
+    }
 
     case PendingOperation::None:
     case PendingOperation::Stop:
@@ -3277,7 +3376,7 @@ void LlamaService::onNetworkAuthenticationRequired() {
             // name and reports the authentication failure of the service
             // itself like any other properties probe failure.
             m_awaitingModels = false;
-            sendPropsRequest();
+            continueAfterModelsProbe();
             break;
         }
 
@@ -3297,13 +3396,38 @@ void LlamaService::onNetworkAuthenticationRequired() {
             // the query runs without the resolved model and the chat request
             // reports the authentication failure of the service itself.
             m_awaitingModels = false;
-            sendCompletionRequest();
+            continueAfterModelsProbe();
             break;
         }
 
         endOperation();
         emit completionFailed(failure);
         break;
+
+    case PendingOperation::SlotRestore:
+    case PendingOperation::SlotSave: {
+        if (m_awaitingModels) {
+            // The model list of the service is protected by the API token:
+            // the /slots request of the session state operation runs without
+            // the resolved model and reports the authentication failure of
+            // the service itself.
+            m_awaitingModels = false;
+            continueAfterModelsProbe();
+            break;
+        }
+
+        // The session state request was rejected by the authentication of
+        // the service: its failure is reported to the caller (the graceful
+        // fallback of the sessions system).
+        const bool restore = m_pendingOperation == PendingOperation::SlotRestore;
+        endOperation();
+        if (restore) {
+            emit slotStateRestoreFailed(failure);
+        } else {
+            emit slotStateSaveFailed(failure);
+        }
+        break;
+    }
 
     case PendingOperation::None:
     case PendingOperation::Stop:

@@ -326,6 +326,14 @@ restore options of the llama.cpp server:
 * after a successful completion, the protocol saves the state of the slot (the
   processed prompt and the generated answer) to the state file
   (`POST /slots/0?action=save`), so the next turns of the session reuse it;
+* the `/slots` requests carry the model name of the query in their `model`
+  field (the model of the agent, otherwise the model of the model list of the
+  service - resolved with the model list probe inside the operation when the
+  agent has none): the multi-model router mode of the llama.cpp server
+  (`--models-dir` / `--models-preset`) proxies every request to the model that
+  serves it and rejects a request without a model name with the HTTP 400 status
+  ("model name is missing from the request", issue #83), while a single-model
+  server ignores the field;
 * the state files are compatible-checked: the agent stores the model fingerprint
   of the run in the session state and the state file name carries the fingerprint
   hash - when the model, the quantization or the context parameters changed, the
@@ -350,6 +358,10 @@ completion and saved after it against the `/slots` endpoints of the fake service
 fail the query and the message history is replayed;
 `sessionStateSaveFailureInvalidatesTheStaleStateFile()`: a rejected save removes
 the stale state file and is reported through `sessionStateSaved()`;
+`sessionStateRequestsCarryTheModelName()`: the `/slots` requests carry the model
+name of the query (the configured model, otherwise the model resolved from the
+service) against the router mode fake service that rejects a request without it
+(issue #83);
 `autoModeManagedServerLifecycle()`: the managed server is started with the
 `--slot-save-path` argument of the setting) and by the `agentTest` slot
 (`agentSessionStateInvalidatedOnModelChange()`: the fingerprint invalidation of
