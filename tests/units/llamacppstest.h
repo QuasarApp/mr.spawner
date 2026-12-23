@@ -73,6 +73,7 @@ private:
     void sessionStateRestoreAndSave();
     void sessionStateRestoreFailureFallsBackToReplay();
     void sessionStateSaveFailureInvalidatesTheStaleStateFile();
+    void sessionStateRequestsCarryTheModelName();
     void workStatusTracksTheContextAndTheTokens();
     void workStatusWithoutTheServiceReport();
     void workStatusReadsTheTimingsFallback();
