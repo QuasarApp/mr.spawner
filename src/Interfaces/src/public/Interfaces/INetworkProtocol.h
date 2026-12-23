@@ -235,28 +235,61 @@ public:
     }
 
     /**
-     * @brief sessionStateSaved reports whether the saved inference state
-     * of the context sessions is the current state of the last model query
+     * @brief restoreSession attempts to restore the NATIVE session of the
+     * model backend (the backend-agnostic sessions model of the review of
+     * EndrII on issue #83)
      *
-     * The sessions system of the agent runtime (issue #71): a model
-     * protocol that restores the saved context state of a session (the
-     * llama.cpp protocol restores the KV cache state with the /slots
-     * endpoints of the llama.cpp server) saves the state of the slot after
-     * a successful query, so the next query of the session restores it
-     * instead of replaying the message history. The agent stores the model
-     * fingerprint of the run in the session state only while this report is
-     * true: a query whose state save failed leaves the saved state of the
-     * session stale (the protocol invalidates it), and the fingerprint of
-     * that run must not mark the saved state as current (the review of
-     * EndrII on PR #77).
+     * A session of the agent runtime is a session id (a string key) paired
+     * with its state in the context storage of the agent: the MESSAGE
+     * HISTORY of the session - the full context of the model - is the
+     * single source of truth of the session, and the native session of the
+     * backend (the state the backend keeps on its side, e.g. the KV cache
+     * of a llama.cpp server) is strictly an OPTIMIZATION of it. The backend
+     * is never the source of truth: switching the model backend always
+     * continues the session from the message history stored in the context
+     * storage.
      *
-     * The default implementation reports true: a protocol that does not
-     * save a session state never marks the session state stale.
-     * @return true when the last query saved the session state successfully
-     *         or no session state save was needed
+     * The agent calls this method when it resumes a context session (before
+     * the task of the run runs): the protocol checks whether the native
+     * session of the backend with the stored backend session handle
+     * (the "backend_session_id" of the session state) is still valid and
+     * up to date on the backend and reuses it. When the backend does not
+     * support the native session restore (the handle is empty, unknown or
+     * stale), the protocol reports "not restored" (false, the safe
+     * fallback of the contract) and the agent starts a new native session:
+     * it loads the message history of the session from the context storage
+     * into it (the cold start path sends the context with the task of the
+     * run).
+     * @param sessionId the id of the context session of the agent
+     * @param backendSessionId the backend session handle stored in the
+     *        session state of the session (empty when the backend of the
+     *        session reported no native session handle yet)
+     * @return true when the native session of the backend was restored
+     *         (reused), false when it was NOT restored (the agent falls
+     *         back to the message history of the context storage)
      */
-    virtual bool sessionStateSaved() const {
-        return true;
+    virtual bool restoreSession(const QString &sessionId,
+                                const QString &backendSessionId) = 0;
+
+    /**
+     * @brief backendSessionId the handle of the native session of the model
+     * backend (the backend-agnostic sessions model of the review of
+     * EndrII on issue #83)
+     *
+     * The handle of the state the backend keeps on its side for the session
+     * of the agent (e.g. the session id of a stateful model API). The agent
+     * stores it in the session state of the context storage (the commit
+     * step of the run, when the handle is not empty) and hands it back to
+     * restoreSession() when the session is resumed. The default
+     * implementation reports no handle: a backend that keeps no restorable
+     * session state (the llama.cpp server keeps the state of its slots in
+     * its memory only) reports the empty handle, so the sessions continue
+     * from the message history of the context storage.
+     * @return the backend session handle, empty when the backend keeps no
+     *         native session (or the protocol reports none)
+     */
+    virtual QString backendSessionId() const {
+        return QString();
     }
 
 signals:

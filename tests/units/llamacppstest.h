@@ -70,11 +70,8 @@ private:
     void reasoningOffDisablesTheReasoning();
     void reasoningWithoutLevelsFallsBack();
     void singlePropsProbeReadsBothReports();
-    void sessionStateRestoreAndSave();
-    void sessionStateRestoreFailureFallsBackToReplay();
-    void sessionStateSaveFailureInvalidatesTheStaleStateFile();
-    void sessionStateRequestsCarryTheModelName();
-    void sessionStateStoredInTheAgentSessionStore();
+    void nativeSessionRestoreReportsNotRestored();
+    void sessionQueriesKeepTheContextInTheMessageHistory();
     void workStatusTracksTheContextAndTheTokens();
     void workStatusWithoutTheServiceReport();
     void workStatusReadsTheTimingsFallback();

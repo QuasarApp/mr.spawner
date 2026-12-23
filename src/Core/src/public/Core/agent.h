@@ -73,26 +73,32 @@ namespace MrSpawner {
  *     (setMaxIterations) and the model does not complete the task within
  *     those steps, or when the model answers with a malformed tool call
  *     in every step (MaxInvalidDecisions),
- *  - context sessions (issue #71): with a connected context storage
+ *  - context sessions (issue #71, the backend-agnostic sessions model of
+ *    the review of EndrII on issue #83): with a connected context storage
  *    (setContextStorage) the agent works in the context session of the
  *    setSessionId() id - the session is created lazily when it does not
- *    exist yet, its full prior context is restored before the task runs,
- *    every message of the run is appended to the session context (the
- *    storage persists the updated context as the checkpoints of the run)
- *    and the model fingerprint of the run is stored in the session state
- *    (the compatibility check of the saved inference state); the query of
- *    the model carries the session id and the name of the saved session
- *    state file (sessionStateFile), so a llama.cpp backend can restore
- *    the saved KV cache state of the session instead of replaying the
- *    message history from scratch. When the model or the context
- *    parameters changed since the last run of the session, the saved
- *    state is invalidated: the agent warns in the log and replays the
- *    message history of the session. The fingerprint of the model of the
- *    run is stored in the session state only while the model protocol
- *    reports that the saved session state of the run is current
- *    (sessionStateSaved): a run whose state save failed does not mark the
- *    saved state of the session as current (the review of EndrII on
- *    PR #77).
+ *    exist yet, its full prior message history is restored before the task
+ *    runs and every message of the run is appended to the session context
+ *    (the storage persists the updated context as the checkpoints of the
+ *    run). The MESSAGE HISTORY of the session is the single source of
+ *    truth of the session: the model service keeps no state of the session
+ *    between the turns of the runs. The native session of the model
+ *    backend (the state the backend keeps on its side) is strictly an
+ *    OPTIMIZATION of it: when the run resumes the session, the agent asks
+ *    the model protocol to restore the native backend session of the
+ *    session (INetworkProtocol::restoreSession(), with the stored
+ *    "backend_session_id" handle of the session state); when the backend
+ *    restores it, the queries of the run carry the new messages of the
+ *    session only, and when the backend reports "not restored" (the cold
+ *    start / fallback path) the queries carry the full message history
+ *    with the task. The commit step of the run stores the model
+ *    fingerprint of the run and the backend session handle of the backend
+ *    (if any) in the session state, so the next run of the session can
+ *    check the compatibility of the model and resume the native session.
+ *    When the model or the context parameters changed since the last run
+ *    of the session, the native session of the backend is not up to date
+ *    for the model of the run: the agent warns in the log and continues
+ *    the session as a cold start (the message history is replayed).
  */
 class CORE_EXPORT Agent : public IAgent {
     Q_OBJECT
@@ -185,6 +191,8 @@ private:
     bool isToolCallAttempt(const QString &text) const;
     bool toolRequiresApproval(const QString &toolName) const;
     QString buildPrompt() const;
+    QString currentPrompt();
+    static QString conversationMessage(const ContextMessage &message);
     QString toolsDescription() const;
     void appendMessage(const ContextMessage &message);
     void finishCancelled();
@@ -196,30 +204,13 @@ private:
      * protocol of the run (the connected protocol or the default protocol
      * of the protocol manager) without its volatile fields (the
      * connection state and the configuration error): the fingerprint is
-     * the compatibility check of the saved inference state of the context
-     * sessions (issue #71) - the saved session state of a model or of
-     * context parameters that changed is not restored.
+     * the compatibility check of the context sessions (issue #71) - the
+     * native backend session of a model or of context parameters that
+     * changed is not up to date for the run and is not resumed.
      * @return the compact JSON form of the protocol configuration, empty
      *         when the protocol has no configuration or none is connected
      */
     QString modelFingerprint() const;
-
-    /**
-     * @brief sessionStateFileName the name of the saved inference state
-     * file of the session (the sessionStateFile query parameter)
-     *
-     * The name carries the storage key of the session id and the 128-bit
-     * (32 hex character) prefix of the SHA-256 hash of the model
-     * fingerprint of the run: a state file of a model or of context
-     * parameters that changed has a different name and is never restored
-     * for the new run (the cache invalidation of the sessions system,
-     * issue #71).
-     * @param sessionId the id of the context session
-     * @param fingerprint the fingerprint of the model of the run
-     * @return the state file name, empty when the session id has no
-     *         storage key
-     */
-    QString sessionStateFileName(const QString &sessionId, const QString &fingerprint) const;
 
     AgentState m_state{AgentState::Idle};
     QString m_task;
@@ -255,19 +246,21 @@ private:
     IContextStorage *m_contextStorage{nullptr};
     QString m_sessionId;
     QSharedPointer<ContextSession> m_session;
-    // The fingerprint of the model of the run and the name of the saved
-    // session state file of the query (empty when the saved state of the
-    // session is not compatible with the model of the run - the
-    // invalidation of the saved inference state).
+    // The fingerprint of the model of the run (empty when the protocol has
+    // no configuration: the session state keeps no compatibility record).
     QString m_currentFingerprint;
-    QString m_sessionStateFile;
-    // The session state report of the model queries of the run (the review
-    // of EndrII on PR #77): the model protocol reports whether the saved
-    // session state of its last query is current (INetworkProtocol::
-    // sessionStateSaved); the fingerprint of the run is stored in the
-    // session state only while the report is true - a run whose state save
-    // failed must not mark the saved state of the session as current.
-    bool m_sessionStateSaved{true};
+    // The native session state of the run (the backend-agnostic sessions
+    // model of the review of EndrII on issue #83): m_nativeSessionActive
+    // is true while the model backend restored its native session of the
+    // session (INetworkProtocol::restoreSession() reported "restored" at
+    // the resume of the run) - the queries of the run carry the new
+    // messages of the session only, the backend holds the context.
+    // m_nativeSyncedMessages is the number of the context messages the
+    // backend session holds (the restored prior context of the session at
+    // the resume, advanced with every query of the run): the messages
+    // behind it are the new messages of the session.
+    bool m_nativeSessionActive{false};
+    int m_nativeSyncedMessages{0};
 };
 
 }

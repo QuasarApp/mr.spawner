@@ -107,18 +107,29 @@ public:
     void abort() override;
 
     /**
-     * @brief sessionStateSaved the report of the session state save of the
-     * last query (the sessions system of the agent runtime, issue #71)
+     * @brief restoreSession the native session restore report of the
+     * backend-agnostic sessions model (the review of EndrII on issue #83)
      *
-     * False while the last query attempted to save the session state file
-     * and the save failed: the stale state file of that failure is removed
-     * by the query (the invalidation of the saved state) and the agent
-     * keeps the fingerprint of the session only after a successful save
-     * (the review of EndrII on PR #77).
-     * @return true when the last query saved the session state successfully
-     *         or no session state save was needed
+     * The llama.cpp server keeps the state of its slots in its memory only
+     * and exposes NO session handle to restore (its /slots endpoints are a
+     * file-based staging API - removed from the plugin by the same review:
+     * the session context of the agent is the message history of the
+     * context storage, the single source of truth of the sessions). The
+     * plugin therefore reports "not restored" (the safe fallback of the
+     * INetworkProtocol contract) for every backend session handle: the
+     * agent continues the context session by sending the message history
+     * of the session with the task of the run (the cold start path), and
+     * the prefix cache of the server makes the replay of the history cheap
+     * while the server keeps running.
+     * @param sessionId the id of the context session of the agent
+     * @param backendSessionId the backend session handle stored in the
+     *        session state of the session (always empty for this protocol:
+     *        backendSessionId() reports no handle)
+     * @return false: the native session of the llama.cpp backend is not
+     *         restorable, the session continues from the message history
      */
-    bool sessionStateSaved() const override;
+    bool restoreSession(const QString &sessionId,
+                        const QString &backendSessionId) override;
 
 private:
     /**
@@ -132,8 +143,6 @@ private:
         Props,      //!< fetchProps() of the service (the /props probe: the context window size + the reasoning capabilities)
         Stop,       //!< stopServer() of the service
         Completion,  //!< completion() of the service
-        SlotRestore, //!< restoreSlotState() of the service (the session state restore, issue #71)
-        SlotSave     //!< saveSlotState() of the service (the session state save, issue #71)
     };
 
     /**
@@ -158,47 +167,6 @@ private:
      * @return the ToolResult of the operation
      */
     ToolResult runServiceOperation(Operation operation);
-
-    /**
-     * @brief sameFilePath true when the two paths name the same file
-     *
-     * The session state paths of the plugin are compared before the state
-     * file is moved or copied between the session store of the agent and
-     * the slot state directory of the service (the review of EndrII on
-     * issue #83): a path that already IS the target path is not copied
-     * onto itself. The comparison is case insensitive on the platforms
-     * whose file system is case insensitive (Windows).
-     * @param first the first path
-     * @param second the second path
-     * @return true when both paths name the same file
-     */
-    static bool sameFilePath(const QString &first, const QString &second);
-
-    /**
-     * @brief collectSessionState collects the saved session state file of
-     *  a query into the session store of the agent
-     *
-     * The collection of the session context of the sessions system (the
-     * review of EndrII on issue #83): the /slots save endpoint of the
-     * llama.cpp server writes the state file of the session to the slot
-     * state directory of the service (slotStateDirectory()), the protocol
-     * moves it from there into the session store of the agent (the data
-     * directory of the context storage, the "sessionStateDir" parameter of
-     * the query), so the OWN store of the agent keeps the session context
-     * and the service does not hold the state of the session between the
-     * turns. When the service saves into the session store itself (the
-     * directories are the same), the collected state is verified in place.
-     * @param serviceStateFile the path of the state file in the slot state
-     *        directory of the service (the file the /slots save wrote)
-     * @param storedStateFile the path of the state file in the session
-     *        store of the agent (the canonical copy of the session state)
-     * @param error the reason of the failure, filled on a false return
-     * @return true when the session store holds the saved state of the
-     *         query (the file exists and is not empty)
-     */
-    bool collectSessionState(const QString &serviceStateFile,
-                             const QString &storedStateFile,
-                             QString &error);
 
     /**
      * @brief finishOperation records the outcome of the running operation
@@ -239,18 +207,10 @@ private:
 
     QSharedPointer<LlamaService> m_service; //!< the lifecycle engine of the plugin (shared)
     bool m_connected = false; //!< true between connect() and disconnect()
-    // The session state save report of the sessions system (issue #71):
-    // false while the last query attempted to save the session state file
-    // and the save failed (the stale state file of the failure is removed
-    // by the query); the agent stores the model fingerprint of the run in
-    // the session state only while the report is true (the review of
-    // EndrII on PR #77).
-    bool m_sessionStateSaved = true;
 
     Operation m_pendingOperation = Operation::None; //!< the bridged operation of the moment
     bool m_operationSettled = false; //!< true when the operation already reported its result
     QString m_pendingPrompt; //!< the prompt of the bridged completion
-    QString m_pendingSlotFile; //!< the session state file of the bridged query (issue #71)
     bool m_operationFailed = false; //!< true when the operation reported a failure
     bool m_operationTimedOut = false; //!< true when the operation did not answer in time
     QString m_operationValue; //!< the value of the success signal of the operation
@@ -305,36 +265,6 @@ private slots:
      * @param error the failure message
      */
     void onCompletionFailed(const QString &error);
-
-    /**
-     * @brief onSlotRestoreSucceeded the saved session state of the query
-     * was restored (issue #71)
-     * @param message the status message of the restore
-     */
-    void onSlotRestoreSucceeded(const QString &message);
-
-    /**
-     * @brief onSlotRestoreFailed the saved session state of the query
-     * could not be restored (issue #71)
-     * @param error the failure message (the message history of the
-     *        session is replayed on it)
-     */
-    void onSlotRestoreFailed(const QString &error);
-
-    /**
-     * @brief onSlotSaveSucceeded the session state of the query was
-     * saved (issue #71)
-     * @param message the status message of the save
-     */
-    void onSlotSaveSucceeded(const QString &message);
-
-    /**
-     * @brief onSlotSaveFailed the session state of the query could not
-     * be saved (issue #71)
-     * @param error the failure message (the next turn of the session
-     *        replays the message history on it)
-     */
-    void onSlotSaveFailed(const QString &error);
 
     /**
      * @brief onReasoningChunk a chunk of the model reasoning arrived

@@ -85,6 +85,13 @@ public:
         return m_connected;
     }
 
+    bool restoreSession(const QString &, const QString &) override {
+        // The dummy protocol keeps no native session of the backend (the
+        // backend-agnostic sessions model, the review of EndrII on issue
+        // #83): it reports "not restored" for every handle.
+        return false;
+    }
+
     MrSpawner::ToolResult query(const MrSpawner::ToolRequest &request) override {
         emit progress("querying " + m_name);
         MrSpawner::ToolResult result;
@@ -133,6 +140,13 @@ public:
 
     QString description() const override {
         return "A minimal protocol";
+    }
+
+    bool restoreSession(const QString &, const QString &) override {
+        // The minimal protocol implements the required native session
+        // restore of the plugin interface with the safe fallback of the
+        // contract: "not restored" (the review of EndrII on issue #83).
+        return false;
     }
 
     MrSpawner::ToolResult query(const MrSpawner::ToolRequest &request) override {
@@ -334,12 +348,14 @@ void NetworkProtocolTest::protocolConnection() {
     QVERIFY(minimal.disconnect().isSuccessful());
     QVERIFY(!minimal.isConnected());
 
-    // The base class default of the session state report of the sessions
-    // system (issue #71): a protocol that does not save a session state
-    // reports the saved session state as current, so the agent stores the
-    // model fingerprint of the run in the session state (the review of
-    // EndrII on PR #77).
-    QVERIFY(minimal.sessionStateSaved());
+    // The base class default of the native session restore contract of the
+    // backend-agnostic sessions model (the review of EndrII on issue #83):
+    // a protocol that keeps no native session of the backend reports "not
+    // restored" (the safe fallback of the contract) and no backend session
+    // handle (the agent continues the session from the message history of
+    // the context storage).
+    QVERIFY(!minimal.restoreSession(QStringLiteral("my session"), QString()));
+    QVERIFY(minimal.backendSessionId().isEmpty());
 
     auto protocol = QSharedPointer<MrSpawner::INetworkProtocol>(new DummyProtocol("llama_cpp", MrSpawner::ProtocolType::LlamaCpp));
     QVERIFY(!protocol->isConnected());
@@ -347,7 +363,8 @@ void NetworkProtocolTest::protocolConnection() {
     QVERIFY(protocol->isConnected());
     QVERIFY(protocol->disconnect().isSuccessful());
     QVERIFY(!protocol->isConnected());
-    QVERIFY(protocol->sessionStateSaved());
+    QVERIFY(!protocol->restoreSession(QStringLiteral("my session"), QStringLiteral("a-stale-handle")));
+    QVERIFY(protocol->backendSessionId().isEmpty());
 }
 
 void NetworkProtocolTest::protocolSendDefaults() {

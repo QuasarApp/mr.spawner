@@ -966,23 +966,19 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    // The session state directory of the model server (issue #71): the
-    // sessions of the context session system store their KV cache state
-    // dumps in the session store directory, and the managed llama.cpp
-    // server of the LlamaCpp plugin must save its slot states to that
-    // directory (--slot-save-path) for the state restore of the sessions
-    // (the /slots restore endpoint of the llama.cpp server). The setting
-    // is injected with the Manual save mode (the memory of the run only,
-    // like the manual mode settings above): the session store directory of
-    // the -session option becomes the state directory of the plugin.
+    // The context session store of the run (issue #71, the backend-agnostic
+    // sessions model of the review of EndrII on issue #83): the sessions of
+    // the context session system store their message history - the context
+    // of the session, the single source of truth of the sessions - in the
+    // session store directory (the OWN store of the agent: the model
+    // service keeps no state of the session between the turns of the runs).
+    // The directory of the -session option (the default ~/.agents/sessions)
+    // becomes the session store of the context storage of the run below.
     if (!sessionId.isEmpty()) {
         if (sessionsPath.isEmpty()) {
             sessionsPath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
                     + QStringLiteral("/.agents/sessions");
         }
-
-        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
-        config->setStrValue(QStringLiteral("llamaCppSessionPath"), sessionsPath);
 
         qInfo().noquote() << QStringLiteral("The agent works in the context session '%1' (the "
                                             "session store: %2)").arg(sessionId, sessionsPath);

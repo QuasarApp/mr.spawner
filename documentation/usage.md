@@ -549,27 +549,28 @@ session=my session
 sessionsPath=/home/user/.agents/sessions
 ```
 
-For the llama.cpp backend the agent does not replay the message history from
-scratch on every turn of a session: the saved inference state (the KV cache
-state dump) of the session is attached to the query with the runtime state
-restore options of the llama.cpp server. The session context is kept in the
-OWN store of the agent - the session store directory - and not in the
-directory of the model service (the review of EndrII on issue #83): the
-protocol collects the state file the `/slots` save endpoint of the model
-server wrote into the store after the completion and writes the stored state
-back to the server before the `/slots` restore, so the sessions do not depend
-on the state the service kept (the managed model server saves its slot state
-to a transient staging directory - `--slot-save-path`, the
-`llamaCppSessionPath` setting, injected by the agent automatically; the
-[plugins/llama_cpp.md](plugins/llama_cpp.md) document carries the session
-state restore use case). When the model, the quantization or the context
-parameters changed since the last run of the session, the saved state is
-invalidated: the agent warns in the log and replays the message history of
-the session instead.
+For the model backend the session context is the message history itself: the
+model service keeps NO state of a session between the turns of the runs (the
+backend-agnostic session architecture - the review of EndrII on issue #83).
+The agent resumes a session by asking the model protocol to restore the
+native session of the backend (`INetworkProtocol::restoreSession()`, with the
+stored `backend_session_id` handle of the session state): a backend that
+restores its native session continues the run with the new messages only, and
+a backend that reports "not restored" (the llama.cpp backend - the server
+exposes no session handle) continues the session by sending the message
+history with the task. The commit step of the run stores the updated message
+history and the backend session handle (if any) in the session store, and
+when the model, the quantization or the context parameters changed since the
+last run of the session the native session of the backend is not resumed: the
+agent warns in the log and replays the message history of the session
+instead. The [plugins/llama_cpp.md](plugins/llama_cpp.md) document carries
+the session use case.
 
 The sessions system is verified by the `contextStorageTest` slot of the test
 suite (the session id normalization, the lazy creation and the state
 persistence), by the `agentTest` slot (`agentRunsInContextSession()`,
-`agentRestoresThePriorContextOfTheSession()` and
-`agentSessionStateInvalidatedOnModelChange()`) and by the `llamaCppTest` slot
-(the `/slots` state restore and save of the plugin).
+`agentRestoresThePriorContextOfTheSession()`,
+`agentSessionStateInvalidatedOnModelChange()` and
+`agentResumesTheNativeBackendSessionOfTheSession()`) and by the `llamaCppTest`
+slot (the "not restored" native session report of the plugin and the message
+history context of its queries).
