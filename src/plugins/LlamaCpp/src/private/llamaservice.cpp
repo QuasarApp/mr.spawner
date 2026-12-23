@@ -574,8 +574,10 @@ void LlamaService::endOperation() {
     // reply of the service).
     cancelActiveRequest();
 
-    // The model list probe of an ended completion never answers the next
-    // operation (its late answer is dropped with its reply).
+    // The model list probe of an ended operation (the completion of the
+    // agent or the properties probe of the connection - issue #82) never
+    // answers the next operation (its late answer is dropped with its
+    // reply).
     m_awaitingModels = false;
 
     m_pendingOperation = PendingOperation::None;
@@ -1567,11 +1569,17 @@ void LlamaService::startServer() {
 
     // The reports of the previous server belong to that server: the work
     // status of the agent (issue #72: the context window size, the used
-    // tokens and the generated/prefilled token counters) and the reasoning
-    // capabilities detected from it (issue #61) are dropped here, so the
-    // /props probe of the connection (fetchProps()) reads the properties
-    // of the server that is starting now.
+    // tokens and the generated/prefilled token counters), the reasoning
+    // capabilities detected from it (issue #61) AND the model resolved from
+    // its model list (issue #82: the /props probe of the connection carries
+    // the model name of the query, so a manual mode connection that
+    // switches the service must not carry the model of a previous one) are
+    // dropped here, so the /props probe of the connection (fetchProps())
+    // reads the properties of the server that is starting now and the model
+    // list probe resolves the model of the new server instead of carrying
+    // the model of a previous one.
     resetWorkStatus();
+    m_serviceModel.clear();
     m_detectedReasoningLevels.clear();
     m_reasoningDetectionDone = false;
 
@@ -1847,19 +1855,37 @@ void LlamaService::completion(const QString &prompt) {
 }
 
 void LlamaService::resolveServiceModels() {
+    // The model list probe is a best effort pre-step of the completion: a
+    // service that does not provide a model list does not stop the query
+    // (the chat request runs without the "model" field).
+    if (!startModelsProbe()) {
+        sendCompletionRequest();
+    }
+}
+
+bool LlamaService::startModelsProbe() {
     m_awaitingModels = true;
 
     // The model list probe uses the short health request timeout: a service
     // that does not provide a model list (or that does not provide the
-    // endpoint) must not delay the query of the agent.
+    // endpoint) must not delay the operation that runs it (the completion
+    // of the agent or the properties probe of the connection - issue #82).
     if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/v1/models"),
                      QJsonObject(), m_config.token,
                      healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
-        // A model list that can not be requested does not stop the query:
-        // the chat request runs without the "model" field.
         m_awaitingModels = false;
-        sendCompletionRequest();
+        return false;
     }
+
+    return true;
+}
+
+QString LlamaService::queryModel() const {
+    // The model of the query: the model of the agent wins, the model
+    // resolved from the model list of the service is the fallback (the
+    // resolution of the "model" field of the OpenAI compatible chat request
+    // - the model of the probe of issue #82 is the model of the query).
+    return m_config.model.isEmpty() ? m_serviceModel : m_config.model;
 }
 
 void LlamaService::handleModelsResponse(int httpStatus, const QByteArray &body) {
@@ -1896,10 +1922,11 @@ void LlamaService::handleModelsResponse(int httpStatus, const QByteArray &body) 
         }
     }
 
-    // The query runs with or without the resolved model: a model list that
-    // is missing, that is not a valid JSON or that carries no model does not
-    // stop the query of the agent.
-    sendCompletionRequest();
+    // The answer of the model list is recorded (a missing list, an invalid
+    // JSON answer or a list without a model leaves the service model
+    // empty); the operation that ran the probe continues with the resolved
+    // model (or without it): the completion request of the query or the
+    // properties probe of the connection.
 }
 
 QString LlamaService::serviceModel() const {
@@ -2143,7 +2170,7 @@ void LlamaService::sendCompletionRequest() {
 
     QJsonObject body;
 
-    const QString model = m_config.model.isEmpty() ? m_serviceModel : m_config.model;
+    const QString model = queryModel();
     if (!model.isEmpty()) {
         body.insert(QStringLiteral("model"), model);
     }
@@ -2349,18 +2376,64 @@ void LlamaService::handleCompletionResponse(int httpStatus, const QByteArray &re
 void LlamaService::fetchProps() {
     beginOperation(PendingOperation::Props);
 
+    // The properties of the model that serves the queries are read with the
+    // model name of them carried by the probe (issue #82): the multi-model
+    // (router mode) llama.cpp service answers the /props request WITHOUT a
+    // model name with the properties of the router itself (its dummy
+    // properties - no context window size and no chat template capabilities
+    // of any model), and WITH the "?model=" query parameter the router
+    // proxies the request to the model that serves it (the properties of
+    // that model). A single model server ignores the extra parameter (its
+    // /props handler reads no query parameter), so carrying the model is
+    // backward compatible.
+    //
+    // The model of the probe is the model of the query (the model of the
+    // agent, else the model of the service); when both are unknown at the
+    // probe time, the model list of the service is resolved first (the same
+    // bounded graceful model list probe of the completion), so the reasoning
+    // levels of the model that serves the queries are determined BEFORE the
+    // first query of the agent (issue #82). A model list that does not
+    // resolve a model does not stop the probe: it runs without the model
+    // name (the service answers its own properties or the probe fails
+    // gracefully).
+    if (queryModel().isEmpty()) {
+        if (!startModelsProbe()) {
+            sendPropsRequest();
+        }
+
+        return;
+    }
+
+    sendPropsRequest();
+}
+
+void LlamaService::sendPropsRequest() {
     // The properties of the service are a best effort report of the
     // connection (issues #59 and #61): ONE request reads the context
-    // window size AND the reasoning capabilities of the active
-    // model/template. The probe uses the short health request timeout (a
+    // window size AND the reasoning capabilities of the model that serves
+    // the queries. The probe uses the short health request timeout (a
     // service that does not provide the /props endpoint must not delay the
     // connection) and its failure is reported as an unknown report
     // (propsProbeFailed()), never as a connection failure.
-    if (!sendRequest(QStringLiteral("GET"), effectiveUrl() + QStringLiteral("/props"),
+    QString url = effectiveUrl() + QStringLiteral("/props");
+
+    // The model name of the query is carried by the probe (issue #82): the
+    // router mode of the llama.cpp server reads the model of a GET request
+    // from its "?model=" query parameter and proxies the request to the
+    // model that serves it. The name is percent encoded (the model
+    // identifiers carry spaces and special characters) and is never sent
+    // empty (an empty parameter would reach the dummy properties of the
+    // router of the multi-model service).
+    const QString model = queryModel();
+    if (!model.isEmpty()) {
+        url += QStringLiteral("?model=") + QString::fromUtf8(QUrl::toPercentEncoding(model));
+    }
+
+    if (!sendRequest(QStringLiteral("GET"), url,
                      QJsonObject(), m_config.token,
                      healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
-        const QString failure = QStringLiteral("The properties probe to %1/props could not be "
-                                               "started").arg(effectiveUrl());
+        const QString failure = QStringLiteral("The properties probe to %1 could not be "
+                                               "started").arg(url);
 
         endOperation();
         qWarning().noquote() << failure;
@@ -3063,7 +3136,17 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
         // expose reasoning capabilities leaves the corresponding report of
         // the run empty: the queries fall back to the explicit
         // llamaCppReasoningLevels setting).
-        handlePropsResponse(httpStatus, body);
+        if (m_awaitingModels) {
+            // The model list probe of the running properties probe answered
+            // (issue #82): the properties request runs with the resolved
+            // model name carried by it (the router mode of the llama.cpp
+            // server proxies the probe to the model that serves it only
+            // with the model name).
+            handleModelsResponse(httpStatus, body);
+            sendPropsRequest();
+        } else {
+            handlePropsResponse(httpStatus, body);
+        }
         break;
 
     case PendingOperation::Completion:
@@ -3073,6 +3156,7 @@ void LlamaService::onNetworkResponse(int httpStatus, const QByteArray &body) {
             // without the "model" field when the service provides no model
             // list).
             handleModelsResponse(httpStatus, body);
+            sendCompletionRequest();
         } else {
             handleCompletionResponse(httpStatus, body);
         }
@@ -3122,6 +3206,16 @@ void LlamaService::onNetworkFailed(const QString &error) {
         break;
 
     case PendingOperation::Props:
+        if (m_awaitingModels) {
+            // The model list probe did not reach the service (issue #82):
+            // the properties request runs without the model name - the
+            // service answers its own properties or the probe of it fails
+            // gracefully like any other properties probe failure.
+            m_awaitingModels = false;
+            sendPropsRequest();
+            break;
+        }
+
         // The /props probe is a best effort report of the connection
         // (issues #59 and #61): its failure leaves the context window size
         // and the reasoning capabilities of the model unknown and the
@@ -3177,6 +3271,16 @@ void LlamaService::onNetworkAuthenticationRequired() {
         break;
 
     case PendingOperation::Props:
+        if (m_awaitingModels) {
+            // The model list of the service is protected by the API token
+            // (issue #82): the properties request runs without the model
+            // name and reports the authentication failure of the service
+            // itself like any other properties probe failure.
+            m_awaitingModels = false;
+            sendPropsRequest();
+            break;
+        }
+
         // The properties of the service are protected by the API token of
         // the service: a rejected probe leaves the context window size and
         // the reasoning capabilities of the model unknown and the

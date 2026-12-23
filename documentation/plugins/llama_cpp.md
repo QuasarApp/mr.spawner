@@ -218,14 +218,22 @@ The available reasoning levels of the model are detected at the connection
 time with the `/props` endpoint of the llama.cpp server (the
 `chat_template_caps.reasoning_effort_levels` field of the answer - the
 reasoning effort levels the chat template of the model supports). The
-detected levels are mapped onto an ordered scale (the llama.cpp reasoning
-effort scale: `off`/`none`, `minimal`, `low`, `medium`, `high`, `xhigh`,
-`max`; the levels outside the scale are ordered after the known ones) and
-the resolved level is sent with every model query in the `reasoning_effort`
-field of the OpenAI compatible chat request. The resolved model-specific
-level is logged next to the abstract selection of it (the transparency of
-the mapping) and the protocol configuration reports it with the
-`reasoningLevel`, `availableReasoningLevels` and `reasoningEffort` fields.
+probe carries the model name of the query in its `?model=` parameter (the
+model of the agent, else the model resolved from the model list of the
+service): the multi-model (router mode) llama.cpp service answers the
+`/props` request without a model name with the properties of the router
+itself - without the capabilities of any model - and proxies the request
+to the model that serves it only with the parameter, so the reasoning
+levels of the model that serves the queries are determined before the
+first query of the agent (issue #82). The detected levels are mapped onto
+an ordered scale (the llama.cpp reasoning effort scale: `off`/`none`,
+`minimal`, `low`, `medium`, `high`, `xhigh`, `max`; the levels outside
+the scale are ordered after the known ones) and the resolved level is
+sent with every model query in the `reasoning_effort` field of the OpenAI
+compatible chat request. The resolved model-specific level is logged next
+to the abstract selection of it (the transparency of the mapping) and the
+protocol configuration reports it with the `reasoningLevel`,
+`availableReasoningLevels` and `reasoningEffort` fields.
 
 A model that exposes no reasoning levels (the capabilities probe of an
 older llama.cpp server or of a non llama.cpp OpenAI compatible service)

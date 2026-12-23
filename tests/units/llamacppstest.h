@@ -70,6 +70,8 @@ private:
     void reasoningOffDisablesTheReasoning();
     void reasoningWithoutLevelsFallsBack();
     void singlePropsProbeReadsBothReports();
+    void reasoningLevelsDetectedFromTheRouterService();
+    void propsProbeCarriesTheModelOfTheQuery();
     void sessionStateRestoreAndSave();
     void sessionStateRestoreFailureFallsBackToReplay();
     void sessionStateSaveFailureInvalidatesTheStaleStateFile();
