@@ -471,10 +471,24 @@ ToolResult Agent::callModel(const QString &prompt) {
         // scratch. The parameter is absent when the saved state of the
         // session is not compatible with the model of the run (the
         // invalidation above): the protocol replays the history.
+        //
+        // The session context store of the agent (the review of EndrII on
+        // issue #83): the query carries the data directory of the context
+        // storage with the "sessionStateDir" parameter too - the OWN store
+        // of the agent keeps the session context (the inference state dumps
+        // of the sessions are collected into it and written back to the
+        // model service on the restore), so the sessions do not depend on
+        // the directory the model service keeps its state in.
         if (m_session) {
             request.parameters.insert(QStringLiteral("sessionId"), m_session->id());
             if (!m_sessionStateFile.isEmpty()) {
                 request.parameters.insert(QStringLiteral("sessionStateFile"), m_sessionStateFile);
+                if (m_contextStorage != nullptr) {
+                    const QString stateStore = m_contextStorage->dataDirectory();
+                    if (!stateStore.isEmpty()) {
+                        request.parameters.insert(QStringLiteral("sessionStateDir"), stateStore);
+                    }
+                }
             }
         }
 

@@ -160,6 +160,47 @@ private:
     ToolResult runServiceOperation(Operation operation);
 
     /**
+     * @brief sameFilePath true when the two paths name the same file
+     *
+     * The session state paths of the plugin are compared before the state
+     * file is moved or copied between the session store of the agent and
+     * the slot state directory of the service (the review of EndrII on
+     * issue #83): a path that already IS the target path is not copied
+     * onto itself. The comparison is case insensitive on the platforms
+     * whose file system is case insensitive (Windows).
+     * @param first the first path
+     * @param second the second path
+     * @return true when both paths name the same file
+     */
+    static bool sameFilePath(const QString &first, const QString &second);
+
+    /**
+     * @brief collectSessionState collects the saved session state file of
+     *  a query into the session store of the agent
+     *
+     * The collection of the session context of the sessions system (the
+     * review of EndrII on issue #83): the /slots save endpoint of the
+     * llama.cpp server writes the state file of the session to the slot
+     * state directory of the service (slotStateDirectory()), the protocol
+     * moves it from there into the session store of the agent (the data
+     * directory of the context storage, the "sessionStateDir" parameter of
+     * the query), so the OWN store of the agent keeps the session context
+     * and the service does not hold the state of the session between the
+     * turns. When the service saves into the session store itself (the
+     * directories are the same), the collected state is verified in place.
+     * @param serviceStateFile the path of the state file in the slot state
+     *        directory of the service (the file the /slots save wrote)
+     * @param storedStateFile the path of the state file in the session
+     *        store of the agent (the canonical copy of the session state)
+     * @param error the reason of the failure, filled on a false return
+     * @return true when the session store holds the saved state of the
+     *         query (the file exists and is not empty)
+     */
+    bool collectSessionState(const QString &serviceStateFile,
+                             const QString &storedStateFile,
+                             QString &error);
+
+    /**
      * @brief finishOperation records the outcome of the running operation
      *  and releases the waiting event loop
      * @param value the value of the success signal of the operation

@@ -155,7 +155,7 @@ struct GenerationMetrics {
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
  * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "mid" - the default - or "max"; "medium" is an alias of "mid")
  * | llamaCppReasoningLevels | all         | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)
- * | llamaCppSessionPath    | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with --slot-save-path <dir>, so the /slots save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch
+ * | llamaCppSessionPath    | auto, config | the directory of the session state of the agent sessions (issue #71): the managed server starts with --slot-save-path <dir>/slot-state, a transient staging directory of the plugin - the /slots save of a query writes the state file of the session there and the protocol collects it into the session store of the agent, the /slots restore of the next query reads the state file the protocol wrote back from the store (the session context is kept in the OWN store of the agent, not in the directory of the service - the review of EndrII on issue #83); the service of a manual mode connection saves its slot states to <dir> itself
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -576,16 +576,50 @@ public:
     void completion(const QString &prompt);
 
     /**
+     * @brief slotStateDirectory the directory the model service saves and
+     *        loads the slot states in (its --slot-save-path)
+     *
+     * The session state staging directory of the plugin (the review of
+     * EndrII on issue #83): the session context of the agent sessions is
+     * kept in the OWN store of the agent (the data directory of the context
+     * storage, carried with the "sessionStateDir" parameter of the queries),
+     * the directory of the service is a staging area the state files pass
+     * through on their way in and out of the store:
+     *
+     * - the managed server of the plugin (the auto and the config modes)
+     *   starts with --slot-save-path <llamaCppSessionPath>/slot-state, a
+     *   transient staging directory of the plugin: the /slots save of a
+     *   query writes the state file of the session there and the protocol
+     *   collects it into the session store of the agent right after, and
+     *   the /slots restore of the next query reads the state file the
+     *   protocol wrote back from the store into it;
+     * - the service of a manual mode connection is started by the user: its
+     *   --slot-save-path is the llamaCppSessionPath directory itself (a
+     *   running service that participates in the sessions of the agent must
+     *   save its slot states there), so the state files of the store and
+     *   the ones of the service are the same files.
+     * @return the slot state directory of the service or an empty string
+     *         when no session state directory is configured
+     *         (llamaCppSessionPath empty - the /slots endpoints of the
+     *         service are not used)
+     */
+    QString slotStateDirectory() const;
+
+    /**
      * @brief restoreSlotState restores the saved session state of a slot
      *
      * Asynchronous operation of the service (issue #71, the sessions
      * system of the agent runtime): POSTs the
      * /slots/0?action=restore request of the llama.cpp server with the
-     * name of the session state file (the KV cache state dump the server
-     * saved with the --slot-save-path directory of the llamaCppSessionPath
-     * setting), so the model continues from the saved context of the
-     * session instead of replaying the message history from scratch. The
-     * request carries the model name of the query in its "model" field
+     * name of the session state file (the KV cache state dump the service
+     * reads from its --slot-save-path directory - slotStateDirectory()),
+     * so the model continues from the saved context of the session instead
+     * of replaying the message history from scratch. The caller writes the
+     * state file of the session from the session store of the agent into
+     * the slot state directory of the service before this operation (the
+     * restore is fed with the data of the agent, not with the state the
+     * service kept - the review of EndrII on issue #83). The request
+     * carries the model name of the query in its "model" field
      * (issue #83): the multi-model router mode of the llama.cpp server
      * (--models-dir / --models-preset) proxies every request to the model
      * that serves it and rejects a request without a model name with the
@@ -609,14 +643,18 @@ public:
      * /slots/0?action=save request of the llama.cpp server with the name
      * of the session state file, so the KV cache state of the slot (the
      * processed prompt and the generated answer of the query that just
-     * finished) is stored for the next turns of the session. The request
-     * carries the model name of the query in its "model" field (issue
-     * #83, the same resolution as restoreSlotState(): the model of the
-     * agent, otherwise the model of the model list of the service), so
-     * the save of a router mode service is routed to the model that
-     * serves the session instead of being rejected with the HTTP 400
-     * status ("model name is missing from the request"). The result is
-     * reported through slotStateSaved() or slotStateSaveFailed().
+     * finished) is written to the --slot-save-path directory of the
+     * service (slotStateDirectory()). The caller collects the state file
+     * from that directory into the session store of the agent right after
+     * a successful save (the service does not keep the session context -
+     * the review of EndrII on issue #83). The request carries the model
+     * name of the query in its "model" field (issue #83, the same
+     * resolution as restoreSlotState(): the model of the agent, otherwise
+     * the model of the model list of the service), so the save of a router
+     * mode service is routed to the model that serves the session instead
+     * of being rejected with the HTTP 400 status ("model name is missing
+     * from the request"). The result is reported through slotStateSaved()
+     * or slotStateSaveFailed().
      * @param fileName the name of the session state file inside the
      *        --slot-save-path directory of the server
      */

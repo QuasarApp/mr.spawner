@@ -552,14 +552,20 @@ sessionsPath=/home/user/.agents/sessions
 For the llama.cpp backend the agent does not replay the message history from
 scratch on every turn of a session: the saved inference state (the KV cache
 state dump) of the session is attached to the query with the runtime state
-restore options of the llama.cpp server - the managed model server saves its
-slot state to the session store directory (`--slot-save-path`, the
-`llamaCppSessionPath` setting, injected by the agent automatically) and the
-protocol restores the state file of the session before the completion and saves
-it after it ([plugins/llama_cpp.md](plugins/llama_cpp.md), the session state
-restore use case). When the model, the quantization or the context parameters
-changed since the last run of the session, the saved state is invalidated: the
-agent warns in the log and replays the message history of the session instead.
+restore options of the llama.cpp server. The session context is kept in the
+OWN store of the agent - the session store directory - and not in the
+directory of the model service (the review of EndrII on issue #83): the
+protocol collects the state file the `/slots` save endpoint of the model
+server wrote into the store after the completion and writes the stored state
+back to the server before the `/slots` restore, so the sessions do not depend
+on the state the service kept (the managed model server saves its slot state
+to a transient staging directory - `--slot-save-path`, the
+`llamaCppSessionPath` setting, injected by the agent automatically; the
+[plugins/llama_cpp.md](plugins/llama_cpp.md) document carries the session
+state restore use case). When the model, the quantization or the context
+parameters changed since the last run of the session, the saved state is
+invalidated: the agent warns in the log and replays the message history of
+the session instead.
 
 The sessions system is verified by the `contextStorageTest` slot of the test
 suite (the session id normalization, the lazy creation and the state

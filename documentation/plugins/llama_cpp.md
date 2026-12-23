@@ -50,7 +50,7 @@ value):
 | `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
 | `llamaCppReasoningLevel` | all | the abstract reasoning level of the model queries (`off`, `low`, `mid` - the default - or `max`; `medium` is an alias of `mid`) |
 | `llamaCppReasoningLevels` | all | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities) |
-| `llamaCppSessionPath` | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with `--slot-save-path <dir>`, so the `/slots` save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch |
+| `llamaCppSessionPath` | auto, config | the directory of the session state of the agent sessions (issue #71): the managed server starts with `--slot-save-path <dir>/slot-state`, a transient staging directory of the plugin - the `/slots` save of a query writes the state file of the session there and the protocol collects it into the session store of the agent, the `/slots` restore of the next query reads the state file the protocol wrote back from the store (the session context is kept in the OWN store of the agent, not in the directory of the service - the review of EndrII on issue #83); the service of a manual mode connection saves its slot states to `<dir>` itself |
 
 The API token is sent to the llama.cpp service only: the release API probe and
 the release archive download never carry it, so the token is never leaked to
@@ -306,18 +306,32 @@ from scratch on every turn of a session: the saved inference state (the KV cache
 state dump) of the session is attached to the query with the runtime state
 restore options of the llama.cpp server:
 
-* the `llamaCppSessionPath` setting names the directory of the session state
-  files; the managed server (the auto mode and the config mode) starts with the
-  `--slot-save-path <dir>` option pointing at it, so the `/slots` save and
-  restore endpoints of the llama.cpp server are enabled (the agent injects the
-  session store directory of the `-session` option into the setting
-  automatically);
-* before a completion of a query of a session, the protocol restores the saved
-  state file of the session (`POST /slots/0?action=restore` with the file name
-  of the state), so the model continues from the saved context of the session;
-* after a successful completion, the protocol saves the state of the slot (the
-  processed prompt and the generated answer) to the state file
-  (`POST /slots/0?action=save`), so the next turns of the session reuse it;
+* the session context is kept in the OWN store of the agent - the session
+  store directory of the context storage (the agent injects it into the
+  `llamaCppSessionPath` setting automatically and carries it with the
+  `sessionStateDir` parameter of the queries) - not in the directory of
+  the model service (the review of EndrII on issue #83): the
+  `llamaCppSessionPath` setting names the slot state directory of the
+  service, the managed server (the auto mode and the config mode) starts
+  with the `--slot-save-path <dir>/slot-state` option pointing at a
+  transient staging directory of the plugin, so the `/slots` save and
+  restore endpoints of the llama.cpp server are enabled; the service of a
+  manual mode connection saves its slot states to `<dir>` itself;
+* before a completion of a query of a session, the protocol writes the
+  state stored in the store of the agent back to the slot state directory
+  of the service and restores it (`POST /slots/0?action=restore` with the
+  file name of the state), so the model continues from the saved context
+  of the session - the restore is fed with the data of the agent, not
+  with the state the service kept; the staged copy is removed after the
+  restore (the service does not keep the state of the session);
+* after a successful completion, the protocol saves the state of the slot
+  (the processed prompt and the generated answer) to the state file
+  (`POST /slots/0?action=save`) and collects it into the OWN session
+  store of the agent, so the next turns of the session reuse it and the
+  service does not hold the session state between turns; the save counts
+  as successful only while the store of the agent holds the collected
+  state (a save whose state could not be collected is reported as a
+  failed save);
 * the `/slots` requests carry the model name of the query in their `model`
   field (the model of the agent, otherwise the model of the model list of the
   service - resolved with the model list probe inside the operation when the

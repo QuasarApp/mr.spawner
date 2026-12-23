@@ -1380,6 +1380,13 @@ void AgentTest::agentRestoresThePriorContextOfTheSession() {
              qPrintable(stateFile));
     QVERIFY2(stateFile.endsWith(QStringLiteral(".bin")), qPrintable(stateFile));
 
+    // The query carries the session context store of the agent as well
+    // (the data directory of the context storage - the review of EndrII
+    // on issue #83): the inference state of the session is kept in the
+    // OWN store of the agent, not in the directory of the model service.
+    QCOMPARE(protocol.lastRequest().parameters.value(QStringLiteral("sessionStateDir")).toString(),
+             dataDir);
+
     // A different session id does not restore the context of the other
     // session: the run works in a fresh context.
     MrSpawner::Agent otherAgent;

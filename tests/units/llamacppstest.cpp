@@ -290,6 +290,35 @@ public:
         return bodies;
     }
 
+    /**
+     * @brief setSlotSavePath the --slot-save-path directory of the fake service
+     *
+     * The slot state directory of the llama.cpp server (issue #71, the
+     * session state staging of issue #83): the /slots save endpoint of
+     * the fake writes the session state file of the request there (like
+     * the real server writes it to its --slot-save-path directory) and
+     * the /slots restore endpoint records whether the state file exists
+     * there at the restore. An empty path keeps the fake without a slot
+     * state directory (the /slots endpoints answer without file traffic).
+     * @param path the directory the fake service saves its slot states in
+     */
+    void setSlotSavePath(const QString &path) {
+        m_slotSavePath = path;
+    }
+
+    /**
+     * @brief slotRestoreFilesPresent the state file presence report of the
+     *        /slots restore requests of the fake service
+     * @return one entry per answered /slots restore request: true when the
+     *         state file of the request existed in the --slot-save-path
+     *         directory of the fake at the restore (the plugin wrote the
+     *         stored state of the session back into the service before
+     *         the restore - the review of EndrII on issue #83)
+     */
+    QList<bool> slotRestoreFilesPresent() const {
+        return m_slotRestoreFilesPresent;
+    }
+
 private slots:
     void onNewConnection() {
         while (m_server.hasPendingConnections()) {
@@ -483,6 +512,13 @@ private:
             const QByteArray requestBody = data.mid(headerEnd + 4);
             m_slotBodies.append(requestBody);
 
+            const QJsonDocument requestBodyDocument = QJsonDocument::fromJson(requestBody);
+            const QJsonObject requestBodyObject = requestBodyDocument.isObject()
+                                                          ? requestBodyDocument.object()
+                                                          : QJsonObject();
+            const QString slotFileName =
+                    requestBodyObject.value(QStringLiteral("filename")).toString();
+
             // The router mode enforcement of the model name (issue #83):
             // the multi-model router mode of the llama.cpp server proxies
             // the /slots request to the model that serves the session and
@@ -491,13 +527,8 @@ private:
             // model name.
             bool routerRejected = false;
             if (m_routerMode) {
-                const QJsonDocument requestBodyDocument = QJsonDocument::fromJson(requestBody);
-                const QString modelName = requestBodyDocument.isObject()
-                                                  ? requestBodyDocument.object()
-                                                            .value(QStringLiteral("model"))
-                                                            .toString()
-                                                            .trimmed()
-                                                  : QString();
+                const QString modelName =
+                        requestBodyObject.value(QStringLiteral("model")).toString().trimmed();
                 routerRejected = modelName.isEmpty();
             }
 
@@ -509,6 +540,15 @@ private:
                 status = m_slotRestoreStatus;
                 body = m_slotRestoreBody;
             } else if (path.contains("action=restore")) {
+                // The service reads the state file of the session from its
+                // --slot-save-path directory: the fake records whether the
+                // state file of the request exists in that directory at
+                // the restore (the plugin writes the state stored in the
+                // session store of the agent back into the service before
+                // the restore - the review of EndrII on issue #83).
+                m_slotRestoreFilesPresent.append(
+                        !m_slotSavePath.isEmpty()
+                                && QFile::exists(QDir(m_slotSavePath).filePath(slotFileName)));
                 body = "{\"id_slot\":0,\"filename\":\"session-state.bin\","
                        "\"n_restored\":1745,\"n_read\":14309796}";
             } else if (m_slotSaveStatus != 0) {
@@ -516,6 +556,19 @@ private:
                 status = m_slotSaveStatus;
                 body = m_slotSaveBody;
             } else {
+                // The /slots save endpoint of the llama.cpp server writes
+                // the state file of the session to its --slot-save-path
+                // directory: the fake writes the state file there, so the
+                // plugin collects it into the session store of the agent
+                // (the review of EndrII on issue #83).
+                if (!m_slotSavePath.isEmpty() && !slotFileName.isEmpty()) {
+                    QDir().mkpath(m_slotSavePath);
+                    QFile savedStateFile(QDir(m_slotSavePath).filePath(slotFileName));
+                    if (savedStateFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                        savedStateFile.write("the-slot-state-saved-by-the-service");
+                        savedStateFile.close();
+                    }
+                }
                 body = "{\"id_slot\":0,\"filename\":\"session-state.bin\","
                        "\"n_saved\":1745,\"n_written\":14309796}";
             }
@@ -623,6 +676,8 @@ private:
     QByteArray m_slotRestoreBody; //!< the error body the /slots restore endpoint answers with its failure status
     int m_slotSaveStatus = 0; //!< the status the /slots save endpoint answers (0: the normal answer)
     QByteArray m_slotSaveBody; //!< the error body the /slots save endpoint answers with its failure status
+    QString m_slotSavePath; //!< the --slot-save-path directory of the fake service (the /slots save writes the session state file there, the session state staging of issue #83)
+    QList<bool> m_slotRestoreFilesPresent; //!< whether the state file existed in the slot save directory of the fake at every answered /slots restore request
     QByteArray m_chatAnswer; //!< the plain JSON answer body of the chat endpoint (empty: the default answer)
     qint64 m_contextSize = 0; //!< the context window size the /props endpoint reports (0: no /props endpoint)
     bool m_chatStream = false; //!< true: the chat endpoint answers with the server sent event stream
@@ -776,6 +831,7 @@ void LlamaCppTest::test() {
     sessionStateRestoreFailureFallsBackToReplay();
     sessionStateSaveFailureInvalidatesTheStaleStateFile();
     sessionStateRequestsCarryTheModelName();
+    sessionStateStoredInTheAgentSessionStore();
     workStatusTracksTheContextAndTheTokens();
     workStatusWithoutTheServiceReport();
     workStatusReadsTheTimingsFallback();
@@ -1881,6 +1937,12 @@ void LlamaCppTest::sessionStateRestoreAndSave() {
     // completion because it exists in the directory.
     const QString sessionPath = QDir(m_temp->path()).filePath(QStringLiteral("session-state"));
     QVERIFY(QDir().mkpath(sessionPath));
+    // The fake service saves its slot states to the session state directory
+    // of the plugin (the manual mode service saves to llamaCppSessionPath):
+    // the /slots save of the query writes the state file there and the
+    // protocol verifies that the session store holds it (the review of
+    // EndrII on issue #83).
+    fakeService->setSlotSavePath(sessionPath);
     const QString stateFile = QStringLiteral("my-session-1a2b3c4d.bin");
     QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
     QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
@@ -1989,6 +2051,7 @@ void LlamaCppTest::sessionStateRestoreFailureFallsBackToReplay() {
     const QString sessionPath =
             QDir(m_temp->path()).filePath(QStringLiteral("rejected-session-state"));
     QVERIFY(QDir().mkpath(sessionPath));
+    fakeService->setSlotSavePath(sessionPath);
     const QString stateFile = QStringLiteral("rejected-session-9a8b7c6d.bin");
     QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
     QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
@@ -2093,6 +2156,7 @@ void LlamaCppTest::sessionStateSaveFailureInvalidatesTheStaleStateFile() {
     const QString sessionPath =
             QDir(m_temp->path()).filePath(QStringLiteral("save-failure-session-state"));
     QVERIFY(QDir().mkpath(sessionPath));
+    fakeService->setSlotSavePath(sessionPath);
     const QString stateFile = QStringLiteral("save-failure-1a2b3c4d.bin");
     QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
     QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
@@ -2189,6 +2253,7 @@ void LlamaCppTest::sessionStateRequestsCarryTheModelName() {
     const QString sessionPath =
             QDir(m_temp->path()).filePath(QStringLiteral("router-session-state"));
     QVERIFY(QDir().mkpath(sessionPath));
+    routerService->setSlotSavePath(sessionPath);
     const QString stateFile = QStringLiteral("router-session-1a2b3c4d.bin");
     QFile stateFileHandle(QDir(sessionPath).filePath(stateFile));
     QVERIFY(stateFileHandle.open(QIODevice::WriteOnly));
@@ -2258,6 +2323,7 @@ void LlamaCppTest::sessionStateRequestsCarryTheModelName() {
     QVERIFY2(resolvedService->start(QString()),
              qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
     resolvedService->setRouterMode(true);
+    resolvedService->setSlotSavePath(sessionPath);
     const QString serviceModel = QStringLiteral("service-model.gguf");
     resolvedService->setServiceModel(serviceModel);
 
@@ -2303,6 +2369,133 @@ void LlamaCppTest::sessionStateRequestsCarryTheModelName() {
     QVERIFY2(finalStop.isSuccessful(), qPrintable(finalStop.error));
 
     resolvedService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::sessionStateStoredInTheAgentSessionStore() {
+    clearLlamaSettings();
+
+    // The session context store of the agent (the review of EndrII on
+    // issue #83): the session context of the sessions system is kept in
+    // the OWN store of the agent (the data directory of the context
+    // storage, carried with the "sessionStateDir" parameter of the query),
+    // not in the directory of the model service. The protocol writes the
+    // stored state of the session back to the service before the /slots
+    // restore (the restore is fed with the data of the agent) and
+    // collects the state file the /slots save wrote into the store after
+    // the completion, so the service does not keep the state of the
+    // session between the turns.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The slot state directory of the service (the llamaCppSessionPath
+    // setting - the --slot-save-path of the manual mode service of the
+    // test) and the session store of the agent (the data directory of its
+    // context storage): two DIFFERENT directories in this test.
+    const QString sessionPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("stored-service-slot-state"));
+    QVERIFY(QDir().mkpath(sessionPath));
+    const QString stateStore =
+            QDir(m_temp->path()).filePath(QStringLiteral("agent-session-store"));
+    QVERIFY(QDir().mkpath(stateStore));
+
+    // The state file the store of the agent holds from the previous run of
+    // the session (the canonical copy of the session context).
+    const QString stateFile = QStringLiteral("stored-session-1a2b3c4d.bin");
+    QFile storedStateFile(QDir(stateStore).filePath(stateFile));
+    QVERIFY(storedStateFile.open(QIODevice::WriteOnly));
+    storedStateFile.write("the-state-stored-in-the-session-store-of-the-agent");
+    storedStateFile.close();
+
+    // The fake service saves its slot states to the service directory.
+    fakeService->setSlotSavePath(sessionPath);
+    setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionPath);
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The query of the session carries the session state file of the agent
+    // and the session store of the agent (the data directory of its
+    // context storage).
+    MrSpawner::ToolRequest request;
+    request.tool = QStringLiteral("llama_cpp");
+    QJsonObject parameters;
+    parameters.insert(QStringLiteral("prompt"), QStringLiteral("ping"));
+    parameters.insert(QStringLiteral("sessionId"), QStringLiteral("my session"));
+    parameters.insert(QStringLiteral("sessionStateFile"), stateFile);
+    parameters.insert(QStringLiteral("sessionStateDir"), stateStore);
+    request.parameters = parameters;
+
+    const MrSpawner::ToolResult result = protocol->query(request);
+    QVERIFY2(result.isSuccessful(),
+             qPrintable(QStringLiteral("The session state query failed: %1").arg(result.error)));
+    QVERIFY(result.output.contains(QStringLiteral("pong from fake llama.cpp")));
+
+    // The restore ran fed with the state of the agent's store: the
+    // protocol wrote the stored state back into the slot state directory
+    // of the service BEFORE the /slots restore request (the fake service
+    // found the state file of the session in its save directory at the
+    // restore).
+    const QList<bool> restoreFiles = fakeService->slotRestoreFilesPresent();
+    QVERIFY2(restoreFiles.size() == 1 && restoreFiles.first(),
+             qPrintable(QStringLiteral("The /slots restore did not run with the session state of "
+                                       "the agent written back into the service (%1 restore "
+                                       "request(s) recorded)")
+                               .arg(restoreFiles.size())));
+
+    // The restore ran BEFORE the completion and the save AFTER it.
+    const QStringList paths = fakeService->requestPaths();
+    const int restoreIndex = paths.indexOf(QStringLiteral("/slots/0?action=restore"));
+    const int completionIndex = paths.indexOf(QStringLiteral("/v1/chat/completions"));
+    const int saveIndex = paths.indexOf(QStringLiteral("/slots/0?action=save"));
+    QVERIFY2(restoreIndex >= 0 && completionIndex >= 0 && saveIndex >= 0
+                     && restoreIndex < completionIndex && completionIndex < saveIndex,
+              qPrintable(QStringLiteral("The session state operations did not run around the "
+                                        "completion: %1")
+                                .arg(paths.join(QStringLiteral(", ")))));
+
+    // The save collected the state file into the OWN store of the agent:
+    // the store holds the fresh state of the query (the state file the
+    // service wrote is moved into the store, replacing the stored one).
+    const QString collectedStateFile = QDir(stateStore).filePath(stateFile);
+    QVERIFY2(QFile::exists(collectedStateFile),
+             qPrintable(QStringLiteral("The saved session state was not collected into the "
+                                       "session store of the agent")));
+    QFile collectedState(collectedStateFile);
+    QVERIFY(collectedState.open(QIODevice::ReadOnly));
+    const QByteArray collectedContent = collectedState.readAll();
+    collectedState.close();
+    QCOMPARE(collectedContent, QByteArray("the-slot-state-saved-by-the-service"));
+
+    // ... and the service does not keep the state of the session: the
+    // staged copy of the restore and the state file of the save are both
+    // gone from the slot state directory of the service.
+    QVERIFY2(!QFile::exists(QDir(sessionPath).filePath(stateFile)),
+             qPrintable(QStringLiteral("The llama.cpp service kept the session state file of the "
+                                       "session in its slot state directory")));
+
+    // The protocol reports the successful save (the session store of the
+    // agent holds the current state of the session).
+    QVERIFY2(protocol->sessionStateSaved(),
+             qPrintable(QStringLiteral("The successful session state save was not reported as the "
+                                       "current session state")));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
     m_fakeService = nullptr;
     clearLlamaSettings();
 }
@@ -3112,10 +3305,11 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), serverProgram);
     setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
 
-    // The session state directory of the sessions system (issue #71): the
-    // managed server is started with the --slot-save-path argument of the
-    // llamaCppSessionPath setting (the argument file of the fake server
-    // program records the arguments of the start below).
+    // The session state directory of the sessions system (issue #71, the
+    // review of EndrII on issue #83): the managed server is started with
+    // the --slot-save-path argument of the transient staging directory of
+    // the plugin (<llamaCppSessionPath>/slot-state - the argument file of
+    // the fake server program records the arguments of the start below).
     const QString sessionStateDir =
             QDir(m_temp->path()).filePath(QStringLiteral("managed-session-state"));
     setLlamaSetting(QStringLiteral("llamaCppSessionPath"), sessionStateDir);
@@ -3141,10 +3335,11 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     QVERIFY(protocol->isConnected());
 
     // The managed server was started with the --slot-save-path argument of
-    // the session state directory of the sessions system (issue #71): the
-    // /slots save and restore endpoints of the llama.cpp server are enabled
-    // for it, so the protocol can save and restore the KV cache state of
-    // the agent sessions.
+    // the session state staging directory of the plugin (issues #71 and
+    // #83): the /slots save and restore endpoints of the llama.cpp server
+    // are enabled for it, so the protocol can collect the KV cache state
+    // of the agent sessions into the session store of the agent and write
+    // the stored state back to the service before the restore.
     //
     // The start of the managed process is asynchronous and the health
     // endpoint of the start is answered by the fake service of the test
@@ -3168,9 +3363,11 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
              qPrintable(QStringLiteral("The managed server arguments carry no --slot-save-path "
                                        "argument: %1")
                                 .arg(managedServerArguments.trimmed())));
-    QVERIFY2(managedServerArguments.contains(sessionStateDir),
+    const QString expectedSlotSavePath =
+            QDir(sessionStateDir).filePath(QStringLiteral("slot-state"));
+    QVERIFY2(managedServerArguments.contains(expectedSlotSavePath),
              qPrintable(QStringLiteral("The --slot-save-path argument of the managed server is "
-                                       "not the session state directory: %1")
+                                       "not the session state staging directory: %1")
                                 .arg(managedServerArguments.trimmed())));
 
     // The query runs against the started service.

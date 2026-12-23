@@ -74,6 +74,7 @@ private:
     void sessionStateRestoreFailureFallsBackToReplay();
     void sessionStateSaveFailureInvalidatesTheStaleStateFile();
     void sessionStateRequestsCarryTheModelName();
+    void sessionStateStoredInTheAgentSessionStore();
     void workStatusTracksTheContextAndTheTokens();
     void workStatusWithoutTheServiceReport();
     void workStatusReadsTheTimingsFallback();
