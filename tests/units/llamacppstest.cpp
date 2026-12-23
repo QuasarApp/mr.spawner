@@ -28,6 +28,7 @@
 #include <QTimer>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QUrl>
 
 namespace {
 
@@ -79,6 +80,31 @@ public:
     }
 
     /**
+     * @brief setRouterMode the multi-model (router mode) behavior of the fake service
+     *
+     * The multi-model (router mode) llama.cpp service (--models-dir /
+     * --models-preset, issues #82 and #83): the service proxies every
+     * request to the model that serves it, so the fake enforces BOTH shapes
+     * the router shows:
+     * - the /props request WITHOUT a "?model=" parameter is answered with
+     *   the dummy properties of the router itself (the "role:router" answer
+     *   with the n_ctx 0 and without the chat template capabilities of any
+     *   model) and WITH the parameter with the properties of the model
+     *   (setReasoningCapabilities()/setContextSize()); the model of the
+     *   parameter must be the model of the model list of the fake
+     *   (setServiceModel()) - an unknown model is answered with the 404
+     *   status of the "model '<x>' not found" error of the router;
+     * - the /slots session state request whose JSON body carries no "model"
+     *   field is answered with the 400 status and the error body of the
+     *   router ("model name is missing from the request"), so the session
+     *   state assertions of the plugin see the rejection of the reported
+     *   issue.
+     */
+    void setRouterMode(bool router) {
+        m_routerMode = router;
+    }
+
+    /**
      * @brief setServiceModel the model of the model list of the fake service
      *
      * An empty id keeps the fake without a model list (it answers the
@@ -88,23 +114,6 @@ public:
      */
     void setServiceModel(const QString &id) {
         m_serviceModelId = id;
-    }
-
-    /**
-     * @brief setRouterMode the multi-model router mode of the fake service
-     *
-     * The router mode of the llama.cpp server (--models-dir /
-     * --models-preset, issue #83): the service proxies every request to
-     * the model that serves it and rejects a request without a model name
-     * with the HTTP 400 status ("model name is missing from the request").
-     * The fake enforces the model name on the /slots session state
-     * requests of the plugin only: a /slots request without the "model"
-     * field of its JSON body is answered with the 400 status and the error
-     * body of the router, so the session state assertions of the plugin
-     * see the rejection of the reported issue.
-     */
-    void setRouterMode(bool enabled) {
-        m_routerMode = enabled;
     }
 
     /**
@@ -303,6 +312,64 @@ private slots:
     }
 
 private:
+    /**
+     * @brief propsAnswerBody the /props answer of the fake service
+     * @return the ONE /props answer that carries BOTH reports of the llama.cpp
+     *         server - the context window size in the
+     *         "default_generation_settings.n_ctx" shape (when configured) and
+     *         the "chat_template_caps" object with the reasoning effort levels
+     *         of the chat template of the model (when configured)
+     */
+    QByteArray propsAnswerBody() {
+        QJsonObject props;
+
+        if (m_contextSize > 0) {
+            QJsonObject generationSettings;
+            generationSettings.insert(QStringLiteral("n_ctx"),
+                                      static_cast<double>(m_contextSize));
+            props.insert(QStringLiteral("default_generation_settings"), generationSettings);
+            props.insert(QStringLiteral("total_slots"), 1);
+        }
+
+        if (!m_propsBody.isEmpty()) {
+            const QJsonDocument capsDocument = QJsonDocument::fromJson(m_propsBody);
+            if (capsDocument.isObject()) {
+                const QJsonObject capsObject = capsDocument.object();
+                for (auto it = capsObject.constBegin(); it != capsObject.constEnd(); ++it) {
+                    props.insert(it.key(), it.value());
+                }
+            }
+        }
+
+        return QJsonDocument(props).toJson(QJsonDocument::Compact);
+    }
+
+    /**
+     * @brief queryParamFromPath the value of a query parameter of a request target
+     * @param path the request target of the recorded request (the path with
+     *        its query string, the shape the fake records)
+     * @param name the name of the query parameter
+     * @return the percent-decoded value of the parameter (empty when the
+     *         request carries no such parameter - the shape the router mode
+     *         of issue #82 reads the model of a GET request from)
+     */
+    static QString queryParamFromPath(const QByteArray &path, const QByteArray &name) {
+        const int queryStart = path.indexOf('?');
+        if (queryStart < 0) {
+            return QString();
+        }
+
+        const QByteArray query = path.mid(queryStart + 1);
+        for (const QByteArray &item : query.split('&')) {
+            const int separator = item.indexOf('=');
+            if (separator > 0 && item.left(separator) == name) {
+                return QUrl::fromPercentEncoding(item.mid(separator + 1));
+            }
+        }
+
+        return QString();
+    }
+
     void handleRequest(QTcpSocket *socket) {
         QByteArray data;
         while (socket->bytesAvailable() > 0) {
@@ -339,6 +406,28 @@ private:
         int status = 200;
         if (path.startsWith("/health")) {
             body = "{\"status\":\"ok\"}";
+        } else if (path.startsWith("/props") && m_routerMode) {
+            // The multi-model (router mode) llama.cpp service of issue #82:
+            // the router answers the /props request WITHOUT a "?model="
+            // parameter with its own dummy properties (the "role:router"
+            // answer with the n_ctx 0 and without the chat template
+            // capabilities of any model) and proxies the request to the
+            // model that serves it WITH the parameter (the properties of
+            // that model). The model of the parameter must be one of the
+            // models of the router (the model of the model list of the
+            // fake); an unknown model is answered with the 404 status of
+            // the "model '<x>' not found" error of the router.
+            const QString model = queryParamFromPath(path, "model");
+            if (model.isEmpty()) {
+                body = "{\"role\":\"router\",\"model_path\":\"none\","
+                       "\"default_generation_settings\":{\"params\":{},\"n_ctx\":0}}";
+            } else if (model != m_serviceModelId) {
+                status = 404;
+                body = "{\"error\":{\"message\":\"model '" + model.toUtf8()
+                       + "' not found\",\"type\":\"invalid_request_error\"}}";
+            } else {
+                body = propsAnswerBody();
+            }
         } else if (path.startsWith("/props") && (m_contextSize > 0 || !m_propsBody.isEmpty())) {
             // The props endpoint of the llama.cpp server: ONE answer of the
             // endpoint carries BOTH reports the single /props probe of the
@@ -346,27 +435,7 @@ private:
             // size of the service in the "default_generation_settings.n_ctx"
             // shape of the server AND the "chat_template_caps" object with
             // the reasoning effort levels of the chat template of the model.
-            QJsonObject props;
-
-            if (m_contextSize > 0) {
-                QJsonObject generationSettings;
-                generationSettings.insert(QStringLiteral("n_ctx"),
-                                          static_cast<double>(m_contextSize));
-                props.insert(QStringLiteral("default_generation_settings"), generationSettings);
-                props.insert(QStringLiteral("total_slots"), 1);
-            }
-
-            if (!m_propsBody.isEmpty()) {
-                const QJsonDocument capsDocument = QJsonDocument::fromJson(m_propsBody);
-                if (capsDocument.isObject()) {
-                    const QJsonObject capsObject = capsDocument.object();
-                    for (auto it = capsObject.constBegin(); it != capsObject.constEnd(); ++it) {
-                        props.insert(it.key(), it.value());
-                    }
-                }
-            }
-
-            body = QJsonDocument(props).toJson(QJsonDocument::Compact);
+            body = propsAnswerBody();
         } else if (path.startsWith("/v1/models") && !m_serviceModelId.isEmpty()) {
             // The model list of the service: the identifier of the model the
             // service serves (the OpenAI compatible "data"/"id" shape).
@@ -615,7 +684,7 @@ private:
     QByteArray m_archive;
     QByteArray m_releaseInfo;
     QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
-    bool m_routerMode = false; //!< true: the /slots requests without a model name are rejected (the router mode of issue #83)
+    bool m_routerMode = false; //!< true: the fake is a multi-model (router mode) service (the dummy /props answer without the model name + the /slots model name enforcement, issues #82 and #83)
     QByteArray m_propsBody; //!< the /props answer of the fake (empty: the fake has no reasoning capabilities)
     int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
     QByteArray m_chatFailureBody; //!< the error body the chat endpoint answers with its failure status
@@ -772,6 +841,8 @@ void LlamaCppTest::test() {
     reasoningOffDisablesTheReasoning();
     reasoningWithoutLevelsFallsBack();
     singlePropsProbeReadsBothReports();
+    reasoningLevelsDetectedFromTheRouterService();
+    propsProbeCarriesTheModelOfTheQuery();
     sessionStateRestoreAndSave();
     sessionStateRestoreFailureFallsBackToReplay();
     sessionStateSaveFailureInvalidatesTheStaleStateFile();
@@ -1843,6 +1914,158 @@ void LlamaCppTest::singlePropsProbeReadsBothReports() {
                                        "instead of the detected 'low' level of the model")
                                 .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
                                          .toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::reasoningLevelsDetectedFromTheRouterService() {
+    // The multi-model (router mode) llama.cpp service of issue #82: the
+    // router answers the /props request without a model name with the
+    // properties of the router itself (no reasoning levels of any model),
+    // so the reasoning levels of the model that serves the queries are
+    // determined with the model name carried by the probe: the model list
+    // of the service resolves the model of the query, the /props probe
+    // carries it ("?model="), the router proxies the request to the model
+    // and the levels of that model are detected and mapped onto the
+    // abstract reasoning level of the agent (the levels of the model are
+    // determined BEFORE the first query of the agent).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service is a multi-model (router mode) one: it serves the model
+    // of its list and the chat template of that model exposes three
+    // reasoning levels.
+    fakeService->setRouterMode(true);
+    fakeService->setServiceModel(QStringLiteral("router-reasoning-model"));
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("medium"),
+                                           QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The agent selected no model of its own: the model of the query is
+    // resolved from the model list of the service before the probe.
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The probe carried the model name of the query (the router proxy
+    // requirement of issue #82: the properties of the model are read only
+    // with the model name carried by the request).
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props?model=router-reasoning-model")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The reasoning levels of the model are detected from the properties of
+    // the model: the fake answers the /props request of the router mode
+    // WITHOUT the model name with the dummy properties of the router (no
+    // capabilities of any model), so a probe that does not carry the model
+    // name detects no level and the assertions below fail.
+    const QJsonObject reported = protocol->configuration();
+    QStringList detectedLevels;
+    for (const QJsonValue &level :
+         reported.value(QStringLiteral("availableReasoningLevels")).toArray()) {
+        detectedLevels.append(level.toString());
+    }
+
+    QVERIFY2(detectedLevels == (QStringList{QStringLiteral("low"), QStringLiteral("medium"),
+                                            QStringLiteral("high")}),
+             qPrintable(QStringLiteral("The configuration reports the reasoning levels %1 of a "
+                                       "router mode model that exposes 'low', 'medium' and 'high'")
+                                .arg(detectedLevels.join(QStringLiteral(", ")))));
+
+    // The default abstract level ("mid") resolved to the middle level of
+    // the three levels of the model and the protocol configuration reports
+    // the resolved level (the transparency of the mapping).
+    QVERIFY2(reported.value(QStringLiteral("reasoningEffort")).toString() == QStringLiteral("medium"),
+             qPrintable(QStringLiteral("The 'mid' reasoning level resolved to '%1' instead of the "
+                                       "middle level of the router mode model")
+                                .arg(reported.value(QStringLiteral("reasoningEffort")).toString())));
+
+    // The resolved model-specific level is carried by the model query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                     == QStringLiteral("medium"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the middle level of the router mode model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                             .toString())));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
+    // The /props probe of the connection carries the model name of the
+    // query in its "?model=" parameter (issue #82): the multi-model
+    // (router mode) llama.cpp service proxies the probe to the model that
+    // serves it only with the parameter, and a single model server ignores
+    // the extra parameter (its /props handler reads no query parameter).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The model of the agent is known at the probe time: the probe carries
+    // it and the model list of the service is not requested (the model of
+    // the query needs no resolution before the probe).
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props?model=the-model-of-the-agent")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+    QVERIFY2(!fakeService->requestPaths().contains(QStringLiteral("/v1/models")),
+             qPrintable(QStringLiteral("The probe of a known model requested the model list of "
+                                       "the service (%1)")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The model name is percent encoded in the query parameter (the model
+    // identifiers carry spaces and special characters; the router decodes
+    // the parameter before it matches the model).
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("my model.gguf"));
+    const MrSpawner::ToolResult reconnect = protocol->connect();
+    QVERIFY2(reconnect.isSuccessful(), qPrintable(reconnect.error));
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props?model=my%20model.gguf")),
+             qPrintable(QStringLiteral("The model name with a space is not percent encoded by "
+                                       "the probe (%1)")
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
 
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
