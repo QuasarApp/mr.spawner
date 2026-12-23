@@ -235,6 +235,32 @@ public:
     }
 
     /**
+     * @brief sessionStateSaved reports whether the saved inference state
+     * of the context sessions is the current state of the last model query
+     *
+     * The sessions system of the agent runtime (issue #71, the review of
+     * EndrII on issue #83): a model protocol that keeps the session state
+     * of the agent (the llama.cpp protocol collects the state file the
+     * /slots save endpoint of the service writes into the OWN session
+     * store of the agent - the data directory of the context storage -
+     * and writes the stored state back to the service on the restore of
+     * the next query) saves the state of the slot after a successful
+     * query. The agent stores the model fingerprint of the run in the
+     * session state only while this report is true: a query whose state
+     * save failed leaves the saved state of the session stale (the
+     * protocol invalidates it), and the fingerprint of that run must not
+     * mark the saved state as current (the review of EndrII on PR #77).
+     *
+     * The default implementation reports true: a protocol that does not
+     * save a session state never marks the session state stale.
+     * @return true when the last query saved the session state successfully
+     *         or no session state save was needed
+     */
+    virtual bool sessionStateSaved() const {
+        return true;
+    }
+
+    /**
      * @brief restoreSession attempts to restore the NATIVE session of the
      * model backend (the backend-agnostic sessions model of the review of
      * EndrII on issue #83)

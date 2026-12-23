@@ -70,8 +70,12 @@ private:
     void reasoningOffDisablesTheReasoning();
     void reasoningWithoutLevelsFallsBack();
     void singlePropsProbeReadsBothReports();
-    void nativeSessionRestoreReportsNotRestored();
-    void sessionQueriesKeepTheContextInTheMessageHistory();
+    void reasoningLevelsDetectedFromTheRouterService();
+    void propsProbeCarriesTheModelOfTheQuery();
+    void sessionStateRestoreAndSave();
+    void sessionStateRestoreFailureFallsBackToReplay();
+    void sessionStateSaveFailureInvalidatesTheStaleStateFile();
+    void sessionStateRequestsCarryTheModelName();
     void workStatusTracksTheContextAndTheTokens();
     void workStatusWithoutTheServiceReport();
     void workStatusReadsTheTimingsFallback();

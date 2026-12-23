@@ -155,6 +155,7 @@ struct GenerationMetrics {
  * | llamaCppMaxTokens      | all          | the "max_tokens" value of the model queries (0: the server default)
  * | llamaCppReasoningLevel | all          | the abstract reasoning level of the model queries ("off", "low", "mid" - the default - or "max"; "medium" is an alias of "mid")
  * | llamaCppReasoningLevels | all         | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities)
+ * | llamaCppSessionPath    | auto, config | the directory of the session KV cache state files of the agent sessions (issue #71): the managed server starts with --slot-save-path <dir>, so the /slots save and restore endpoints of the llama.cpp server can attach the saved context state of a session to a query instead of replaying the message history from scratch
  *
  * The install of the auto mode takes the pre-built release archive of the
  * official llama.cpp GitHub releases - the only install source of the
@@ -280,6 +281,7 @@ public:
         int maxTokens = 0;              //!< the "n_predict" value of the completions (0: default)
         ReasoningLevel reasoningLevel = DefaultReasoningLevel; //!< the abstract reasoning level of the model queries (issue #61)
         QStringList reasoningLevels;    //!< the explicit reasoning levels of the model (llamaCppReasoningLevels; empty: detected from the service)
+        QString sessionPath;            //!< the directory of the session KV cache state files (llamaCppSessionPath)
 
         // The parsed model recommendation config (config mode only).
         QString recommendationName;     //!< the "name" field
@@ -574,25 +576,87 @@ public:
     void completion(const QString &prompt);
 
     /**
-     * @brief fetchProps reads the properties of the service
+     * @brief restoreSlotState restores the saved session state of a slot
      *
-     * Best effort operation of the connection (issues #59 and #61): ONE
-     * GET /props request of the llama.cpp server reads BOTH reports of the
-     * service - the context window size (the
-     * "default_generation_settings.n_ctx" value of the server, with the
-     * "default_generation_settings.params.n_ctx" and the top level "n_ctx"
-     * fallbacks of the older servers) AND the reasoning capabilities of the
-     * active model/template (the "chat_template_caps.reasoning_effort_levels"
-     * field of the answer - the reasoning effort levels the chat template of
-     * the model supports, the levels the abstract llamaCppReasoningLevel
-     * selection is resolved against). The answer is reported through
-     * contextInfo() (the context window size, 0 when the service does not
-     * answer or does not report one) and the failure of the probe through
-     * propsProbeFailed(); the probe never fails the connection of the
-     * protocol (a service without the endpoint keeps the connection: the
-     * context window report of the queries carries the used tokens only
-     * and the queries fall back to the explicit llamaCppReasoningLevels
-     * setting).
+     * Asynchronous operation of the service (issue #71, the sessions
+     * system of the agent runtime): POSTs the
+     * /slots/0?action=restore request of the llama.cpp server with the
+     * name of the session state file (the KV cache state dump the server
+     * saved with the --slot-save-path directory of the llamaCppSessionPath
+     * setting), so the model continues from the saved context of the
+     * session instead of replaying the message history from scratch. The
+     * request carries the model name of the query in its "model" field
+     * (issue #83): the multi-model router mode of the llama.cpp server
+     * (--models-dir / --models-preset) proxies every request to the model
+     * that serves it and rejects a request without a model name with the
+     * HTTP 400 status ("model name is missing from the request") - the
+     * model of the agent, otherwise the model of the model list of the
+     * service (resolved with the model list probe inside this operation
+     * when the agent has none). The result is reported through
+     * slotStateRestored() or slotStateRestoreFailed(); the caller falls
+     * back to replaying the message history of the session on the failure
+     * (the service of a manual mode connection may not carry the endpoint
+     * or the file).
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void restoreSlotState(const QString &fileName);
+
+    /**
+     * @brief saveSlotState saves the session state of a slot
+     *
+     * Asynchronous operation of the service (issue #71): POSTs the
+     * /slots/0?action=save request of the llama.cpp server with the name
+     * of the session state file, so the KV cache state of the slot (the
+     * processed prompt and the generated answer of the query that just
+     * finished) is stored for the next turns of the session. The request
+     * carries the model name of the query in its "model" field (issue
+     * #83, the same resolution as restoreSlotState(): the model of the
+     * agent, otherwise the model of the model list of the service), so
+     * the save of a router mode service is routed to the model that
+     * serves the session instead of being rejected with the HTTP 400
+     * status ("model name is missing from the request"). The result is
+     * reported through slotStateSaved() or slotStateSaveFailed().
+     * @param fileName the name of the session state file inside the
+     *        --slot-save-path directory of the server
+     */
+    void saveSlotState(const QString &fileName);
+
+    /**
+     * @brief fetchProps reads the properties of the model that serves the queries
+     *
+     * Best effort operation of the connection (issues #59, #61 and #82): ONE
+     * GET /props request reads BOTH reports of the service - the context
+     * window size (the "default_generation_settings.n_ctx" value of the
+     * server, with the "default_generation_settings.params.n_ctx" and the
+     * top level "n_ctx" fallbacks of the older servers) AND the reasoning
+     * capabilities of the active model/template (the
+     * "chat_template_caps.reasoning_effort_levels" field of the answer - the
+     * reasoning effort levels the chat template of the model supports, the
+     * levels the abstract llamaCppReasoningLevel selection is resolved
+     * against).
+     *
+     * The probe carries the model name of the query in its "?model=" query
+     * parameter (issue #82): the multi-model (router mode) llama.cpp
+     * service answers the /props request WITHOUT a model name with the
+     * properties of the router itself (its dummy properties - no context
+     * window size and no chat template capabilities of any model) and
+     * proxies the request to the model that serves it only WITH the
+     * parameter, so the reasoning levels of the model that serves the
+     * queries are determined before the first query of the agent. The model
+     * of the probe is the model of the query (the model of the agent, else
+     * the model of the service); when both are unknown at the probe time,
+     * the model list of the service is resolved first (the bounded graceful
+     * model list probe of the completion). A single model server ignores
+     * the extra parameter, so carrying the model is backward compatible.
+     *
+     * The answer is reported through contextInfo() (the context window
+     * size, 0 when the service does not answer or does not report one) and
+     * the failure of the probe through propsProbeFailed(); the probe never
+     * fails the connection of the protocol (a service without the endpoint
+     * keeps the connection: the context window report of the queries
+     * carries the used tokens only and the queries fall back to the
+     * explicit llamaCppReasoningLevels setting).
      */
     void fetchProps();
 
@@ -666,6 +730,36 @@ signals:
      * @param error the failure message
      */
     void completionFailed(const QString &error);
+
+    /**
+     * @brief slotStateRestored the saved session state of a slot was
+     * restored from its state file (issue #71)
+     * @param message the status message of the restore
+     */
+    void slotStateRestored(const QString &message);
+
+    /**
+     * @brief slotStateRestoreFailed the saved session state of a slot
+     * could not be restored (issue #71)
+     * @param error the failure message (the caller replays the message
+     *        history of the session on it)
+     */
+    void slotStateRestoreFailed(const QString &error);
+
+    /**
+     * @brief slotStateSaved the session state of a slot was saved to its
+     * state file (issue #71)
+     * @param message the status message of the save
+     */
+    void slotStateSaved(const QString &message);
+
+    /**
+     * @brief slotStateSaveFailed the session state of a slot could not be
+     * saved (issue #71)
+     * @param error the failure message (the next turn of the session
+     *        replays the message history on it)
+     */
+    void slotStateSaveFailed(const QString &error);
 
     /**
      * @brief reasoningChunk a chunk of the model reasoning arrived
@@ -745,6 +839,8 @@ private:
         Health,          //!< healthCheck() is running
         Props,           //!< fetchProps() is running (the /props probe)
         Completion,      //!< completion() is running
+        SlotRestore,     //!< restoreSlotState() is running (the session state restore, issue #71)
+        SlotSave,        //!< saveSlotState() is running (the session state save, issue #71)
         Stop             //!< stopServer() is running
     };
 
@@ -790,9 +886,16 @@ private:
     static GenerationMetrics metricsFromAnswer(const QJsonObject &root);
     static qint64 contextSizeFromProps(const QJsonObject &root);
     void resolveServiceModels();
+    bool startModelsProbe();
+    QString queryModel() const;
     void handleModelsResponse(int httpStatus, const QByteArray &body);
+    void continueAfterModelsProbe();
+    void sendPropsRequest();
     void trackTokenUsage(const QJsonObject &response);
     void resetWorkStatus();
+    void startSlotRequest(bool restore);
+    void sendSlotRequest(bool restore);
+    void handleSlotResponse(int httpStatus, const QByteArray &body);
 
     /**
      * @brief serviceErrorMessage the reason of a rejected request of the service
@@ -867,7 +970,8 @@ private:
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
-    bool m_awaitingModels = false; //!< the model list request of the running operation is in flight (the completion)
+    bool m_awaitingModels = false; //!< the model list request of the running operation is in flight (the completion of the agent, the properties probe of the connection or a session state request)
+    bool m_slotRequestAfterModels = false; //!< true when the model list probe runs for the /slots request of the running session state operation (issue #83)
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)
     qint64 m_contextSize = 0; //!< the context window size of the service (the /props probe, 0: unknown)
     QStringList m_detectedReasoningLevels; //!< the reasoning levels detected from the service (the /props probe)
@@ -884,6 +988,7 @@ private:
     QString m_streamContent; //!< the answer text accumulated from the stream chunks
     GenerationMetrics m_streamMetrics; //!< the metrics recorded from the stream chunks
     bool m_streamMetricsSeen = false; //!< true when the stream carried the timings/usage report
+    QString m_pendingSlotFile; //!< the session state file of the running slot restore/save (issue #71)
 
 private slots:
     /**
