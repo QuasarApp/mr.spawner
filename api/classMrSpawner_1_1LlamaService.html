@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.192.dedad110</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.194.4ae9e4f2</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -442,7 +442,7 @@ Static Public Member Functions</h2></td></tr>
 <p>abort stops an in-flight model query </p>
 <p>The <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498" title="abort stops an in-flight model query. The default implementation does nothing; protocols that run net...">INetworkProtocol::abort()</a> contract: the request of the running query is cancelled and the query is ended. The managed llama-server process is NOT touched - aborting one query must not throw away the loaded model - and the method is safe to call before the query started, after it finished and multiple times. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02767">2767</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02837">2837</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -482,7 +482,7 @@ Here is the caller graph for this function:</div>
 <p>availableReasoningLevels the reasoning levels of the model </p>
 <dl class="section return"><dt>Returns</dt><dd>the reasoning levels the active model exposes: the levels detected from the service (<a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the service">fetchProps()</a>) when the service provides them, otherwise the explicit llamaCppReasoningLevels setting; empty when the model exposes no reasoning levels </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02008">2008</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02016">2016</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -551,7 +551,7 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01827">1827</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01833">1833</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -773,7 +773,7 @@ Here is the call graph for this function:</div>
 <p>contextSize the total number of the context tokens of the service </p>
 <dl class="section return"><dt>Returns</dt><dd>the size of the context window of the model of the service in tokens (the "n_ctx" value of the /props endpoint of the llama.cpp server), 0 when the service does not report it </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01909">1909</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01917">1917</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -805,7 +805,7 @@ Here is the caller graph for this function:</div>
 <p>contextTokensUsed the number of tokens the current context window uses </p>
 <dl class="section return"><dt>Returns</dt><dd>the prompt tokens prefilled for the last model query plus the tokens it generated (the agent resends the whole conversation with every query, so the last query carries the used window), 0 when the service does not report the token counts of the queries </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01913">1913</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01921">1921</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -871,7 +871,7 @@ Here is the caller graph for this function:</div>
 <p>effectiveReasoningEffort the resolved reasoning level of the queries </p>
 <dl class="section return"><dt>Returns</dt><dd>the model-specific reasoning level the abstract llamaCppReasoningLevel selection maps to for the available reasoning levels of the model (see <a class="el" href="#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model-specific reasoning level (the mapp...">resolveReasoningEffort()</a>); empty when the model exposes no reasoning levels or the reasoning is disabled with the "off" level </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02020">2020</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02028">2028</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -941,7 +941,7 @@ Here is the caller graph for this function:</div>
 <p>ensureInstalled ensures the llama-server binary is available (auto mode) </p>
 <p>Asynchronous operation of the service: when the binary is already available it reports the <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a> signal immediately (the runtime is not downloaded again). Otherwise it installs the runtime from the official llama.cpp GitHub releases: the explicit llamaCppDownloadUrl, the built GitHub release link of the pinned llamaCppRelease, or - when no release tag is pinned - the latest stable llama.cpp release resolved dynamically through the latest release API request (see resolveLatestRelease()). The archive is streamed into a temporary file of the install directory, moved into its final name after the checksum verification and extracted with libarchive (the symbolic links of the archive are recreated, the optional llamaCppChecksum is verified), making the extracted llama-server binary executable. The result is reported through <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a> or <a class="el" href="#a14d165d9293089722451c2f11284c67d" title="installFailed the install of the llama.cpp runtime failed">installFailed()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00955">955</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00956">956</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -980,7 +980,7 @@ Here is the call graph for this function:</div>
 <p>fetchProps reads the properties of the service </p>
 <p>Best effort operation of the connection (issues #59 and #61): ONE GET /props request of the llama.cpp server reads BOTH reports of the service - the context window size (the "default_generation_settings.n_ctx" value of the server, with the "default_generation_settings.params.n_ctx" and the top level "n_ctx" fallbacks of the older servers) AND the reasoning capabilities of the active model/template (the "chat_template_caps.reasoning_effort_levels" field of the answer - the reasoning effort levels the chat template of the model supports, the levels the abstract llamaCppReasoningLevel selection is resolved against). The answer is reported through <a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the /props probe of the connection answered">contextInfo()</a> (the context window size, 0 when the service does not answer or does not report one) and the failure of the probe through <a class="el" href="#a44765fc77c66c1b0d7b79bb95bc65247" title="propsProbeFailed the /props probe of the connection could not be run">propsProbeFailed()</a>; the probe never fails the connection of the protocol (a service without the endpoint keeps the connection: the context window report of the queries carries the used tokens only and the queries fall back to the explicit llamaCppReasoningLevels setting). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02349">2349</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02357">2357</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1038,7 +1038,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when one of the levels disables the reasoning ("off" or "none") </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02111">2111</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02119">2119</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1078,7 +1078,7 @@ Here is the caller graph for this function:</div>
 <p>healthCheck queries the /health endpoint of the service </p>
 <p>Asynchronous operation of the service: the health JSON body of the server is reported through <a class="el" href="#a81e63d662e2edb47e5319dd2fbffb068" title="healthChecked the health endpoint answered">healthChecked()</a>, the failure through <a class="el" href="#a8aa78a5527211aecc7d0d6bb81356a8b" title="healthCheckFailed the health endpoint did not answer">healthCheckFailed()</a>. The probe uses the short healthRequestTimeoutMs so an unreachable service fails fast on every platform (on the Apple platforms a connect to a closed port can hang until the timeout expires instead of being refused at once). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01754">1754</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01760">1760</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -1297,7 +1297,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the configuration is valid for the mode </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00584">584</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l00585">585</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1394,7 +1394,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>the ordered, deduplicated levels </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02024">2024</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02032">2032</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1560,7 +1560,7 @@ Here is the caller graph for this function:</div>
 </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02060">2060</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02068">2068</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1602,14 +1602,14 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>restoreSlotState restores the saved session state of a slot </p>
-<p>Asynchronous operation of the service (issue #71, the sessions system of the agent runtime): POSTs the /slots/0?action=restore request of the llama.cpp server with the name of the session state file (the KV cache state dump the server saved with the &ndash;slot-save-path directory of the llamaCppSessionPath setting), so the model continues from the saved context of the session instead of replaying the message history from scratch. The result is reported through <a class="el" href="#a9c983873a0fa1e222e306e47f478f592" title="slotStateRestored the saved session state of a slot was restored from its state file (issue #71)">slotStateRestored()</a> or <a class="el" href="#a5008e0b55bbc87104ce00cb6ee87dc86" title="slotStateRestoreFailed the saved session state of a slot could not be restored (issue #71)">slotStateRestoreFailed()</a>; the caller falls back to replaying the message history of the session on the failure (the service of a manual mode connection may not carry the endpoint or the file). </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Asynchronous operation of the service (issue #71, the sessions system of the agent runtime): POSTs the /slots/0?action=restore request of the llama.cpp server with the name of the session state file (the KV cache state dump the server saved with the &ndash;slot-save-path directory of the llamaCppSessionPath setting), so the model continues from the saved context of the session instead of replaying the message history from scratch. The request carries the model name of the query in its "model" field (issue #83): the multi-model router mode of the llama.cpp server (&ndash;models-dir / &ndash;models-preset) proxies every request to the model that serves it and rejects a request without a model name with the HTTP 400 status ("model name is missing from the request") - the model of the agent, otherwise the model of the model list of the service (resolved with the model list probe inside this operation when the agent has none). The result is reported through <a class="el" href="#a9c983873a0fa1e222e306e47f478f592" title="slotStateRestored the saved session state of a slot was restored from its state file (issue #71)">slotStateRestored()</a> or <a class="el" href="#a5008e0b55bbc87104ce00cb6ee87dc86" title="slotStateRestoreFailed the saved session state of a slot could not be restored (issue #71)">slotStateRestoreFailed()</a>; the caller falls back to replaying the message history of the session on the failure (the service of a manual mode connection may not carry the endpoint or the file). </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">fileName</td><td>the name of the session state file inside the &ndash;slot-save-path directory of the server </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02642">2642</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02650">2650</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1647,14 +1647,14 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>saveSlotState saves the session state of a slot </p>
-<p>Asynchronous operation of the service (issue #71): POSTs the /slots/0?action=save request of the llama.cpp server with the name of the session state file, so the KV cache state of the slot (the processed prompt and the generated answer of the query that just finished) is stored for the next turns of the session. The result is reported through <a class="el" href="#a33d58dcd3dce003c07f39037e439ac07" title="slotStateSaved the session state of a slot was saved to its state file (issue #71)">slotStateSaved()</a> or <a class="el" href="#a501f631c2fe5c5a439988179729af351" title="slotStateSaveFailed the session state of a slot could not be saved (issue #71)">slotStateSaveFailed()</a>. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>Asynchronous operation of the service (issue #71): POSTs the /slots/0?action=save request of the llama.cpp server with the name of the session state file, so the KV cache state of the slot (the processed prompt and the generated answer of the query that just finished) is stored for the next turns of the session. The request carries the model name of the query in its "model" field (issue #83, the same resolution as <a class="el" href="#a49c6c2adcf7fa31223998220d56a7b42" title="restoreSlotState restores the saved session state of a slot">restoreSlotState()</a>: the model of the agent, otherwise the model of the model list of the service), so the save of a router mode service is routed to the model that serves the session instead of being rejected with the HTTP 400 status ("model name is missing from the request"). The result is reported through <a class="el" href="#a33d58dcd3dce003c07f39037e439ac07" title="slotStateSaved the session state of a slot was saved to its state file (issue #71)">slotStateSaved()</a> or <a class="el" href="#a501f631c2fe5c5a439988179729af351" title="slotStateSaveFailed the session state of a slot could not be saved (issue #71)">slotStateSaveFailed()</a>. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">fileName</td><td>the name of the session state file inside the &ndash;slot-save-path directory of the server </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02648">2648</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02656">2656</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1857,7 +1857,7 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>the "id" of the model of the model list of the service (empty when the model list was not resolved or the service does not provide one)</dd></dl>
 <p>The OpenAI compatible chat request of the plugin carries the identifier of the model of the query in its "model" field: the llama.cpp server serves one model and ignores the field, but the other OpenAI compatible model services reject a request without it with the HTTP 400 status. The identifier is resolved with the model list of the service (GET /v1/models) when the agent did not select a model of its own. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01905">1905</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01913">1913</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -2011,7 +2011,7 @@ Here is the caller graph for this function:</div>
 <p>startServer starts the llama.cpp server for the mode </p>
 <p>Asynchronous operation of the service: manual mode and the config mode with the "url" field only verify that the existing service answers the health check. Auto and config mode build the llama-server command line (model, host, port, backend offload and the recommendation arguments) and the library path of the install tree, start the process (the process is watched through the QProcess signals, never with a blocking wait) and poll the /health endpoint with a timer until it answers or the start timeout expires (no new probe is sent while the previous one is still in flight). The result is reported through <a class="el" href="#ade9859e0ded0c6f0570b7dd0a6a4e1f7" title="serverStarted the llama.cpp server is running">serverStarted()</a> or <a class="el" href="#ab2c3abffc249ec5cf4a7639a8d0dd726" title="serverStartFailed the llama.cpp server could not be started">serverStartFailed()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01565">1565</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01566">1566</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2051,7 +2051,7 @@ Here is the call graph for this function:</div>
 <p>stopServer stops the server started by the plugin (cleanup) </p>
 <p>Asynchronous operation of the service: sends a terminate to the managed process and kills it when it does not exit in time, reporting the result through <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a>. Servers that were not started by the plugin (manual mode, external services) are left untouched. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02748">2748</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02818">2818</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2093,7 +2093,7 @@ Here is the caller graph for this function:</div>
 <p>tokensGenerated the total number of tokens generated by the model </p>
 <dl class="section return"><dt>Returns</dt><dd>the sum of the generated tokens of every model query of the current work session, 0 when the service does not report the token counts of the queries </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01917">1917</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01925">1925</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
@@ -2115,7 +2115,7 @@ Here is the caller graph for this function:</div>
 <p>tokensPrefilled the total number of tokens prefilled for the model </p>
 <dl class="section return"><dt>Returns</dt><dd>the sum of the prompt tokens of every model query of the current work session, 0 when the service does not report the token counts of the queries </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01921">1921</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l01929">1929</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 
 </div>
 </div>
