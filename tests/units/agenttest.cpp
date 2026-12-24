@@ -131,6 +131,24 @@ public:
     }
 
     /**
+     * @brief setSessionStateSaved the session state report of the fake
+     *
+     * The report the agent reads after every query (the review of EndrII
+     * on PR #77): the agent stores the model fingerprint of the run in the
+     * session state only while the report is true - a run whose state save
+     * failed does not mark the saved state of the session as current. The
+     * default reports the current state (the fake protocol does not save a
+     * session state).
+     */
+    void setSessionStateSaved(bool saved) {
+        m_sessionStateSaved = saved;
+    }
+
+    bool sessionStateSaved() const override {
+        return m_sessionStateSaved;
+    }
+
+    /**
      * @brief setNativeSessionRestore the native session restore result of
      * the fake protocol
      *
@@ -204,6 +222,7 @@ private:
     int m_calls{0};
     int m_aborts{0};
     QJsonObject m_configuration; //!< the JSON configuration of the fake (the model fingerprint of the agent, issue #71)
+    bool m_sessionStateSaved{true}; //!< the session state report of the fake (the fingerprint gate of the agent, PR #77 review)
     bool m_nativeSessionRestore{false}; //!< the native session restore report of the fake (the review of EndrII on issue #83)
     QString m_backendSessionId; //!< the backend session handle of the fake (empty: the backend keeps no native session)
     int m_restoreSessionCalls{0}; //!< the number of the restoreSession() calls of the fake (the resume pins of the agent)
@@ -470,6 +489,7 @@ void AgentTest::test() {
     agentRunsInContextSession();
     agentRestoresThePriorContextOfTheSession();
     agentSessionStateInvalidatedOnModelChange();
+    agentFingerprintIsKeptWhenTheStateSaveFails();
     agentResumesTheNativeBackendSessionOfTheSession();
 }
 
@@ -1410,23 +1430,28 @@ void AgentTest::agentRestoresThePriorContextOfTheSession() {
     QCOMPARE(session->message(2).role, MrSpawner::MessageRole::User);
     QCOMPARE(session->message(2).content, QString(QStringLiteral("What is my name?")));
 
-    // The query of the session carries the PROMPT only (the backend-
-    // agnostic sessions model of the review of EndrII on issue #83): the
-    // context of the session is the message history the prompt carries,
-    // the session is resumed with the restoreSession() call of the model
-    // protocol (the fake reports "not restored" - the cold start path of
-    // the contract) and no session state parameter is carried with the
-    // query any more (the model service keeps no state of the session).
-    QVERIFY2(!protocol.lastRequest().parameters.contains(QStringLiteral("sessionId")),
-             qPrintable(QStringLiteral("The query of the session carried the sessionId parameter "
-                                       "any more: the sessions are resumed with the restoreSession() "
-                                       "call of the protocol")));
-    QVERIFY2(!protocol.lastRequest().parameters.contains(QStringLiteral("sessionStateFile")),
-             qPrintable(QStringLiteral("The query of the session carried the sessionStateFile "
-                                       "parameter: the model service keeps no session state")));
-    QVERIFY2(!protocol.lastRequest().parameters.contains(QStringLiteral("sessionStateDir")),
-             qPrintable(QStringLiteral("The query of the session carried the sessionStateDir "
-                                       "parameter: the model service keeps no session state")));
+    // The query of the session carries the session id and the name of the
+    // state file of the compatible saved state of the session (the state
+    // restore request of the model protocol, issue #71).
+    QCOMPARE(protocol.lastRequest().parameters.value(QStringLiteral("sessionId")).toString(),
+             QString(QStringLiteral("my session")));
+    const QString stateFile =
+            protocol.lastRequest().parameters.value(QStringLiteral("sessionStateFile")).toString();
+    QVERIFY2(stateFile.startsWith(MrSpawner::ContextStorage::storageKey(QStringLiteral("my session"))),
+             qPrintable(stateFile));
+    QVERIFY2(stateFile.endsWith(QStringLiteral(".bin")), qPrintable(stateFile));
+
+    // The query carries the session context store of the agent as well
+    // (the data directory of the context storage - the review of EndrII
+    // on issue #83): the inference state of the session is kept in the
+    // OWN store of the agent, not in the directory of the model service.
+    QCOMPARE(protocol.lastRequest().parameters.value(QStringLiteral("sessionStateDir")).toString(),
+             dataDir);
+
+    // The session is resumed with the restoreSession() call of the model
+    // protocol as well (the backend-agnostic sessions model of the review
+    // of EndrII on issue #83: the fake protocol reports "not restored",
+    // the cold start path of the contract).
     QCOMPARE(protocol.restoreSessionCalls(), 2);
     QCOMPARE(protocol.lastRestoreSessionId(), QString(QStringLiteral("my session")));
 
@@ -1506,6 +1531,17 @@ void AgentTest::agentSessionStateInvalidatedOnModelChange() {
     // of the session is the only restore call so far).
     QCOMPARE(protocol.restoreSessionCalls(), 1);
 
+    // ... and no state restore is requested for the invalidated run: the
+    // state file name of the query is absent (the state file of the new
+    // model does not exist and the saved state of the old model is not
+    // compatible with it).
+    QVERIFY2(!protocol.lastRequest().parameters.contains(QStringLiteral("sessionStateFile")),
+             qPrintable(QStringLiteral("The invalidated run requested the state restore of the "
+                                       "session: %1")
+                                .arg(protocol.lastRequest()
+                                             .parameters.value(QStringLiteral("sessionStateFile"))
+                                             .toString())));
+
     // The session state carries the fingerprint of the new model now: the
     // next run of the session with the new model resumes the native
     // session of the backend again.
@@ -1521,6 +1557,79 @@ void AgentTest::agentSessionStateInvalidatedOnModelChange() {
     protocol.queueStep({false, {}, QStringLiteral("done")});
     QVERIFY(agent.start(QStringLiteral("Again?")));
     QCOMPARE(protocol.restoreSessionCalls(), 2);
+}
+
+void AgentTest::agentFingerprintIsKeptWhenTheStateSaveFails() {
+    // The review of EndrII on PR #77: the model fingerprint of the run is
+    // stored in the session state ONLY while the model protocol reports
+    // that the saved session state of the run is current
+    // (INetworkProtocol::sessionStateSaved). A run whose session state
+    // save failed must NOT mark the saved state of the session as current:
+    // the fingerprint of that run is not stored, so the next run of the
+    // session does not restore the stale state file of the failed save.
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString dataDir = tmpDir.filePath(QStringLiteral("sessions"));
+
+    MrSpawner::ContextStorage storage(dataDir);
+
+    FakeProtocol protocol;
+    QJsonObject configurationA;
+    configurationA.insert(QStringLiteral("model"), QStringLiteral("model-a.gguf"));
+    protocol.setConfiguration(configurationA);
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+    agent.setContextStorage(&storage);
+    agent.setSessionId(QStringLiteral("save session"));
+
+    // The first run stores the fingerprint of model A (the default report
+    // of the fake protocol is the current state).
+    protocol.queueStep({false, {}, QStringLiteral("4")});
+    QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    QSharedPointer<MrSpawner::ContextSession> session = storage.session(QStringLiteral("save session"));
+    QVERIFY(session);
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-a.gguf")),
+             qPrintable(QStringLiteral("The first run did not store the fingerprint of model A: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
+
+    // The model changed AND the state save of the run fails: the protocol
+    // reports the saved session state as NOT current, so the fingerprint
+    // of the failed run is NOT stored (the session state keeps model A).
+    protocol.setSessionStateSaved(false);
+    QJsonObject configurationB;
+    configurationB.insert(QStringLiteral("model"), QStringLiteral("model-b.gguf"));
+    protocol.setConfiguration(configurationB);
+
+    protocol.queueStep({false, {}, QStringLiteral("42")});
+    QVERIFY(agent.start(QStringLiteral("And now?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    QVERIFY2(!session->state().value(QStringLiteral("fingerprint")).toString()
+                      .contains(QStringLiteral("model-b.gguf")),
+             qPrintable(QStringLiteral("The fingerprint of the run with the failed state save was "
+                                       "stored in the session state: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-a.gguf")),
+             qPrintable(QStringLiteral("The failed state save replaced the stored fingerprint of the "
+                                       "session: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
+
+    // A run whose state save succeeds stores the fingerprint of the new
+    // model again (the report of the protocol gates the fingerprint).
+    protocol.setSessionStateSaved(true);
+    protocol.queueStep({false, {}, QStringLiteral("done")});
+    QVERIFY(agent.start(QStringLiteral("Again?")));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
+                     .contains(QStringLiteral("model-b.gguf")),
+             qPrintable(QStringLiteral("The run with the successful state save did not store the "
+                                       "fingerprint of model B: %1")
+                                .arg(session->state().value(QStringLiteral("fingerprint")).toString())));
 }
 
 void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
@@ -1552,7 +1661,12 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
     // native session restore with the EMPTY stored handle (the session
     // has no backend session yet); the backend restores its native
     // session, so the query carries the task as the new message of the
-    // session only - the context is not replayed to the backend.
+    // session - the context is not replayed to the backend - and the query
+    // carries the agent instructions (the system prompt) with the task too
+    // (the review of EndrII on issue #83: the native session reuse does
+    // not treat the continuation as a delta only - the model keeps the
+    // agent instructions and the tool schema even on the restored native
+    // session).
     MrSpawner::Agent agent;
     agent.setProtocol(&protocol);
     agent.setContextStorage(&storage);
@@ -1572,9 +1686,9 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
              qPrintable(QStringLiteral("The query of the native session run does not carry the "
                                        "task as the new message of the session: %1")
                                 .arg(firstPrompt.left(300))));
-    QVERIFY2(!firstPrompt.contains(QStringLiteral("You are Mr.Spawner")),
-             qPrintable(QStringLiteral("The query of the native session run replayed the context "
-                                       "to the backend: %1")
+    QVERIFY2(firstPrompt.contains(QStringLiteral("You are Mr.Spawner")),
+             qPrintable(QStringLiteral("The query of the native session run does not carry the "
+                                       "agent instructions (the system prompt): %1")
                                 .arg(firstPrompt.left(300))));
 
     // The commit step of the run stored the backend session handle of the
@@ -1592,9 +1706,13 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
 
     // The second run of the session (a new agent, the same storage): the
     // resume hands the STORED backend session handle to the protocol, the
-    // backend restores its native session and the query carries the new
-    // task only - the restored message history of the session is NOT
-    // replayed to the backend (the backend holds the context).
+    // backend restores its native session and the query carries the agent
+    // instructions (the system prompt + the tool definitions) with the new
+    // task - the restored message history of the session is NOT replayed
+    // to the backend (the backend holds the conversation), but the
+    // instructions and the tool schema of the run are re-sent with the
+    // continuation (the review of EndrII on issue #83: the native session
+    // reuse does not treat the continuation as a delta only).
     MrSpawner::Agent secondAgent;
     secondAgent.setProtocol(&protocol);
     secondAgent.setContextStorage(&storage);
@@ -1616,6 +1734,14 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
     QVERIFY2(!secondPrompt.contains(QStringLiteral("What is 2 + 2?")),
              qPrintable(QStringLiteral("The resumed run replayed the restored message history of "
                                        "the session to the backend: %1")
+                                .arg(secondPrompt.left(300))));
+    QVERIFY2(secondPrompt.contains(QStringLiteral("You are Mr.Spawner")),
+             qPrintable(QStringLiteral("The query of the resumed native session does not carry the "
+                                       "agent instructions (the system prompt): %1")
+                                .arg(secondPrompt.left(300))));
+    QVERIFY2(secondPrompt.contains(QStringLiteral("## Instructions")),
+             qPrintable(QStringLiteral("The query of the resumed native session does not carry the "
+                                       "tool call instructions of the agent: %1")
                                 .arg(secondPrompt.left(300))));
 
     // The message history of the session keeps accumulating in the context

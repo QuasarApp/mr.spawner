@@ -7,9 +7,12 @@
 
 #include "Core/agent.h"
 
+#include "Core/contextstorage.h"
+
 #include "Interfaces/ITool.h"
 #include "Interfaces/ToolRequest.h"
 
+#include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -168,6 +171,11 @@ bool Agent::start(const QString &task) {
     // and up to date on the backend.
     m_nativeSessionActive = false;
     m_nativeSyncedMessages = 0;
+    m_sessionStateFile.clear();
+    // The session state report of the run starts as current: the model
+    // protocol reports the save outcome of its queries (a protocol that
+    // does not save a session state never marks the state stale).
+    m_sessionStateSaved = true;
     if (m_contextStorage != nullptr) {
         m_session = m_contextStorage->ensureSession(m_sessionId);
         if (m_session) {
@@ -198,6 +206,17 @@ bool Agent::start(const QString &task) {
                                           "instead of restoring the saved state")
                                    .arg(m_session->id());
             } else {
+                // The saved state of the session is compatible with the
+                // model of the run: the model protocol may restore the
+                // saved inference state (the KV cache state file of the
+                // session) instead of replaying the history from scratch -
+                // the queries of the run carry the name of the state file
+                // (the "sessionStateFile" parameter) and the session store
+                // of the agent (the "sessionStateDir" parameter) with them
+                // (the session state flow of the llama.cpp protocol, the
+                // review of EndrII on issue #83).
+                m_sessionStateFile = sessionStateFileName(m_session->id(), m_currentFingerprint);
+
                 // The resume step of the sessions model (the review of
                 // EndrII on issue #83): the agent asks the model protocol
                 // to restore the native session of the backend of the
@@ -269,14 +288,19 @@ bool Agent::start(const QString &task) {
     // history is the context that is committed in any case, the backend is
     // never the source of truth) and the state dump of the run is stored
     // with it: the fingerprint of the model that produced the context of
-    // the run (the compatibility check of the next run of the session) and
-    // the backend session handle of the model backend of the run (if any -
-    // the native session of the backend is the OPTIMIZATION of the session
-    // only), so the next run of the session can check the compatibility of
-    // its model and resume the native session of the backend.
+    // the run (the compatibility check of the next run of the session -
+    // stored ONLY while the model protocol reports that the saved session
+    // state of the run is current: a run whose state save failed leaves
+    // the saved state of the session stale and its fingerprint must not
+    // mark the saved state as current, the review of EndrII on PR #77)
+    // and the backend session handle of the model backend of the run (if
+    // any - the native session of the backend is the OPTIMIZATION of the
+    // session only), so the next run of the session can check the
+    // compatibility of its model and resume the native session of the
+    // backend.
     if (m_session) {
         QJsonObject state = m_session->state();
-        if (!m_currentFingerprint.isEmpty()) {
+        if (!m_currentFingerprint.isEmpty() && m_sessionStateSaved) {
             state.insert(QStringLiteral("fingerprint"), m_currentFingerprint);
         }
 
@@ -525,14 +549,41 @@ ToolResult Agent::callModel(const QString &prompt) {
         // twice (as a "system" parameter and inside the prompt) would
         // deliver them to the model twice.
         //
-        // The context session of the run needs no query parameter (the
-        // backend-agnostic sessions model of the review of EndrII on
-        // issue #83): the session is resumed with the restoreSession()
-        // call of the protocol at the start of the run and the context of
-        // the session is the message history the prompt carries - the
-        // model service keeps no state of the session between the turns
-        // of the runs.
+        // The session parameters of the query are added below (the
+        // sessionId/sessionStateFile/sessionStateDir parameters of the
+        // context session of the run).
         request.parameters.insert(QStringLiteral("prompt"), prompt);
+
+        // The context session of the run (issue #71): the query carries
+        // the id of the session and the name of its saved inference state
+        // file (the sessionStateFile parameter), so a model protocol that
+        // supports state restoration (the llama.cpp protocol restores the
+        // KV cache state of the session with the /slots restore endpoint
+        // of the llama.cpp server) can attach the saved context dump of
+        // the session instead of replaying the message history from
+        // scratch. The parameter is absent when the saved state of the
+        // session is not compatible with the model of the run (the
+        // invalidation above): the protocol replays the history.
+        //
+        // The session context store of the agent (the review of EndrII on
+        // issue #83): the query carries the data directory of the context
+        // storage with the "sessionStateDir" parameter too - the OWN store
+        // of the agent keeps the session context (the inference state dumps
+        // of the sessions are collected into it and written back to the
+        // model service on the restore), so the sessions do not depend on
+        // the directory the model service keeps its state in.
+        if (m_session) {
+            request.parameters.insert(QStringLiteral("sessionId"), m_session->id());
+            if (!m_sessionStateFile.isEmpty()) {
+                request.parameters.insert(QStringLiteral("sessionStateFile"), m_sessionStateFile);
+                if (m_contextStorage != nullptr) {
+                    const QString stateStore = m_contextStorage->dataDirectory();
+                    if (!stateStore.isEmpty()) {
+                        request.parameters.insert(QStringLiteral("sessionStateDir"), stateStore);
+                    }
+                }
+            }
+        }
 
         // The protocol that runs the query: cancel() aborts it. The
         // shared pointer of the default protocol of the manager stays in
@@ -588,6 +639,16 @@ ToolResult Agent::callModel(const QString &prompt) {
             // removed with the query, so the reasoning chunks a protocol
             // emits outside a model query are not relayed to the host.
             disconnect(reasoningRelay);
+        }
+
+        // The session state report of the query (the review of EndrII on
+        // PR #77): the protocol reports whether the saved session state of
+        // the query is current (the llama.cpp protocol saves the state of
+        // the slot after a successful completion and reports a failed save).
+        // The report of the last query of the run gates the fingerprint
+        // that is stored in the session state at the end of the run.
+        if (m_session != nullptr && queryProtocol != nullptr) {
+            m_sessionStateSaved = queryProtocol->sessionStateSaved();
         }
 
         if (result.isSuccessful()) {
@@ -682,6 +743,26 @@ bool Agent::toolRequiresApproval(const QString &toolName) const {
 }
 
 QString Agent::buildPrompt() const {
+    QString prompt = promptHeader();
+
+    prompt += QStringLiteral("## Conversation\n");
+    for (const ContextMessage &message : m_messages) {
+        prompt += conversationMessage(message);
+    }
+
+    return prompt;
+}
+
+QString Agent::promptHeader() const {
+    // The instructions of the agent: the system prompt, the descriptions
+    // of the available tools and the tool call format of the run. The
+    // header is part of every prompt of the run - the cold start queries
+    // (buildPrompt()) and the continuations of a restored native backend
+    // session (currentPrompt()): the native session reuse of the sessions
+    // model does not treat the continuation as a delta only, so a changed
+    // system prompt or tool set is applied to the backend on every query
+    // and the model keeps the instructions and the tool schema of the run
+    // (the review of EndrII on issue #83).
     QString prompt;
     prompt += m_systemPrompt;
     prompt += QLatin1Char('\n');
@@ -699,11 +780,6 @@ QString Agent::buildPrompt() const {
                              "When the task is complete, answer with the final result text "
                              "without any JSON.\n");
 
-    prompt += QStringLiteral("## Conversation\n");
-    for (const ContextMessage &message : m_messages) {
-        prompt += conversationMessage(message);
-    }
-
     return prompt;
 }
 
@@ -717,7 +793,7 @@ QString Agent::currentPrompt() {
     }
 
     // The native backend session of the model backend is active: the
-    // backend holds the context of the session (the restored message
+    // backend holds the conversation of the session (the restored message
     // history of the session + the answers the model generated in this
     // run), so the query carries the NEW messages of the session only -
     // the task and the observations appended since the last model query
@@ -725,6 +801,14 @@ QString Agent::currentPrompt() {
     // holds them already). The context is never replayed to the backend
     // on this path: the message history of the context storage stays the
     // single source of truth of the session.
+    //
+    // The instructions of the agent are carried with the continuation TOO
+    // (the review of EndrII on issue #83): the native session reuse does
+    // not treat the continuation as a delta only - the system prompt and
+    // the tool definitions are re-sent with every query of the resumed
+    // run, so a changed system prompt or tool set is applied to the
+    // backend and the model keeps the agent instructions and the tool
+    // schema even on the resumed native session.
     QString continuation;
     for (int index = m_nativeSyncedMessages; index < m_messages.size(); ++index) {
         const ContextMessage &message = m_messages.at(index);
@@ -742,7 +826,10 @@ QString Agent::currentPrompt() {
         return buildPrompt();
     }
 
-    return continuation;
+    QString prompt = promptHeader();
+    prompt += QStringLiteral("## Conversation\n");
+    prompt += continuation;
+    return prompt;
 }
 
 QString Agent::conversationMessage(const ContextMessage &message) {
@@ -825,6 +912,19 @@ QString Agent::modelFingerprint() const {
     // the configuration is deterministic (the same model and the same
     // context parameters produce the same fingerprint).
     return QString::fromUtf8(QJsonDocument(configuration).toJson(QJsonDocument::Compact));
+}
+
+QString Agent::sessionStateFileName(const QString &sessionId, const QString &fingerprint) const {
+    const QString key = ContextStorage::storageKey(sessionId);
+    if (key.isEmpty() || fingerprint.isEmpty()) {
+        return QString();
+    }
+
+    const QByteArray digest = QCryptographicHash::hash(fingerprint.toUtf8(), QCryptographicHash::Sha256)
+                                      .toHex()
+                                      .left(32);
+
+    return key + QLatin1Char('.') + QString::fromLatin1(digest) + QStringLiteral(".bin");
 }
 
 void Agent::setState(AgentState newState) {

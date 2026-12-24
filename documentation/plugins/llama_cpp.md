@@ -50,6 +50,7 @@ value):
 | `llamaCppMaxTokens` | all | the `max_tokens` value of the model queries (0: the server default) |
 | `llamaCppReasoningLevel` | all | the abstract reasoning level of the model queries (`off`, `low`, `mid` - the default - or `max`; `medium` is an alias of `mid`) |
 | `llamaCppReasoningLevels` | all | the explicit reasoning levels of the model (a comma-separated list; the fallback of the detection for a service that exposes no reasoning capabilities) |
+| `llamaCppSessionPath` | auto, config | the directory of the session state of the agent sessions (issue #71): the managed server starts with `--slot-save-path <dir>/slot-state`, a transient staging directory of the plugin - the `/slots` save of a query writes the state file of the session there and the protocol collects it into the session store of the agent, the `/slots` restore of the next query reads the state file the protocol wrote back from the store (the session context is kept in the OWN store of the agent, not in the directory of the service - the review of EndrII on issue #83); the service of a manual mode connection saves its slot states to `<dir>` itself |
 
 The API token is sent to the llama.cpp service only: the release API probe and
 the release archive download never carry it, so the token is never leaked to
@@ -302,7 +303,7 @@ sent event stream and the plugin reports what the stream carries as it arrives:
   and carried by the `contextSize` field of the `configuration()` report of the
   protocol.
 
-### 9. The context sessions and the native session restore
+### 9. The context sessions and the session state store
 
 The agent runtime keeps the conversation contexts of its runs in the context
 sessions of the context storage (issue #71, the `-session` option of the
@@ -312,10 +313,28 @@ session before the task runs. The session architecture is backend-agnostic
 (the review of EndrII on issue #83):
 
 * **The message history is the single source of truth of a session.** The
-  model service keeps NO state of a session between the turns of the runs:
-  the agent continues a session by sending its message history with the
-  task, and switching the model backend always continues the session
-  seamlessly from the history stored in the context storage.
+  agent continues a session by sending its message history with the task, and
+  switching the model backend always continues the session seamlessly from
+  the history stored in the context storage.
+* **The session context is kept in the OWN store of the agent.** The state
+  file of the session (the KV cache state dump of the `/slots` save endpoint
+  of the model server) is stored in the session store directory of the agent
+  - the data directory of the context storage, carried with the model query
+  as the `sessionStateDir` parameter next to the `sessionStateFile` name -
+  and not in the directory of the model service: the protocol writes the
+  stored state back to the service before the `/slots` restore endpoint of
+  the query runs (the restore is fed with the data of the agent, the staged
+  copy is removed after it) and collects the state file the `/slots` save
+  wrote into the store after a successful completion, so the service does not
+  keep the state of the session between turns. The directory of the service
+  is a transient staging area: the managed server (the auto and the config
+  modes) starts with `--slot-save-path <llamaCppSessionPath>/slot-state` and
+  the service of a manual mode connection saves its slot states to
+  `<llamaCppSessionPath>` itself. A save whose state could not be collected
+  into the store (a remote service, a service that wrote nowhere) is reported
+  as a failed save (`INetworkProtocol::sessionStateSaved()`): the stale state
+  file is invalidated and the next turn of the session replays the message
+  history.
 * **The plugin interface carries the native session restore contract.**
   Every protocol implements `INetworkProtocol::restoreSession(sessionId,
   backendSessionId)`: when the agent resumes a session it calls it with the
@@ -330,35 +349,42 @@ session before the task runs. The session architecture is backend-agnostic
   session state) and the agent stores it in the session state at the commit
   step of the run.
 * **The llama.cpp backend exposes no session handle.** The llama.cpp server
-  keeps the state of its slots in its memory only (its `/slots` endpoints
-  are a file-based staging API - the `--slot-save-path` staging flow of the
-  earlier cycles is removed as redundant by the same review), so the
-  `llama_cpp` protocol reports "not restored" for every handle and reports
-  no backend session handle: the sessions continue with the replayed
-  message history and the prefix cache of the server makes the replay cheap
-  while the server keeps running.
-* **The model fingerprint gates the resume.** The agent stores the model
-  fingerprint of the run in the session state; when the model, the
-  quantization or the context parameters changed since the last run of the
-  session, the native session of the backend is not up to date for the run:
-  the agent warns in the log and continues the session as a cold start (the
-  message history is replayed).
+  replaces the context of a slot with the prompt of every request (its
+  `/slots` endpoints are a file-based staging API), so the `llama_cpp`
+  protocol reports "not restored" for every handle and reports no backend
+  session handle: the sessions continue with the message history the queries
+  carry, and the `/slots` state flow above keeps the slot state cache of the
+  server fed from the store of the agent (the prefix cache of the server hits
+  on the resent history).
+* **The model fingerprint gates the resume and the state restore.** The agent
+  stores the model fingerprint of the run in the session state (only after a
+  successful state save); when the model, the quantization or the context
+  parameters changed since the last run of the session, the saved state is
+  not up to date for the run: the agent warns in the log and continues the
+  session as a cold start (the message history is replayed and no state
+  restore is requested from the model service).
 
 The use case is verified by the `llamaCppTest` slot of the test suite
-(`nativeSessionRestoreReportsNotRestored()`: the plugin reports "not
-restored" for every backend session handle and reports no backend session
-handle;
-`sessionQueriesKeepTheContextInTheMessageHistory()`: the queries of the
-plugin keep the context in the message history - the service sees no `/slots`
-session state traffic at all;
-`autoModeManagedServerLifecycle()`: the managed server is started without
-the redundant `--slot-save-path` argument) and by the `agentTest` slot
-(`agentResumesTheNativeBackendSessionOfTheSession()`: the resume hands the
+(`sessionStateRestoreAndSave()`: the `/slots` restore runs before the
+completion and the `/slots` save after it;
+`sessionStateRestoreFailureFallsBackToReplay()` and
+`sessionStateSaveFailureInvalidatesTheStaleStateFile()`: the graceful replay
+fallback and the stale state invalidation of the failed operations;
+`sessionStateStoredInTheAgentSessionStore()`: the restore ran with the state
+of the agent written back into the service, the store holds the fresh
+collected state and the service directory is empty afterwards;
+`autoModeManagedServerLifecycle()`: the managed server is started with the
+`<llamaCppSessionPath>/slot-state` staging argument) and by the `agentTest`
+slot (`agentRestoresThePriorContextOfTheSession()`: the query carries the
+session id, the state file name and the session store of the agent;
+`agentFingerprintIsKeptWhenTheStateSaveFails()`: a failed state save does
+not mark the saved state of the session as current;
+`agentResumesTheNativeBackendSessionOfTheSession()`: the resume hands the
 stored `backend_session_id` to the protocol, a restored native session
-continues the run with the new messages only and the commit step stores the
-handle in the session state;
-`agentSessionStateInvalidatedOnModelChange()`: a changed model is not
-resumed as the native session of the session).
+continues the run with the agent instructions and the new messages only and
+the commit step stores the handle in the session state;
+`agentSessionStateInvalidatedOnModelChange()`: a changed model is not resumed
+as the native session of the session).
 ### 10. The protocol API of a host application
 
 A host application that embeds the agent uses the protocol through the

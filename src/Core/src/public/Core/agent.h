@@ -191,6 +191,7 @@ private:
     bool isToolCallAttempt(const QString &text) const;
     bool toolRequiresApproval(const QString &toolName) const;
     QString buildPrompt() const;
+    QString promptHeader() const;
     QString currentPrompt();
     static QString conversationMessage(const ContextMessage &message);
     QString toolsDescription() const;
@@ -211,6 +212,24 @@ private:
      *         when the protocol has no configuration or none is connected
      */
     QString modelFingerprint() const;
+
+    /**
+     * @brief sessionStateFileName the name of the saved inference state
+     * file of the session (the sessionStateFile query parameter)
+     *
+     * The name of the KV cache state file the model protocol saves and
+     * restores for the session of the run (the sessions system, issue
+     * #71): the storage key of the session id with the hash of the model
+     * fingerprint of the run in the name - the fingerprint of a changed
+     * model produces a different file name, so the state file of the old
+     * model is never restored for the new one (the compatibility gate of
+     * the saved state).
+     * @param sessionId the id of the context session of the run
+     * @param fingerprint the model fingerprint of the run
+     * @return the name of the state file of the session, empty when the
+     *         session id or the fingerprint is empty
+     */
+    QString sessionStateFileName(const QString &sessionId, const QString &fingerprint) const;
 
     AgentState m_state{AgentState::Idle};
     QString m_task;
@@ -261,6 +280,21 @@ private:
     // behind it are the new messages of the session.
     bool m_nativeSessionActive{false};
     int m_nativeSyncedMessages{0};
+    // The saved inference state file of the session (the sessionStateFile
+    // parameter of the queries of the run, issue #71): the name of the KV
+    // cache state file the model protocol restores and saves for the
+    // session (sessionStateFileName()), empty when the saved state of the
+    // session is not compatible with the model of the run (the state file
+    // name of the run is not set, so no state restore is requested from
+    // the model protocol).
+    QString m_sessionStateFile;
+    // The session state report of the run (the review of EndrII on PR
+    // #77): false while the last model query of the run attempted to save
+    // the session state and the save failed - the fingerprint of the run
+    // is stored in the session state only while the report is true (a run
+    // whose state save failed must not mark the saved state of the session
+    // as current).
+    bool m_sessionStateSaved{true};
 };
 
 }

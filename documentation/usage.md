@@ -549,28 +549,43 @@ session=my session
 sessionsPath=/home/user/.agents/sessions
 ```
 
-For the model backend the session context is the message history itself: the
-model service keeps NO state of a session between the turns of the runs (the
-backend-agnostic session architecture - the review of EndrII on issue #83).
-The agent resumes a session by asking the model protocol to restore the
-native session of the backend (`INetworkProtocol::restoreSession()`, with the
-stored `backend_session_id` handle of the session state): a backend that
-restores its native session continues the run with the new messages only, and
-a backend that reports "not restored" (the llama.cpp backend - the server
-exposes no session handle) continues the session by sending the message
-history with the task. The commit step of the run stores the updated message
-history and the backend session handle (if any) in the session store, and
-when the model, the quantization or the context parameters changed since the
-last run of the session the native session of the backend is not resumed: the
-agent warns in the log and replays the message history of the session
-instead. The [plugins/llama_cpp.md](plugins/llama_cpp.md) document carries
-the session use case.
+The message history of the session is the single source of truth of the
+session (the backend-agnostic session architecture - the review of EndrII on
+issue #83): the agent continues a session by sending its message history with
+the task, and switching the model backend always continues the session
+seamlessly from the history stored in the context storage. The agent resumes
+a session by asking the model protocol to restore the native session of the
+backend (`INetworkProtocol::restoreSession()`, with the stored
+`backend_session_id` handle of the session state): a backend that restores its
+native session continues the run with its agent instructions and the new
+messages only, and a backend that reports "not restored" (the llama.cpp
+backend - the server replaces the context of a slot with the prompt of every
+request) continues the session by sending the message history with the task.
+
+For the llama.cpp backend the session context is kept in the OWN store of the
+agent - the session store directory - and not in the directory of the model
+service (the review of EndrII on issue #83): the protocol writes the state
+stored in the agent's store back to the model server before the `/slots`
+restore of the query runs and collects the state file the `/slots` save
+endpoint wrote into the agent's store after the completion, so the sessions do
+not depend on the state the service kept (the managed model server saves its
+slot state to a transient staging directory - `--slot-save-path`, the
+`llamaCppSessionPath` setting, injected by the agent automatically; the
+[plugins/llama_cpp.md](plugins/llama_cpp.md) document carries the session
+state restore use case). The commit step of the run stores the updated message
+history and the backend session handle (if any) in the session store, and when
+the model, the quantization or the context parameters changed since the last
+run of the session the saved state is invalidated: the agent warns in the log
+and replays the message history of the session instead.
 
 The sessions system is verified by the `contextStorageTest` slot of the test
 suite (the session id normalization, the lazy creation and the state
 persistence), by the `agentTest` slot (`agentRunsInContextSession()`,
 `agentRestoresThePriorContextOfTheSession()`,
-`agentSessionStateInvalidatedOnModelChange()` and
+`agentSessionStateInvalidatedOnModelChange()`,
+`agentFingerprintIsKeptWhenTheStateSaveFails()` and
 `agentResumesTheNativeBackendSessionOfTheSession()`) and by the `llamaCppTest`
-slot (the "not restored" native session report of the plugin and the message
-history context of its queries).
+slot (the session state restore/save flow of the plugin: the stored state is
+written back to the service before the `/slots` restore and the saved state is
+collected into the agent's session store, `sessionStateRestoreAndSave()` and
+`sessionStateStoredInTheAgentSessionStore()`).

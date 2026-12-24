@@ -1468,14 +1468,21 @@ QStringList LlamaService::serverArguments() const {
         arguments << QStringLiteral("-m") << m_config.model;
     }
 
-    if (!m_config.sessionPath.isEmpty()) {
+    const QString slotStateDir = slotStateDirectory();
+    if (!slotStateDir.isEmpty()) {
         // The session KV cache state files of the agent sessions (issue
-        // #71): the --slot-save-path option of the llama.cpp server
-        // enables the /slots save and restore endpoints of the server, so
-        // the protocol can save the KV cache state of the session after a
-        // query and restore it before the next query of the session
-        // instead of replaying the message history from scratch.
-        arguments << QStringLiteral("--slot-save-path") << m_config.sessionPath;
+        // #71, the session state staging of the review of EndrII on issue
+        // #83): the --slot-save-path option of the llama.cpp server enables
+        // the /slots save and restore endpoints of the server, so the
+        // protocol can collect the KV cache state of the session into the
+        // OWN session store of the agent after a query and write the
+        // stored state back to the service before the next query of the
+        // session. The managed server saves its slot states to the
+        // transient staging directory of the plugin (the slot-state
+        // subdirectory of the llamaCppSessionPath directory), the service
+        // of a manual mode connection saves to the llamaCppSessionPath
+        // directory itself.
+        arguments << QStringLiteral("--slot-save-path") << slotStateDir;
     }
 
     if (m_config.mode == Mode::FromConfig) {
@@ -1632,12 +1639,14 @@ void LlamaService::startServer() {
     // tree in its library path.
     m_process->setProcessEnvironment(serverEnvironment());
 
-    // The session state directory of the managed server (issue #71) is
-    // created before the start: the --slot-save-path directory of the
-    // llama.cpp server must exist for the /slots save endpoint of the
-    // server (the server does not create it itself).
-    if (!m_config.sessionPath.isEmpty()) {
-        QDir().mkpath(m_config.sessionPath);
+    // The session state staging directory of the managed server (issue
+    // #71, the review of EndrII on issue #83) is created before the start:
+    // the --slot-save-path directory of the llama.cpp server must exist for
+    // the /slots save endpoint of the server (the server does not create it
+    // itself).
+    const QString slotStateDir = slotStateDirectory();
+    if (!slotStateDir.isEmpty()) {
+        QDir().mkpath(slotStateDir);
     }
 
     m_process->start(binary, serverArguments());
@@ -2715,6 +2724,29 @@ qint64 LlamaService::contextSizeFromProps(const QJsonObject &root) {
     return size > 0 ? size : 0;
 }
 
+
+QString LlamaService::slotStateDirectory() const {
+    // The session state staging directory of the plugin (the review of
+    // EndrII on issue #83): the session context of the agent sessions is
+    // kept in the OWN store of the agent (the data directory of the context
+    // storage), the directory of the service is a staging area the state
+    // files pass through. The managed server of the plugin (the auto and
+    // the config modes) saves its slot states to the transient staging
+    // subdirectory of the llamaCppSessionPath directory (the protocol
+    // collects the saved state into the session store of the agent and
+    // writes the stored state back before the restore), the service of a
+    // manual mode connection is started by the user and saves its slot
+    // states to the llamaCppSessionPath directory itself.
+    if (m_config.sessionPath.isEmpty()) {
+        return QString();
+    }
+
+    if (m_config.mode == Mode::Manual) {
+        return m_config.sessionPath;
+    }
+
+    return QDir(m_config.sessionPath).filePath(QStringLiteral("slot-state"));
+}
 
 void LlamaService::restoreSlotState(const QString &fileName) {
     beginOperation(PendingOperation::SlotRestore);

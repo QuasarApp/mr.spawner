@@ -153,6 +153,14 @@ LlamaCppProtocol::LlamaCppProtocol(const QSharedPointer<LlamaService> &service,
                          this, &LlamaCppProtocol::onCompletionMetrics);
         QObject::connect(m_service.get(), &LlamaService::contextInfo,
                          this, &LlamaCppProtocol::onContextInfo);
+        QObject::connect(m_service.get(), &LlamaService::slotStateRestored,
+                         this, &LlamaCppProtocol::onSlotRestoreSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::slotStateRestoreFailed,
+                         this, &LlamaCppProtocol::onSlotRestoreFailed);
+        QObject::connect(m_service.get(), &LlamaService::slotStateSaved,
+                         this, &LlamaCppProtocol::onSlotSaveSucceeded);
+        QObject::connect(m_service.get(), &LlamaService::slotStateSaveFailed,
+                         this, &LlamaCppProtocol::onSlotSaveFailed);
         QObject::connect(m_service.get(), &LlamaService::serverStopped,
                          this, &LlamaCppProtocol::onStopSucceeded);
         QObject::connect(m_service.get(), &LlamaService::propsProbeFailed,
@@ -462,24 +470,188 @@ ToolResult LlamaCppProtocol::query(const ToolRequest &request) {
                                    .arg(m_service->effectiveUrl(), health.error));
     }
 
-    // The session context of the query (the backend-agnostic sessions
-    // model of the review of EndrII on issue #83): the query carries the
-    // PROMPT of the run only - the context of the context session of the
-    // agent is the message history the prompt carries (the single source
-    // of truth of the sessions), not a state the model service keeps: the
-    // protocol restores no state of the backend before the completion and
-    // saves none after it. The native session of the llama.cpp backend is
-    // not restorable (restoreSession() reports "not restored" - the server
-    // keeps the state of its slots in its memory only and exposes no
-    // session handle), so the agent continues the session by sending the
-    // message history of the session with the task of the run (the cold
-    // start path), and the prefix cache of the server makes the replay of
-    // the history cheap while the server keeps running.
+    // The session state of the query (issue #71, the sessions system of
+    // the agent runtime, the review of EndrII on issue #83): the agent
+    // runs the task in a context session and passes the name of the saved
+    // session state file (the KV cache state dump of the session) with the
+    // "sessionStateFile" parameter and the agent's OWN session context
+    // store (the data directory of the context storage) with the
+    // "sessionStateDir" parameter when the saved state of the session is
+    // compatible with the model of the run. The session context is kept in
+    // the store of the agent, not in the directory of the service: the
+    // state file the /slots save endpoint of the service writes is
+    // collected into the store and the stored state is written back to the
+    // service before the /slots restore endpoint runs, so the sessions do
+    // not depend on the state the service keeps. Every failure of the
+    // restore is graceful: the completion runs with the full prompt (the
+    // replay fallback of the message history) and the reason is reported
+    // in the log.
+    m_pendingSlotFile = request.parameters.value(QStringLiteral("sessionStateFile")).toString().trimmed();
     m_pendingPrompt = prompt;
+
+    // The session state directory of the service (the llamaCppSessionPath
+    // setting): the directory the /slots save and restore endpoints of the
+    // service resolve the session state file names against.
+    const QString sessionPath = m_service->config().sessionPath;
+
+    // The session context store of the agent (the review of EndrII on
+    // issue #83): the canonical location of the session state file. The
+    // agent carries the data directory of its context storage with the
+    // query; a query without the parameter (a direct use of the protocol
+    // without a context storage) resolves the state files against the
+    // session state directory of the service.
+    const QString storePath =
+            request.parameters.value(QStringLiteral("sessionStateDir")).toString().trimmed();
+    const QString stateStore = storePath.isEmpty() ? sessionPath : storePath;
+
+    // The slot state directory of the service (its --slot-save-path - the
+    // transient staging directory of the managed server, the session state
+    // directory of a manual mode service): the staging area the session
+    // state files pass through on their way in and out of the store.
+    const QString serviceStatePath = m_service->slotStateDirectory();
+
+    if (!m_pendingSlotFile.isEmpty()) {
+        if (sessionPath.isEmpty()) {
+            // The state restore of the sessions system is not configured
+            // for this service: the message history of the session is
+            // replayed with every query.
+            qDebug() << QStringLiteral("The session state restore of the query is not configured "
+                                       "(the llamaCppSessionPath setting): the message history of "
+                                       "the session is replayed");
+        } else {
+            const QString storedStateFile = QDir(stateStore).filePath(m_pendingSlotFile);
+            const QString serviceStateFile = QDir(serviceStatePath).filePath(m_pendingSlotFile);
+
+            if (QFile::exists(storedStateFile)) {
+                // The restore is fed with the state the store of the agent
+                // holds (the review of EndrII on issue #83): when the
+                // service does not read the state file of the store
+                // directly, the stored state is written back to the slot
+                // state directory of the service first. The staged copy is
+                // transient - it is removed after the restore, the service
+                // does not keep the state of the session between turns.
+                bool staged = false;
+                QString stageError;
+                if (!sameFilePath(storedStateFile, serviceStateFile)) {
+                    if (!QDir().mkpath(serviceStatePath)) {
+                        stageError = QStringLiteral("the slot state directory '%1' of the service "
+                                                    "could not be created").arg(serviceStatePath);
+                    } else if (!QFile::copy(storedStateFile, serviceStateFile)) {
+                        stageError = QStringLiteral("the stored session state could not be written "
+                                                    "back to the slot state directory of the "
+                                                    "service");
+                    } else {
+                        staged = true;
+                    }
+                }
+
+                if (stageError.isEmpty()) {
+                    const ToolResult restored = runServiceOperation(Operation::SlotRestore);
+                    if (restored.isSuccessful()) {
+                        qInfo().noquote() << restored.output;
+                    } else {
+                        qWarning().noquote()
+                                << QStringLiteral("The saved session state '%1' could not be restored "
+                                                  "(%2): the message history of the session is replayed "
+                                                  "instead")
+                                           .arg(m_pendingSlotFile, restored.error);
+                    }
+                } else {
+                    qWarning().noquote()
+                            << QStringLiteral("The saved session state '%1' could not be written back "
+                                              "to the llama.cpp service (%2): the message history of "
+                                              "the session is replayed instead")
+                                       .arg(m_pendingSlotFile, stageError);
+                }
+
+                if (staged && !QFile::remove(serviceStateFile)) {
+                    qWarning().noquote()
+                            << QStringLiteral("The staged session state file '%1' could not be "
+                                              "removed from the slot state directory of the service")
+                                       .arg(serviceStateFile);
+                }
+            } else {
+                // The first query of the session (or the state file of the
+                // session was removed): there is nothing to restore, the
+                // completion saves the state of the slot for the next turns.
+                qDebug() << QStringLiteral("No saved session state '%1' yet: the message history of "
+                                           "the session is replayed")
+                                 .arg(m_pendingSlotFile);
+            }
+        }
+    }
 
     const ToolResult completion = runServiceOperation(Operation::Completion);
 
+    // The session state save of the query (issue #71, the review of
+    // EndrII on issue #83): after a successful completion the /slots save
+    // endpoint of the service writes the state of the slot (the KV cache
+    // with the processed prompt and the generated answer of the query) to
+    // its slot state directory and the protocol collects it into the OWN
+    // session store of the agent, so the store keeps the session context
+    // of the session and the service does not hold the state between the
+    // turns. The save is counted as successful ONLY while the store of the
+    // agent holds the collected state: a save whose state could not be
+    // collected into the store is reported as a failed save (the next turn
+    // of the session replays the message history).
+    if (completion.isSuccessful() && !m_pendingSlotFile.isEmpty() && !sessionPath.isEmpty()) {
+        const ToolResult saved = runServiceOperation(Operation::SlotSave);
+
+        QString saveError;
+        bool stateCollected = false;
+        if (saved.isSuccessful()) {
+            stateCollected = collectSessionState(
+                    QDir(serviceStatePath).filePath(m_pendingSlotFile),
+                    QDir(stateStore).filePath(m_pendingSlotFile),
+                    saveError);
+        }
+
+        // The save report of the query (the review of EndrII on PR #77):
+        // the agent stores the model fingerprint of the run in the session
+        // state only while the saved session state is current - a failed
+        // save must not mark the saved state of the session as current.
+        m_sessionStateSaved = saved.isSuccessful() && stateCollected;
+        if (!m_sessionStateSaved) {
+            qWarning().noquote()
+                    << QStringLiteral("The session state file '%1' could not be saved (%2): the "
+                                      "next turn of the session replays the message history")
+                               .arg(m_pendingSlotFile,
+                                    saved.isSuccessful() ? saveError : saved.error);
+
+            // The invalidation of the saved state of the failed save: the
+            // state file of the session is removed from the store of the
+            // agent, so the next query of the session finds no state to
+            // restore and replays the message history instead of restoring
+            // the stale state of an earlier query of the session (the
+            // review of EndrII on PR #77: a failed save must not leave a
+            // stale state file behind that the next run restores as the
+            // current state of the session).
+            const QString storedStateFile = QDir(stateStore).filePath(m_pendingSlotFile);
+            if (QFile::exists(storedStateFile) && !QFile::remove(storedStateFile)) {
+                qWarning().noquote()
+                        << QStringLiteral("The stale session state file '%1' could not be removed "
+                                          "after the failed state save").arg(storedStateFile);
+            }
+
+            // The transient state file of the service is removed after a
+            // failed save too: the service does not keep the state of the
+            // session of a run whose state could not be collected.
+            const QString serviceStateFile = QDir(serviceStatePath).filePath(m_pendingSlotFile);
+            if (!sameFilePath(serviceStateFile, storedStateFile)
+                    && QFile::exists(serviceStateFile) && !QFile::remove(serviceStateFile)) {
+                qWarning().noquote()
+                        << QStringLiteral("The session state file '%1' could not be removed from "
+                                          "the slot state directory of the service after the "
+                                          "failed state save").arg(serviceStateFile);
+            }
+        }
+    }
+
     return completion;
+}
+
+bool LlamaCppProtocol::sessionStateSaved() const {
+    return m_sessionStateSaved;
 }
 
 bool LlamaCppProtocol::restoreSession(const QString &sessionId,
@@ -487,15 +659,89 @@ bool LlamaCppProtocol::restoreSession(const QString &sessionId,
     // The native session restore of the backend-agnostic sessions model
     // (the review of EndrII on issue #83): the llama.cpp server keeps the
     // state of its slots in its memory only and exposes NO session handle
-    // to restore (its /slots endpoints are a file-based staging API -
-    // removed from the plugin by the same review: the session context of
-    // the agent is the message history of the context storage). The
-    // plugin reports "not restored" (the safe fallback of the contract)
-    // for every handle: the agent continues the context session by
-    // sending the message history of the session with the task of the run.
+    // to restore (its /slots endpoints are a file-based staging API and the
+    // server replaces the context of a slot with the prompt of every
+    // request - a delta continuation would lose the message history of the
+    // session). The session state of the sessions system is driven by the
+    // queries of the agent: query() writes the state stored in the session
+    // store of the agent back to the service and runs the /slots restore
+    // endpoint before the completion, and collects the state file the
+    // /slots save endpoint writes into the session store after a successful
+    // completion. This method reports the handle-based contract: the
+    // plugin reports "not restored" (the safe fallback) for every handle -
+    // the backend has no session handle to hand back - and the agent
+    // continues the context session by sending the message history of the
+    // session with the task of the run (the cold start path), which the
+    // /slots state flow of query() keeps cheap (the prefix cache of the
+    // server hits on the resent history).
     Q_UNUSED(sessionId);
     Q_UNUSED(backendSessionId);
     return false;
+}
+
+bool LlamaCppProtocol::sameFilePath(const QString &first, const QString &second) {
+    const QString cleanFirst = QDir::cleanPath(first);
+    const QString cleanSecond = QDir::cleanPath(second);
+#if defined(Q_OS_WIN)
+    // The file system of Windows is case insensitive: the two paths of the
+    // plugin name the same file when they differ by the case only.
+    return cleanFirst.compare(cleanSecond, Qt::CaseInsensitive) == 0;
+#else
+    return cleanFirst == cleanSecond;
+#endif
+}
+
+bool LlamaCppProtocol::collectSessionState(const QString &serviceStateFile,
+                                           const QString &storedStateFile,
+                                           QString &error) {
+    // The service saves into the session store of the agent itself (its
+    // slot state directory IS the store - the manual mode service and the
+    // default wiring of the agent): the saved state is verified in place,
+    // the save counts as successful only while the store really holds it.
+    if (sameFilePath(serviceStateFile, storedStateFile)) {
+        if (QFile::exists(serviceStateFile) && QFileInfo(serviceStateFile).size() > 0) {
+            return true;
+        }
+
+        error = QStringLiteral("the llama.cpp service did not write the session state file into "
+                               "its slot state directory");
+        return false;
+    }
+
+    // The fresh state of the session replaces the state the store held
+    // before it (the collected state of the query is the current one).
+    if (QFile::exists(storedStateFile) && !QFile::remove(storedStateFile)) {
+        error = QStringLiteral("the previously stored session state could not be replaced by the "
+                               "state of the query");
+        return false;
+    }
+
+    if (!QDir().mkpath(QFileInfo(storedStateFile).absolutePath())) {
+        error = QStringLiteral("the session store directory of the agent could not be created");
+        return false;
+    }
+
+    if (QFile::rename(serviceStateFile, storedStateFile)) {
+        // The state file of the service is moved into the store of the
+        // agent (the service does not keep the state of the session).
+    } else if (QFile::copy(serviceStateFile, storedStateFile)) {
+        // The move is not possible (the file systems of the two directories
+        // are different): the state is copied into the store and the
+        // transient copy of the service is removed.
+        QFile::remove(serviceStateFile);
+    } else {
+        error = QStringLiteral("the saved session state could not be moved into the session store "
+                               "of the agent");
+        return false;
+    }
+
+    if (!QFile::exists(storedStateFile) || QFileInfo(storedStateFile).size() == 0) {
+        error = QStringLiteral("the session store of the agent does not hold the saved session "
+                               "state");
+        return false;
+    }
+
+    return true;
 }
 
 void LlamaCppProtocol::abort() {
@@ -546,6 +792,12 @@ ToolResult LlamaCppProtocol::runServiceOperation(Operation operation) {
         break;
     case Operation::Completion:
         m_service->completion(m_pendingPrompt);
+        break;
+    case Operation::SlotRestore:
+        m_service->restoreSlotState(m_pendingSlotFile);
+        break;
+    case Operation::SlotSave:
+        m_service->saveSlotState(m_pendingSlotFile);
         break;
     case Operation::None:
         break;
@@ -679,6 +931,38 @@ void LlamaCppProtocol::onCompletionSucceeded(const QString &text) {
 
 void LlamaCppProtocol::onCompletionFailed(const QString &error) {
     if (m_pendingOperation != Operation::Completion) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onSlotRestoreSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::SlotRestore) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onSlotRestoreFailed(const QString &error) {
+    if (m_pendingOperation != Operation::SlotRestore) {
+        return;
+    }
+
+    finishOperation(QString(), error, true, false);
+}
+
+void LlamaCppProtocol::onSlotSaveSucceeded(const QString &message) {
+    if (m_pendingOperation != Operation::SlotSave) {
+        return;
+    }
+
+    finishOperation(message, QString(), false, false);
+}
+
+void LlamaCppProtocol::onSlotSaveFailed(const QString &error) {
+    if (m_pendingOperation != Operation::SlotSave) {
         return;
     }
 

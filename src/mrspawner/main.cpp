@@ -974,11 +974,20 @@ int main(int argc, char *argv[]) {
     // service keeps no state of the session between the turns of the runs).
     // The directory of the -session option (the default ~/.agents/sessions)
     // becomes the session store of the context storage of the run below.
+    // It is injected into the configuration service with the Manual save
+    // mode (the memory of the run only, like the manual mode settings
+    // above): the session store directory of the -session option becomes
+    // the state directory of the plugin (the llamaCppSessionPath setting -
+    // the session state staging directory of the sessions system, issue
+    // #71, the review of EndrII on issue #83).
     if (!sessionId.isEmpty()) {
         if (sessionsPath.isEmpty()) {
             sessionsPath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
                     + QStringLiteral("/.agents/sessions");
         }
+
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+        config->setStrValue(QStringLiteral("llamaCppSessionPath"), sessionsPath);
 
         qInfo().noquote() << QStringLiteral("The agent works in the context session '%1' (the "
                                             "session store: %2)").arg(sessionId, sessionsPath);

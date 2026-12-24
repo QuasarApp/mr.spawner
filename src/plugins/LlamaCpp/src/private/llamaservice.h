@@ -576,6 +576,36 @@ public:
     void completion(const QString &prompt);
 
     /**
+     * @brief slotStateDirectory the directory the model service saves and
+     *        loads the slot states in (its --slot-save-path)
+     *
+     * The session state staging directory of the plugin (the review of
+     * EndrII on issue #83): the session context of the agent sessions is
+     * kept in the OWN store of the agent (the data directory of the context
+     * storage, carried with the "sessionStateDir" parameter of the queries),
+     * the directory of the service is a staging area the state files pass
+     * through on their way in and out of the store:
+     *
+     * - the managed server of the plugin (the auto and the config modes)
+     *   starts with --slot-save-path <llamaCppSessionPath>/slot-state, a
+     *   transient staging directory of the plugin: the /slots save of a
+     *   query writes the state file of the session there and the protocol
+     *   collects it into the session store of the agent right after, and
+     *   the /slots restore of the next query reads the state file the
+     *   protocol wrote back from the store into it;
+     * - the service of a manual mode connection is started by the user: its
+     *   --slot-save-path is the llamaCppSessionPath directory itself (a
+     *   running service that participates in the sessions of the agent must
+     *   save its slot states there), so the state files of the store and
+     *   the ones of the service are the same files.
+     * @return the slot state directory of the service or an empty string
+     *         when no session state directory is configured
+     *         (llamaCppSessionPath empty - the /slots endpoints of the
+     *         service are not used)
+     */
+    QString slotStateDirectory() const;
+
+    /**
      * @brief restoreSlotState restores the saved session state of a slot
      *
      * Asynchronous operation of the service (issue #71, the sessions
