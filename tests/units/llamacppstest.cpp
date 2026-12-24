@@ -2700,7 +2700,11 @@ void LlamaCppTest::sessionStateStoredInTheAgentSessionStore() {
     QVERIFY(collectedState.open(QIODevice::ReadOnly));
     const QByteArray collectedContent = collectedState.readAll();
     collectedState.close();
-    QCOMPARE(collectedContent, QByteArray("the-slot-state-saved-by-the-service"));
+    QVERIFY2(collectedContent == QByteArray("the-slot-state-saved-by-the-service"),
+             qPrintable(QStringLiteral("The saved session state was not collected into the "
+                                       "session store of the agent (the store holds the state of "
+                                       "the previous query): %1")
+                                .arg(QString::fromLatin1(collectedContent))));
 
     // ... and the service does not keep the state of the session: the
     // staged copy of the restore and the state file of the save are both
