@@ -2301,15 +2301,15 @@ void LlamaService::sendCompletionRequest() {
     } else {
         // The abstract level is resolved against the reasoning levels the
         // model exposes; when the model exposes no effort levels of its own
-        // (availableLevels is empty), it is resolved against the ordered
-        // llama.cpp effort scale (the fallback of issue #82), so the query of
-        // a model without advertised effort levels carries the resolved level
-        // instead of running without any effect (the llama.cpp server applies
-        // the field when its chat template supports it and ignores it
-        // otherwise).
-        const QStringList resolutionLevels =
-                availableLevels.isEmpty() ? fallbackReasoningEffortLevels() : availableLevels;
-        const QString effort = resolveReasoningEffort(m_config.reasoningLevel, resolutionLevels);
+        // it is resolved against the ordered llama.cpp effort scale (the
+        // fallback of issue #82), so the query of a model without advertised
+        // effort levels carries the resolved level instead of running without
+        // any effect (the llama.cpp server applies the field when its chat
+        // template supports it and ignores it otherwise). This is the SAME
+        // resolution effectiveReasoningEffort() reports, so the model query,
+        // the connect-time resolution log and the configuration report never
+        // diverge.
+        const QString effort = effectiveReasoningEffort();
         if (!effort.isEmpty()) {
             body.insert(QStringLiteral("reasoning_effort"), effort);
         }
