@@ -1807,11 +1807,12 @@ void LlamaCppTest::reasoningOffDisablesTheReasoning() {
 }
 
 void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
-    // A model that exposes no reasoning levels (the service does not
-    // provide the capabilities endpoint and no explicit levels are
-    // configured): the query runs with the default of the model - no
-    // reasoning field is sent with it (issue #61, the fallback case of the
-    // mapping).
+    // A model that exposes no reasoning effort levels of its own (the
+    // service does not provide the capabilities endpoint and no explicit
+    // levels are configured): the abstract level is resolved against the
+    // ordered llama.cpp effort scale (the fallback of issue #82) and the
+    // query carries the resolved level instead of running without any
+    // effect.
     auto *fakeService = new FakeLlamaService;
     m_fakeService = fakeService;
     m_fakeToken = QStringLiteral("test-token");
@@ -1832,28 +1833,36 @@ void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
     QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
 
     // The default abstract level ("mid") of a model without reasoning
-    // levels: the query succeeds without any reasoning field.
+    // effort levels of its own: the level is resolved against the ordered
+    // llama.cpp effort scale (the fallback of issue #82) and the query
+    // carries the resolved "medium" level.
     const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
     QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
 
     const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
     QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
-             qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
-                                       "the reasoning effort field")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                  == QStringLiteral("medium"),
+             qPrintable(QStringLiteral("The query of a model without reasoning levels carries the "
+                                       "reasoning effort '%1' instead of the 'medium' level of the "
+                                       "llama.cpp effort scale")
+                             .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                      .toString())));
     QVERIFY2(!bodies.last().contains(QStringLiteral("chat_template_kwargs")),
              qPrintable(QStringLiteral("The query of a model without reasoning levels carries "
                                        "the chat template kwargs field")));
 
-    // The protocol configuration reports the empty level list and the
-    // empty resolved level next to the abstract selection.
+    // The protocol configuration reports the empty level list of the model
+    // and the resolved level of the llama.cpp effort scale next to the
+    // abstract selection.
     const QJsonObject configurationReport = protocol->configuration();
     QCOMPARE(configurationReport.value(QStringLiteral("reasoningLevel")).toString(),
              QString(QStringLiteral("mid")));
     QVERIFY(configurationReport.value(QStringLiteral("availableReasoningLevels"))
                 .toArray()
                 .isEmpty());
-    QVERIFY(configurationReport.value(QStringLiteral("reasoningEffort")).toString().isEmpty());
+    QCOMPARE(configurationReport.value(QStringLiteral("reasoningEffort")).toString(),
+             QString(QStringLiteral("medium")));
 
     // The "off" level of a model without reasoning levels still disables
     // the reasoning with the thinking switch of the chat template (the

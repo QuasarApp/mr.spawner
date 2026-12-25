@@ -383,8 +383,10 @@ public:
      * @return the model-specific reasoning level the abstract
      *         llamaCppReasoningLevel selection maps to for the available
      *         reasoning levels of the model (see resolveReasoningEffort());
-     *         empty when the model exposes no reasoning levels or the
-     *         reasoning is disabled with the "off" level
+     *         when the model exposes no reasoning effort levels of its own
+     *         the abstract level is resolved against the ordered llama.cpp
+     *         effort scale (the fallback of issue #82), so it is empty only
+     *         when the reasoning is disabled with the "off" level
      */
     QString effectiveReasoningEffort() const;
 

@@ -166,6 +166,39 @@ int reasoningEffortRank(const QString &level) {
 }
 
 /**
+ * @brief fallbackReasoningEffortLevels the effort levels the abstract
+ *  reasoning level is resolved against when the model exposes no reasoning
+ *  effort levels of its own (issue #82)
+ *
+ * The chat template capabilities of the /props answer list the reasoning
+ * effort levels a chat template renders (the reasoning_effort_levels field
+ * of chat_template_caps). That list is empty for a chat template that does
+ * not branch on the reasoning effort value - the capabilities inference of
+ * the llama.cpp server misses the templates that inject the value directly
+ * into the prompt (llama.cpp #35332) - and an older server reports no
+ * capabilities at all. The ordered llama.cpp effort scale (the effort
+ * levels of the --reasoning-effort option, without the "off"/"none"
+ * thinking switch levels - the same levels as reasoningEffortScale() minus
+ * those two) is the set of levels a llama.cpp model can employ, so the
+ * abstract reasoning level is resolved against it when the model exposes
+ * none of its own: the llama.cpp server applies the reasoning effort field
+ * when its chat template supports it and ignores it otherwise (verified:
+ * HTTP 200 for a template that does not use the field).
+ */
+const QStringList &fallbackReasoningEffortLevels() {
+    static const QStringList levels = {
+        QStringLiteral("minimal"),
+        QStringLiteral("low"),
+        QStringLiteral("medium"),
+        QStringLiteral("high"),
+        QStringLiteral("xhigh"),
+        QStringLiteral("max"),
+    };
+
+    return levels;
+}
+
+/**
  * @brief sharedLibraryPatterns the file name patterns of the shared
  *  libraries of the install tree
  */
@@ -2058,7 +2091,15 @@ QStringList LlamaService::availableReasoningLevels() const {
 }
 
 QString LlamaService::effectiveReasoningEffort() const {
-    return resolveReasoningEffort(m_config.reasoningLevel, availableReasoningLevels());
+    // The abstract level is resolved against the reasoning levels the model
+    // exposes; when the model exposes no effort levels of its own, it is
+    // resolved against the ordered llama.cpp effort scale (the fallback of
+    // issue #82: the query carries a resolved effort level that the llama.cpp
+    // server applies when its chat template supports the field).
+    const QStringList available = availableReasoningLevels();
+    return resolveReasoningEffort(m_config.reasoningLevel,
+                                  available.isEmpty() ? fallbackReasoningEffortLevels()
+                                                      : available);
 }
 
 QStringList LlamaService::orderedReasoningLevels(const QStringList &levels) {
@@ -2231,9 +2272,14 @@ void LlamaService::sendCompletionRequest() {
     //  - "off" -> the reasoning of the query is disabled with the
     //             thinking switch of the chat template (the
     //             chat_template_kwargs field of the request).
-    // A model that exposes no reasoning levels does not get a reasoning
-    // field: the query runs with the default of the model and the fallback
-    // of the setting is reported with the warning below.
+    // A model that exposes no reasoning effort levels of its own (its chat
+    // template does not advertise them - the capabilities inference of the
+    // server misses the templates that inject the effort value directly into
+    // the prompt - or an older server reports no capabilities) gets the
+    // abstract level resolved against the ordered llama.cpp effort scale (the
+    // fallback of issue #82): the query carries a resolved effort level that
+    // the llama.cpp server applies when its chat template supports the field
+    // and ignores otherwise, instead of running without any effect.
     const QStringList availableLevels = availableReasoningLevels();
     if (m_config.reasoningLevel == ReasoningLevel::Off) {
         QJsonObject templateKwargs;
@@ -2253,13 +2299,18 @@ void LlamaService::sendCompletionRequest() {
                                                     "switch");
         }
     } else {
-        const QString effort = resolveReasoningEffort(m_config.reasoningLevel, availableLevels);
-        if (effort.isEmpty()) {
-            qWarning().noquote() << QStringLiteral("The model exposes no reasoning levels: the '%1' "
-                                                    "reasoning level has no effect on the model "
-                                                    "query (the query runs with the default of the "
-                                                    "model)").arg(reasoningLevelToString(m_config.reasoningLevel));
-        } else {
+        // The abstract level is resolved against the reasoning levels the
+        // model exposes; when the model exposes no effort levels of its own
+        // (availableLevels is empty), it is resolved against the ordered
+        // llama.cpp effort scale (the fallback of issue #82), so the query of
+        // a model without advertised effort levels carries the resolved level
+        // instead of running without any effect (the llama.cpp server applies
+        // the field when its chat template supports it and ignores it
+        // otherwise).
+        const QStringList resolutionLevels =
+                availableLevels.isEmpty() ? fallbackReasoningEffortLevels() : availableLevels;
+        const QString effort = resolveReasoningEffort(m_config.reasoningLevel, resolutionLevels);
+        if (!effort.isEmpty()) {
             body.insert(QStringLiteral("reasoning_effort"), effort);
         }
     }

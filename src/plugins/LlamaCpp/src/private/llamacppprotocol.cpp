@@ -228,9 +228,10 @@ QJsonObject LlamaCppProtocol::configuration() const {
     // selection of it, the reasoning levels the model exposes (detected
     // from the service or the explicit llamaCppReasoningLevels setting,
     // ordered onto the scale of the mapping) and the resolved
-    // model-specific level of the abstract selection (empty when the model
-    // exposes no reasoning levels or the reasoning is disabled with the
-    // "off" level).
+    // model-specific level of the abstract selection (resolved against the
+    // ordered llama.cpp effort scale when the model exposes no levels of
+    // its own - the fallback of issue #82; empty when the reasoning is
+    // disabled with the "off" level).
     json.insert(QStringLiteral("reasoningLevel"),
                 reasoningLevelToString(config.reasoningLevel));
     QJsonArray availableReasoningLevels;
@@ -1126,10 +1127,14 @@ void LlamaCppProtocol::logReasoningResolution() {
     }
 
     const QString effort = m_service->effectiveReasoningEffort();
-    if (effort.isEmpty()) {
+    if (available.isEmpty()) {
+        // The model exposes no effort levels of its own: the abstract level
+        // is resolved against the ordered llama.cpp effort scale (the
+        // fallback of issue #82) and the model queries carry that level.
         qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
-                                            "exposes no reasoning levels, the model queries run "
-                                            "with the default of the model.").arg(abstract);
+                                            "exposes no reasoning effort levels, the model queries "
+                                            "carry the '%2' reasoning level of the llama.cpp effort "
+                                            "scale.").arg(abstract, effort);
     } else {
         qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
                                             "queries use the '%2' reasoning level of the model "
