@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.197.5c55374f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.203.97b620a2</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -202,6 +202,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a956f46cd28c44a311e30a8c9aa4ee498"><td class="mdescLeft">&#160;</td><td class="mdescRight">abort stops an in-flight model query. The default implementation does nothing; protocols that run network requests override it to stop the request. The method must be safe to call before the query started, after it finished and multiple times.  <br /></td></tr>
 <tr class="memitem:aec53fa50ad4fc2273025d1253e574623" id="r_aec53fa50ad4fc2273025d1253e574623"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#aec53fa50ad4fc2273025d1253e574623">sessionStateSaved</a> () const</td></tr>
 <tr class="memdesc:aec53fa50ad4fc2273025d1253e574623"><td class="mdescLeft">&#160;</td><td class="mdescRight">sessionStateSaved reports whether the saved inference state of the context sessions is the current state of the last model query  <br /></td></tr>
+<tr class="memitem:a7d5441050d31fae21dac76eec7bf818c" id="r_a7d5441050d31fae21dac76eec7bf818c"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#a7d5441050d31fae21dac76eec7bf818c">restoreSession</a> (const QString &amp;sessionId, const QString &amp;backendSessionId)=0</td></tr>
+<tr class="memdesc:a7d5441050d31fae21dac76eec7bf818c"><td class="mdescLeft">&#160;</td><td class="mdescRight">restoreSession attempts to restore the NATIVE session of the model backend (the backend-agnostic sessions model of the review of EndrII on issue #83)  <br /></td></tr>
+<tr class="memitem:acc731f1cb3c886c3cb20f467c75828c4" id="r_acc731f1cb3c886c3cb20f467c75828c4"><td class="memItemLeft">virtual QString&#160;</td><td class="memItemRight"><a class="el" href="#acc731f1cb3c886c3cb20f467c75828c4">backendSessionId</a> () const</td></tr>
+<tr class="memdesc:acc731f1cb3c886c3cb20f467c75828c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">backendSessionId the handle of the native session of the model backend (the backend-agnostic sessions model of the review of EndrII on issue #83)  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
@@ -263,7 +267,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00303">303</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00362">362</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -338,6 +342,51 @@ Here is the caller graph for this function:</div>
 <p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#ac3b7f02f5e5c3c6beed115b4896d3e11">MrSpawner::LlamaCppProtocol</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00119">119</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+
+</div>
+</div>
+<a id="acc731f1cb3c886c3cb20f467c75828c4" name="acc731f1cb3c886c3cb20f467c75828c4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc731f1cb3c886c3cb20f467c75828c4">&#9670;&#160;</a></span>backendSessionId()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual QString MrSpawner::INetworkProtocol::backendSessionId </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>backendSessionId the handle of the native session of the model backend (the backend-agnostic sessions model of the review of EndrII on issue #83) </p>
+<p>The handle of the state the backend keeps on its side for the session of the agent (e.g. the session id of a stateful model API). The agent stores it in the session state of the context storage (the commit step of the run, when the handle is not empty) and hands it back to <a class="el" href="#a7d5441050d31fae21dac76eec7bf818c" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend-agnostic sess...">restoreSession()</a> when the session is resumed. The default implementation reports no handle: a backend that keeps no restorable session state (the llama.cpp server keeps the state of its slots in its memory only) reports the empty handle, so the sessions continue from the message history of the context storage. </p><dl class="section return"><dt>Returns</dt><dd>the backend session handle, empty when the backend keeps no native session (or the protocol reports none) </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00317">317</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1INetworkProtocol_acc731f1cb3c886c3cb20f467c75828c4_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1INetworkProtocol_acc731f1cb3c886c3cb20f467c75828c4_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1INetworkProtocol_acc731f1cb3c886c3cb20f467c75828c4_icgraph" id="aclassMrSpawner_1_1INetworkProtocol_acc731f1cb3c886c3cb20f467c75828c4_icgraph">
+<area shape="rect" title="backendSessionId the handle of the native session of the model backend (the backend&#45;agnostic sessions..." alt="" coords="500,65,714,110"/>
+<area shape="rect" href="classMrSpawner_1_1INetworkProtocol.html#a7d5441050d31fae21dac76eec7bf818c" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend&#45;agnostic sess..." alt="" coords="235,5,449,50"/>
+<area shape="poly" title=" " alt="" coords="488,61,443,53,444,48,493,61"/>
+<area shape="rect" href="classMrSpawner_1_1Agent.html#a2b00a66a4c250dc06b4246e309a2be08" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,44,184,72"/>
+<area shape="poly" title=" " alt="" coords="483,83,184,66,184,61,486,78"/>
+<area shape="rect" href="classMrSpawner_1_1LlamaCppProtocol.html#ae05df5b110d6035718b4be657cfdca9a" title="restoreSession the native session restore report of the backend&#45;agnostic sessions model (the review o..." alt="" coords="232,125,452,170"/>
+<area shape="poly" title=" " alt="" coords="493,114,444,127,443,122,488,114"/>
+<area shape="poly" title=" " alt="" coords="217,44,185,50,183,45,222,42"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -980,6 +1029,68 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="a7d5441050d31fae21dac76eec7bf818c" name="a7d5441050d31fae21dac76eec7bf818c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7d5441050d31fae21dac76eec7bf818c">&#9670;&#160;</a></span>restoreSession()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool MrSpawner::INetworkProtocol::restoreSession </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>backendSessionId</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel pure-virtual">pure virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>restoreSession attempts to restore the NATIVE session of the model backend (the backend-agnostic sessions model of the review of EndrII on issue #83) </p>
+<p>A session of the agent runtime is a session id (a string key) paired with its state in the context storage of the agent: the MESSAGE HISTORY of the session - the full context of the model - is the single source of truth of the session, and the native session of the backend (the state the backend keeps on its side, e.g. the KV cache of a llama.cpp server) is strictly an OPTIMIZATION of it. The backend is never the source of truth: switching the model backend always continues the session from the message history stored in the context storage.</p>
+<p>The agent calls this method when it resumes a context session (before the task of the run runs): the protocol checks whether the native session of the backend with the stored backend session handle (the "backend_session_id" of the session state) is still valid and up to date on the backend and reuses it. When the backend does not support the native session restore (the handle is empty, unknown or stale), the protocol reports "not restored" (false, the safe fallback of the contract) and the agent starts a new native session: it loads the message history of the session from the context storage into it (the cold start path sends the context with the task of the run). </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionId</td><td>the id of the context session of the agent </td></tr>
+    <tr><td class="paramname">backendSessionId</td><td>the backend session handle stored in the session state of the session (empty when the backend of the session reported no native session handle yet) </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>true when the native session of the backend was restored (reused), false when it was NOT restored (the agent falls back to the message history of the context storage) </dd></dl>
+
+<p>Implemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#ae05df5b110d6035718b4be657cfdca9a">MrSpawner::LlamaCppProtocol</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_cgraph" id="aclassMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_cgraph">
+<area shape="rect" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend&#45;agnostic sess..." alt="" coords="5,5,220,50"/>
+<area shape="rect" href="classMrSpawner_1_1INetworkProtocol.html#acc731f1cb3c886c3cb20f467c75828c4" title="backendSessionId the handle of the native session of the model backend (the backend&#45;agnostic sessions..." alt="" coords="268,5,482,50"/>
+<area shape="poly" title=" " alt="" coords="220,25,255,28,250,28,220,30"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_icgraph.png" border="0" usemap="#aclassMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_icgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_icgraph" id="aclassMrSpawner_1_1INetworkProtocol_a7d5441050d31fae21dac76eec7bf818c_icgraph">
+<area shape="rect" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend&#45;agnostic sess..." alt="" coords="232,5,446,50"/>
+<area shape="rect" href="classMrSpawner_1_1Agent.html#a2b00a66a4c250dc06b4246e309a2be08" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,14,184,42"/>
+<area shape="poly" title=" " alt="" coords="213,28,184,30,184,25,219,27"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="ab69232a86083676bf8e3953efba9a9ea" name="ab69232a86083676bf8e3953efba9a9ea"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab69232a86083676bf8e3953efba9a9ea">&#9670;&#160;</a></span>selectModel()</h2>
 
@@ -1090,12 +1201,12 @@ Here is the call graph for this function:</div>
 </div><div class="memdoc">
 
 <p>sessionStateSaved reports whether the saved inference state of the context sessions is the current state of the last model query </p>
-<p>The sessions system of the agent runtime (issue #71): a model protocol that restores the saved context state of a session (the llama.cpp protocol restores the KV cache state with the /slots endpoints of the llama.cpp server) saves the state of the slot after a successful query, so the next query of the session restores it instead of replaying the message history. The agent stores the model fingerprint of the run in the session state only while this report is true: a query whose state save failed leaves the saved state of the session stale (the protocol invalidates it), and the fingerprint of that run must not mark the saved state as current (the review of EndrII on PR #77).</p>
+<p>The sessions system of the agent runtime (issue #71, the review of EndrII on issue #83): a model protocol that keeps the session state of the agent (the llama.cpp protocol collects the state file the /slots save endpoint of the service writes into the OWN session store of the agent - the data directory of the context storage - and writes the stored state back to the service on the restore of the next query) saves the state of the slot after a successful query. The agent stores the model fingerprint of the run in the session state only while this report is true: a query whose state save failed leaves the saved state of the session stale (the protocol invalidates it), and the fingerprint of that run must not mark the saved state as current (the review of EndrII on PR #77).</p>
 <p>The default implementation reports true: a protocol that does not save a session state never marks the session state stale. </p><dl class="section return"><dt>Returns</dt><dd>true when the last query saved the session state successfully or no session state save was needed </dd></dl>
 
 <p>Reimplemented in <a class="el" href="classMrSpawner_1_1LlamaCppProtocol.html#a3f48ce675914c10ec89bb8c617867219">MrSpawner::LlamaCppProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00258">258</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="INetworkProtocol_8h_source.html#l00259">259</a> of file <a class="el" href="INetworkProtocol_8h_source.html">INetworkProtocol.h</a>.</p>
 
 </div>
 </div>

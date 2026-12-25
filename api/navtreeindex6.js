@@ -1,5 +1,15 @@
 var NAVTREEINDEX6 =
 {
+"classMrSpawner_1_1ToolManager.html#a866a0a17f9fce5bd8e6044b0cc1bc082":[1,0,0,56,3],
+"classMrSpawner_1_1ToolManager.html#a902ef9f2b0ebf9588b93f72dcdd03a12":[0,0,0,57,9],
+"classMrSpawner_1_1ToolManager.html#a902ef9f2b0ebf9588b93f72dcdd03a12":[1,0,0,56,9],
+"classMrSpawner_1_1ToolManager.html#ae3d8e6f7d944d804605ae7fb68e9dc46":[0,0,0,57,5],
+"classMrSpawner_1_1ToolManager.html#ae3d8e6f7d944d804605ae7fb68e9dc46":[1,0,0,56,5],
+"classMrSpawner_1_1ToolManager.html#ae843f2725cc25429b98864a3e22e0d7d":[0,0,0,57,7],
+"classMrSpawner_1_1ToolManager.html#ae843f2725cc25429b98864a3e22e0d7d":[1,0,0,56,7],
+"classMrSpawner_1_1ToolSkillManager.html":[0,0,0,60],
+"classMrSpawner_1_1ToolSkillManager.html":[1,0,0,59],
+"classMrSpawner_1_1ToolSkillManager.html#a445f77c932c04d5eb3d4406103d2f0ac":[0,0,0,60,5],
 "classMrSpawner_1_1ToolSkillManager.html#a445f77c932c04d5eb3d4406103d2f0ac":[1,0,0,59,5],
 "classMrSpawner_1_1ToolSkillManager.html#a6180dc114a19b964370b96fcc987be07":[0,0,0,60,0],
 "classMrSpawner_1_1ToolSkillManager.html#a6180dc114a19b964370b96fcc987be07":[1,0,0,59,0],
@@ -239,15 +249,5 @@ var NAVTREEINDEX6 =
 "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa7a1a5f3e79fdc91edf2f5ead9d66abb4":[0,0,0,68,1],
 "namespaceMrSpawner.html#aa565eb042826a95ae3c3b6746caecd9fa88183b946cc5f0e8c96b2e66e1c74a7e":[0,0,0,68,0],
 "namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabba":[0,0,0,65],
-"namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa766cc4dd4d5005652e8514e3513683f8":[0,0,0,65,3],
-"namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa82607666181d3e6e82c25d485a5a0e0a":[0,0,0,65,4],
-"namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa83888cbc1972ac14a87fcbde96092c29":[0,0,0,65,1],
-"namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa88183b946cc5f0e8c96b2e66e1c74a7e":[0,0,0,65,0],
-"namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa892ea6abc9dfd41e8af50ff55705e9f4":[0,0,0,65,2],
-"namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896":[0,0,0,66],
-"namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896a28d0edd045e05cf5af64e35ae0c4c6ef":[0,0,0,66,1],
-"namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896a55c6b09cbca39ef0cdb728eb112a5049":[0,0,0,66,2],
-"namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896a6a061313d22e51e0f25b7cd4dc065233":[0,0,0,66,3],
-"namespaceMrSpawner.html#ac94629abf510b6fbb48ff0fbc58c4896ad15305d7a4e34e02489c74a5ef542f36":[0,0,0,66,0],
-"namespaceMrSpawner.html#acb844691568db189e1087b9f561b4b5f":[0,0,0,72]
+"namespaceMrSpawner.html#ab55fbcaf4af54eaa3648c7c2c85aabbaa766cc4dd4d5005652e8514e3513683f8":[0,0,0,65,3]
 };

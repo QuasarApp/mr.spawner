@@ -42,6 +42,7 @@ var classMrSpawner_1_1LlamaService =
     [ "serverStartFailed", "classMrSpawner_1_1LlamaService.html#ab2c3abffc249ec5cf4a7639a8d0dd726", null ],
     [ "serverStopped", "classMrSpawner_1_1LlamaService.html#a388affa8433a8b29d589a046f6702d76", null ],
     [ "serviceModel", "classMrSpawner_1_1LlamaService.html#ae12bd2a759fb57737bcf9bc10de2d239", null ],
+    [ "slotStateDirectory", "classMrSpawner_1_1LlamaService.html#a68259e1d2c656929336cc056f638ae85", null ],
     [ "slotStateRestored", "classMrSpawner_1_1LlamaService.html#a9c983873a0fa1e222e306e47f478f592", null ],
     [ "slotStateRestoreFailed", "classMrSpawner_1_1LlamaService.html#a5008e0b55bbc87104ce00cb6ee87dc86", null ],
     [ "slotStateSaved", "classMrSpawner_1_1LlamaService.html#a33d58dcd3dce003c07f39037e439ac07", null ],

@@ -8,7 +8,7 @@ var classMrSpawner_1_1ContextStorage =
     [ "clearContext", "classMrSpawner_1_1ContextStorage.html#a6cf2765114b57ac27348203c2d3ad26a", null ],
     [ "createSession", "classMrSpawner_1_1ContextStorage.html#aac1eee52e11435ac0ae08fafffc06cb0", null ],
     [ "createSession", "classMrSpawner_1_1ContextStorage.html#ac75f0ad7323bfe5313c95dc0aff5c253", null ],
-    [ "dataDirectory", "classMrSpawner_1_1ContextStorage.html#a1fa099f3e340e3685a59203f07ac3dc7", null ],
+    [ "dataDirectory", "classMrSpawner_1_1ContextStorage.html#ac221caf37dbef0fdc176c373cf032783", null ],
     [ "ensureSession", "classMrSpawner_1_1ContextStorage.html#a343c20dc15c96504572b095522a958a1", null ],
     [ "isPersistent", "classMrSpawner_1_1ContextStorage.html#ac14b29a138de9a195d8fabe56fc681c9", null ],
     [ "load", "classMrSpawner_1_1ContextStorage.html#aab86c6b7a69198f64633bc836f8adfe8", null ],

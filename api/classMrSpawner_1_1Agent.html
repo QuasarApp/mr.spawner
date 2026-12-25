@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.197.5c55374f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.203.97b620a2</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -249,10 +249,10 @@ Additional Inherited Members</h2></td></tr>
 <li>error recovery: a failed tool call (including an unknown tool), a rejected tool call (a tool that needs the approval of the user) and a malformed tool call decision are reported to the model as the observation, so the model can self-correct in the next decision step,</li>
 <li>tool approval: a tool that reports <a class="el" href="classMrSpawner_1_1ITool.html#a3304e63b57ef6bebdb3faaf4049dfccf" title="requiresApproval true if the tool call needs user approval before execution">ITool::requiresApproval()</a> runs only with the approval of the user (setToolApproved, the approvalRequested signal asks for it), the destructive tools of the project and the tools of the servers that need the approval never run without it; the agent runs in the yolo mode by default (setYoloMode): in the yolo mode such a tool runs without asking the user, with the yolo mode disabled the approvalRequested signal asks the host for the consent of the user before the tool runs,</li>
 <li>iteration limit: the loop runs until the task is done - the default limit is unlimited (DefaultMaxIterations) and the loop stops with the Failed state only when the caller set a concrete limit (setMaxIterations) and the model does not complete the task within those steps, or when the model answers with a malformed tool call in every step (MaxInvalidDecisions),</li>
-<li>context sessions (issue #71): with a connected context storage (setContextStorage) the agent works in the context session of the <a class="el" href="#a2f9e95f4c3a57903aed6afa050dcb4a9" title="setSessionId sets the id of the context session of the agent">setSessionId()</a> id - the session is created lazily when it does not exist yet, its full prior context is restored before the task runs, every message of the run is appended to the session context (the storage persists the updated context as the checkpoints of the run) and the model fingerprint of the run is stored in the session state (the compatibility check of the saved inference state); the query of the model carries the session id and the name of the saved session state file (sessionStateFile), so a llama.cpp backend can restore the saved KV cache state of the session instead of replaying the message history from scratch. When the model or the context parameters changed since the last run of the session, the saved state is invalidated: the agent warns in the log and replays the message history of the session. The fingerprint of the model of the run is stored in the session state only while the model protocol reports that the saved session state of the run is current (sessionStateSaved): a run whose state save failed does not mark the saved state of the session as current (the review of EndrII on PR #77). </li>
+<li>context sessions (issue #71, the backend-agnostic sessions model of the review of EndrII on issue #83): with a connected context storage (setContextStorage) the agent works in the context session of the <a class="el" href="#a2f9e95f4c3a57903aed6afa050dcb4a9" title="setSessionId sets the id of the context session of the agent">setSessionId()</a> id - the session is created lazily when it does not exist yet, its full prior message history is restored before the task runs and every message of the run is appended to the session context (the storage persists the updated context as the checkpoints of the run). The MESSAGE HISTORY of the session is the single source of truth of the session: the model service keeps no state of the session between the turns of the runs. The native session of the model backend (the state the backend keeps on its side) is strictly an OPTIMIZATION of it: when the run resumes the session, the agent asks the model protocol to restore the native backend session of the session (<a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7d5441050d31fae21dac76eec7bf818c" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend-agnostic sess...">INetworkProtocol::restoreSession()</a>, with the stored "backend_session_id" handle of the session state); when the backend restores it, the queries of the run carry the new messages of the session only, and when the backend reports "not restored" (the cold start / fallback path) the queries carry the full message history with the task. The commit step of the run stores the model fingerprint of the run and the backend session handle of the backend (if any) in the session state, so the next run of the session can check the compatibility of the model and resume the native session. When the model or the context parameters changed since the last run of the session, the native session of the backend is not up to date for the model of the run: the agent warns in the log and continues the session as a cold start (the message history is replayed). </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00097">97</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00103">103</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5358ff2624f79d7a07c660d783b680d6" name="a5358ff2624f79d7a07c660d783b680d6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5358ff2624f79d7a07c660d783b680d6">&#9670;&#160;</a></span>Agent()</h2>
@@ -327,7 +327,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ad6bd675047ff6a529727ed6d9c971d1b">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00412">412</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00501">501</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1217,13 +1217,18 @@ Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="classMrSpawner_1_1Agent_a2b00a66a4c250dc06b4246e309a2be08_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1Agent_a2b00a66a4c250dc06b4246e309a2be08_cgraph" loading="lazy" alt=""/></div>
 <map name="aclassMrSpawner_1_1Agent_a2b00a66a4c250dc06b4246e309a2be08_cgraph" id="aclassMrSpawner_1_1Agent_a2b00a66a4c250dc06b4246e309a2be08_cgraph">
-<area shape="rect" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,74,184,102"/>
-<area shape="rect" href="structMrSpawner_1_1ContextMessage.html#a06a2a12006e0256220500652f55e9c3c" title=" " alt="" coords="232,5,443,50"/>
-<area shape="poly" title=" " alt="" coords="153,71,232,53,227,56,154,76"/>
-<area shape="rect" href="classMrSpawner_1_1Agent.html#acef34c5cf185441817e018e49d2bcdb8" title="state the current state of the agent loop" alt="" coords="247,74,428,102"/>
-<area shape="poly" title=" " alt="" coords="184,85,234,87,229,88,185,90"/>
-<area shape="rect" href="classMrSpawner_1_1Agent.html#af16c42f71c17c39df0dbf3a93b45e28b" title="task the task the agent is working on" alt="" coords="249,126,426,154"/>
-<area shape="poly" title=" " alt="" coords="163,99,257,121,252,123,162,105"/>
+<area shape="rect" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,113,184,140"/>
+<area shape="rect" href="classMrSpawner_1_1INetworkProtocol.html#acc731f1cb3c886c3cb20f467c75828c4" title="backendSessionId the handle of the native session of the model backend (the backend&#45;agnostic sessions..." alt="" coords="494,40,708,85"/>
+<area shape="poly" title=" " alt="" coords="106,110,157,63,192,38,231,20,268,10,307,5,385,5,459,16,525,35,520,36,458,22,384,11,307,10,269,15,233,25,195,43,160,67,110,114"/>
+<area shape="rect" href="structMrSpawner_1_1ContextMessage.html#a06a2a12006e0256220500652f55e9c3c" title=" " alt="" coords="233,35,444,79"/>
+<area shape="poly" title=" " alt="" coords="145,110,245,82,241,86,147,114"/>
+<area shape="rect" href="classMrSpawner_1_1INetworkProtocol.html#a7d5441050d31fae21dac76eec7bf818c" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend&#45;agnostic sess..." alt="" coords="232,104,446,149"/>
+<area shape="poly" title=" " alt="" coords="183,124,219,125,214,127,185,129"/>
+<area shape="rect" href="classMrSpawner_1_1Agent.html#acef34c5cf185441817e018e49d2bcdb8" title="state the current state of the agent loop" alt="" coords="248,173,430,200"/>
+<area shape="poly" title=" " alt="" coords="151,138,232,158,264,168,259,169,231,164,151,143"/>
+<area shape="rect" href="classMrSpawner_1_1Agent.html#af16c42f71c17c39df0dbf3a93b45e28b" title="task the task the agent is working on" alt="" coords="251,225,427,252"/>
+<area shape="poly" title=" " alt="" coords="115,138,167,174,233,209,255,220,250,219,231,214,164,178,114,143"/>
+<area shape="poly" title=" " alt="" coords="432,101,494,88,489,90,434,106"/>
 </map>
 </div>
 
@@ -1421,7 +1426,7 @@ Here is the caller graph for this function:</div>
 <p>DefaultMaxIterations the default iteration limit of the agent loop: unlimited. </p>
 <p>The agent works on the task until the task is completed, failed or cancelled; <a class="el" href="#a1e2688e4cff6bb1ca8dd3f4350e5c3e0" title="setMaxIterations sets the iteration limit of the agent loop">setMaxIterations()</a> sets a concrete limit for the callers that need one. </p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00108">108</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00114">114</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 
 </div>
 </div>

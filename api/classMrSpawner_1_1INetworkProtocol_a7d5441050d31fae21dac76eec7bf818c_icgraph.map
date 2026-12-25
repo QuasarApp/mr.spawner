@@ -1,0 +1,5 @@
+<map id="MrSpawner::INetworkProtocol::restoreSession" name="MrSpawner::INetworkProtocol::restoreSession">
+<area shape="rect" id="Node000001" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend&#45;agnostic sess..." alt="" coords="232,5,446,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1Agent.html#a2b00a66a4c250dc06b4246e309a2be08" title="start runs the agent loop for the given task. The method drives the state &#45;&gt; decision &#45;&gt; tool call &#45;&gt;..." alt="" coords="5,14,184,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,28,184,30,184,25,219,27"/>
+</map>

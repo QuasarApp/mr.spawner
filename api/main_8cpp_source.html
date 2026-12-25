@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.197.5c55374f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.203.97b620a2</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -891,373 +891,378 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('main_8cpp_sour
 <div class="line"><a id="l00966" name="l00966"></a><span class="lineno">  966</span>        }</div>
 <div class="line"><a id="l00967" name="l00967"></a><span class="lineno">  967</span>    }</div>
 <div class="line"><a id="l00968" name="l00968"></a><span class="lineno">  968</span> </div>
-<div class="line"><a id="l00969" name="l00969"></a><span class="lineno">  969</span>    <span class="comment">// The session state directory of the model server (issue #71): the</span></div>
-<div class="line"><a id="l00970" name="l00970"></a><span class="lineno">  970</span>    <span class="comment">// sessions of the context session system store their KV cache state</span></div>
-<div class="line"><a id="l00971" name="l00971"></a><span class="lineno">  971</span>    <span class="comment">// dumps in the session store directory, and the managed llama.cpp</span></div>
-<div class="line"><a id="l00972" name="l00972"></a><span class="lineno">  972</span>    <span class="comment">// server of the LlamaCpp plugin must save its slot states to that</span></div>
-<div class="line"><a id="l00973" name="l00973"></a><span class="lineno">  973</span>    <span class="comment">// directory (--slot-save-path) for the state restore of the sessions</span></div>
-<div class="line"><a id="l00974" name="l00974"></a><span class="lineno">  974</span>    <span class="comment">// (the /slots restore endpoint of the llama.cpp server). The setting</span></div>
-<div class="line"><a id="l00975" name="l00975"></a><span class="lineno">  975</span>    <span class="comment">// is injected with the Manual save mode (the memory of the run only,</span></div>
-<div class="line"><a id="l00976" name="l00976"></a><span class="lineno">  976</span>    <span class="comment">// like the manual mode settings above): the session store directory of</span></div>
-<div class="line"><a id="l00977" name="l00977"></a><span class="lineno">  977</span>    <span class="comment">// the -session option becomes the state directory of the plugin.</span></div>
-<div class="line"><a id="l00978" name="l00978"></a><span class="lineno">  978</span>    <span class="keywordflow">if</span> (!sessionId.isEmpty()) {</div>
-<div class="line"><a id="l00979" name="l00979"></a><span class="lineno">  979</span>        <span class="keywordflow">if</span> (sessionsPath.isEmpty()) {</div>
-<div class="line"><a id="l00980" name="l00980"></a><span class="lineno">  980</span>            sessionsPath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation)</div>
-<div class="line"><a id="l00981" name="l00981"></a><span class="lineno">  981</span>                    + QStringLiteral(<span class="stringliteral">&quot;/.agents/sessions&quot;</span>);</div>
-<div class="line"><a id="l00982" name="l00982"></a><span class="lineno">  982</span>        }</div>
-<div class="line"><a id="l00983" name="l00983"></a><span class="lineno">  983</span> </div>
-<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>        config-&gt;setMode(QuasarAppUtils::SettingsSaveMode::Manual);</div>
-<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span>        config-&gt;setStrValue(QStringLiteral(<span class="stringliteral">&quot;llamaCppSessionPath&quot;</span>), sessionsPath);</div>
-<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span> </div>
-<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent works in the context session &#39;%1&#39; (the &quot;</span></div>
-<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span>                                            <span class="stringliteral">&quot;session store: %2)&quot;</span>).arg(sessionId, sessionsPath);</div>
-<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>    }</div>
-<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span> </div>
-<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span>    <span class="comment">// The reasoning level of the model queries (issue #61): the -reasoning</span></div>
-<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>    <span class="comment">// option of the run is injected into the configuration service with the</span></div>
-<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>    <span class="comment">// Manual save mode (the same pattern as the -host/-port/-token options:</span></div>
-<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>    <span class="comment">// the option of a run never rewrites the configuration file of the</span></div>
-<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span>    <span class="comment">// user), so the LlamaCpp plugin resolves the abstract level against</span></div>
-<div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span>    <span class="comment">// the reasoning levels the model exposes with the level of the run</span></div>
-<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>    <span class="comment">// (the resolved model-specific level is reported with the log of the</span></div>
-<div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>    <span class="comment">// run next to the abstract selection of it).</span></div>
-<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>    <span class="keywordflow">if</span> (!reasoningLevel.isEmpty()) {</div>
-<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>        config-&gt;setMode(QuasarAppUtils::SettingsSaveMode::Manual);</div>
-<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>        config-&gt;setStrValue(QStringLiteral(<span class="stringliteral">&quot;llamaCppReasoningLevel&quot;</span>), reasoningLevel);</div>
-<div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span> </div>
-<div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent uses the %1 reasoning level for the model &quot;</span></div>
-<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>                                            <span class="stringliteral">&quot;queries (resolved against the reasoning levels the &quot;</span></div>
-<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>                                            <span class="stringliteral">&quot;model exposes).&quot;</span>).arg(reasoningLevel);</div>
-<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>    }</div>
+<div class="line"><a id="l00969" name="l00969"></a><span class="lineno">  969</span>    <span class="comment">// The context session store of the run (issue #71, the backend-agnostic</span></div>
+<div class="line"><a id="l00970" name="l00970"></a><span class="lineno">  970</span>    <span class="comment">// sessions model of the review of EndrII on issue #83): the sessions of</span></div>
+<div class="line"><a id="l00971" name="l00971"></a><span class="lineno">  971</span>    <span class="comment">// the context session system store their message history - the context</span></div>
+<div class="line"><a id="l00972" name="l00972"></a><span class="lineno">  972</span>    <span class="comment">// of the session, the single source of truth of the sessions - in the</span></div>
+<div class="line"><a id="l00973" name="l00973"></a><span class="lineno">  973</span>    <span class="comment">// session store directory (the OWN store of the agent: the model</span></div>
+<div class="line"><a id="l00974" name="l00974"></a><span class="lineno">  974</span>    <span class="comment">// service keeps no state of the session between the turns of the runs).</span></div>
+<div class="line"><a id="l00975" name="l00975"></a><span class="lineno">  975</span>    <span class="comment">// The directory of the -session option (the default ~/.agents/sessions)</span></div>
+<div class="line"><a id="l00976" name="l00976"></a><span class="lineno">  976</span>    <span class="comment">// becomes the session store of the context storage of the run below.</span></div>
+<div class="line"><a id="l00977" name="l00977"></a><span class="lineno">  977</span>    <span class="comment">// It is injected into the configuration service with the Manual save</span></div>
+<div class="line"><a id="l00978" name="l00978"></a><span class="lineno">  978</span>    <span class="comment">// mode (the memory of the run only, like the manual mode settings</span></div>
+<div class="line"><a id="l00979" name="l00979"></a><span class="lineno">  979</span>    <span class="comment">// above): the session store directory of the -session option becomes</span></div>
+<div class="line"><a id="l00980" name="l00980"></a><span class="lineno">  980</span>    <span class="comment">// the state directory of the plugin (the llamaCppSessionPath setting -</span></div>
+<div class="line"><a id="l00981" name="l00981"></a><span class="lineno">  981</span>    <span class="comment">// the session state staging directory of the sessions system, issue</span></div>
+<div class="line"><a id="l00982" name="l00982"></a><span class="lineno">  982</span>    <span class="comment">// #71, the review of EndrII on issue #83).</span></div>
+<div class="line"><a id="l00983" name="l00983"></a><span class="lineno">  983</span>    <span class="keywordflow">if</span> (!sessionId.isEmpty()) {</div>
+<div class="line"><a id="l00984" name="l00984"></a><span class="lineno">  984</span>        <span class="keywordflow">if</span> (sessionsPath.isEmpty()) {</div>
+<div class="line"><a id="l00985" name="l00985"></a><span class="lineno">  985</span>            sessionsPath = QStandardPaths::writableLocation(QStandardPaths::HomeLocation)</div>
+<div class="line"><a id="l00986" name="l00986"></a><span class="lineno">  986</span>                    + QStringLiteral(<span class="stringliteral">&quot;/.agents/sessions&quot;</span>);</div>
+<div class="line"><a id="l00987" name="l00987"></a><span class="lineno">  987</span>        }</div>
+<div class="line"><a id="l00988" name="l00988"></a><span class="lineno">  988</span> </div>
+<div class="line"><a id="l00989" name="l00989"></a><span class="lineno">  989</span>        config-&gt;setMode(QuasarAppUtils::SettingsSaveMode::Manual);</div>
+<div class="line"><a id="l00990" name="l00990"></a><span class="lineno">  990</span>        config-&gt;setStrValue(QStringLiteral(<span class="stringliteral">&quot;llamaCppSessionPath&quot;</span>), sessionsPath);</div>
+<div class="line"><a id="l00991" name="l00991"></a><span class="lineno">  991</span> </div>
+<div class="line"><a id="l00992" name="l00992"></a><span class="lineno">  992</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent works in the context session &#39;%1&#39; (the &quot;</span></div>
+<div class="line"><a id="l00993" name="l00993"></a><span class="lineno">  993</span>                                            <span class="stringliteral">&quot;session store: %2)&quot;</span>).arg(sessionId, sessionsPath);</div>
+<div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>    }</div>
+<div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span> </div>
+<div class="line"><a id="l00996" name="l00996"></a><span class="lineno">  996</span>    <span class="comment">// The reasoning level of the model queries (issue #61): the -reasoning</span></div>
+<div class="line"><a id="l00997" name="l00997"></a><span class="lineno">  997</span>    <span class="comment">// option of the run is injected into the configuration service with the</span></div>
+<div class="line"><a id="l00998" name="l00998"></a><span class="lineno">  998</span>    <span class="comment">// Manual save mode (the same pattern as the -host/-port/-token options:</span></div>
+<div class="line"><a id="l00999" name="l00999"></a><span class="lineno">  999</span>    <span class="comment">// the option of a run never rewrites the configuration file of the</span></div>
+<div class="line"><a id="l01000" name="l01000"></a><span class="lineno"> 1000</span>    <span class="comment">// user), so the LlamaCpp plugin resolves the abstract level against</span></div>
+<div class="line"><a id="l01001" name="l01001"></a><span class="lineno"> 1001</span>    <span class="comment">// the reasoning levels the model exposes with the level of the run</span></div>
+<div class="line"><a id="l01002" name="l01002"></a><span class="lineno"> 1002</span>    <span class="comment">// (the resolved model-specific level is reported with the log of the</span></div>
+<div class="line"><a id="l01003" name="l01003"></a><span class="lineno"> 1003</span>    <span class="comment">// run next to the abstract selection of it).</span></div>
+<div class="line"><a id="l01004" name="l01004"></a><span class="lineno"> 1004</span>    <span class="keywordflow">if</span> (!reasoningLevel.isEmpty()) {</div>
+<div class="line"><a id="l01005" name="l01005"></a><span class="lineno"> 1005</span>        config-&gt;setMode(QuasarAppUtils::SettingsSaveMode::Manual);</div>
+<div class="line"><a id="l01006" name="l01006"></a><span class="lineno"> 1006</span>        config-&gt;setStrValue(QStringLiteral(<span class="stringliteral">&quot;llamaCppReasoningLevel&quot;</span>), reasoningLevel);</div>
 <div class="line"><a id="l01007" name="l01007"></a><span class="lineno"> 1007</span> </div>
-<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>    <span class="comment">// The tool system of the agent: the tool manager is the registry and</span></div>
-<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>    <span class="comment">// the executor of the agent tools, the plugin manager loads the</span></div>
-<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>    <span class="comment">// plugin libraries (the base tools of the agent are provided by the</span></div>
-<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span>    <span class="comment">// BaseTools plugin) and registers the tools of the loaded plugins</span></div>
-<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>    <span class="comment">// with the tool manager automatically. The skill manager is the</span></div>
-<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>    <span class="comment">// registry and the executor of the agent skills (the minimal text</span></div>
-<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>    <span class="comment">// (md) skills are provided by the PromptBasedSkills plugin).</span></div>
-<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>    <span class="comment">//</span></div>
-<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>    <span class="comment">// The agent systems are owned by the smart pointers of the project (the</span></div>
-<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>    <span class="comment">// Qt parent system is not used together with the smart pointers): the</span></div>
-<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>    <span class="comment">// plugin manager and the MCP server manager hold the tool manager, the</span></div>
-<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>    <span class="comment">// skill manager and the MCP server manager with the QSharedPointer of</span></div>
-<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>    <span class="comment">// their base interface, so no raw pointer of an agent system stays</span></div>
-<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>    <span class="comment">// behind after the owner of it.</span></div>
-<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::ToolManager&gt; toolManager =</div>
-<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>            QSharedPointer&lt;MrSpawner::ToolManager&gt;::create();</div>
-<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::ToolSkillManager&gt; skillManager =</div>
-<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>            QSharedPointer&lt;MrSpawner::ToolSkillManager&gt;::create();</div>
-<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::McpServerManager&gt; mcpServerManager =</div>
-<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>            QSharedPointer&lt;MrSpawner::McpServerManager&gt;::create();</div>
-<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>    <span class="comment">// The network protocol manager is the registry of the model protocols</span></div>
-<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>    <span class="comment">// of the agent: the protocol plugins (the LlamaCpp plugin provides the</span></div>
-<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>    <span class="comment">// llama.cpp protocol) register their protocols with it and the agents</span></div>
-<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>    <span class="comment">// they provide query their AI model through the default protocol of</span></div>
-<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>    <span class="comment">// the manager (the plugin manager connects the protocol manager with</span></div>
-<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>    <span class="comment">// the agents it takes over from the agent provider plugins).</span></div>
-<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::NetworkProtocolManager&gt; protocolManager =</div>
-<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>            QSharedPointer&lt;MrSpawner::NetworkProtocolManager&gt;::create();</div>
-<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>    <span class="comment">// The context storage of the context session system of the agent</span></div>
-<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>    <span class="comment">// (issue #71): declared before the plugin manager so that it outlives</span></div>
-<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>    <span class="comment">// the agents of the plugins (the plugin manager unloads the plugins -</span></div>
-<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>    <span class="comment">// and with them the agents that hold the raw pointer of the storage -</span></div>
-<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>    <span class="comment">// in its destructor, before the storage of this scope is destroyed).</span></div>
-<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>    <span class="comment">// It is created with the session store directory of the -session</span></div>
-<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>    <span class="comment">// option below, when the agent of the run is selected.</span></div>
-<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>    QSharedPointer&lt;MrSpawner::ContextStorage&gt; contextStorage;</div>
-<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>    <a class="code hl_class" href="classMrSpawner_1_1PluginManager.html">MrSpawner::PluginManager</a> pluginManager;</div>
-<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070">setToolManager</a>(toolManager);</div>
-<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059">setSkillManager</a>(skillManager);</div>
-<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>    <span class="comment">// The MCP servers of the loaded plugins (the McpServers plugin reads</span></div>
-<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>    <span class="comment">// them from the MCP configuration) are registered with the MCP server</span></div>
-<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>    <span class="comment">// manager, and the tools that the connected MCP servers discovered are</span></div>
-<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>    <span class="comment">// registered with the tool manager through it.</span></div>
-<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#ab525e7cd7000d7a1bbc8a470a24b03da">setMcpServerManager</a>(mcpServerManager);</div>
-<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>    mcpServerManager-&gt;setToolManager(toolManager);</div>
-<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#ae0eee8554c994ddfae6d5b946346e7ba">setNetworkProtocolManager</a>(protocolManager);</div>
-<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span> </div>
-<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>    <span class="keyword">const</span> QString applicationDir = QCoreApplication::applicationDirPath();</div>
-<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> QString &amp;pluginDirectory : {applicationDir,</div>
-<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>                                           applicationDir + QStringLiteral(<span class="stringliteral">&quot;/plugins&quot;</span>),</div>
-<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>                                           applicationDir + QStringLiteral(<span class="stringliteral">&quot;/../plugins&quot;</span>),</div>
-<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>                                           applicationDir + QStringLiteral(<span class="stringliteral">&quot;/../../plugins&quot;</span>)}) {</div>
-<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>        <span class="keywordflow">if</span> (QDir(pluginDirectory).exists()) {</div>
-<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span>            pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532">loadPlugins</a>(pluginDirectory);</div>
-<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>        }</div>
-<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span>    }</div>
-<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span> </div>
-<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>    <span class="comment">// The start up report of the agent: every registry of the agent is</span></div>
-<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>    <span class="comment">// printed with one entry per line (issue #55) - the streamed containers</span></div>
-<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>    <span class="comment">// of a single message are replaced by the logRegistry() list of every</span></div>
-<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>    <span class="comment">// registry.</span></div>
-<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The plugin manager loaded %1 plugin(s)&quot;</span>)</div>
-<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>                        .arg(pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf">plugins</a>().size()),</div>
-<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>                pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf">plugins</a>());</div>
-<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The tool manager registered %1 tool(s)&quot;</span>)</div>
-<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>                        .arg(toolManager-&gt;tools().size()),</div>
-<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>                toolManager-&gt;tools());</div>
-<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The skill manager registered %1 skill(s)&quot;</span>)</div>
-<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>                        .arg(skillManager-&gt;skills().size()),</div>
-<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>                skillManager-&gt;skills());</div>
-<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The MCP server manager registered %1 MCP server(s)&quot;</span>)</div>
-<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                        .arg(mcpServerManager-&gt;servers().size()),</div>
-<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>                mcpServerManager-&gt;servers());</div>
-<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The protocol manager registered %1 protocol(s)&quot;</span>)</div>
-<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>                        .arg(protocolManager-&gt;protocols().size()),</div>
-<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>                protocolManager-&gt;protocols());</div>
-<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span> </div>
-<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>    <span class="comment">// The plugins of the agent can defer the start up work that needs the</span></div>
-<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>    <span class="comment">// event loop of the host application: the McpServers plugin connects the</span></div>
-<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>    <span class="comment">// servers of its &quot;autoConnect&quot; configuration with a queued invocation</span></div>
-<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>    <span class="comment">// after the plugin initialization (an MCP connection runs the initialize</span></div>
-<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>    <span class="comment">// handshake of the protocol and must not stall the loading of the</span></div>
-<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>    <span class="comment">// plugin). The agent runs its event loop here - the single event loop of</span></div>
-<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>    <span class="comment">// the application - while a loaded plugin has deferred work, and the</span></div>
-<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span>    <span class="comment">// plugin manager ends it with the deferredWorkFinished() signal when</span></div>
-<div class="line"><a id="l01093" name="l01093"></a><span class="lineno"> 1093</span>    <span class="comment">// every deferred plugin work settled (the connections of the MCP servers</span></div>
-<div class="line"><a id="l01094" name="l01094"></a><span class="lineno"> 1094</span>    <span class="comment">// are bounded by the request timeouts of their configuration).</span></div>
-<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"> 1095</span>    <span class="keywordflow">if</span> (pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827">hasPendingInitialization</a>()) {</div>
-<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span>        QObject::connect(&amp;pluginManager, &amp;<a class="code hl_signal" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163">MrSpawner::PluginManager::deferredWorkFinished</a>, &amp;app,</div>
-<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>                         &amp;QCoreApplication::quit);</div>
-<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>        app.exec();</div>
-<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>    }</div>
-<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span> </div>
-<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>    <span class="comment">// The agent functionality is provided by the agent plugins (the</span></div>
-<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>    <span class="comment">// AgentLoop plugin implements the IAgentProvider interface): the</span></div>
-<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span>    <span class="comment">// plugin manager provides the agents of the agent loop. The agent of</span></div>
-<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>    <span class="comment">// the run is the agent of the plugin that is named with the -agent</span></div>
-<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>    <span class="comment">// option, so the agents are collected with the names of the plugins</span></div>
-<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>    <span class="comment">// that provide them.</span></div>
-<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>    QHash&lt;QString, QSharedPointer&lt;MrSpawner::IAgent&gt;&gt; providedAgents;</div>
-<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> QString &amp;pluginName : pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf">plugins</a>()) {</div>
-<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>        <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::IAgent&gt; providedAgent = agentOfPlugin(pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274">plugin</a>(pluginName));</div>
-<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>        <span class="keywordflow">if</span> (!providedAgent.isNull()) {</div>
-<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>            providedAgents.insert(pluginName, providedAgent);</div>
-<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>        }</div>
-<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>    }</div>
-<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span> </div>
-<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>    <span class="keywordflow">if</span> (!providedAgents.isEmpty()) {</div>
-<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>        logRegistry(QStringLiteral(<span class="stringliteral">&quot;The plugin manager provides %1 agent(s)&quot;</span>)</div>
-<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span>                            .arg(providedAgents.size()),</div>
-<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span>                    providedAgents.keys());</div>
-<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span>    }</div>
-<div class="line"><a id="l01120" name="l01120"></a><span class="lineno"> 1120</span> </div>
-<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span>    <span class="keywordflow">if</span> (agent.isEmpty()) {</div>
-<div class="line"><a id="l01122" name="l01122"></a><span class="lineno"> 1122</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent name was not provided (the -agent option). &quot;</span></div>
-<div class="line"><a id="l01123" name="l01123"></a><span class="lineno"> 1123</span>                                                <span class="stringliteral">&quot;The agent was not started.&quot;</span>);</div>
-<div class="line"><a id="l01124" name="l01124"></a><span class="lineno"> 1124</span>        <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a id="l01125" name="l01125"></a><span class="lineno"> 1125</span>    }</div>
-<div class="line"><a id="l01126" name="l01126"></a><span class="lineno"> 1126</span> </div>
-<div class="line"><a id="l01127" name="l01127"></a><span class="lineno"> 1127</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::IAgent&gt; selectedAgent = providedAgents.value(agent);</div>
-<div class="line"><a id="l01128" name="l01128"></a><span class="lineno"> 1128</span>    <span class="keywordflow">if</span> (selectedAgent.isNull()) {</div>
-<div class="line"><a id="l01129" name="l01129"></a><span class="lineno"> 1129</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent &#39;%1&#39; is not provided by the loaded plugins. &quot;</span></div>
-<div class="line"><a id="l01130" name="l01130"></a><span class="lineno"> 1130</span>                                                <span class="stringliteral">&quot;The agents of the plugin manager are: %2&quot;</span>)</div>
-<div class="line"><a id="l01131" name="l01131"></a><span class="lineno"> 1131</span>                                     .arg(agent, providedAgents.keys().join(QStringLiteral(<span class="stringliteral">&quot;, &quot;</span>)));</div>
-<div class="line"><a id="l01132" name="l01132"></a><span class="lineno"> 1132</span>        <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01133" name="l01133"></a><span class="lineno"> 1133</span>    }</div>
-<div class="line"><a id="l01134" name="l01134"></a><span class="lineno"> 1134</span> </div>
-<div class="line"><a id="l01135" name="l01135"></a><span class="lineno"> 1135</span>    <span class="keywordflow">if</span> (task.isEmpty()) {</div>
-<div class="line"><a id="l01136" name="l01136"></a><span class="lineno"> 1136</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The task was not provided (the -task option). &quot;</span></div>
-<div class="line"><a id="l01137" name="l01137"></a><span class="lineno"> 1137</span>                                                <span class="stringliteral">&quot;The agent &#39;%1&#39; was not started.&quot;</span>).arg(agent);</div>
-<div class="line"><a id="l01138" name="l01138"></a><span class="lineno"> 1138</span>        <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01139" name="l01139"></a><span class="lineno"> 1139</span>    }</div>
-<div class="line"><a id="l01140" name="l01140"></a><span class="lineno"> 1140</span> </div>
-<div class="line"><a id="l01141" name="l01141"></a><span class="lineno"> 1141</span>    <span class="comment">// The model connection of the agent: the default protocol of the</span></div>
-<div class="line"><a id="l01142" name="l01142"></a><span class="lineno"> 1142</span>    <span class="comment">// protocol manager connects to the model provider before the task runs</span></div>
-<div class="line"><a id="l01143" name="l01143"></a><span class="lineno"> 1143</span>    <span class="comment">// (the llama.cpp protocol of the LlamaCpp plugin installs the llama.cpp</span></div>
-<div class="line"><a id="l01144" name="l01144"></a><span class="lineno"> 1144</span>    <span class="comment">// runtime and starts the local model server in its auto mode) and it</span></div>
-<div class="line"><a id="l01145" name="l01145"></a><span class="lineno"> 1145</span>    <span class="comment">// selects the model of the -model option. The connection of the</span></div>
-<div class="line"><a id="l01146" name="l01146"></a><span class="lineno"> 1146</span>    <span class="comment">// protocol is NOT part of the agent loop: the loop queries the model</span></div>
-<div class="line"><a id="l01147" name="l01147"></a><span class="lineno"> 1147</span>    <span class="comment">// and expects a connected protocol.</span></div>
-<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"> 1148</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::INetworkProtocol&gt; modelProtocol = protocolManager-&gt;defaultProtocol();</div>
-<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>    <span class="keywordflow">if</span> (modelProtocol.isNull()) {</div>
-<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"> 1150</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The protocol manager registered no model protocol: &quot;</span></div>
-<div class="line"><a id="l01151" name="l01151"></a><span class="lineno"> 1151</span>                                                <span class="stringliteral">&quot;the agent &#39;%1&#39; has no model connection.&quot;</span>).arg(agent);</div>
-<div class="line"><a id="l01152" name="l01152"></a><span class="lineno"> 1152</span>        <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01153" name="l01153"></a><span class="lineno"> 1153</span>    }</div>
-<div class="line"><a id="l01154" name="l01154"></a><span class="lineno"> 1154</span> </div>
-<div class="line"><a id="l01155" name="l01155"></a><span class="lineno"> 1155</span>    <span class="keywordflow">if</span> (!model.isEmpty() &amp;&amp; !modelProtocol-&gt;selectModel(model)) {</div>
-<div class="line"><a id="l01156" name="l01156"></a><span class="lineno"> 1156</span>        <span class="comment">// The model selection is not fatal on its own: a protocol that can</span></div>
-<div class="line"><a id="l01157" name="l01157"></a><span class="lineno"> 1157</span>        <span class="comment">// not run the selected model reports its failure when its connection</span></div>
-<div class="line"><a id="l01158" name="l01158"></a><span class="lineno"> 1158</span>        <span class="comment">// is established below.</span></div>
-<div class="line"><a id="l01159" name="l01159"></a><span class="lineno"> 1159</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The protocol &#39;%1&#39; did not accept the model &#39;%2&#39;.&quot;</span>)</div>
-<div class="line"><a id="l01160" name="l01160"></a><span class="lineno"> 1160</span>                                     .arg(modelProtocol-&gt;name(), model);</div>
-<div class="line"><a id="l01161" name="l01161"></a><span class="lineno"> 1161</span>    }</div>
-<div class="line"><a id="l01162" name="l01162"></a><span class="lineno"> 1162</span> </div>
-<div class="line"><a id="l01163" name="l01163"></a><span class="lineno"> 1163</span>    <span class="keyword">const</span> <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> connection = modelProtocol-&gt;connect();</div>
-<div class="line"><a id="l01164" name="l01164"></a><span class="lineno"> 1164</span>    <span class="keywordflow">if</span> (!connection.<a class="code hl_function" href="structMrSpawner_1_1ToolResult.html#acc81c4db6763e8821a18e1e08807822f">isSuccessful</a>()) {</div>
-<div class="line"><a id="l01165" name="l01165"></a><span class="lineno"> 1165</span>        qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The model protocol &#39;%1&#39; was not connected: %2&quot;</span>)</div>
-<div class="line"><a id="l01166" name="l01166"></a><span class="lineno"> 1166</span>                                      .arg(modelProtocol-&gt;name(), connection.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#af854c3d4f44bdb77ee511309ea01dc83">error</a>);</div>
-<div class="line"><a id="l01167" name="l01167"></a><span class="lineno"> 1167</span>        <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01168" name="l01168"></a><span class="lineno"> 1168</span>    }</div>
-<div class="line"><a id="l01169" name="l01169"></a><span class="lineno"> 1169</span> </div>
-<div class="line"><a id="l01170" name="l01170"></a><span class="lineno"> 1170</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> maxIterations = config-&gt;getStrValue(QStringLiteral(<span class="stringliteral">&quot;maxIterations&quot;</span>)).trimmed().toInt();</div>
-<div class="line"><a id="l01171" name="l01171"></a><span class="lineno"> 1171</span>    <span class="keywordflow">if</span> (maxIterations &gt; 0) {</div>
-<div class="line"><a id="l01172" name="l01172"></a><span class="lineno"> 1172</span>        selectedAgent-&gt;setMaxIterations(maxIterations);</div>
+<div class="line"><a id="l01008" name="l01008"></a><span class="lineno"> 1008</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent uses the %1 reasoning level for the model &quot;</span></div>
+<div class="line"><a id="l01009" name="l01009"></a><span class="lineno"> 1009</span>                                            <span class="stringliteral">&quot;queries (resolved against the reasoning levels the &quot;</span></div>
+<div class="line"><a id="l01010" name="l01010"></a><span class="lineno"> 1010</span>                                            <span class="stringliteral">&quot;model exposes).&quot;</span>).arg(reasoningLevel);</div>
+<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"> 1011</span>    }</div>
+<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span> </div>
+<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>    <span class="comment">// The tool system of the agent: the tool manager is the registry and</span></div>
+<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>    <span class="comment">// the executor of the agent tools, the plugin manager loads the</span></div>
+<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>    <span class="comment">// plugin libraries (the base tools of the agent are provided by the</span></div>
+<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>    <span class="comment">// BaseTools plugin) and registers the tools of the loaded plugins</span></div>
+<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>    <span class="comment">// with the tool manager automatically. The skill manager is the</span></div>
+<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>    <span class="comment">// registry and the executor of the agent skills (the minimal text</span></div>
+<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>    <span class="comment">// (md) skills are provided by the PromptBasedSkills plugin).</span></div>
+<div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>    <span class="comment">//</span></div>
+<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>    <span class="comment">// The agent systems are owned by the smart pointers of the project (the</span></div>
+<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>    <span class="comment">// Qt parent system is not used together with the smart pointers): the</span></div>
+<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>    <span class="comment">// plugin manager and the MCP server manager hold the tool manager, the</span></div>
+<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>    <span class="comment">// skill manager and the MCP server manager with the QSharedPointer of</span></div>
+<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>    <span class="comment">// their base interface, so no raw pointer of an agent system stays</span></div>
+<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>    <span class="comment">// behind after the owner of it.</span></div>
+<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::ToolManager&gt; toolManager =</div>
+<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>            QSharedPointer&lt;MrSpawner::ToolManager&gt;::create();</div>
+<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::ToolSkillManager&gt; skillManager =</div>
+<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>            QSharedPointer&lt;MrSpawner::ToolSkillManager&gt;::create();</div>
+<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::McpServerManager&gt; mcpServerManager =</div>
+<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>            QSharedPointer&lt;MrSpawner::McpServerManager&gt;::create();</div>
+<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>    <span class="comment">// The network protocol manager is the registry of the model protocols</span></div>
+<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>    <span class="comment">// of the agent: the protocol plugins (the LlamaCpp plugin provides the</span></div>
+<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>    <span class="comment">// llama.cpp protocol) register their protocols with it and the agents</span></div>
+<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>    <span class="comment">// they provide query their AI model through the default protocol of</span></div>
+<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>    <span class="comment">// the manager (the plugin manager connects the protocol manager with</span></div>
+<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span>    <span class="comment">// the agents it takes over from the agent provider plugins).</span></div>
+<div class="line"><a id="l01039" name="l01039"></a><span class="lineno"> 1039</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::NetworkProtocolManager&gt; protocolManager =</div>
+<div class="line"><a id="l01040" name="l01040"></a><span class="lineno"> 1040</span>            QSharedPointer&lt;MrSpawner::NetworkProtocolManager&gt;::create();</div>
+<div class="line"><a id="l01041" name="l01041"></a><span class="lineno"> 1041</span>    <span class="comment">// The context storage of the context session system of the agent</span></div>
+<div class="line"><a id="l01042" name="l01042"></a><span class="lineno"> 1042</span>    <span class="comment">// (issue #71): declared before the plugin manager so that it outlives</span></div>
+<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"> 1043</span>    <span class="comment">// the agents of the plugins (the plugin manager unloads the plugins -</span></div>
+<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>    <span class="comment">// and with them the agents that hold the raw pointer of the storage -</span></div>
+<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>    <span class="comment">// in its destructor, before the storage of this scope is destroyed).</span></div>
+<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>    <span class="comment">// It is created with the session store directory of the -session</span></div>
+<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>    <span class="comment">// option below, when the agent of the run is selected.</span></div>
+<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>    QSharedPointer&lt;MrSpawner::ContextStorage&gt; contextStorage;</div>
+<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>    <a class="code hl_class" href="classMrSpawner_1_1PluginManager.html">MrSpawner::PluginManager</a> pluginManager;</div>
+<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#a3b64db3eb8c8984db73cd3812d1fb070">setToolManager</a>(toolManager);</div>
+<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#a17ba8de9c91168750385809886012059">setSkillManager</a>(skillManager);</div>
+<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>    <span class="comment">// The MCP servers of the loaded plugins (the McpServers plugin reads</span></div>
+<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>    <span class="comment">// them from the MCP configuration) are registered with the MCP server</span></div>
+<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span>    <span class="comment">// manager, and the tools that the connected MCP servers discovered are</span></div>
+<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>    <span class="comment">// registered with the tool manager through it.</span></div>
+<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#ab525e7cd7000d7a1bbc8a470a24b03da">setMcpServerManager</a>(mcpServerManager);</div>
+<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>    mcpServerManager-&gt;setToolManager(toolManager);</div>
+<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>    pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#ae0eee8554c994ddfae6d5b946346e7ba">setNetworkProtocolManager</a>(protocolManager);</div>
+<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span> </div>
+<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>    <span class="keyword">const</span> QString applicationDir = QCoreApplication::applicationDirPath();</div>
+<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> QString &amp;pluginDirectory : {applicationDir,</div>
+<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>                                           applicationDir + QStringLiteral(<span class="stringliteral">&quot;/plugins&quot;</span>),</div>
+<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span>                                           applicationDir + QStringLiteral(<span class="stringliteral">&quot;/../plugins&quot;</span>),</div>
+<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>                                           applicationDir + QStringLiteral(<span class="stringliteral">&quot;/../../plugins&quot;</span>)}) {</div>
+<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>        <span class="keywordflow">if</span> (QDir(pluginDirectory).exists()) {</div>
+<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>            pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#abbbdc7303a5029ee1c03e2c12244a532">loadPlugins</a>(pluginDirectory);</div>
+<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>        }</div>
+<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>    }</div>
+<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span> </div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>    <span class="comment">// The start up report of the agent: every registry of the agent is</span></div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>    <span class="comment">// printed with one entry per line (issue #55) - the streamed containers</span></div>
+<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>    <span class="comment">// of a single message are replaced by the logRegistry() list of every</span></div>
+<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>    <span class="comment">// registry.</span></div>
+<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The plugin manager loaded %1 plugin(s)&quot;</span>)</div>
+<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>                        .arg(pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf">plugins</a>().size()),</div>
+<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>                pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf">plugins</a>());</div>
+<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The tool manager registered %1 tool(s)&quot;</span>)</div>
+<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>                        .arg(toolManager-&gt;tools().size()),</div>
+<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                toolManager-&gt;tools());</div>
+<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The skill manager registered %1 skill(s)&quot;</span>)</div>
+<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>                        .arg(skillManager-&gt;skills().size()),</div>
+<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>                skillManager-&gt;skills());</div>
+<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The MCP server manager registered %1 MCP server(s)&quot;</span>)</div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>                        .arg(mcpServerManager-&gt;servers().size()),</div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>                mcpServerManager-&gt;servers());</div>
+<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>    logRegistry(QStringLiteral(<span class="stringliteral">&quot;The protocol manager registered %1 protocol(s)&quot;</span>)</div>
+<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>                        .arg(protocolManager-&gt;protocols().size()),</div>
+<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>                protocolManager-&gt;protocols());</div>
+<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span> </div>
+<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>    <span class="comment">// The plugins of the agent can defer the start up work that needs the</span></div>
+<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>    <span class="comment">// event loop of the host application: the McpServers plugin connects the</span></div>
+<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span>    <span class="comment">// servers of its &quot;autoConnect&quot; configuration with a queued invocation</span></div>
+<div class="line"><a id="l01093" name="l01093"></a><span class="lineno"> 1093</span>    <span class="comment">// after the plugin initialization (an MCP connection runs the initialize</span></div>
+<div class="line"><a id="l01094" name="l01094"></a><span class="lineno"> 1094</span>    <span class="comment">// handshake of the protocol and must not stall the loading of the</span></div>
+<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"> 1095</span>    <span class="comment">// plugin). The agent runs its event loop here - the single event loop of</span></div>
+<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span>    <span class="comment">// the application - while a loaded plugin has deferred work, and the</span></div>
+<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>    <span class="comment">// plugin manager ends it with the deferredWorkFinished() signal when</span></div>
+<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>    <span class="comment">// every deferred plugin work settled (the connections of the MCP servers</span></div>
+<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>    <span class="comment">// are bounded by the request timeouts of their configuration).</span></div>
+<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span>    <span class="keywordflow">if</span> (pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#a3fe021367836d5401dde1eecfff71827">hasPendingInitialization</a>()) {</div>
+<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>        QObject::connect(&amp;pluginManager, &amp;<a class="code hl_signal" href="classMrSpawner_1_1PluginManager.html#a6e837d6c6503dc1a1397719439e69163">MrSpawner::PluginManager::deferredWorkFinished</a>, &amp;app,</div>
+<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>                         &amp;QCoreApplication::quit);</div>
+<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span>        app.exec();</div>
+<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>    }</div>
+<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span> </div>
+<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>    <span class="comment">// The agent functionality is provided by the agent plugins (the</span></div>
+<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>    <span class="comment">// AgentLoop plugin implements the IAgentProvider interface): the</span></div>
+<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>    <span class="comment">// plugin manager provides the agents of the agent loop. The agent of</span></div>
+<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>    <span class="comment">// the run is the agent of the plugin that is named with the -agent</span></div>
+<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>    <span class="comment">// option, so the agents are collected with the names of the plugins</span></div>
+<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>    <span class="comment">// that provide them.</span></div>
+<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>    QHash&lt;QString, QSharedPointer&lt;MrSpawner::IAgent&gt;&gt; providedAgents;</div>
+<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> QString &amp;pluginName : pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#afd8f381ae736f3f867be85c5ac8fbecf">plugins</a>()) {</div>
+<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>        <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::IAgent&gt; providedAgent = agentOfPlugin(pluginManager.<a class="code hl_function" href="classMrSpawner_1_1PluginManager.html#ad75e4029f72c327f2d04b354bfbd9274">plugin</a>(pluginName));</div>
+<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>        <span class="keywordflow">if</span> (!providedAgent.isNull()) {</div>
+<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>            providedAgents.insert(pluginName, providedAgent);</div>
+<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span>        }</div>
+<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span>    }</div>
+<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span> </div>
+<div class="line"><a id="l01120" name="l01120"></a><span class="lineno"> 1120</span>    <span class="keywordflow">if</span> (!providedAgents.isEmpty()) {</div>
+<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span>        logRegistry(QStringLiteral(<span class="stringliteral">&quot;The plugin manager provides %1 agent(s)&quot;</span>)</div>
+<div class="line"><a id="l01122" name="l01122"></a><span class="lineno"> 1122</span>                            .arg(providedAgents.size()),</div>
+<div class="line"><a id="l01123" name="l01123"></a><span class="lineno"> 1123</span>                    providedAgents.keys());</div>
+<div class="line"><a id="l01124" name="l01124"></a><span class="lineno"> 1124</span>    }</div>
+<div class="line"><a id="l01125" name="l01125"></a><span class="lineno"> 1125</span> </div>
+<div class="line"><a id="l01126" name="l01126"></a><span class="lineno"> 1126</span>    <span class="keywordflow">if</span> (agent.isEmpty()) {</div>
+<div class="line"><a id="l01127" name="l01127"></a><span class="lineno"> 1127</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent name was not provided (the -agent option). &quot;</span></div>
+<div class="line"><a id="l01128" name="l01128"></a><span class="lineno"> 1128</span>                                                <span class="stringliteral">&quot;The agent was not started.&quot;</span>);</div>
+<div class="line"><a id="l01129" name="l01129"></a><span class="lineno"> 1129</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l01130" name="l01130"></a><span class="lineno"> 1130</span>    }</div>
+<div class="line"><a id="l01131" name="l01131"></a><span class="lineno"> 1131</span> </div>
+<div class="line"><a id="l01132" name="l01132"></a><span class="lineno"> 1132</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::IAgent&gt; selectedAgent = providedAgents.value(agent);</div>
+<div class="line"><a id="l01133" name="l01133"></a><span class="lineno"> 1133</span>    <span class="keywordflow">if</span> (selectedAgent.isNull()) {</div>
+<div class="line"><a id="l01134" name="l01134"></a><span class="lineno"> 1134</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent &#39;%1&#39; is not provided by the loaded plugins. &quot;</span></div>
+<div class="line"><a id="l01135" name="l01135"></a><span class="lineno"> 1135</span>                                                <span class="stringliteral">&quot;The agents of the plugin manager are: %2&quot;</span>)</div>
+<div class="line"><a id="l01136" name="l01136"></a><span class="lineno"> 1136</span>                                     .arg(agent, providedAgents.keys().join(QStringLiteral(<span class="stringliteral">&quot;, &quot;</span>)));</div>
+<div class="line"><a id="l01137" name="l01137"></a><span class="lineno"> 1137</span>        <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01138" name="l01138"></a><span class="lineno"> 1138</span>    }</div>
+<div class="line"><a id="l01139" name="l01139"></a><span class="lineno"> 1139</span> </div>
+<div class="line"><a id="l01140" name="l01140"></a><span class="lineno"> 1140</span>    <span class="keywordflow">if</span> (task.isEmpty()) {</div>
+<div class="line"><a id="l01141" name="l01141"></a><span class="lineno"> 1141</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The task was not provided (the -task option). &quot;</span></div>
+<div class="line"><a id="l01142" name="l01142"></a><span class="lineno"> 1142</span>                                                <span class="stringliteral">&quot;The agent &#39;%1&#39; was not started.&quot;</span>).arg(agent);</div>
+<div class="line"><a id="l01143" name="l01143"></a><span class="lineno"> 1143</span>        <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01144" name="l01144"></a><span class="lineno"> 1144</span>    }</div>
+<div class="line"><a id="l01145" name="l01145"></a><span class="lineno"> 1145</span> </div>
+<div class="line"><a id="l01146" name="l01146"></a><span class="lineno"> 1146</span>    <span class="comment">// The model connection of the agent: the default protocol of the</span></div>
+<div class="line"><a id="l01147" name="l01147"></a><span class="lineno"> 1147</span>    <span class="comment">// protocol manager connects to the model provider before the task runs</span></div>
+<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"> 1148</span>    <span class="comment">// (the llama.cpp protocol of the LlamaCpp plugin installs the llama.cpp</span></div>
+<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>    <span class="comment">// runtime and starts the local model server in its auto mode) and it</span></div>
+<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"> 1150</span>    <span class="comment">// selects the model of the -model option. The connection of the</span></div>
+<div class="line"><a id="l01151" name="l01151"></a><span class="lineno"> 1151</span>    <span class="comment">// protocol is NOT part of the agent loop: the loop queries the model</span></div>
+<div class="line"><a id="l01152" name="l01152"></a><span class="lineno"> 1152</span>    <span class="comment">// and expects a connected protocol.</span></div>
+<div class="line"><a id="l01153" name="l01153"></a><span class="lineno"> 1153</span>    <span class="keyword">const</span> QSharedPointer&lt;MrSpawner::INetworkProtocol&gt; modelProtocol = protocolManager-&gt;defaultProtocol();</div>
+<div class="line"><a id="l01154" name="l01154"></a><span class="lineno"> 1154</span>    <span class="keywordflow">if</span> (modelProtocol.isNull()) {</div>
+<div class="line"><a id="l01155" name="l01155"></a><span class="lineno"> 1155</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The protocol manager registered no model protocol: &quot;</span></div>
+<div class="line"><a id="l01156" name="l01156"></a><span class="lineno"> 1156</span>                                                <span class="stringliteral">&quot;the agent &#39;%1&#39; has no model connection.&quot;</span>).arg(agent);</div>
+<div class="line"><a id="l01157" name="l01157"></a><span class="lineno"> 1157</span>        <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01158" name="l01158"></a><span class="lineno"> 1158</span>    }</div>
+<div class="line"><a id="l01159" name="l01159"></a><span class="lineno"> 1159</span> </div>
+<div class="line"><a id="l01160" name="l01160"></a><span class="lineno"> 1160</span>    <span class="keywordflow">if</span> (!model.isEmpty() &amp;&amp; !modelProtocol-&gt;selectModel(model)) {</div>
+<div class="line"><a id="l01161" name="l01161"></a><span class="lineno"> 1161</span>        <span class="comment">// The model selection is not fatal on its own: a protocol that can</span></div>
+<div class="line"><a id="l01162" name="l01162"></a><span class="lineno"> 1162</span>        <span class="comment">// not run the selected model reports its failure when its connection</span></div>
+<div class="line"><a id="l01163" name="l01163"></a><span class="lineno"> 1163</span>        <span class="comment">// is established below.</span></div>
+<div class="line"><a id="l01164" name="l01164"></a><span class="lineno"> 1164</span>        qWarning().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The protocol &#39;%1&#39; did not accept the model &#39;%2&#39;.&quot;</span>)</div>
+<div class="line"><a id="l01165" name="l01165"></a><span class="lineno"> 1165</span>                                     .arg(modelProtocol-&gt;name(), model);</div>
+<div class="line"><a id="l01166" name="l01166"></a><span class="lineno"> 1166</span>    }</div>
+<div class="line"><a id="l01167" name="l01167"></a><span class="lineno"> 1167</span> </div>
+<div class="line"><a id="l01168" name="l01168"></a><span class="lineno"> 1168</span>    <span class="keyword">const</span> <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> connection = modelProtocol-&gt;connect();</div>
+<div class="line"><a id="l01169" name="l01169"></a><span class="lineno"> 1169</span>    <span class="keywordflow">if</span> (!connection.<a class="code hl_function" href="structMrSpawner_1_1ToolResult.html#acc81c4db6763e8821a18e1e08807822f">isSuccessful</a>()) {</div>
+<div class="line"><a id="l01170" name="l01170"></a><span class="lineno"> 1170</span>        qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The model protocol &#39;%1&#39; was not connected: %2&quot;</span>)</div>
+<div class="line"><a id="l01171" name="l01171"></a><span class="lineno"> 1171</span>                                      .arg(modelProtocol-&gt;name(), connection.<a class="code hl_variable" href="structMrSpawner_1_1ToolResult.html#af854c3d4f44bdb77ee511309ea01dc83">error</a>);</div>
+<div class="line"><a id="l01172" name="l01172"></a><span class="lineno"> 1172</span>        <span class="keywordflow">return</span> 1;</div>
 <div class="line"><a id="l01173" name="l01173"></a><span class="lineno"> 1173</span>    }</div>
 <div class="line"><a id="l01174" name="l01174"></a><span class="lineno"> 1174</span> </div>
-<div class="line"><a id="l01175" name="l01175"></a><span class="lineno"> 1175</span>    <span class="comment">// The ONE bool state (enabled/disabled) of the yolo mode of the agent</span></div>
-<div class="line"><a id="l01176" name="l01176"></a><span class="lineno"> 1176</span>    <span class="comment">// (resolved above from the -yolo option of the command line and the</span></div>
-<div class="line"><a id="l01177" name="l01177"></a><span class="lineno"> 1177</span>    <span class="comment">// yolo setting of the configuration file, enabled by default) is</span></div>
-<div class="line"><a id="l01178" name="l01178"></a><span class="lineno"> 1178</span>    <span class="comment">// applied to the selected agent: with the yolo mode disabled the agent</span></div>
-<div class="line"><a id="l01179" name="l01179"></a><span class="lineno"> 1179</span>    <span class="comment">// asks on the console before it runs a tool that requires the approval</span></div>
-<div class="line"><a id="l01180" name="l01180"></a><span class="lineno"> 1180</span>    <span class="comment">// of the user (the approval question of the review of EndrII on PR</span></div>
-<div class="line"><a id="l01181" name="l01181"></a><span class="lineno"> 1181</span>    <span class="comment">// #58).</span></div>
-<div class="line"><a id="l01182" name="l01182"></a><span class="lineno"> 1182</span>    selectedAgent-&gt;setYoloMode(yoloMode);</div>
-<div class="line"><a id="l01183" name="l01183"></a><span class="lineno"> 1183</span>    <span class="keywordflow">if</span> (!yoloMode) {</div>
-<div class="line"><a id="l01184" name="l01184"></a><span class="lineno"> 1184</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent runs with the yolo mode disabled: the &quot;</span></div>
-<div class="line"><a id="l01185" name="l01185"></a><span class="lineno"> 1185</span>                                            <span class="stringliteral">&quot;agent asks on the console before it runs a tool &quot;</span></div>
-<div class="line"><a id="l01186" name="l01186"></a><span class="lineno"> 1186</span>                                            <span class="stringliteral">&quot;that requires the approval of the user.&quot;</span>);</div>
-<div class="line"><a id="l01187" name="l01187"></a><span class="lineno"> 1187</span>    }</div>
-<div class="line"><a id="l01188" name="l01188"></a><span class="lineno"> 1188</span> </div>
-<div class="line"><a id="l01189" name="l01189"></a><span class="lineno"> 1189</span>    <span class="comment">// The context session system of the agent (issue #71): with the</span></div>
-<div class="line"><a id="l01190" name="l01190"></a><span class="lineno"> 1190</span>    <span class="comment">// -session option (or the session setting of the configuration file)</span></div>
-<div class="line"><a id="l01191" name="l01191"></a><span class="lineno"> 1191</span>    <span class="comment">// the agent works in the context session of that id - the persistent</span></div>
-<div class="line"><a id="l01192" name="l01192"></a><span class="lineno"> 1192</span>    <span class="comment">// context storage of the session store directory is connected to the</span></div>
-<div class="line"><a id="l01193" name="l01193"></a><span class="lineno"> 1193</span>    <span class="comment">// agent, so the prior context of the session is restored before the</span></div>
-<div class="line"><a id="l01194" name="l01194"></a><span class="lineno"> 1194</span>    <span class="comment">// task runs, the messages of the run are appended to the session</span></div>
-<div class="line"><a id="l01195" name="l01195"></a><span class="lineno"> 1195</span>    <span class="comment">// context and the updated context is persisted back to the session</span></div>
-<div class="line"><a id="l01196" name="l01196"></a><span class="lineno"> 1196</span>    <span class="comment">// store (the next run of the session continues the conversation).</span></div>
-<div class="line"><a id="l01197" name="l01197"></a><span class="lineno"> 1197</span>    <span class="comment">// Without the option the agent runs every task in a fresh context.</span></div>
-<div class="line"><a id="l01198" name="l01198"></a><span class="lineno"> 1198</span>    <span class="keywordflow">if</span> (!sessionId.isEmpty()) {</div>
-<div class="line"><a id="l01199" name="l01199"></a><span class="lineno"> 1199</span>        contextStorage = QSharedPointer&lt;MrSpawner::ContextStorage&gt;::create(sessionsPath);</div>
-<div class="line"><a id="l01200" name="l01200"></a><span class="lineno"> 1200</span>        selectedAgent-&gt;setContextStorage(contextStorage.data());</div>
-<div class="line"><a id="l01201" name="l01201"></a><span class="lineno"> 1201</span>        selectedAgent-&gt;setSessionId(sessionId);</div>
-<div class="line"><a id="l01202" name="l01202"></a><span class="lineno"> 1202</span>    }</div>
-<div class="line"><a id="l01203" name="l01203"></a><span class="lineno"> 1203</span> </div>
-<div class="line"><a id="l01204" name="l01204"></a><span class="lineno"> 1204</span>    qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent runs the task with the %2 model: %3&quot;</span>)</div>
-<div class="line"><a id="l01205" name="l01205"></a><span class="lineno"> 1205</span>                              .arg(agent, model.isEmpty() ? QStringLiteral(<span class="stringliteral">&quot;default&quot;</span>) : model, task);</div>
-<div class="line"><a id="l01206" name="l01206"></a><span class="lineno"> 1206</span> </div>
-<div class="line"><a id="l01207" name="l01207"></a><span class="lineno"> 1207</span>    <span class="comment">// The outcome of the agent loop: the finished() signal of the agent</span></div>
-<div class="line"><a id="l01208" name="l01208"></a><span class="lineno"> 1208</span>    <span class="comment">// reports the result of the run (the final answer of the model of a</span></div>
-<div class="line"><a id="l01209" name="l01209"></a><span class="lineno"> 1209</span>    <span class="comment">// completed task, the failure message or the cancellation message). The</span></div>
-<div class="line"><a id="l01210" name="l01210"></a><span class="lineno"> 1210</span>    <span class="comment">// loop of the agent runs synchronously inside start(), so this direct</span></div>
-<div class="line"><a id="l01211" name="l01211"></a><span class="lineno"> 1211</span>    <span class="comment">// connection delivers the result before start() returns.</span></div>
-<div class="line"><a id="l01212" name="l01212"></a><span class="lineno"> 1212</span>    <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> agentResult;</div>
-<div class="line"><a id="l01213" name="l01213"></a><span class="lineno"> 1213</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#ad3e69f36f5a1df59190ce3d4899805bf">MrSpawner::IAgent::finished</a>,</div>
-<div class="line"><a id="l01214" name="l01214"></a><span class="lineno"> 1214</span>                     [&amp;agentResult](<span class="keyword">const</span> <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result) {</div>
-<div class="line"><a id="l01215" name="l01215"></a><span class="lineno"> 1215</span>                         agentResult = result;</div>
-<div class="line"><a id="l01216" name="l01216"></a><span class="lineno"> 1216</span>                     });</div>
-<div class="line"><a id="l01217" name="l01217"></a><span class="lineno"> 1217</span> </div>
-<div class="line"><a id="l01218" name="l01218"></a><span class="lineno"> 1218</span>    <span class="comment">// The last decision of the model of the run: the approval question of</span></div>
-<div class="line"><a id="l01219" name="l01219"></a><span class="lineno"> 1219</span>    <span class="comment">// the console carries the parameters of the tool call of it (the</span></div>
-<div class="line"><a id="l01220" name="l01220"></a><span class="lineno"> 1220</span>    <span class="comment">// approvalRequested signal carries the name of the tool only).</span></div>
-<div class="line"><a id="l01221" name="l01221"></a><span class="lineno"> 1221</span>    <span class="keyword">const</span> <span class="keyword">auto</span> lastDecision = std::make_shared&lt;QString&gt;();</div>
+<div class="line"><a id="l01175" name="l01175"></a><span class="lineno"> 1175</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> maxIterations = config-&gt;getStrValue(QStringLiteral(<span class="stringliteral">&quot;maxIterations&quot;</span>)).trimmed().toInt();</div>
+<div class="line"><a id="l01176" name="l01176"></a><span class="lineno"> 1176</span>    <span class="keywordflow">if</span> (maxIterations &gt; 0) {</div>
+<div class="line"><a id="l01177" name="l01177"></a><span class="lineno"> 1177</span>        selectedAgent-&gt;setMaxIterations(maxIterations);</div>
+<div class="line"><a id="l01178" name="l01178"></a><span class="lineno"> 1178</span>    }</div>
+<div class="line"><a id="l01179" name="l01179"></a><span class="lineno"> 1179</span> </div>
+<div class="line"><a id="l01180" name="l01180"></a><span class="lineno"> 1180</span>    <span class="comment">// The ONE bool state (enabled/disabled) of the yolo mode of the agent</span></div>
+<div class="line"><a id="l01181" name="l01181"></a><span class="lineno"> 1181</span>    <span class="comment">// (resolved above from the -yolo option of the command line and the</span></div>
+<div class="line"><a id="l01182" name="l01182"></a><span class="lineno"> 1182</span>    <span class="comment">// yolo setting of the configuration file, enabled by default) is</span></div>
+<div class="line"><a id="l01183" name="l01183"></a><span class="lineno"> 1183</span>    <span class="comment">// applied to the selected agent: with the yolo mode disabled the agent</span></div>
+<div class="line"><a id="l01184" name="l01184"></a><span class="lineno"> 1184</span>    <span class="comment">// asks on the console before it runs a tool that requires the approval</span></div>
+<div class="line"><a id="l01185" name="l01185"></a><span class="lineno"> 1185</span>    <span class="comment">// of the user (the approval question of the review of EndrII on PR</span></div>
+<div class="line"><a id="l01186" name="l01186"></a><span class="lineno"> 1186</span>    <span class="comment">// #58).</span></div>
+<div class="line"><a id="l01187" name="l01187"></a><span class="lineno"> 1187</span>    selectedAgent-&gt;setYoloMode(yoloMode);</div>
+<div class="line"><a id="l01188" name="l01188"></a><span class="lineno"> 1188</span>    <span class="keywordflow">if</span> (!yoloMode) {</div>
+<div class="line"><a id="l01189" name="l01189"></a><span class="lineno"> 1189</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent runs with the yolo mode disabled: the &quot;</span></div>
+<div class="line"><a id="l01190" name="l01190"></a><span class="lineno"> 1190</span>                                            <span class="stringliteral">&quot;agent asks on the console before it runs a tool &quot;</span></div>
+<div class="line"><a id="l01191" name="l01191"></a><span class="lineno"> 1191</span>                                            <span class="stringliteral">&quot;that requires the approval of the user.&quot;</span>);</div>
+<div class="line"><a id="l01192" name="l01192"></a><span class="lineno"> 1192</span>    }</div>
+<div class="line"><a id="l01193" name="l01193"></a><span class="lineno"> 1193</span> </div>
+<div class="line"><a id="l01194" name="l01194"></a><span class="lineno"> 1194</span>    <span class="comment">// The context session system of the agent (issue #71): with the</span></div>
+<div class="line"><a id="l01195" name="l01195"></a><span class="lineno"> 1195</span>    <span class="comment">// -session option (or the session setting of the configuration file)</span></div>
+<div class="line"><a id="l01196" name="l01196"></a><span class="lineno"> 1196</span>    <span class="comment">// the agent works in the context session of that id - the persistent</span></div>
+<div class="line"><a id="l01197" name="l01197"></a><span class="lineno"> 1197</span>    <span class="comment">// context storage of the session store directory is connected to the</span></div>
+<div class="line"><a id="l01198" name="l01198"></a><span class="lineno"> 1198</span>    <span class="comment">// agent, so the prior context of the session is restored before the</span></div>
+<div class="line"><a id="l01199" name="l01199"></a><span class="lineno"> 1199</span>    <span class="comment">// task runs, the messages of the run are appended to the session</span></div>
+<div class="line"><a id="l01200" name="l01200"></a><span class="lineno"> 1200</span>    <span class="comment">// context and the updated context is persisted back to the session</span></div>
+<div class="line"><a id="l01201" name="l01201"></a><span class="lineno"> 1201</span>    <span class="comment">// store (the next run of the session continues the conversation).</span></div>
+<div class="line"><a id="l01202" name="l01202"></a><span class="lineno"> 1202</span>    <span class="comment">// Without the option the agent runs every task in a fresh context.</span></div>
+<div class="line"><a id="l01203" name="l01203"></a><span class="lineno"> 1203</span>    <span class="keywordflow">if</span> (!sessionId.isEmpty()) {</div>
+<div class="line"><a id="l01204" name="l01204"></a><span class="lineno"> 1204</span>        contextStorage = QSharedPointer&lt;MrSpawner::ContextStorage&gt;::create(sessionsPath);</div>
+<div class="line"><a id="l01205" name="l01205"></a><span class="lineno"> 1205</span>        selectedAgent-&gt;setContextStorage(contextStorage.data());</div>
+<div class="line"><a id="l01206" name="l01206"></a><span class="lineno"> 1206</span>        selectedAgent-&gt;setSessionId(sessionId);</div>
+<div class="line"><a id="l01207" name="l01207"></a><span class="lineno"> 1207</span>    }</div>
+<div class="line"><a id="l01208" name="l01208"></a><span class="lineno"> 1208</span> </div>
+<div class="line"><a id="l01209" name="l01209"></a><span class="lineno"> 1209</span>    qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent runs the task with the %2 model: %3&quot;</span>)</div>
+<div class="line"><a id="l01210" name="l01210"></a><span class="lineno"> 1210</span>                              .arg(agent, model.isEmpty() ? QStringLiteral(<span class="stringliteral">&quot;default&quot;</span>) : model, task);</div>
+<div class="line"><a id="l01211" name="l01211"></a><span class="lineno"> 1211</span> </div>
+<div class="line"><a id="l01212" name="l01212"></a><span class="lineno"> 1212</span>    <span class="comment">// The outcome of the agent loop: the finished() signal of the agent</span></div>
+<div class="line"><a id="l01213" name="l01213"></a><span class="lineno"> 1213</span>    <span class="comment">// reports the result of the run (the final answer of the model of a</span></div>
+<div class="line"><a id="l01214" name="l01214"></a><span class="lineno"> 1214</span>    <span class="comment">// completed task, the failure message or the cancellation message). The</span></div>
+<div class="line"><a id="l01215" name="l01215"></a><span class="lineno"> 1215</span>    <span class="comment">// loop of the agent runs synchronously inside start(), so this direct</span></div>
+<div class="line"><a id="l01216" name="l01216"></a><span class="lineno"> 1216</span>    <span class="comment">// connection delivers the result before start() returns.</span></div>
+<div class="line"><a id="l01217" name="l01217"></a><span class="lineno"> 1217</span>    <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> agentResult;</div>
+<div class="line"><a id="l01218" name="l01218"></a><span class="lineno"> 1218</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#ad3e69f36f5a1df59190ce3d4899805bf">MrSpawner::IAgent::finished</a>,</div>
+<div class="line"><a id="l01219" name="l01219"></a><span class="lineno"> 1219</span>                     [&amp;agentResult](<span class="keyword">const</span> <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result) {</div>
+<div class="line"><a id="l01220" name="l01220"></a><span class="lineno"> 1220</span>                         agentResult = result;</div>
+<div class="line"><a id="l01221" name="l01221"></a><span class="lineno"> 1221</span>                     });</div>
 <div class="line"><a id="l01222" name="l01222"></a><span class="lineno"> 1222</span> </div>
-<div class="line"><a id="l01223" name="l01223"></a><span class="lineno"> 1223</span>    <span class="comment">// The decision steps of the agent loop are logged as they are made:</span></div>
-<div class="line"><a id="l01224" name="l01224"></a><span class="lineno"> 1224</span>    <span class="comment">// the answer of the model of every step (a tool call or the final</span></div>
-<div class="line"><a id="l01225" name="l01225"></a><span class="lineno"> 1225</span>    <span class="comment">// answer) is the work log of the run of the agent. The tool call</span></div>
-<div class="line"><a id="l01226" name="l01226"></a><span class="lineno"> 1226</span>    <span class="comment">// decisions are logged with the readable format of logAgentDecision()</span></div>
-<div class="line"><a id="l01227" name="l01227"></a><span class="lineno"> 1227</span>    <span class="comment">// (the name of the tool and the parameters of the call, one parameter</span></div>
-<div class="line"><a id="l01228" name="l01228"></a><span class="lineno"> 1228</span>    <span class="comment">// per line) instead of the raw JSON of the model answer on a single</span></div>
-<div class="line"><a id="l01229" name="l01229"></a><span class="lineno"> 1229</span>    <span class="comment">// line (the review of EndrII on PR #58: &quot;the output must be formated</span></div>
-<div class="line"><a id="l01230" name="l01230"></a><span class="lineno"> 1230</span>    <span class="comment">// better&quot;).</span></div>
-<div class="line"><a id="l01231" name="l01231"></a><span class="lineno"> 1231</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#a99d51b80cffdbada54067658f3622d72">MrSpawner::IAgent::decisionMade</a>,</div>
-<div class="line"><a id="l01232" name="l01232"></a><span class="lineno"> 1232</span>                     [lastDecision](<span class="keyword">const</span> QString &amp;decision) {</div>
-<div class="line"><a id="l01233" name="l01233"></a><span class="lineno"> 1233</span>                         *lastDecision = decision.trimmed();</div>
-<div class="line"><a id="l01234" name="l01234"></a><span class="lineno"> 1234</span>                         logAgentDecision(*lastDecision);</div>
-<div class="line"><a id="l01235" name="l01235"></a><span class="lineno"> 1235</span>                     });</div>
-<div class="line"><a id="l01236" name="l01236"></a><span class="lineno"> 1236</span> </div>
-<div class="line"><a id="l01237" name="l01237"></a><span class="lineno"> 1237</span>    <span class="comment">// The result of every tool call of the loop is logged as it happens</span></div>
-<div class="line"><a id="l01238" name="l01238"></a><span class="lineno"> 1238</span>    <span class="comment">// (the output, the failure or the rejection of the tool call), so the</span></div>
-<div class="line"><a id="l01239" name="l01239"></a><span class="lineno"> 1239</span>    <span class="comment">// work of the tools is visible in the log of the run and not only the</span></div>
-<div class="line"><a id="l01240" name="l01240"></a><span class="lineno"> 1240</span>    <span class="comment">// decisions of the model.</span></div>
-<div class="line"><a id="l01241" name="l01241"></a><span class="lineno"> 1241</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#a6930237b606a0138ef0cbfb132209d8b">MrSpawner::IAgent::observationMade</a>,</div>
-<div class="line"><a id="l01242" name="l01242"></a><span class="lineno"> 1242</span>                     [](<span class="keyword">const</span> QString &amp;toolName, <span class="keyword">const</span> <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result) {</div>
-<div class="line"><a id="l01243" name="l01243"></a><span class="lineno"> 1243</span>                         logAgentObservation(toolName, result);</div>
-<div class="line"><a id="l01244" name="l01244"></a><span class="lineno"> 1244</span>                     });</div>
-<div class="line"><a id="l01245" name="l01245"></a><span class="lineno"> 1245</span> </div>
-<div class="line"><a id="l01246" name="l01246"></a><span class="lineno"> 1246</span>    <span class="comment">// The approval of the tools that require it: with the yolo mode</span></div>
-<div class="line"><a id="l01247" name="l01247"></a><span class="lineno"> 1247</span>    <span class="comment">// disabled the agent asks with the approvalRequested signal before it</span></div>
-<div class="line"><a id="l01248" name="l01248"></a><span class="lineno"> 1248</span>    <span class="comment">// runs a tool that reports ITool::requiresApproval() (the destructive</span></div>
-<div class="line"><a id="l01249" name="l01249"></a><span class="lineno"> 1249</span>    <span class="comment">// tools of the project and the tools of the MCP servers), and the CLI</span></div>
-<div class="line"><a id="l01250" name="l01250"></a><span class="lineno"> 1250</span>    <span class="comment">// host answers the request with the interactive console question of</span></div>
-<div class="line"><a id="l01251" name="l01251"></a><span class="lineno"> 1251</span>    <span class="comment">// askToolApproval() (the review of EndrII on PR #58: &quot;we need to add</span></div>
-<div class="line"><a id="l01252" name="l01252"></a><span class="lineno"> 1252</span>    <span class="comment">// interactive console question and yolo option for approval&quot;). In the</span></div>
-<div class="line"><a id="l01253" name="l01253"></a><span class="lineno"> 1253</span>    <span class="comment">// yolo mode (the default) the signal is not emitted and the tools run</span></div>
-<div class="line"><a id="l01254" name="l01254"></a><span class="lineno"> 1254</span>    <span class="comment">// without asking.</span></div>
-<div class="line"><a id="l01255" name="l01255"></a><span class="lineno"> 1255</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#af2eefda5037125cbfcb09d4489d9772a">MrSpawner::IAgent::approvalRequested</a>,</div>
-<div class="line"><a id="l01256" name="l01256"></a><span class="lineno"> 1256</span>                     [agent = selectedAgent.data(),</div>
-<div class="line"><a id="l01257" name="l01257"></a><span class="lineno"> 1257</span>                      toolManager = toolManager.data(),</div>
-<div class="line"><a id="l01258" name="l01258"></a><span class="lineno"> 1258</span>                      lastDecision](<span class="keyword">const</span> QString &amp;toolName) {</div>
-<div class="line"><a id="l01259" name="l01259"></a><span class="lineno"> 1259</span>                         askToolApproval(agent, toolManager, *lastDecision, toolName);</div>
-<div class="line"><a id="l01260" name="l01260"></a><span class="lineno"> 1260</span>                     });</div>
-<div class="line"><a id="l01261" name="l01261"></a><span class="lineno"> 1261</span> </div>
-<div class="line"><a id="l01262" name="l01262"></a><span class="lineno"> 1262</span>    <span class="comment">// The live reasoning output of the model (the chain of thought of the</span></div>
-<div class="line"><a id="l01263" name="l01263"></a><span class="lineno"> 1263</span>    <span class="comment">// issue #59): the reasoning chunks of the model protocol are displayed</span></div>
-<div class="line"><a id="l01264" name="l01264"></a><span class="lineno"> 1264</span>    <span class="comment">// as they arrive in a separate section of the run, before the final</span></div>
-<div class="line"><a id="l01265" name="l01265"></a><span class="lineno"> 1265</span>    <span class="comment">// answer of the model (the standard output stream of the console, like</span></div>
-<div class="line"><a id="l01266" name="l01266"></a><span class="lineno"> 1266</span>    <span class="comment">// the interactive approval question of the yolo mode; the section</span></div>
-<div class="line"><a id="l01267" name="l01267"></a><span class="lineno"> 1267</span>    <span class="comment">// header is printed with the first reasoning chunk of every decision</span></div>
-<div class="line"><a id="l01268" name="l01268"></a><span class="lineno"> 1268</span>    <span class="comment">// step of the model). The section is closed when the decision step of</span></div>
-<div class="line"><a id="l01269" name="l01269"></a><span class="lineno"> 1269</span>    <span class="comment">// the model ends (the state of the agent leaves the Thinking state).</span></div>
-<div class="line"><a id="l01270" name="l01270"></a><span class="lineno"> 1270</span>    <span class="keyword">const</span> <span class="keyword">auto</span> reasoningOpen = std::make_shared&lt;bool&gt;(<span class="keyword">false</span>);</div>
-<div class="line"><a id="l01271" name="l01271"></a><span class="lineno"> 1271</span>    QObject::connect(modelProtocol.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d">MrSpawner::INetworkProtocol::reasoning</a>,</div>
-<div class="line"><a id="l01272" name="l01272"></a><span class="lineno"> 1272</span>                     [reasoningOpen](<span class="keyword">const</span> QString &amp;chunk) {</div>
-<div class="line"><a id="l01273" name="l01273"></a><span class="lineno"> 1273</span>                         if (!*reasoningOpen) {</div>
-<div class="line"><a id="l01274" name="l01274"></a><span class="lineno"> 1274</span>                             *reasoningOpen = true;</div>
-<div class="line"><a id="l01275" name="l01275"></a><span class="lineno"> 1275</span>                             std::cout &lt;&lt; <span class="stringliteral">&quot;\n--- The reasoning of the model ---&quot;</span> &lt;&lt; std::endl;</div>
-<div class="line"><a id="l01276" name="l01276"></a><span class="lineno"> 1276</span>                         }</div>
-<div class="line"><a id="l01277" name="l01277"></a><span class="lineno"> 1277</span>                         std::cout &lt;&lt; chunk.toStdString() &lt;&lt; std::flush;</div>
-<div class="line"><a id="l01278" name="l01278"></a><span class="lineno"> 1278</span>                     });</div>
-<div class="line"><a id="l01279" name="l01279"></a><span class="lineno"> 1279</span> </div>
-<div class="line"><a id="l01280" name="l01280"></a><span class="lineno"> 1280</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#ab3c60e118bad5d65130af2f9db604810">MrSpawner::IAgent::stateChanged</a>,</div>
-<div class="line"><a id="l01281" name="l01281"></a><span class="lineno"> 1281</span>                     [reasoningOpen](<a class="code hl_enumeration" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c">MrSpawner::AgentState</a> state) {</div>
-<div class="line"><a id="l01282" name="l01282"></a><span class="lineno"> 1282</span>                         if (state != MrSpawner::AgentState::Thinking &amp;&amp; *reasoningOpen) {</div>
-<div class="line"><a id="l01283" name="l01283"></a><span class="lineno"> 1283</span>                             *reasoningOpen = false;</div>
-<div class="line"><a id="l01284" name="l01284"></a><span class="lineno"> 1284</span>                             std::cout &lt;&lt; std::endl</div>
-<div class="line"><a id="l01285" name="l01285"></a><span class="lineno"> 1285</span>                                       &lt;&lt; <span class="stringliteral">&quot;--- End of the reasoning of the model ---&quot;</span></div>
-<div class="line"><a id="l01286" name="l01286"></a><span class="lineno"> 1286</span>                                       &lt;&lt; std::endl;</div>
-<div class="line"><a id="l01287" name="l01287"></a><span class="lineno"> 1287</span>                         }</div>
-<div class="line"><a id="l01288" name="l01288"></a><span class="lineno"> 1288</span>                     });</div>
-<div class="line"><a id="l01289" name="l01289"></a><span class="lineno"> 1289</span> </div>
-<div class="line"><a id="l01290" name="l01290"></a><span class="lineno"> 1290</span>    <span class="comment">// The performance report of the model queries (issue #59): the</span></div>
-<div class="line"><a id="l01291" name="l01291"></a><span class="lineno"> 1291</span>    <span class="comment">// generation statistics of every query (the generation speed of the</span></div>
-<div class="line"><a id="l01292" name="l01292"></a><span class="lineno"> 1292</span>    <span class="comment">// model in tokens per second and the prompt processing speed of the</span></div>
-<div class="line"><a id="l01293" name="l01293"></a><span class="lineno"> 1293</span>    <span class="comment">// service) and the context window usage of the query (the used tokens</span></div>
-<div class="line"><a id="l01294" name="l01294"></a><span class="lineno"> 1294</span>    <span class="comment">// against the context window size of the service) are reported through</span></div>
-<div class="line"><a id="l01295" name="l01295"></a><span class="lineno"> 1295</span>    <span class="comment">// the progress signal of the model protocol and logged as they arrive.</span></div>
-<div class="line"><a id="l01296" name="l01296"></a><span class="lineno"> 1296</span>    QObject::connect(modelProtocol.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0">MrSpawner::INetworkProtocol::progress</a>,</div>
-<div class="line"><a id="l01297" name="l01297"></a><span class="lineno"> 1297</span>                     [](<span class="keyword">const</span> QString &amp;message) {</div>
-<div class="line"><a id="l01298" name="l01298"></a><span class="lineno"> 1298</span>                         qInfo().noquote() &lt;&lt; message;</div>
-<div class="line"><a id="l01299" name="l01299"></a><span class="lineno"> 1299</span>                     });</div>
-<div class="line"><a id="l01300" name="l01300"></a><span class="lineno"> 1300</span> </div>
-<div class="line"><a id="l01301" name="l01301"></a><span class="lineno"> 1301</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> started = selectedAgent-&gt;start(task);</div>
-<div class="line"><a id="l01302" name="l01302"></a><span class="lineno"> 1302</span> </div>
-<div class="line"><a id="l01303" name="l01303"></a><span class="lineno"> 1303</span>    <span class="comment">// The status of the work of the agent run (issue #72): the four values</span></div>
-<div class="line"><a id="l01304" name="l01304"></a><span class="lineno"> 1304</span>    <span class="comment">// of the work status - the tokens the current context window uses, the</span></div>
-<div class="line"><a id="l01305" name="l01305"></a><span class="lineno"> 1305</span>    <span class="comment">// total context tokens available, the total tokens generated and the</span></div>
-<div class="line"><a id="l01306" name="l01306"></a><span class="lineno"> 1306</span>    <span class="comment">// total tokens prefilled - are read from the model protocol and are</span></div>
-<div class="line"><a id="l01307" name="l01307"></a><span class="lineno"> 1307</span>    <span class="comment">// displayed separated with the text borders of the display box on</span></div>
-<div class="line"><a id="l01308" name="l01308"></a><span class="lineno"> 1308</span>    <span class="comment">// every exit path of the run (the work status of a failed run reports</span></div>
-<div class="line"><a id="l01309" name="l01309"></a><span class="lineno"> 1309</span>    <span class="comment">// the work that was done before the failure).</span></div>
-<div class="line"><a id="l01310" name="l01310"></a><span class="lineno"> 1310</span>    logWorkStatus(modelProtocol);</div>
-<div class="line"><a id="l01311" name="l01311"></a><span class="lineno"> 1311</span> </div>
-<div class="line"><a id="l01312" name="l01312"></a><span class="lineno"> 1312</span>    <span class="keywordflow">if</span> (!started) {</div>
-<div class="line"><a id="l01313" name="l01313"></a><span class="lineno"> 1313</span>        qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent &#39;%1&#39; did not start the task.&quot;</span>).arg(agent);</div>
-<div class="line"><a id="l01314" name="l01314"></a><span class="lineno"> 1314</span>        <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01315" name="l01315"></a><span class="lineno"> 1315</span>    }</div>
+<div class="line"><a id="l01223" name="l01223"></a><span class="lineno"> 1223</span>    <span class="comment">// The last decision of the model of the run: the approval question of</span></div>
+<div class="line"><a id="l01224" name="l01224"></a><span class="lineno"> 1224</span>    <span class="comment">// the console carries the parameters of the tool call of it (the</span></div>
+<div class="line"><a id="l01225" name="l01225"></a><span class="lineno"> 1225</span>    <span class="comment">// approvalRequested signal carries the name of the tool only).</span></div>
+<div class="line"><a id="l01226" name="l01226"></a><span class="lineno"> 1226</span>    <span class="keyword">const</span> <span class="keyword">auto</span> lastDecision = std::make_shared&lt;QString&gt;();</div>
+<div class="line"><a id="l01227" name="l01227"></a><span class="lineno"> 1227</span> </div>
+<div class="line"><a id="l01228" name="l01228"></a><span class="lineno"> 1228</span>    <span class="comment">// The decision steps of the agent loop are logged as they are made:</span></div>
+<div class="line"><a id="l01229" name="l01229"></a><span class="lineno"> 1229</span>    <span class="comment">// the answer of the model of every step (a tool call or the final</span></div>
+<div class="line"><a id="l01230" name="l01230"></a><span class="lineno"> 1230</span>    <span class="comment">// answer) is the work log of the run of the agent. The tool call</span></div>
+<div class="line"><a id="l01231" name="l01231"></a><span class="lineno"> 1231</span>    <span class="comment">// decisions are logged with the readable format of logAgentDecision()</span></div>
+<div class="line"><a id="l01232" name="l01232"></a><span class="lineno"> 1232</span>    <span class="comment">// (the name of the tool and the parameters of the call, one parameter</span></div>
+<div class="line"><a id="l01233" name="l01233"></a><span class="lineno"> 1233</span>    <span class="comment">// per line) instead of the raw JSON of the model answer on a single</span></div>
+<div class="line"><a id="l01234" name="l01234"></a><span class="lineno"> 1234</span>    <span class="comment">// line (the review of EndrII on PR #58: &quot;the output must be formated</span></div>
+<div class="line"><a id="l01235" name="l01235"></a><span class="lineno"> 1235</span>    <span class="comment">// better&quot;).</span></div>
+<div class="line"><a id="l01236" name="l01236"></a><span class="lineno"> 1236</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#a99d51b80cffdbada54067658f3622d72">MrSpawner::IAgent::decisionMade</a>,</div>
+<div class="line"><a id="l01237" name="l01237"></a><span class="lineno"> 1237</span>                     [lastDecision](<span class="keyword">const</span> QString &amp;decision) {</div>
+<div class="line"><a id="l01238" name="l01238"></a><span class="lineno"> 1238</span>                         *lastDecision = decision.trimmed();</div>
+<div class="line"><a id="l01239" name="l01239"></a><span class="lineno"> 1239</span>                         logAgentDecision(*lastDecision);</div>
+<div class="line"><a id="l01240" name="l01240"></a><span class="lineno"> 1240</span>                     });</div>
+<div class="line"><a id="l01241" name="l01241"></a><span class="lineno"> 1241</span> </div>
+<div class="line"><a id="l01242" name="l01242"></a><span class="lineno"> 1242</span>    <span class="comment">// The result of every tool call of the loop is logged as it happens</span></div>
+<div class="line"><a id="l01243" name="l01243"></a><span class="lineno"> 1243</span>    <span class="comment">// (the output, the failure or the rejection of the tool call), so the</span></div>
+<div class="line"><a id="l01244" name="l01244"></a><span class="lineno"> 1244</span>    <span class="comment">// work of the tools is visible in the log of the run and not only the</span></div>
+<div class="line"><a id="l01245" name="l01245"></a><span class="lineno"> 1245</span>    <span class="comment">// decisions of the model.</span></div>
+<div class="line"><a id="l01246" name="l01246"></a><span class="lineno"> 1246</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#a6930237b606a0138ef0cbfb132209d8b">MrSpawner::IAgent::observationMade</a>,</div>
+<div class="line"><a id="l01247" name="l01247"></a><span class="lineno"> 1247</span>                     [](<span class="keyword">const</span> QString &amp;toolName, <span class="keyword">const</span> <a class="code hl_struct" href="structMrSpawner_1_1ToolResult.html">MrSpawner::ToolResult</a> &amp;result) {</div>
+<div class="line"><a id="l01248" name="l01248"></a><span class="lineno"> 1248</span>                         logAgentObservation(toolName, result);</div>
+<div class="line"><a id="l01249" name="l01249"></a><span class="lineno"> 1249</span>                     });</div>
+<div class="line"><a id="l01250" name="l01250"></a><span class="lineno"> 1250</span> </div>
+<div class="line"><a id="l01251" name="l01251"></a><span class="lineno"> 1251</span>    <span class="comment">// The approval of the tools that require it: with the yolo mode</span></div>
+<div class="line"><a id="l01252" name="l01252"></a><span class="lineno"> 1252</span>    <span class="comment">// disabled the agent asks with the approvalRequested signal before it</span></div>
+<div class="line"><a id="l01253" name="l01253"></a><span class="lineno"> 1253</span>    <span class="comment">// runs a tool that reports ITool::requiresApproval() (the destructive</span></div>
+<div class="line"><a id="l01254" name="l01254"></a><span class="lineno"> 1254</span>    <span class="comment">// tools of the project and the tools of the MCP servers), and the CLI</span></div>
+<div class="line"><a id="l01255" name="l01255"></a><span class="lineno"> 1255</span>    <span class="comment">// host answers the request with the interactive console question of</span></div>
+<div class="line"><a id="l01256" name="l01256"></a><span class="lineno"> 1256</span>    <span class="comment">// askToolApproval() (the review of EndrII on PR #58: &quot;we need to add</span></div>
+<div class="line"><a id="l01257" name="l01257"></a><span class="lineno"> 1257</span>    <span class="comment">// interactive console question and yolo option for approval&quot;). In the</span></div>
+<div class="line"><a id="l01258" name="l01258"></a><span class="lineno"> 1258</span>    <span class="comment">// yolo mode (the default) the signal is not emitted and the tools run</span></div>
+<div class="line"><a id="l01259" name="l01259"></a><span class="lineno"> 1259</span>    <span class="comment">// without asking.</span></div>
+<div class="line"><a id="l01260" name="l01260"></a><span class="lineno"> 1260</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#af2eefda5037125cbfcb09d4489d9772a">MrSpawner::IAgent::approvalRequested</a>,</div>
+<div class="line"><a id="l01261" name="l01261"></a><span class="lineno"> 1261</span>                     [agent = selectedAgent.data(),</div>
+<div class="line"><a id="l01262" name="l01262"></a><span class="lineno"> 1262</span>                      toolManager = toolManager.data(),</div>
+<div class="line"><a id="l01263" name="l01263"></a><span class="lineno"> 1263</span>                      lastDecision](<span class="keyword">const</span> QString &amp;toolName) {</div>
+<div class="line"><a id="l01264" name="l01264"></a><span class="lineno"> 1264</span>                         askToolApproval(agent, toolManager, *lastDecision, toolName);</div>
+<div class="line"><a id="l01265" name="l01265"></a><span class="lineno"> 1265</span>                     });</div>
+<div class="line"><a id="l01266" name="l01266"></a><span class="lineno"> 1266</span> </div>
+<div class="line"><a id="l01267" name="l01267"></a><span class="lineno"> 1267</span>    <span class="comment">// The live reasoning output of the model (the chain of thought of the</span></div>
+<div class="line"><a id="l01268" name="l01268"></a><span class="lineno"> 1268</span>    <span class="comment">// issue #59): the reasoning chunks of the model protocol are displayed</span></div>
+<div class="line"><a id="l01269" name="l01269"></a><span class="lineno"> 1269</span>    <span class="comment">// as they arrive in a separate section of the run, before the final</span></div>
+<div class="line"><a id="l01270" name="l01270"></a><span class="lineno"> 1270</span>    <span class="comment">// answer of the model (the standard output stream of the console, like</span></div>
+<div class="line"><a id="l01271" name="l01271"></a><span class="lineno"> 1271</span>    <span class="comment">// the interactive approval question of the yolo mode; the section</span></div>
+<div class="line"><a id="l01272" name="l01272"></a><span class="lineno"> 1272</span>    <span class="comment">// header is printed with the first reasoning chunk of every decision</span></div>
+<div class="line"><a id="l01273" name="l01273"></a><span class="lineno"> 1273</span>    <span class="comment">// step of the model). The section is closed when the decision step of</span></div>
+<div class="line"><a id="l01274" name="l01274"></a><span class="lineno"> 1274</span>    <span class="comment">// the model ends (the state of the agent leaves the Thinking state).</span></div>
+<div class="line"><a id="l01275" name="l01275"></a><span class="lineno"> 1275</span>    <span class="keyword">const</span> <span class="keyword">auto</span> reasoningOpen = std::make_shared&lt;bool&gt;(<span class="keyword">false</span>);</div>
+<div class="line"><a id="l01276" name="l01276"></a><span class="lineno"> 1276</span>    QObject::connect(modelProtocol.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1INetworkProtocol.html#a8127430a4da54e45410f5a6e9ff4859d">MrSpawner::INetworkProtocol::reasoning</a>,</div>
+<div class="line"><a id="l01277" name="l01277"></a><span class="lineno"> 1277</span>                     [reasoningOpen](<span class="keyword">const</span> QString &amp;chunk) {</div>
+<div class="line"><a id="l01278" name="l01278"></a><span class="lineno"> 1278</span>                         if (!*reasoningOpen) {</div>
+<div class="line"><a id="l01279" name="l01279"></a><span class="lineno"> 1279</span>                             *reasoningOpen = true;</div>
+<div class="line"><a id="l01280" name="l01280"></a><span class="lineno"> 1280</span>                             std::cout &lt;&lt; <span class="stringliteral">&quot;\n--- The reasoning of the model ---&quot;</span> &lt;&lt; std::endl;</div>
+<div class="line"><a id="l01281" name="l01281"></a><span class="lineno"> 1281</span>                         }</div>
+<div class="line"><a id="l01282" name="l01282"></a><span class="lineno"> 1282</span>                         std::cout &lt;&lt; chunk.toStdString() &lt;&lt; std::flush;</div>
+<div class="line"><a id="l01283" name="l01283"></a><span class="lineno"> 1283</span>                     });</div>
+<div class="line"><a id="l01284" name="l01284"></a><span class="lineno"> 1284</span> </div>
+<div class="line"><a id="l01285" name="l01285"></a><span class="lineno"> 1285</span>    QObject::connect(selectedAgent.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1IAgent.html#ab3c60e118bad5d65130af2f9db604810">MrSpawner::IAgent::stateChanged</a>,</div>
+<div class="line"><a id="l01286" name="l01286"></a><span class="lineno"> 1286</span>                     [reasoningOpen](<a class="code hl_enumeration" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137c">MrSpawner::AgentState</a> state) {</div>
+<div class="line"><a id="l01287" name="l01287"></a><span class="lineno"> 1287</span>                         if (state != MrSpawner::AgentState::Thinking &amp;&amp; *reasoningOpen) {</div>
+<div class="line"><a id="l01288" name="l01288"></a><span class="lineno"> 1288</span>                             *reasoningOpen = false;</div>
+<div class="line"><a id="l01289" name="l01289"></a><span class="lineno"> 1289</span>                             std::cout &lt;&lt; std::endl</div>
+<div class="line"><a id="l01290" name="l01290"></a><span class="lineno"> 1290</span>                                       &lt;&lt; <span class="stringliteral">&quot;--- End of the reasoning of the model ---&quot;</span></div>
+<div class="line"><a id="l01291" name="l01291"></a><span class="lineno"> 1291</span>                                       &lt;&lt; std::endl;</div>
+<div class="line"><a id="l01292" name="l01292"></a><span class="lineno"> 1292</span>                         }</div>
+<div class="line"><a id="l01293" name="l01293"></a><span class="lineno"> 1293</span>                     });</div>
+<div class="line"><a id="l01294" name="l01294"></a><span class="lineno"> 1294</span> </div>
+<div class="line"><a id="l01295" name="l01295"></a><span class="lineno"> 1295</span>    <span class="comment">// The performance report of the model queries (issue #59): the</span></div>
+<div class="line"><a id="l01296" name="l01296"></a><span class="lineno"> 1296</span>    <span class="comment">// generation statistics of every query (the generation speed of the</span></div>
+<div class="line"><a id="l01297" name="l01297"></a><span class="lineno"> 1297</span>    <span class="comment">// model in tokens per second and the prompt processing speed of the</span></div>
+<div class="line"><a id="l01298" name="l01298"></a><span class="lineno"> 1298</span>    <span class="comment">// service) and the context window usage of the query (the used tokens</span></div>
+<div class="line"><a id="l01299" name="l01299"></a><span class="lineno"> 1299</span>    <span class="comment">// against the context window size of the service) are reported through</span></div>
+<div class="line"><a id="l01300" name="l01300"></a><span class="lineno"> 1300</span>    <span class="comment">// the progress signal of the model protocol and logged as they arrive.</span></div>
+<div class="line"><a id="l01301" name="l01301"></a><span class="lineno"> 1301</span>    QObject::connect(modelProtocol.data(), &amp;<a class="code hl_signal" href="classMrSpawner_1_1INetworkProtocol.html#a88f2b463c4553bb6ebcf8bfffa7708c0">MrSpawner::INetworkProtocol::progress</a>,</div>
+<div class="line"><a id="l01302" name="l01302"></a><span class="lineno"> 1302</span>                     [](<span class="keyword">const</span> QString &amp;message) {</div>
+<div class="line"><a id="l01303" name="l01303"></a><span class="lineno"> 1303</span>                         qInfo().noquote() &lt;&lt; message;</div>
+<div class="line"><a id="l01304" name="l01304"></a><span class="lineno"> 1304</span>                     });</div>
+<div class="line"><a id="l01305" name="l01305"></a><span class="lineno"> 1305</span> </div>
+<div class="line"><a id="l01306" name="l01306"></a><span class="lineno"> 1306</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> started = selectedAgent-&gt;start(task);</div>
+<div class="line"><a id="l01307" name="l01307"></a><span class="lineno"> 1307</span> </div>
+<div class="line"><a id="l01308" name="l01308"></a><span class="lineno"> 1308</span>    <span class="comment">// The status of the work of the agent run (issue #72): the four values</span></div>
+<div class="line"><a id="l01309" name="l01309"></a><span class="lineno"> 1309</span>    <span class="comment">// of the work status - the tokens the current context window uses, the</span></div>
+<div class="line"><a id="l01310" name="l01310"></a><span class="lineno"> 1310</span>    <span class="comment">// total context tokens available, the total tokens generated and the</span></div>
+<div class="line"><a id="l01311" name="l01311"></a><span class="lineno"> 1311</span>    <span class="comment">// total tokens prefilled - are read from the model protocol and are</span></div>
+<div class="line"><a id="l01312" name="l01312"></a><span class="lineno"> 1312</span>    <span class="comment">// displayed separated with the text borders of the display box on</span></div>
+<div class="line"><a id="l01313" name="l01313"></a><span class="lineno"> 1313</span>    <span class="comment">// every exit path of the run (the work status of a failed run reports</span></div>
+<div class="line"><a id="l01314" name="l01314"></a><span class="lineno"> 1314</span>    <span class="comment">// the work that was done before the failure).</span></div>
+<div class="line"><a id="l01315" name="l01315"></a><span class="lineno"> 1315</span>    logWorkStatus(modelProtocol);</div>
 <div class="line"><a id="l01316" name="l01316"></a><span class="lineno"> 1316</span> </div>
-<div class="line"><a id="l01317" name="l01317"></a><span class="lineno"> 1317</span>    <span class="keywordflow">if</span> (selectedAgent-&gt;state() == <a class="code hl_enumvalue" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca07ca5050e697392c9ed47e6453f1453f">MrSpawner::AgentState::Completed</a> &amp;&amp; agentResult.isSuccessful()) {</div>
-<div class="line"><a id="l01318" name="l01318"></a><span class="lineno"> 1318</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent completed the task.&quot;</span>).arg(agent);</div>
-<div class="line"><a id="l01319" name="l01319"></a><span class="lineno"> 1319</span> </div>
-<div class="line"><a id="l01320" name="l01320"></a><span class="lineno"> 1320</span>        <span class="keyword">const</span> QString answer = agentResult.output.trimmed();</div>
-<div class="line"><a id="l01321" name="l01321"></a><span class="lineno"> 1321</span>        <span class="keywordflow">if</span> (!answer.isEmpty()) {</div>
-<div class="line"><a id="l01322" name="l01322"></a><span class="lineno"> 1322</span>            logAgentAnswer(answer);</div>
-<div class="line"><a id="l01323" name="l01323"></a><span class="lineno"> 1323</span>        }</div>
+<div class="line"><a id="l01317" name="l01317"></a><span class="lineno"> 1317</span>    <span class="keywordflow">if</span> (!started) {</div>
+<div class="line"><a id="l01318" name="l01318"></a><span class="lineno"> 1318</span>        qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The agent &#39;%1&#39; did not start the task.&quot;</span>).arg(agent);</div>
+<div class="line"><a id="l01319" name="l01319"></a><span class="lineno"> 1319</span>        <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01320" name="l01320"></a><span class="lineno"> 1320</span>    }</div>
+<div class="line"><a id="l01321" name="l01321"></a><span class="lineno"> 1321</span> </div>
+<div class="line"><a id="l01322" name="l01322"></a><span class="lineno"> 1322</span>    <span class="keywordflow">if</span> (selectedAgent-&gt;state() == <a class="code hl_enumvalue" href="namespaceMrSpawner.html#ad8505f59708a473aa7b2b7561db0137ca07ca5050e697392c9ed47e6453f1453f">MrSpawner::AgentState::Completed</a> &amp;&amp; agentResult.isSuccessful()) {</div>
+<div class="line"><a id="l01323" name="l01323"></a><span class="lineno"> 1323</span>        qInfo().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent completed the task.&quot;</span>).arg(agent);</div>
 <div class="line"><a id="l01324" name="l01324"></a><span class="lineno"> 1324</span> </div>
-<div class="line"><a id="l01325" name="l01325"></a><span class="lineno"> 1325</span>        <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a id="l01326" name="l01326"></a><span class="lineno"> 1326</span>    }</div>
-<div class="line"><a id="l01327" name="l01327"></a><span class="lineno"> 1327</span> </div>
-<div class="line"><a id="l01328" name="l01328"></a><span class="lineno"> 1328</span>    qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent did not complete the task (%2 state): %3&quot;</span>)</div>
-<div class="line"><a id="l01329" name="l01329"></a><span class="lineno"> 1329</span>                                  .arg(agent,</div>
-<div class="line"><a id="l01330" name="l01330"></a><span class="lineno"> 1330</span>                                       agentStateName(selectedAgent-&gt;state()),</div>
-<div class="line"><a id="l01331" name="l01331"></a><span class="lineno"> 1331</span>                                       agentResult.error.isEmpty()</div>
-<div class="line"><a id="l01332" name="l01332"></a><span class="lineno"> 1332</span>                                               ? QStringLiteral(<span class="stringliteral">&quot;the agent reported no error&quot;</span>)</div>
-<div class="line"><a id="l01333" name="l01333"></a><span class="lineno"> 1333</span>                                               : agentResult.error);</div>
-<div class="line"><a id="l01334" name="l01334"></a><span class="lineno"> 1334</span>    <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01335" name="l01335"></a><span class="lineno"> 1335</span>}</div>
+<div class="line"><a id="l01325" name="l01325"></a><span class="lineno"> 1325</span>        <span class="keyword">const</span> QString answer = agentResult.output.trimmed();</div>
+<div class="line"><a id="l01326" name="l01326"></a><span class="lineno"> 1326</span>        <span class="keywordflow">if</span> (!answer.isEmpty()) {</div>
+<div class="line"><a id="l01327" name="l01327"></a><span class="lineno"> 1327</span>            logAgentAnswer(answer);</div>
+<div class="line"><a id="l01328" name="l01328"></a><span class="lineno"> 1328</span>        }</div>
+<div class="line"><a id="l01329" name="l01329"></a><span class="lineno"> 1329</span> </div>
+<div class="line"><a id="l01330" name="l01330"></a><span class="lineno"> 1330</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l01331" name="l01331"></a><span class="lineno"> 1331</span>    }</div>
+<div class="line"><a id="l01332" name="l01332"></a><span class="lineno"> 1332</span> </div>
+<div class="line"><a id="l01333" name="l01333"></a><span class="lineno"> 1333</span>    qCritical().noquote() &lt;&lt; QStringLiteral(<span class="stringliteral">&quot;The %1 agent did not complete the task (%2 state): %3&quot;</span>)</div>
+<div class="line"><a id="l01334" name="l01334"></a><span class="lineno"> 1334</span>                                  .arg(agent,</div>
+<div class="line"><a id="l01335" name="l01335"></a><span class="lineno"> 1335</span>                                       agentStateName(selectedAgent-&gt;state()),</div>
+<div class="line"><a id="l01336" name="l01336"></a><span class="lineno"> 1336</span>                                       agentResult.error.isEmpty()</div>
+<div class="line"><a id="l01337" name="l01337"></a><span class="lineno"> 1337</span>                                               ? QStringLiteral(<span class="stringliteral">&quot;the agent reported no error&quot;</span>)</div>
+<div class="line"><a id="l01338" name="l01338"></a><span class="lineno"> 1338</span>                                               : agentResult.error);</div>
+<div class="line"><a id="l01339" name="l01339"></a><span class="lineno"> 1339</span>    <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01340" name="l01340"></a><span class="lineno"> 1340</span>}</div>
 </div>
 <div class="ttc" id="aIAgentProvider_8h_html"><div class="ttname"><a href="IAgentProvider_8h.html">IAgentProvider.h</a></div></div>
 <div class="ttc" id="aIAgent_8h_html"><div class="ttname"><a href="IAgent_8h.html">IAgent.h</a></div></div>

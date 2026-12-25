@@ -1,5 +1,15 @@
 var NAVTREEINDEX4 =
 {
+"classMrSpawner_1_1MCPServer.html#afaece410b03080587ff9b2fc3205799e":[1,0,0,41,5],
+"classMrSpawner_1_1MarkdownSkill.html":[0,0,0,34],
+"classMrSpawner_1_1MarkdownSkill.html":[1,0,0,33],
+"classMrSpawner_1_1MarkdownSkill.html#a142128249a34a7f6d24cb32a3952dcaa":[0,0,0,34,4],
+"classMrSpawner_1_1MarkdownSkill.html#a142128249a34a7f6d24cb32a3952dcaa":[1,0,0,33,4],
+"classMrSpawner_1_1MarkdownSkill.html#a1e95709aeab2be0b79e2902cb1376293":[0,0,0,34,1],
+"classMrSpawner_1_1MarkdownSkill.html#a1e95709aeab2be0b79e2902cb1376293":[1,0,0,33,1],
+"classMrSpawner_1_1MarkdownSkill.html#a332fb8a3dbab39340569c412a1ee10b9":[0,0,0,34,5],
+"classMrSpawner_1_1MarkdownSkill.html#a332fb8a3dbab39340569c412a1ee10b9":[1,0,0,33,5],
+"classMrSpawner_1_1MarkdownSkill.html#a4453a0b204f257a8593ceee29fd51d22":[0,0,0,34,6],
 "classMrSpawner_1_1MarkdownSkill.html#a4453a0b204f257a8593ceee29fd51d22":[1,0,0,33,6],
 "classMrSpawner_1_1MarkdownSkill.html#a8204ffba74ad1eaa38d33405de83b84c":[0,0,0,34,3],
 "classMrSpawner_1_1MarkdownSkill.html#a8204ffba74ad1eaa38d33405de83b84c":[1,0,0,33,3],
@@ -239,15 +249,5 @@ var NAVTREEINDEX4 =
 "classMrSpawner_1_1McpServersPlugin.html#a9938818415cebd45bf6b8cf5ac698812":[1,0,0,45,4],
 "classMrSpawner_1_1McpServersPlugin.html#aa5392768dab31c1bfbb17ffc3829a0f3":[0,0,0,46,3],
 "classMrSpawner_1_1McpServersPlugin.html#aa5392768dab31c1bfbb17ffc3829a0f3":[1,0,0,45,3],
-"classMrSpawner_1_1McpServersPlugin.html#aad790095554358ddf95ee68bfe276b60":[0,0,0,46,13],
-"classMrSpawner_1_1McpServersPlugin.html#aad790095554358ddf95ee68bfe276b60":[1,0,0,45,13],
-"classMrSpawner_1_1McpServersPlugin.html#ab373940f531ea3f0342bb7724b74aa1a":[0,0,0,46,2],
-"classMrSpawner_1_1McpServersPlugin.html#ab373940f531ea3f0342bb7724b74aa1a":[1,0,0,45,2],
-"classMrSpawner_1_1McpServersPlugin.html#ab6b1fbfc3c2327dbf0397e0392a91895":[0,0,0,46,14],
-"classMrSpawner_1_1McpServersPlugin.html#ab6b1fbfc3c2327dbf0397e0392a91895":[1,0,0,45,14],
-"classMrSpawner_1_1McpServersPlugin.html#add48d2ea4550306fa775a5db602b1d96":[0,0,0,46,6],
-"classMrSpawner_1_1McpServersPlugin.html#add48d2ea4550306fa775a5db602b1d96":[1,0,0,45,6],
-"classMrSpawner_1_1McpServersPlugin.html#af4d9024c832db8e88636ccd07ad9cf2b":[0,0,0,46,11],
-"classMrSpawner_1_1McpServersPlugin.html#af4d9024c832db8e88636ccd07ad9cf2b":[1,0,0,45,11],
-"classMrSpawner_1_1McpStdioTransport.html":[0,0,0,47]
+"classMrSpawner_1_1McpServersPlugin.html#aad790095554358ddf95ee68bfe276b60":[0,0,0,46,13]
 };

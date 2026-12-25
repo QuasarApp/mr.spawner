@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.197.5c55374f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.203.97b620a2</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -678,7 +678,7 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00204">204</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00209">209</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -767,9 +767,9 @@ Here is the call graph for this function:</div>
 </div><div class="memdoc">
 
 <p>state the serialized state dump of the session </p>
-<p>The state of the session next to its message history: the model fingerprint of the run that last stored the context (the compatibility check of the saved inference state of the sessions system, issue #71) and any other session data the runtime keeps between the runs of the session. </p><dl class="section return"><dt>Returns</dt><dd>the state object of the session (empty when none was set) </dd></dl>
+<p>The state of the session next to its message history (the message history is the single source of truth of the backend-agnostic sessions model of the review of EndrII on issue #83): the model fingerprint of the run that last stored the context (the compatibility check of the native session of the model backend) and the backend_session_id handle of the native session of the backend (the OPTIMIZATION of the session - the agent resumes it with <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7d5441050d31fae21dac76eec7bf818c" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend-agnostic sess...">INetworkProtocol::restoreSession()</a> when the next run of the session starts) - and any other session data the runtime keeps between the runs of the session. </p><dl class="section return"><dt>Returns</dt><dd>the state object of the session (empty when none was set) </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00192">192</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ContextSession_8h_source.html#l00197">197</a> of file <a class="el" href="ContextSession_8h_source.html">ContextSession.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">

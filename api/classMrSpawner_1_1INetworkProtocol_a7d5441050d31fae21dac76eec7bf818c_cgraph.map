@@ -1,0 +1,5 @@
+<map id="MrSpawner::INetworkProtocol::restoreSession" name="MrSpawner::INetworkProtocol::restoreSession">
+<area shape="rect" id="Node000001" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend&#45;agnostic sess..." alt="" coords="5,5,220,50"/>
+<area shape="rect" id="Node000002" href="$classMrSpawner_1_1INetworkProtocol.html#acc731f1cb3c886c3cb20f467c75828c4" title="backendSessionId the handle of the native session of the model backend (the backend&#45;agnostic sessions..." alt="" coords="268,5,482,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,25,255,28,250,28,220,30"/>
+</map>

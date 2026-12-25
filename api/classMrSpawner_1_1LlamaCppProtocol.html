@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.197.5c55374f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.203.97b620a2</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -187,12 +187,16 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a0faf663f22de4c457bfa6349bdf0dfbc"><td class="mdescLeft">&#160;</td><td class="mdescRight">query sends a model query and waits for the complete answer  <br /></td></tr>
 <tr class="memitem:a1dd1c292faedbba34b57cb88c894cd32" id="r_a1dd1c292faedbba34b57cb88c894cd32"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1dd1c292faedbba34b57cb88c894cd32">abort</a> () override</td></tr>
 <tr class="memdesc:a1dd1c292faedbba34b57cb88c894cd32"><td class="mdescLeft">&#160;</td><td class="mdescRight">abort stops an in-flight model query. The default implementation does nothing; protocols that run network requests override it to stop the request. The method must be safe to call before the query started, after it finished and multiple times.  <br /></td></tr>
+<tr class="memitem:ae05df5b110d6035718b4be657cfdca9a" id="r_ae05df5b110d6035718b4be657cfdca9a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae05df5b110d6035718b4be657cfdca9a">restoreSession</a> (const QString &amp;sessionId, const QString &amp;backendSessionId) override</td></tr>
+<tr class="memdesc:ae05df5b110d6035718b4be657cfdca9a"><td class="mdescLeft">&#160;</td><td class="mdescRight">restoreSession the native session restore report of the backend-agnostic sessions model (the review of EndrII on issue #83)  <br /></td></tr>
 <tr class="memitem:a3f48ce675914c10ec89bb8c617867219" id="r_a3f48ce675914c10ec89bb8c617867219"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a3f48ce675914c10ec89bb8c617867219">sessionStateSaved</a> () const override</td></tr>
 <tr class="memdesc:a3f48ce675914c10ec89bb8c617867219"><td class="mdescLeft">&#160;</td><td class="mdescRight">sessionStateSaved the report of the session state save of the last query (the sessions system of the agent runtime, issue #71)  <br /></td></tr>
 <tr class="inherit_header pub_methods_classMrSpawner_1_1INetworkProtocol"><td colspan="2">Public Member Functions inherited from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html">MrSpawner::INetworkProtocol</a></td></tr>
 <tr class="memitem:a477650b10da4355037a88778d55eb3be pub_methods_classMrSpawner_1_1INetworkProtocol" id="r_a477650b10da4355037a88778d55eb3be"><td class="memItemLeft">virtual&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a477650b10da4355037a88778d55eb3be">~INetworkProtocol</a> ()=default</td></tr>
 <tr class="memitem:a7f2a8a51dccc1dee0e52e83264e63511 pub_methods_classMrSpawner_1_1INetworkProtocol" id="r_a7f2a8a51dccc1dee0e52e83264e63511"><td class="memItemLeft">virtual <a class="el" href="structMrSpawner_1_1ToolResult.html">ToolResult</a>&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7f2a8a51dccc1dee0e52e83264e63511">send</a> (const <a class="el" href="structMrSpawner_1_1ToolRequest.html">ToolRequest</a> &amp;request)</td></tr>
 <tr class="memdesc:a7f2a8a51dccc1dee0e52e83264e63511 pub_methods_classMrSpawner_1_1INetworkProtocol"><td class="mdescLeft">&#160;</td><td class="mdescRight">send sends a model query and returns immediately. The complete answer is announced through the finished signal, streamed response chunks through the response signal. The default implementation runs <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d" title="query sends a model query and waits for the complete answer">query()</a> synchronously and emits finished with its result; streaming protocols override it.  <br /></td></tr>
+<tr class="memitem:acc731f1cb3c886c3cb20f467c75828c4 pub_methods_classMrSpawner_1_1INetworkProtocol" id="r_acc731f1cb3c886c3cb20f467c75828c4"><td class="memItemLeft">virtual QString&#160;</td><td class="memItemRight"><a class="el" href="classMrSpawner_1_1INetworkProtocol.html#acc731f1cb3c886c3cb20f467c75828c4">backendSessionId</a> () const</td></tr>
+<tr class="memdesc:acc731f1cb3c886c3cb20f467c75828c4 pub_methods_classMrSpawner_1_1INetworkProtocol"><td class="mdescLeft">&#160;</td><td class="mdescRight">backendSessionId the handle of the native session of the model backend (the backend-agnostic sessions model of the review of EndrII on issue #83)  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -295,7 +299,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00574">574</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00747">747</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -327,7 +331,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a4056a2db9dd036d1a63f088d78868d9f">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00294">294</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00289">289</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -422,7 +426,7 @@ Here is the caller graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#ab88f5a57ef7cab8bee6bd2a68972ec68">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00257">257</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00252">252</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -471,7 +475,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#aa98035518ae9ef503b3d908510ab1fab">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00323">323</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00318">318</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -513,7 +517,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#addc308f56ecbaf97ab0313b6de670a9e">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00421">421</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00416">416</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -545,7 +549,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a29625d3d4ecca6e78a74c1f8afee1f95">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00407">407</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00402">402</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -609,7 +613,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a5d005eccf5663bca34f3981110ecc830">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00391">391</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00386">386</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -683,7 +687,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a98abe09605d3274a38b4ab2e9a7b1289">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00403">403</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00398">398</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -715,7 +719,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7baa14b4896ddf78e194587315b89376">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00280">280</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00275">275</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -785,7 +789,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a77d8d2deca509ae7c5147eee528a307d">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00452">452</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00447">447</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -794,6 +798,60 @@ Here is the call graph for this function:</div>
 <area shape="rect" title="query sends a model query and waits for the complete answer" alt="" coords="5,5,226,50"/>
 <area shape="rect" href="structMrSpawner_1_1ToolResult.html#acc81c4db6763e8821a18e1e08807822f" title="isSuccessful true if the tool run ended with the Success status" alt="" coords="274,5,443,50"/>
 <area shape="poly" title=" " alt="" coords="226,25,261,28,255,28,226,30"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ae05df5b110d6035718b4be657cfdca9a" name="ae05df5b110d6035718b4be657cfdca9a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae05df5b110d6035718b4be657cfdca9a">&#9670;&#160;</a></span>restoreSession()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool MrSpawner::LlamaCppProtocol::restoreSession </td>
+          <td>(</td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const QString &amp;</td>          <td class="paramname"><span class="paramname"><em>backendSessionId</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>restoreSession the native session restore report of the backend-agnostic sessions model (the review of EndrII on issue #83) </p>
+<p>The llama.cpp server keeps the state of its slots in its memory only and exposes NO session handle to restore: its /slots endpoints are a FILE-BASED staging API (the state is saved to / loaded from the &ndash;slot-save-path directory of the server), and the server replaces the context of a slot with the prompt of every request (a delta continuation would lose the message history of the session). The session state of the sessions system is therefore driven by the queries of the agent: the query carries the name of the saved state file (the "sessionStateFile" parameter) and the session store of the agent (the "sessionStateDir" parameter), the protocol writes the stored state back to the service and runs the /slots restore endpoint BEFORE the completion of the query and collects the state file the /slots save endpoint writes into the session store of the agent AFTER a successful completion (<a class="el" href="#a0faf663f22de4c457bfa6349bdf0dfbc" title="query sends a model query and waits for the complete answer">query()</a>).</p>
+<p>This method reports the handle-based native session restore of the <a class="el" href="classMrSpawner_1_1INetworkProtocol.html" title="The INetworkProtocol interface.">INetworkProtocol</a> contract: the protocol reports "not restored" (the safe fallback) for every backend session handle - the backend has no session handle to hand back - and the agent continues the context session by sending the message history of the session with the task of the run (the cold start path of the contract); the /slots state flow of <a class="el" href="#a0faf663f22de4c457bfa6349bdf0dfbc" title="query sends a model query and waits for the complete answer">query()</a> feeds the slot state cache of the server from the store of the agent on that path too. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sessionId</td><td>the id of the context session of the agent </td></tr>
+    <tr><td class="paramname">backendSessionId</td><td>the backend session handle stored in the session state of the session (always empty for this protocol: <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#acc731f1cb3c886c3cb20f467c75828c4" title="backendSessionId the handle of the native session of the model backend (the backend-agnostic sessions...">backendSessionId()</a> reports no handle) </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>false: the native session of the llama.cpp backend is not restorable through a session handle, the session continues from the message history (the /slots state flow of <a class="el" href="#a0faf663f22de4c457bfa6349bdf0dfbc" title="query sends a model query and waits for the complete answer">query()</a> keeps the slot state cache of the service fed from the session store of the agent) </dd></dl>
+
+<p>Implements <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7d5441050d31fae21dac76eec7bf818c">MrSpawner::INetworkProtocol</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00657">657</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="classMrSpawner_1_1LlamaCppProtocol_ae05df5b110d6035718b4be657cfdca9a_cgraph.png" border="0" usemap="#aclassMrSpawner_1_1LlamaCppProtocol_ae05df5b110d6035718b4be657cfdca9a_cgraph" loading="lazy" alt=""/></div>
+<map name="aclassMrSpawner_1_1LlamaCppProtocol_ae05df5b110d6035718b4be657cfdca9a_cgraph" id="aclassMrSpawner_1_1LlamaCppProtocol_ae05df5b110d6035718b4be657cfdca9a_cgraph">
+<area shape="rect" title="restoreSession the native session restore report of the backend&#45;agnostic sessions model (the review o..." alt="" coords="5,5,226,50"/>
+<area shape="rect" href="classMrSpawner_1_1INetworkProtocol.html#acc731f1cb3c886c3cb20f467c75828c4" title="backendSessionId the handle of the native session of the model backend (the backend&#45;agnostic sessions..." alt="" coords="274,5,488,50"/>
+<area shape="poly" title=" " alt="" coords="226,25,260,28,255,28,226,30"/>
 </map>
 </div>
 
@@ -833,7 +891,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#ab69232a86083676bf8e3953efba9a9ea">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00303">303</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00298">298</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -865,7 +923,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#aec53fa50ad4fc2273025d1253e574623">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00570">570</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00653">653</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -897,7 +955,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a82487f83c915d03c963ecfc0c6e9f902">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00432">432</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00427">427</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
@@ -929,7 +987,7 @@ Here is the call graph for this function:</div>
 
 <p>Reimplemented from <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#aed2d2577fefc2aa9151d6c882866c1cd">MrSpawner::INetworkProtocol</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00442">442</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamacppprotocol_8cpp_source.html#l00437">437</a> of file <a class="el" href="llamacppprotocol_8cpp_source.html">llamacppprotocol.cpp</a>.</p>
 
 </div>
 </div>
