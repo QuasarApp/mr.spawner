@@ -125,6 +125,23 @@ public:
      */
     virtual bool clearContext(const QString &sessionId = QString()) = 0;
 
+    /**
+     * @brief dataDirectory the directory the sessions of the storage are
+     *        stored in
+     *
+     * The session context store of the agent (the review of EndrII on
+     * issue #83): the sessions system stores the conversation contexts of
+     * the agent sessions (the message history of the sessions - the
+     * single source of truth of the sessions - and their state dumps) in
+     * this directory, the OWN store of the agent: the model service keeps
+     * no state of the sessions between the turns of the runs, so a session
+     * is always restored from the data of the agent.
+     * @return the data directory of the storage or an empty string for an
+     *         in-memory storage (the sessions are kept in the memory of
+     *         the run only)
+     */
+    virtual QString dataDirectory() const = 0;
+
 signals:
     /**
      * @brief sessionCreated a new session was added to the storage

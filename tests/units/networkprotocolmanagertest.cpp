@@ -49,6 +49,12 @@ public:
         return QStringLiteral("A recording protocol of the test");
     }
 
+    bool restoreSession(const QString &, const QString &) override {
+        // The recording protocol keeps no native session of the backend
+        // (the review of EndrII on issue #83): "not restored".
+        return false;
+    }
+
     MrSpawner::ToolResult query(const MrSpawner::ToolRequest &request) override {
         ++m_queryCount;
         m_lastPrompt = request.parameters.value(QStringLiteral("prompt")).toString();
@@ -107,6 +113,10 @@ public:
         return QStringLiteral("An unnamed protocol of the test");
     }
 
+    bool restoreSession(const QString &, const QString &) override {
+        return false;
+    }
+
     MrSpawner::ToolResult query(const MrSpawner::ToolRequest &) override {
         return MrSpawner::ToolResult();
     }
@@ -135,6 +145,10 @@ public:
 
     QString description() const override {
         return QStringLiteral("A throwing protocol of the test");
+    }
+
+    bool restoreSession(const QString &, const QString &) override {
+        return false;
     }
 
     MrSpawner::ToolResult query(const MrSpawner::ToolRequest &) override {

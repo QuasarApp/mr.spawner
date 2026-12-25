@@ -64,6 +64,7 @@ protected:
     void agentRestoresThePriorContextOfTheSession();
     void agentSessionStateInvalidatedOnModelChange();
     void agentFingerprintIsKeptWhenTheStateSaveFails();
+    void agentResumesTheNativeBackendSessionOfTheSession();
 };
 
 #endif // AGENTTEST_H

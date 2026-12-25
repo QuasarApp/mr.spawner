@@ -182,11 +182,16 @@ public:
     /**
      * @brief state the serialized state dump of the session
      *
-     * The state of the session next to its message history: the model
+     * The state of the session next to its message history (the message
+     * history is the single source of truth of the backend-agnostic
+     * sessions model of the review of EndrII on issue #83): the model
      * fingerprint of the run that last stored the context (the
-     * compatibility check of the saved inference state of the sessions
-     * system, issue #71) and any other session data the runtime keeps
-     * between the runs of the session.
+     * compatibility check of the native session of the model backend) and
+     * the backend_session_id handle of the native session of the backend
+     * (the OPTIMIZATION of the session - the agent resumes it with
+     * INetworkProtocol::restoreSession() when the next run of the session
+     * starts) - and any other session data the runtime keeps between the
+     * runs of the session.
      * @return the state object of the session (empty when none was set)
      */
     QJsonObject state() const {

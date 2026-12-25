@@ -107,7 +107,7 @@ public:
      * @brief dataDirectory the directory the sessions are stored in
      * @return the data directory or an empty string for the in-memory storage
      */
-    QString dataDirectory() const;
+    QString dataDirectory() const override;
 
     /**
      * @brief isPersistent true if the sessions are stored on disk
