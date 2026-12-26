@@ -228,9 +228,10 @@ QJsonObject LlamaCppProtocol::configuration() const {
     // selection of it, the reasoning levels the model exposes (detected
     // from the service or the explicit llamaCppReasoningLevels setting,
     // ordered onto the scale of the mapping) and the resolved
-    // model-specific level of the abstract selection (empty when the model
-    // exposes no reasoning levels or the reasoning is disabled with the
-    // "off" level).
+    // model-specific level of the abstract selection (resolved against the
+    // ordered llama.cpp effort scale when the model exposes no levels of
+    // its own - the fallback of issue #82; empty when the reasoning is
+    // disabled with the "off" level).
     json.insert(QStringLiteral("reasoningLevel"),
                 reasoningLevelToString(config.reasoningLevel));
     QJsonArray availableReasoningLevels;
@@ -1115,9 +1116,16 @@ void LlamaCppProtocol::logReasoningResolution() {
                                       m_service->availableReasoningLevels());
 
     if (level == ReasoningLevel::Off) {
+        // The "off" level is reported ONCE here (the review of issue #82,
+        // cycle 3): the thinking switch is sent with every model query
+        // without a per-query warning - the llama.cpp server ignores a chat
+        // template field its template does not use - so this log says which
+        // mechanism disables the reasoning and what the model exposes.
         qInfo().noquote() << QStringLiteral("The reasoning level 'off' is selected: the reasoning "
-                                            "of the model queries is disabled (the thinking switch "
-                                            "of the chat template). The model exposes %1")
+                                            "of the model queries is disabled with the thinking "
+                                            "switch of the chat template (the llama.cpp server "
+                                            "ignores the switch when the chat template of the "
+                                            "model does not use it). The model exposes %1")
                                  .arg(available.isEmpty()
                                               ? QStringLiteral("no reasoning levels")
                                               : QStringLiteral("the reasoning levels: %1")
@@ -1126,10 +1134,14 @@ void LlamaCppProtocol::logReasoningResolution() {
     }
 
     const QString effort = m_service->effectiveReasoningEffort();
-    if (effort.isEmpty()) {
+    if (available.isEmpty()) {
+        // The model exposes no effort levels of its own: the abstract level
+        // is resolved against the ordered llama.cpp effort scale (the
+        // fallback of issue #82) and the model queries carry that level.
         qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
-                                            "exposes no reasoning levels, the model queries run "
-                                            "with the default of the model.").arg(abstract);
+                                            "exposes no reasoning effort levels, the model queries "
+                                            "carry the '%2' reasoning level of the llama.cpp effort "
+                                            "scale.").arg(abstract, effort);
     } else {
         qInfo().noquote() << QStringLiteral("The reasoning level '%1' is selected: the model "
                                             "queries use the '%2' reasoning level of the model "

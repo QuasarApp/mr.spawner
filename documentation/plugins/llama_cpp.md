@@ -235,15 +235,22 @@ to the abstract selection of it (the transparency of the mapping) and the
 protocol configuration reports it with the `reasoningLevel`,
 `availableReasoningLevels` and `reasoningEffort` fields.
 
-A model that exposes no reasoning levels (the capabilities probe of an
-older llama.cpp server or of a non llama.cpp OpenAI compatible service)
-falls back to the explicit `llamaCppReasoningLevels` setting (a
-comma-separated list of the levels of the model); without any level the
-query runs with the default of the model and the plugin reports that the
-reasoning level has no effect on it. The `off` level of a model that does
-not expose an `off`/`none` level disables the reasoning with the thinking
-switch of the chat template and reports that the model may not support
-that switch.
+A model that exposes no reasoning effort levels of its own (its chat template
+does not advertise them - the capabilities inference of the llama.cpp server
+misses the templates that inject the effort value directly into the prompt -
+or the capabilities probe of an older llama.cpp server or of a non llama.cpp
+OpenAI compatible service reports none) falls back to the explicit
+`llamaCppReasoningLevels` setting (a comma-separated list of the levels of the
+model); with no level at all the abstract level is resolved against the
+ordered llama.cpp effort scale (the fallback of issue #82) and the resolved
+level is sent with the query: the llama.cpp server applies the
+`reasoning_effort` field when the chat template of the model supports it and
+ignores it otherwise. The `off` level disables the reasoning with the
+`enable_thinking: false` thinking switch of the chat template for EVERY model
+(whether the model exposes reasoning effort levels of its own or not) and is
+sent without a warning: the llama.cpp server ignores a chat template field its
+template does not use (the query answers HTTP 200), and the connection log
+reports the selection and the levels the model exposes once.
 
 ```ini
 [General]

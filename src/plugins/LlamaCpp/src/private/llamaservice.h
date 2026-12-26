@@ -383,8 +383,10 @@ public:
      * @return the model-specific reasoning level the abstract
      *         llamaCppReasoningLevel selection maps to for the available
      *         reasoning levels of the model (see resolveReasoningEffort());
-     *         empty when the model exposes no reasoning levels or the
-     *         reasoning is disabled with the "off" level
+     *         when the model exposes no reasoning effort levels of its own
+     *         the abstract level is resolved against the ordered llama.cpp
+     *         effort scale (the fallback of issue #82), so it is empty only
+     *         when the reasoning is disabled with the "off" level
      */
     QString effectiveReasoningEffort() const;
 
@@ -426,14 +428,6 @@ public:
      * @return the ordered, deduplicated levels
      */
     static QStringList orderedReasoningLevels(const QStringList &levels);
-
-    /**
-     * @brief hasOffReasoningLevel true when the model exposes an "off" level
-     * @param levels the reasoning levels of the model
-     * @return true when one of the levels disables the reasoning
-     *         ("off" or "none")
-     */
-    static bool hasOffReasoningLevel(const QStringList &levels);
 
     /**
      * @brief effectiveUrl the base URL of the service

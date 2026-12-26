@@ -109,14 +109,16 @@ QList<QCommandLineOption> agentOptions() {
                                     "service that protects its endpoint with an API key).",
                            "token"),
         QCommandLineOption("reasoning", "The abstract reasoning level of the AI model: 'off' "
-                                        "(the reasoning of the model queries is disabled), 'low' "
+                                        "(the reasoning of the model queries is disabled with the "
+                                        "thinking switch of the chat template), 'low' "
                                         "(the weakest reasoning level the model exposes), 'mid' "
                                         "(the default: the level closest to the arithmetic mean of "
                                         "the reasoning levels of the model) or 'max' (the "
                                         "strongest reasoning level the model exposes). The level "
                                         "is resolved against the reasoning levels the model "
-                                        "exposes and the resolved level is sent with the model "
-                                        "queries.",
+                                        "exposes - the llama.cpp effort scale when the model "
+                                        "exposes none - and the resolved level is sent with the "
+                                        "model queries.",
                            "level"),
         QCommandLineOption("yolo", "The yolo mode of the agent as ONE bool state "
                                    "(enabled/disabled): with the enabled state (the default of "
@@ -1005,9 +1007,22 @@ int main(int argc, char *argv[]) {
         config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
         config->setStrValue(QStringLiteral("llamaCppReasoningLevel"), reasoningLevel);
 
-        qInfo().noquote() << QStringLiteral("The agent uses the %1 reasoning level for the model "
-                                            "queries (resolved against the reasoning levels the "
-                                            "model exposes).").arg(reasoningLevel);
+        if (reasoningLevel == QLatin1String("off")) {
+            // The "off" level is not resolved against the reasoning levels of
+            // the model (the review of issue #82, cycle 3): it disables the
+            // reasoning with the thinking switch of the chat template, so the
+            // log says so instead of promising a resolution.
+            qInfo().noquote() << QStringLiteral("The agent uses the off reasoning level for the "
+                                                "model queries (the reasoning of the model "
+                                                "queries is disabled with the thinking switch of "
+                                                "the chat template).");
+        } else {
+            qInfo().noquote() << QStringLiteral("The agent uses the %1 reasoning level for the "
+                                                "model queries (resolved against the reasoning "
+                                                "levels the model exposes, the llama.cpp effort "
+                                                "scale when the model exposes none).")
+                                        .arg(reasoningLevel);
+        }
     }
 
     // The tool system of the agent: the tool manager is the registry and
