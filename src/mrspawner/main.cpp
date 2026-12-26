@@ -167,9 +167,13 @@ QList<QCommandLineOption> baseOptions() {
 
 /**
  * @brief isHelpRequested This function checks the command line for the help
- * option (-h, -help or --help) before the "--" separator. The help request
- * is checked before the Config parse because the Params class of the
- * QuasarApp library reads the value of every used option with the
+ * option (-h, --h, -help or --help) before the "--" separator. The help
+ * option carries the short name "h", so both dash forms of both option names
+ * are the help request: the short name is a registered option of the run in
+ * both dash forms like every other option (the "--h" run of the review of
+ * EndrII on PR #98 passed the option parsing but bypassed this check). The
+ * help request is checked before the Config parse because the Params class
+ * of the QuasarApp library reads the value of every used option with the
  * QCommandLineParser::value method, and the Qt library prints a warning for
  * the options that do not expect a value (the flag help option): the help
  * request is handled in the main function directly (the help text is
@@ -182,7 +186,8 @@ bool isHelpRequested() {
         const QString &argument = arguments.at(i);
         if (argument == QLatin1String("--"))
             break; // the "--" separator ends the options parsing
-        if (argument == QLatin1String("-h") || argument == QLatin1String("-help")
+        if (argument == QLatin1String("-h") || argument == QLatin1String("--h")
+                || argument == QLatin1String("-help")
                 || argument == QLatin1String("--help"))
             return true;
     }
@@ -852,8 +857,11 @@ int main(int argc, char *argv[]) {
     // with, which is the temporary mount path inside the AppImage package),
     // like the QuasarApp library does in its Params::getHelp method, but
     // without the value read of the flag help option (the Qt library prints
-    // a warning for it). The QuasarApp single dash form ("-h") and the
-    // standard Qt double dash form ("--help") both work.
+    // a warning for it). The help option carries the short name "h", so the
+    // single dash and the double dash forms of both names work ("-h", "--h",
+    // "-help" and "--help"): the "--h" run of the review of EndrII on PR #98
+    // passed the option parsing (the short name is a registered option of the
+    // run) but bypassed this help path.
     if (isHelpRequested()) {
         QList<QCommandLineOption> helpOptions = agentOptions();
         helpOptions.append(baseOptions());

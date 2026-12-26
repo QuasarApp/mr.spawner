@@ -28,7 +28,11 @@
  * on issue #95: "on our side we must implement short options for all
  * supported commands") are verified too: the short form of every option is
  * listed by the help message of the run and resolves the setting of the long
- * form (the "-p abc" run reports the invalid port of the -port option).
+ * form (the "-p abc" run reports the invalid port of the -port option). The
+ * help request works in every dash form of the two help option names ("-h",
+ * "--h", "-help" and "--help" - the review of EndrII on PR #98: the "--h"
+ * run passed the option parsing but bypassed the help path of the main
+ * function).
  */
 class CommandLineTest: public Test
 {
@@ -50,6 +54,7 @@ protected:
     void shortOptionReasoningLevelIsValidated();
     void shortOptionWithoutItsValueIsNotUnknown();
     void helpMessageListsTheShortOptionsOfTheAgent();
+    void helpOptionFormsPrintTheHelpMessage();
 };
 
 #endif // COMMANDLINETEST_H

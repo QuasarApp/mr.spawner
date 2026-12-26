@@ -98,6 +98,7 @@ void CommandLineTest::test() {
     shortOptionReasoningLevelIsValidated();
     shortOptionWithoutItsValueIsNotUnknown();
     helpMessageListsTheShortOptionsOfTheAgent();
+    helpOptionFormsPrintTheHelpMessage();
 }
 
 void CommandLineTest::unknownSingleDashOptionIsNamedAsTyped() {
@@ -327,5 +328,45 @@ void CommandLineTest::helpMessageListsTheShortOptionsOfTheAgent() {
         QVERIFY2(standardOutput.contains(form),
                  qPrintable(QStringLiteral("The help message of the run does not list the "
                                            "option forms '%1': %2").arg(form, standardOutput)));
+    }
+}
+
+void CommandLineTest::helpOptionFormsPrintTheHelpMessage() {
+    // The help option carries the short name "h" (the QCommandLineOption pair
+    // {"h", "help"} of the agent options), so the short name is a registered
+    // option of the run in both dash forms like every other option. The
+    // "mrspawner --h" run of the review of EndrII on PR #98 passed the option
+    // parsing (the Qt QCommandLineParser and the Params class of the
+    // QuasarApp library know the short name) but bypassed the help path of
+    // the main function (isHelpRequested() recognized the single dash forms
+    // only), so the application continued instead of printing the help
+    // message and exiting with the exit code 0. Every dash form of the two
+    // help option names prints the help message and exits the run with the
+    // exit code 0 (the help request is handled before the configuration parse
+    // and the plugin loading, so the runs of this test are hermetic).
+    const QStringList helpForms = {
+        QStringLiteral("-h"),
+        QStringLiteral("--h"),
+        QStringLiteral("-help"),
+        QStringLiteral("--help"),
+    };
+
+    for (const QString &form : helpForms) {
+        QString standardError;
+        QString standardOutput;
+        const int exitCode = runMrSpawner({form}, standardError, &standardOutput);
+
+        QVERIFY2(exitCode == 0,
+                 qPrintable(QStringLiteral("The '%1' command line did not print the help "
+                                           "message with the exit code 0: %2")
+                                    .arg(form, standardError)));
+        QVERIFY2(standardOutput.contains(QLatin1String("Usage:")),
+                 qPrintable(QStringLiteral("The '%1' command line printed no help usage line "
+                                           "on the standard output: %2")
+                                    .arg(form, standardOutput)));
+        QVERIFY2(standardOutput.contains(QLatin1String("-h, --help")),
+                 qPrintable(QStringLiteral("The '%1' command line printed a help message that "
+                                           "does not list the help option forms: %2")
+                                    .arg(form, standardOutput)));
     }
 }
