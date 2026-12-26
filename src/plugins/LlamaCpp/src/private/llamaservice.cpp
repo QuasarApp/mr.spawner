@@ -1122,6 +1122,14 @@ void LlamaService::handleReleaseResponse(int httpStatus, const QByteArray &body)
                                                  .trimmed();
                 if (isHttpUrl(assetUrl)) {
                     m_resolvedRelease = release;
+
+                    // The lifecycle of the auto mode install is reported in
+                    // the log as it happens (issue #94): the resolved release
+                    // of the install is logged before its (potentially long)
+                    // archive download.
+                    qInfo().noquote()
+                            << QStringLiteral("The latest llama.cpp release is %1.").arg(release);
+
                     startInstallDownload(assetUrl);
                     return;
                 }
@@ -1154,6 +1162,14 @@ void LlamaService::startInstallDownload(const QString &url) {
     // A temporary file of an earlier interrupted download does not shadow
     // the download of this one.
     QFile::remove(m_archivePath + QString::fromLatin1(downloadTemporarySuffix));
+
+    // The download of the release archive is reported in the log as it
+    // happens (issue #94): the download of the archive of the platform and
+    // the backend is the longest step of a fresh install (the CUDA release
+    // archives are hundreds of megabytes) and a silent download looks like
+    // a hang to the user without it.
+    qInfo().noquote()
+            << QStringLiteral("Downloading the llama.cpp release archive from '%1' ...").arg(url);
 
     // The release archive is streamed into the temporary file of the
     // install directory as the bytes arrive (the release archives are
@@ -1206,6 +1222,14 @@ void LlamaService::handleInstallDownload(int httpStatus) {
                                        .arg(temporaryPath, m_archivePath));
         return;
     }
+
+    // The extraction of the archive is reported in the log as it happens
+    // (issue #94): the extraction step of the install (the archive is
+    // extracted with libarchive and the symbolic links of the release are
+    // recreated) is logged next to the download and the install reports.
+    qInfo().noquote()
+            << QStringLiteral("Extracting the llama.cpp release archive into '%1' ...")
+                    .arg(m_config.installDir);
 
     QString extractError;
     if (!extractArchive(m_archivePath, &extractError)) {
