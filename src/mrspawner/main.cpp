@@ -182,6 +182,120 @@ bool isHelpRequested() {
 }
 
 /**
+ * @brief unknownOptions scans the command line of the run and returns the
+ * names of the unknown options as the user typed them (the single dash form
+ * included: the "-hos" argument of the run is the unknown option "hos").
+ *
+ * The Params class of the QuasarApp library parses the command line with the
+ * QCommandLineParser of the Qt library, and the Qt parser interprets the
+ * single dash arguments that are not the names of the registered options as
+ * compacted short options (the default ParseAsCompactedShortOptions parsing
+ * mode of the Qt library: the "-abc" argument is the "-a -b -c" options), so
+ * the unknown single dash option "-hos" of the agent is reported as the
+ * character list "o, s" instead of naming the option the user typed (the
+ * issue #95). The Params class rewrites the single dash tokens that are the
+ * names of the registered options to the double dash form before the Qt
+ * parse, so only the unknown single dash tokens are split into their
+ * characters by it. This scan reports the unknown options BEFORE the Params
+ * parse, with the same rules as the Qt parser: the "--" separator ends the
+ * options parsing (the arguments after it are positional), the value of an
+ * option that expects one is the argument that follows it (the Qt parser
+ * takes it unconditionally, even when it starts with a dash), the compacted
+ * short option form ("-mfoo" is the "-m foo" option with the attached value
+ * "foo") is a valid option of the run and every other unknown argument is
+ * reported with the name the user typed it.
+ * @param arguments the command line arguments without the executable name
+ *        (the same list the Params parse call of the run takes)
+ * @param options the options of the command line of the run (the agent
+ *        options and the base options of the Params class)
+ * @return the names of the unknown options in the command line order (empty
+ *         when every option argument of the command line is known)
+ */
+QStringList unknownOptions(const QStringList &arguments,
+                           const QList<QCommandLineOption> &options) {
+    // The known option names with the value expectation of their option (an
+    // option that expects a value takes the argument that follows it as its
+    // value).
+    QHash<QString, bool> knownOptions;
+    for (const QCommandLineOption &option : options) {
+        const bool expectsValue = !option.valueName().isEmpty();
+        for (const QString &rawName : option.names()) {
+            const QString name = rawName.startsWith(QLatin1Char('-'))
+                    ? rawName.mid(1)
+                    : rawName;
+            if (!name.isEmpty()) {
+                knownOptions.insert(name, expectsValue);
+            }
+        }
+    }
+
+    QStringList unknown;
+    bool positionalMode = false;     // the "--" separator was passed
+    bool optionValueFollows = false; // the next argument is the value of a known option
+
+    for (const QString &argument : arguments) {
+        if (optionValueFollows) {
+            // The argument is the value of the option of the previous
+            // argument (the Qt QCommandLineParser takes the argument that
+            // follows an option that expects a value as its value, even
+            // when it starts with a dash).
+            optionValueFollows = false;
+            continue;
+        }
+
+        if (positionalMode) {
+            continue;
+        }
+
+        if (argument == QLatin1String("--")) {
+            positionalMode = true;
+            continue;
+        }
+
+        // The arguments that do not start with a dash (and the single dash
+        // alone) are the positional arguments of the run.
+        if (!argument.startsWith(QLatin1Char('-')) || argument == QLatin1String("-")) {
+            continue;
+        }
+
+        const bool doubleDash = argument.startsWith(QLatin1String("--"));
+        const QString typedName = argument.mid(doubleDash ? 2 : 1);
+        const int separator = typedName.indexOf(QLatin1Char('='));
+        const QString name = separator >= 0 ? typedName.left(separator) : typedName;
+        const bool hasAttachedValue = separator >= 0;
+
+        const auto known = knownOptions.constFind(name);
+        if (known != knownOptions.constEnd()) {
+            if (!hasAttachedValue && *known) {
+                // The argument that follows the option is its value.
+                optionValueFollows = true;
+            }
+            continue;
+        }
+
+        // The compacted short option form of the Qt parser (the "-mfoo"
+        // argument is the "-m foo" option with the attached value "foo"):
+        // the first character of the single dash argument is the name of a
+        // known option that expects a value, so the argument is a valid
+        // option of the run and not an unknown option.
+        if (!doubleDash && !name.isEmpty()) {
+            const auto first = knownOptions.constFind(name.left(1));
+            if (first != knownOptions.constEnd() && *first) {
+                continue;
+            }
+        }
+
+        // The option is unknown: it is reported with the name the user
+        // typed it (the "-hos" argument is the unknown option "hos", the
+        // issue #95); an argument that carries no option name (the "-=x"
+        // form) is reported with the text the user typed after the dash.
+        unknown.append(name.isEmpty() ? typedName : name);
+    }
+
+    return unknown;
+}
+
+/**
  * @brief programFileName the file name of the executable of the run
  *
  * The QCommandLineParser builds the usage line of the help text from the
@@ -763,6 +877,38 @@ int main(int argc, char *argv[]) {
         std::cerr << qFormatLogMessage(type, context, message).toStdString() << std::endl;
     });
 
+    // The unknown options of the command line are reported with the name the
+    // user typed them (the issue #95): the Params parse below parses the
+    // command line with the QCommandLineParser of the Qt library, and the Qt
+    // parser interprets the single dash tokens that are not the names of the
+    // registered options as compacted short options (the default
+    // ParseAsCompactedShortOptions parsing mode of the Qt library), so the
+    // unknown option "-hos" of the agent is reported as the character list
+    // "o, s" instead of naming the option the user typed. The command line
+    // is scanned with the unknownOptions() function before the Params parse
+    // (the same options as the parse: the agent options and the base options
+    // of the Params class, which the Params class appends itself), so an
+    // unknown option aborts the run with the error that names it ("-hos" ->
+    // "Unknown option 'hos'.") like the double dash form of the Qt parser
+    // does, with the help hint and the failed exit code of the parse.
+    {
+        QList<QCommandLineOption> commandLineOptions = agentOptions();
+        commandLineOptions.append(Params::availableArguments());
+
+        const QStringList unknown = unknownOptions(QCoreApplication::arguments().mid(1),
+                                                   commandLineOptions);
+        if (!unknown.isEmpty()) {
+            qCritical() << (unknown.size() == 1
+                                  ? QStringLiteral("Unknown option '%1'.").arg(unknown.first())
+                                  : QStringLiteral("Unknown options: %1.")
+                                            .arg(unknown.join(QStringLiteral(", "))));
+            std::cerr << "The command line was not parsed. Run '"
+                      << QCoreApplication::applicationName().toStdString()
+                      << " -h' for the list of the available options." << std::endl;
+            return 1;
+        }
+    }
+
     // The command line is validated before the Config parse: the Params
     // class of the QuasarApp library parses the command line as a whole, so
     // a single unknown option makes the parse of the Config fail and the
@@ -776,10 +922,12 @@ int main(int argc, char *argv[]) {
     // agent). The validation call parses the command line with the options
     // of the agent and the base options of the Params class (the same
     // options as the Config parse below, the Params class appends its base
-    // options itself) and reports the unknown options (the Params class
-    // prints them) with the help hint and a failed exit code instead of the
-    // ignored-value chain. The call takes the arguments of the command line
-    // without the executable name (the QStringList overload of the
+    // options itself) and reports the parse errors of the command line with
+    // the help hint and a failed exit code instead of the ignored-value
+    // chain (the unknown options are reported by the validation scan above,
+    // the issue #95, so the character-split report of the Qt parser for the
+    // single dash tokens is never reached). The call takes the arguments of the
+    // command line without the executable name (the QStringList overload of the
     // parseParams method expects the arguments without the executable name,
     // the Params class prepends the placeholder of it itself), so the
     // executable name is not collected as a positional argument of the run.

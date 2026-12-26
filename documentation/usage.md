@@ -153,9 +153,11 @@ that report `requiresApproval`):
   file (command line > configuration file > default).
 
 The command line is validated before the configuration is parsed: an unknown
-option aborts the run with an error that lists the unknown options and the
-help hint (the exit code 1, the agent is not started) - a valid option of the
-command line is never silently dropped together with an unknown one.
+option aborts the run with an error that names the unknown option as the user
+typed it (the single dash form included - the mistyped `-hos` argument is
+reported as the unknown option 'hos') and the help hint (the exit code 1, the
+agent is not started) - a valid option of the command line is never silently
+dropped together with an unknown one.
 
 The `-host`, `-port`, `-token` and `-m` options take the address, the API
 token and the model of an **already running** model service (the manual mode
