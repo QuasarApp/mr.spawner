@@ -53,82 +53,90 @@ namespace {
  * QCommandLineOption class (the QuasarAppUtils::OptionData class was
  * removed from the QuasarApp library in its issue #85), the option names
  * must not start with a dash (the QuasarApp single dash form "-agent" is
- * accepted on the command line as well).
+ * accepted on the command line as well). Every option of the agent carries a
+ * short single character form (the first name of the option: the "-a" short
+ * option of the "-agent" option, the review of EndrII on issue #95: "on our
+ * side we must implement short options for all supported commands"): the
+ * short form is accepted with the single dash and the double dash form
+ * ("-a agent_loop", "-agent agent_loop" and "--agent agent_loop" select the
+ * same option - the Params class of the QuasarApp library fills every name
+ * of a multi name option) and the help message of the run lists the two
+ * forms of every option ("-a, --agent <name>").
  * @return the options list of the mrspawner agent.
  */
 QList<QCommandLineOption> agentOptions() {
     return {
-        QCommandLineOption("agent", "The name of the agent that must be run (the name of the "
-                                    "plugin that provides the agent).", "name"),
-        QCommandLineOption("task", "The task the agent works on. The agent runs the task with "
-                                   "the state -> decision -> tool call -> observation cycle and "
-                                   "prints the final answer of the model.", "text"),
+        QCommandLineOption({"a", "agent"}, "The name of the agent that must be run (the name of the "
+                                           "plugin that provides the agent).", "name"),
+        QCommandLineOption({"t", "task"}, "The task the agent works on. The agent runs the task with "
+                                          "the state -> decision -> tool call -> observation cycle and "
+                                          "prints the final answer of the model.", "text"),
         QCommandLineOption({"m", "model"}, "The name of the AI model that the agent uses.", "name"),
-        QCommandLineOption("maxIterations", "The maximum number of the decision steps of one task "
-                                            "run (a value below 1 keeps the default of the agent, "
-                                            "which is unlimited).", "count"),
-        QCommandLineOption("workDirectories", "The working directories whitelist of the agent: a "
-                                              "comma separated list of directories the agent "
-                                              "modifies (the file tools of the base tools "
-                                              "plugin reject every mutation outside them), "
-                                              "every subdirectory of them is allowed and the "
-                                              "access outside them is read-only. Without the "
-                                              "option the whitelist carries the current "
-                                              "working directory of the process (the PWD of "
-                                              "the run).", "paths"),
-        QCommandLineOption("skillsPath", "The directory with the additional agent skills "
-                                         "(the md files of the PromptBasedSkills plugin and "
-                                         "the binary skill directories of the BinarySkills plugin).", "path"),
-        QCommandLineOption("mcpServersPath", "The path of the Model Context Protocol (MCP) server "
-                                             "configuration of the McpServers plugin: a JSON file "
-                                             "with the server definitions or a directory with "
-                                             "*.json configuration files.", "path"),
-        QCommandLineOption("session", "The id of the context session the agent works in (any "
-                                      "string, e.g. \"my session\"): the prior context of the "
-                                      "session is restored before the task runs, the task "
-                                      "continues the conversation and the new messages are stored "
-                                      "in the session (the session is created lazily when it does "
-                                      "not exist yet). The id is mapped to a safe storage key "
-                                      "automatically, so spaces and special characters do not "
-                                      "break the session files.", "id"),
-        QCommandLineOption("sessionsPath", "The directory of the context session store (the "
-                                           "-session option): the sessions are stored as files in "
-                                           "that directory (the default is ~/.agents/sessions).",
+        QCommandLineOption({"i", "maxIterations"}, "The maximum number of the decision steps of one task "
+                                                   "run (a value below 1 keeps the default of the agent, "
+                                                   "which is unlimited).", "count"),
+        QCommandLineOption({"w", "workDirectories"}, "The working directories whitelist of the agent: a "
+                                                     "comma separated list of directories the agent "
+                                                     "modifies (the file tools of the base tools "
+                                                     "plugin reject every mutation outside them), "
+                                                     "every subdirectory of them is allowed and the "
+                                                     "access outside them is read-only. Without the "
+                                                     "option the whitelist carries the current "
+                                                     "working directory of the process (the PWD of "
+                                                     "the run).", "paths"),
+        QCommandLineOption({"s", "skillsPath"}, "The directory with the additional agent skills "
+                                                "(the md files of the PromptBasedSkills plugin and "
+                                                "the binary skill directories of the BinarySkills plugin).", "path"),
+        QCommandLineOption({"c", "mcpServersPath"}, "The path of the Model Context Protocol (MCP) server "
+                                                    "configuration of the McpServers plugin: a JSON file "
+                                                    "with the server definitions or a directory with "
+                                                    "*.json configuration files.", "path"),
+        QCommandLineOption({"e", "session"}, "The id of the context session the agent works in (any "
+                                             "string, e.g. \"my session\"): the prior context of the "
+                                             "session is restored before the task runs, the task "
+                                             "continues the conversation and the new messages are stored "
+                                             "in the session (the session is created lazily when it does "
+                                             "not exist yet). The id is mapped to a safe storage key "
+                                             "automatically, so spaces and special characters do not "
+                                             "break the session files.", "id"),
+        QCommandLineOption({"n", "sessionsPath"}, "The directory of the context session store (the "
+                                                  "-session option): the sessions are stored as files in "
+                                                  "that directory (the default is ~/.agents/sessions).",
                            "path"),
-        QCommandLineOption("host", "The address of an already running model service (a "
-                                   "host or an http(s) URL): the agent connects to that "
-                                   "service in the manual mode of the LlamaCpp plugin "
-                                   "instead of installing a runtime and starting its own "
-                                   "model server.", "address"),
-        QCommandLineOption("port", "The port of the model service of the -host option (a "
-                                   "port without a host is the service of the local "
-                                   "host).", "port"),
-        QCommandLineOption("token", "The API token of an already running model service (the "
-                                    "-host option): the agent sends it to the service as the "
-                                    "Bearer authentication token of its model queries (a "
-                                    "service that protects its endpoint with an API key).",
+        QCommandLineOption({"o", "host"}, "The address of an already running model service (a "
+                                          "host or an http(s) URL): the agent connects to that "
+                                          "service in the manual mode of the LlamaCpp plugin "
+                                          "instead of installing a runtime and starting its own "
+                                          "model server.", "address"),
+        QCommandLineOption({"p", "port"}, "The port of the model service of the -host option (a "
+                                          "port without a host is the service of the local "
+                                          "host).", "port"),
+        QCommandLineOption({"k", "token"}, "The API token of an already running model service (the "
+                                           "-host option): the agent sends it to the service as the "
+                                           "Bearer authentication token of its model queries (a "
+                                           "service that protects its endpoint with an API key).",
                            "token"),
-        QCommandLineOption("reasoning", "The abstract reasoning level of the AI model: 'off' "
-                                        "(the reasoning of the model queries is disabled with the "
-                                        "thinking switch of the chat template), 'low' "
-                                        "(the weakest reasoning level the model exposes), 'mid' "
-                                        "(the default: the level closest to the arithmetic mean of "
-                                        "the reasoning levels of the model) or 'max' (the "
-                                        "strongest reasoning level the model exposes). The level "
-                                        "is resolved against the reasoning levels the model "
-                                        "exposes - the llama.cpp effort scale when the model "
-                                        "exposes none - and the resolved level is sent with the "
-                                        "model queries.",
+        QCommandLineOption({"r", "reasoning"}, "The abstract reasoning level of the AI model: 'off' "
+                                               "(the reasoning of the model queries is disabled with the "
+                                               "thinking switch of the chat template), 'low' "
+                                               "(the weakest reasoning level the model exposes), 'mid' "
+                                               "(the default: the level closest to the arithmetic mean of "
+                                               "the reasoning levels of the model) or 'max' (the "
+                                               "strongest reasoning level the model exposes). The level "
+                                               "is resolved against the reasoning levels the model "
+                                               "exposes - the llama.cpp effort scale when the model "
+                                               "exposes none - and the resolved level is sent with the "
+                                               "model queries.",
                            "level"),
-        QCommandLineOption("yolo", "The yolo mode of the agent as ONE bool state "
-                                   "(enabled/disabled): with the enabled state (the default of "
-                                   "every run) the tools that require the approval of the user "
-                                   "(the destructive tools of the project and the tools of the "
-                                   "MCP servers) run without asking; with the disabled state "
-                                   "the agent asks on the console (Allow the tool call? [y/N]) "
-                                   "before it runs such a tool. The value of the option is the "
-                                   "bool state of the mode (true/false, 1/0, yes/no, on/off or "
-                                   "enabled/disabled).",
+        QCommandLineOption({"y", "yolo"}, "The yolo mode of the agent as ONE bool state "
+                                          "(enabled/disabled): with the enabled state (the default of "
+                                          "every run) the tools that require the approval of the user "
+                                          "(the destructive tools of the project and the tools of the "
+                                          "MCP servers) run without asking; with the disabled state "
+                                          "the agent asks on the console (Allow the tool call? [y/N]) "
+                                          "before it runs such a tool. The value of the option is the "
+                                          "bool state of the mode (true/false, 1/0, yes/no, on/off or "
+                                          "enabled/disabled).",
                            "bool"),
         QCommandLineOption({"h", "help"}, "Shows this help message and exits."),
     };

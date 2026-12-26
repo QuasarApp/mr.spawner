@@ -34,14 +34,15 @@ target do).
 ```
 mrspawner [options]
 
-  -agent <name>          the agent that must be run (the name of the plugin
+  -a, -agent <name>      the agent that must be run (the name of the plugin
                          that provides the agent, e.g. agent_loop)
-  -task <text>           the task the agent works on
+  -t, -task <text>       the task the agent works on
   -m, -model <name>      the AI model the agent uses (the path of the .gguf
                          model file of the llama.cpp protocol)
-  -maxIterations <count> the maximum number of the decision steps of one task
+  -i, -maxIterations <count>
+                         the maximum number of the decision steps of one task
                          run (below 1: the unlimited default of the agent)
-  -workDirectories <paths>
+  -w, -workDirectories <paths>
                          the working directories whitelist of the agent: a
                          comma separated list of directories the agent
                          modifies (the file tools of the base tools plugin
@@ -50,32 +51,34 @@ mrspawner [options]
                          access outside them is read-only; without the option
                          the whitelist carries the current working directory
                          of the process (the PWD of the run)
-  -skillsPath <path>     the directory with the additional agent skills
-  -mcpServersPath <path> the MCP server configuration of the McpServers plugin
-  -session <id>          the context session the agent works in (any id, e.g.
+  -s, -skillsPath <path> the directory with the additional agent skills
+  -c, -mcpServersPath <path>
+                         the MCP server configuration of the McpServers plugin
+  -e, -session <id>      the context session the agent works in (any id, e.g.
                          "my session"): the prior context of the session is
                          restored before the task runs, the task continues the
                          conversation and the new messages are stored in the
                          session (the session is created lazily when it does
                          not exist yet)
-  -sessionsPath <path>   the directory of the context session store (the
+  -n, -sessionsPath <path>
+                         the directory of the context session store (the
                          -session option; the default is ~/.agents/sessions)
-  -host <address>        the address of an already running model service (a
+  -o, -host <address>    the address of an already running model service (a
                          host or an http(s) URL): the agent connects to that
                          service (the manual mode of the LlamaCpp plugin,
                          the use case of section 5)
-  -port <port>           the port of the model service of the -host option
-  -token <token>         the API token of an already running model service
+  -p, -port <port>       the port of the model service of the -host option
+  -k, -token <token>     the API token of an already running model service
                          (the -host option): the agent sends it to the
                          service as the Bearer authentication token of the
                          model queries (a service that protects its endpoint
                          with an API key)
-  -reasoning <level>     the abstract reasoning level of the AI model
+  -r, -reasoning <level> the abstract reasoning level of the AI model
                          ('off', 'low', 'mid' - the default - or
                          'max'): the agent resolves it against the
                          reasoning levels the model exposes and sends the
                          resolved level with the model queries
-  -yolo <bool>           the yolo mode of the agent as ONE bool state
+  -y, -yolo <bool>       the yolo mode of the agent as ONE bool state
                          (enabled/disabled, the default of every run is
                          enabled): with the enabled state the tools that
                          require the approval of the user run without
@@ -90,6 +93,15 @@ mrspawner [options]
 The QuasarApp library adds the two base options of every console application of
 the project: `-verbose <level>` (the debug log) and `-fileLog <path>` (the log
 file of the run).
+
+Every option of the agent carries a **short single character form** (the first
+name of the lines above: `-a`, `-t`, `-m`, ...): the short form works with the
+single dash and the double dash form (`-a agent_loop`, `--a agent_loop` and
+`-agent agent_loop` select the same option), and the help message of the run
+(the `-h` option) lists the two forms of every option (`-a, --agent <name>`).
+The `-m` and the `-h` options carried the short form before; every other
+option of the agent carries it now (the review of EndrII on issue #95: "on our
+side we must implement short options for all supported commands").
 
 Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with

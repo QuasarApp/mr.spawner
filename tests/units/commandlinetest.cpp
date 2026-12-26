@@ -37,11 +37,18 @@ constexpr char kPathSeparator = ':';
  * @param arguments the command line arguments of the run (without the
  *        executable name)
  * @param standardError the standard error output of the run (returned)
+ * @param standardOutput the standard output of the run (written when the
+ *        pointer is not null - the help message of the run is printed on
+ *        the standard output)
  * @return the exit code of the run (-1 when the run could not be started
  *         or did not finish in time)
  */
-int runMrSpawner(const QStringList &arguments, QString &standardError) {
+int runMrSpawner(const QStringList &arguments, QString &standardError,
+                 QString *standardOutput = nullptr) {
     standardError.clear();
+    if (standardOutput) {
+        standardOutput->clear();
+    }
 
     QProcess process;
 
@@ -67,6 +74,9 @@ int runMrSpawner(const QStringList &arguments, QString &standardError) {
         return -1;
     }
 
+    if (standardOutput) {
+        *standardOutput = QString::fromLocal8Bit(process.readAllStandardOutput());
+    }
     standardError = QString::fromLocal8Bit(process.readAllStandardError());
     return process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
 }
@@ -84,6 +94,10 @@ void CommandLineTest::test() {
     theValueOfAnOptionIsNotScannedAsAnOption();
     theCompactShortOptionFormIsNotReported();
     aKnownOptionWithoutItsValueIsNotUnknown();
+    shortOptionResolvesTheSettingOfTheRun();
+    shortOptionReasoningLevelIsValidated();
+    shortOptionWithoutItsValueIsNotUnknown();
+    helpMessageListsTheShortOptionsOfTheAgent();
 }
 
 void CommandLineTest::unknownSingleDashOptionIsNamedAsTyped() {
@@ -212,4 +226,106 @@ void CommandLineTest::aKnownOptionWithoutItsValueIsNotUnknown() {
     QVERIFY2(standardError.contains(QLatin1String("Missing value")),
              qPrintable(QStringLiteral("The '-agent' run carries no missing value error of "
                                        "the command line parse: %1").arg(standardError)));
+}
+
+void CommandLineTest::shortOptionResolvesTheSettingOfTheRun() {
+    // The short option of the review of EndrII on issue #95 ("on our side we
+    // must implement short options for all supported commands"): the "-p"
+    // short option of the -port option resolves the port setting of the run
+    // (the Params class of the QuasarApp library fills every name of a multi
+    // name option with the value of it): the invalid port value of the "-p
+    // abc" run is reported with the name of the option by the validation of
+    // the main function, which proves that the short option reached the
+    // setting of the run (the run aborts before the plugins are loaded).
+    QString standardError;
+    const int exitCode = runMrSpawner({QStringLiteral("-p"), QStringLiteral("abc")},
+                                      standardError);
+
+    QVERIFY2(exitCode == 1,
+             qPrintable(QStringLiteral("The '-p abc' command line did not abort the run with "
+                                       "the exit code 1: %1").arg(standardError)));
+    QVERIFY2(standardError.contains(QLatin1String("The -port option value 'abc' is not a valid port number")),
+             qPrintable(QStringLiteral("The '-p abc' command line error does not report the "
+                                       "invalid port of the -port option (the short option "
+                                       "does not resolve the setting of the run): %1")
+                                     .arg(standardError)));
+}
+
+void CommandLineTest::shortOptionReasoningLevelIsValidated() {
+    // The "-r" short option of the -reasoning option resolves the reasoning
+    // level setting of the run: the invalid level of the "-r bogus" run is
+    // reported with the name of the option by the validation of the main
+    // function (before the plugins are loaded, the hermetic run of the
+    // short option).
+    QString standardError;
+    const int exitCode = runMrSpawner({QStringLiteral("-r"), QStringLiteral("bogus")},
+                                      standardError);
+
+    QVERIFY2(exitCode == 1,
+             qPrintable(QStringLiteral("The '-r bogus' command line did not abort the run with "
+                                       "the exit code 1: %1").arg(standardError)));
+    QVERIFY2(standardError.contains(QLatin1String("The -reasoning option value 'bogus' is not a reasoning level")),
+             qPrintable(QStringLiteral("The '-r bogus' command line error does not report the "
+                                       "invalid reasoning level of the -reasoning option (the "
+                                       "short option does not resolve the setting of the run): "
+                                       "%1").arg(standardError)));
+}
+
+void CommandLineTest::shortOptionWithoutItsValueIsNotUnknown() {
+    // The single dash form of a short option is a known option of the run
+    // (the Params class of the QuasarApp library rewrites it to the double
+    // dash form): the "-a" argument alone (the short option of the -agent
+    // option without its value) fails with the missing value error of the Qt
+    // parser and not with an unknown option error.
+    QString standardError;
+    const int exitCode = runMrSpawner({QStringLiteral("-a")}, standardError);
+
+    QVERIFY2(exitCode == 1,
+             qPrintable(QStringLiteral("The '-a' command line did not abort the run with the "
+                                       "exit code 1: %1").arg(standardError)));
+    QVERIFY2(!standardError.contains(QLatin1String("Unknown option")),
+             qPrintable(QStringLiteral("The known short option '-a' was reported as an unknown "
+                                       "option: %1").arg(standardError)));
+    QVERIFY2(standardError.contains(QLatin1String("Missing value")),
+             qPrintable(QStringLiteral("The '-a' run carries no missing value error of the "
+                                       "command line parse: %1").arg(standardError)));
+}
+
+void CommandLineTest::helpMessageListsTheShortOptionsOfTheAgent() {
+    // The help message of the run lists the two forms of every option (the
+    // Qt QCommandLineParser::helpText method prints the short form with the
+    // single dash and the long form with the double dash: "-a, --agent
+    // <name>"): the short options of the review of EndrII on issue #95 are
+    // discoverable with the help message of the run.
+    QString standardError;
+    QString standardOutput;
+    const int exitCode = runMrSpawner({QStringLiteral("-h")}, standardError, &standardOutput);
+
+    QVERIFY2(exitCode == 0,
+             qPrintable(QStringLiteral("The '-h' command line did not print the help message "
+                                       "with the exit code 0: %1").arg(standardError)));
+
+    const QStringList expectedForms = {
+        QStringLiteral("-a, --agent"),
+        QStringLiteral("-t, --task"),
+        QStringLiteral("-m, --model"),
+        QStringLiteral("-i, --maxIterations"),
+        QStringLiteral("-w, --workDirectories"),
+        QStringLiteral("-s, --skillsPath"),
+        QStringLiteral("-c, --mcpServersPath"),
+        QStringLiteral("-e, --session"),
+        QStringLiteral("-n, --sessionsPath"),
+        QStringLiteral("-o, --host"),
+        QStringLiteral("-p, --port"),
+        QStringLiteral("-k, --token"),
+        QStringLiteral("-r, --reasoning"),
+        QStringLiteral("-y, --yolo"),
+        QStringLiteral("-h, --help"),
+    };
+
+    for (const QString &form : expectedForms) {
+        QVERIFY2(standardOutput.contains(form),
+                 qPrintable(QStringLiteral("The help message of the run does not list the "
+                                           "option forms '%1': %2").arg(form, standardOutput)));
+    }
 }

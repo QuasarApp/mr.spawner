@@ -24,7 +24,11 @@
  * verify the error message, the help hint and the exit code of the runs
  * (every command line of the tests aborts the run during the command line
  * validation, before the configuration parse and the plugin loading, so the
- * tests are hermetic).
+ * tests are hermetic). The short options of the agent (the review of EndrII
+ * on issue #95: "on our side we must implement short options for all
+ * supported commands") are verified too: the short form of every option is
+ * listed by the help message of the run and resolves the setting of the long
+ * form (the "-p abc" run reports the invalid port of the -port option).
  */
 class CommandLineTest: public Test
 {
@@ -42,6 +46,10 @@ protected:
     void theValueOfAnOptionIsNotScannedAsAnOption();
     void theCompactShortOptionFormIsNotReported();
     void aKnownOptionWithoutItsValueIsNotUnknown();
+    void shortOptionResolvesTheSettingOfTheRun();
+    void shortOptionReasoningLevelIsValidated();
+    void shortOptionWithoutItsValueIsNotUnknown();
+    void helpMessageListsTheShortOptionsOfTheAgent();
 };
 
 #endif // COMMANDLINETEST_H
