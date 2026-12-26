@@ -101,6 +101,17 @@ failed tool call (including an unknown tool), a rejected tool call and a
 malformed tool call decision are reported to the model as the observation, so
 the model self-corrects in the next decision step.
 
+The decision parsing accepts BOTH tool call formats of the agent: the single
+JSON object with the `"tool"` key of the instructions
+(`{"tool": "<tool name>", "parameters": {...}}`) and the XML function call
+format of the models that were trained with it (the `<function=name>` block
+with the `<parameter=key>value</parameter>` entries, issue #88 - the shape a
+reasoning model answers with when it concludes that it needs to execute a
+command). An answer in either format runs the tool call of the loop, so the
+session does not end with a tool call text as the answer of the agent; an
+answer in either format that is malformed is fed back to the model as the
+error observation instead of completing the task.
+
 ## The configuration of the plugin
 
 The plugin reads no configuration settings: the agent of the plugin takes its
@@ -124,6 +135,8 @@ done, the iteration limit, the cancellation of a running loop, the tool approval
 gate and the yolo mode (the tool that needs the approval runs without asking in
 the yolo mode of the default, and the approval gate asks with it disabled), the
 `observationMade` report of the tool results, the retries and the error
-recovery, the metatype registration of the decision signals and the plugin
+recovery (the malformed JSON and the malformed XML function call decisions are
+fed back to the model, the XML function call of issue #88 is executed as a tool
+call), the metatype registration of the decision signals and the plugin
 wiring of the plugin manager. The `documentationTest` slot verifies that this
 document exists and that the plugin it documents is a plugin of the project.

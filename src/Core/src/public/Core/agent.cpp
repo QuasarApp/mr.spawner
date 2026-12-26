@@ -394,7 +394,9 @@ void Agent::runLoop() {
             ContextMessage observation(MessageRole::Tool,
                                        QStringLiteral("The decision is not a valid tool call: the "
                                                       "answer must be a single JSON object with "
-                                                      "the \"tool\" key or the final result text. "
+                                                      "the \"tool\" key, an XML function call "
+                                                      "(<function=name> ... </function>) or the "
+                                                      "final result text. "
                                                       "The invalid answer was: %1")
                                                .arg(modelResult.output.trimmed()),
                                        metadata);
@@ -708,6 +710,22 @@ Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &reque
         return Decision::ToolCall;
     }
 
+    // The XML function call format of the models that were trained with
+    // it (issue #88): the model answers the decision step with a
+    // <function=name> block with <parameter=key>value</parameter>
+    // entries inside instead of the JSON tool call of the instructions.
+    // The format is executed like the JSON tool call (the first
+    // function block of the answer is the decision of the step), so a
+    // model that concluded that it needs to execute a command keeps
+    // working instead of ending the session with the tool call text as
+    // the answer of the agent. A MALFORMED XML function call is not a
+    // tool call and not the final answer either: isToolCallAttempt()
+    // flags it, the error of the decision is fed back to the model and
+    // the session does not end with a tool call answer.
+    if (parseXmlFunctionCall(trimmed, request)) {
+        return Decision::ToolCall;
+    }
+
     // The answer is not a valid tool call. An answer that carries a
     // malformed tool call is an invalid decision of the model: it is
     // reported to the model as the error observation (the error
@@ -723,11 +741,103 @@ Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &reque
 }
 
 bool Agent::isToolCallAttempt(const QString &text) const {
-    // The model started a tool call JSON object (the answer carries the
-    // JSON object marker and the "tool" key of the tool call format) but
-    // the JSON is malformed. An answer without both markers is a text
-    // answer of the model (the final answer of the task).
-    return text.contains(QLatin1Char('{')) && text.contains(QStringLiteral("\"tool\""));
+    // The model started a tool call but the call is malformed or in a
+    // shape the agent can not parse. An answer that carries the JSON
+    // tool call markers (the '{' object marker and the "tool" key of
+    // the tool call format) or the XML function call markers of the
+    // issue #88 format is a tool call attempt: an invalid decision of
+    // the model that is reported to the model as the error observation.
+    // An answer without any of the markers is a text answer of the
+    // model (the final answer of the task).
+    if (text.contains(QLatin1Char('{')) && text.contains(QStringLiteral("\"tool\""))) {
+        return true;
+    }
+
+    return text.contains(QStringLiteral("<function="))
+            || text.contains(QStringLiteral("<parameter="));
+}
+
+bool Agent::parseXmlFunctionCall(const QString &text, ToolRequest &request) const {
+    // The XML function call format of the models that were trained with
+    // it (issue #88): a <function=name> block with the
+    // <parameter=key>value</parameter> entries inside, e.g.
+    //
+    // <function=run_command>
+    // <parameter=command>ls -la</parameter>
+    // </function>
+    //
+    // The FIRST function block of the answer is the decision of the
+    // step (the loop runs one tool call per decision step, like the
+    // JSON tool call format). The parameter values are the trimmed
+    // text between the parameter tags (the model answers them with the
+    // multi-line shape of its training). A function block that is not
+    // closed or carries no name is NOT a tool call of this format: the
+    // caller flags it as an invalid decision (isToolCallAttempt()) and
+    // feeds the error back to the model.
+    const QString openTag = QStringLiteral("<function=");
+    const int nameStart = text.indexOf(openTag);
+    if (nameStart < 0) {
+        return false;
+    }
+
+    const int tagNameEnd = text.indexOf(QLatin1Char('>'), nameStart + openTag.size());
+    if (tagNameEnd < 0) {
+        // The function tag is not closed.
+        return false;
+    }
+
+    const QString toolName = text.mid(nameStart + openTag.size(),
+                                      tagNameEnd - nameStart - openTag.size()).trimmed();
+    if (toolName.isEmpty()) {
+        // The function block carries no tool name.
+        return false;
+    }
+
+    const QString closeTag = QStringLiteral("</function>");
+    const int bodyEnd = text.indexOf(closeTag, tagNameEnd);
+    if (bodyEnd < 0) {
+        // The function block is not closed.
+        return false;
+    }
+
+    const QString body = text.mid(tagNameEnd + 1, bodyEnd - tagNameEnd - 1);
+
+    QJsonObject parameters;
+    const QString paramOpenTag = QStringLiteral("<parameter=");
+    const QString paramCloseTag = QStringLiteral("</parameter>");
+    int position = 0;
+    while (true) {
+        const int paramStart = body.indexOf(paramOpenTag, position);
+        if (paramStart < 0) {
+            break;
+        }
+
+        const int keyEnd = body.indexOf(QLatin1Char('>'), paramStart + paramOpenTag.size());
+        if (keyEnd < 0) {
+            // The parameter tag is not closed: the parameters parsed
+            // so far are kept (the tool call runs with them).
+            break;
+        }
+
+        const QString key = body.mid(paramStart + paramOpenTag.size(),
+                                     keyEnd - paramStart - paramOpenTag.size()).trimmed();
+        const int valueEnd = body.indexOf(paramCloseTag, keyEnd);
+        if (valueEnd < 0) {
+            // The parameter value is not closed: the parameters parsed
+            // so far are kept (the tool call runs with them).
+            break;
+        }
+
+        if (!key.isEmpty()) {
+            parameters.insert(key, body.mid(keyEnd + 1, valueEnd - keyEnd - 1).trimmed());
+        }
+
+        position = valueEnd + paramCloseTag.size();
+    }
+
+    request.tool = toolName;
+    request.parameters = parameters;
+    return true;
 }
 
 bool Agent::toolRequiresApproval(const QString &toolName) const {

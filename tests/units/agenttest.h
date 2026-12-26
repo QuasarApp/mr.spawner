@@ -52,6 +52,8 @@ protected:
     void agentObservationSignalReportsTheToolResult();
     void agentMalformedToolCallIsFedBack();
     void agentInvalidDecisionsFailTheTask();
+    void agentXmlFunctionCallToolCallIsExecuted();
+    void agentMalformedXmlFunctionCallIsFedBack();
     void agentIterationLimit();
     void agentRunsUntilTheTaskIsDone();
     void agentStateMetatypeIsRegisteredAutomatically();

@@ -33,7 +33,10 @@ namespace MrSpawner {
  *     queries the AI model through the connected protocol (or the
  *     default protocol of the connected protocol manager),
  *  3. the model decision is parsed: a JSON object with the "tool" key
- *     is a tool call (the Acting state), an answer that carries a
+ *     or an XML function call (the <function=name> block with the
+ *     <parameter=key>value</parameter> entries of issue #88 - the tool
+ *     call format the models that were trained with it answer with) is
+ *     a tool call (the Acting state), an answer that carries a
  *     malformed tool call is an error of the decision step (it is
  *     reported to the model as the observation), any other answer is
  *     the final answer of the task (the Completed state),
@@ -162,13 +165,14 @@ private:
      * @brief The Decision kind of a parsed model answer
      *
      * The agent parses the answer of the model of a decision step as one
-     * of the three kinds: a valid tool call JSON object, an answer that
-     * was meant as a tool call but is malformed, or the final answer
-     * text of the task.
+     * of the three kinds: a valid tool call (the JSON object with the
+     * "tool" key or the XML function call format of issue #88), an
+     * answer that was meant as a tool call but is malformed, or the
+     * final answer text of the task.
      */
     enum class Decision {
         FinalAnswer,     //!< the answer is the final answer text of the task
-        ToolCall,        //!< the answer is a valid tool call JSON object
+        ToolCall,        //!< the answer is a valid tool call (JSON or XML)
         InvalidToolCall  //!< the answer looks like a tool call, but it is malformed
     };
 
@@ -189,6 +193,7 @@ private:
     ToolResult callModel(const QString &prompt);
     Decision parseDecision(const QString &decision, ToolRequest &request, QString &finalAnswer);
     bool isToolCallAttempt(const QString &text) const;
+    bool parseXmlFunctionCall(const QString &text, ToolRequest &request) const;
     bool toolRequiresApproval(const QString &toolName) const;
     QString buildPrompt() const;
     QString promptHeader() const;

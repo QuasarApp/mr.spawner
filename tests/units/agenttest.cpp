@@ -478,6 +478,8 @@ void AgentTest::test() {
     agentObservationSignalReportsTheToolResult();
     agentMalformedToolCallIsFedBack();
     agentInvalidDecisionsFailTheTask();
+    agentXmlFunctionCallToolCallIsExecuted();
+    agentMalformedXmlFunctionCallIsFedBack();
     agentIterationLimit();
     agentRunsUntilTheTaskIsDone();
     agentStateMetatypeIsRegisteredAutomatically();
@@ -1056,6 +1058,88 @@ void AgentTest::agentInvalidDecisionsFailTheTask() {
     const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("invalid tool call")));
+}
+
+void AgentTest::agentXmlFunctionCallToolCallIsExecuted() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The issue #88 scenario: the model answers the decision step with
+    // the XML function call format of its training (the <function=name>
+    // block with the <parameter=key>value</parameter> entries) instead
+    // of the JSON tool call of the instructions - the agent executes
+    // the tool call instead of ending the session with the tool call
+    // text as the answer of the agent. The parameter value carries the
+    // multi-line shape of the model answers (the surrounding
+    // whitespace of the value is trimmed).
+    protocol.queueStep({false, {},
+                        QStringLiteral("<function=echo>\n"
+                                       "<parameter=input>\n"
+                                       "hi\n"
+                                       "</parameter>\n"
+                                       "</function>")});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("run the tool")));
+
+    // The XML tool call ran as a tool call of the loop: the tool
+    // executed with the parsed (trimmed) parameter and the task
+    // completed with the final answer of the model after the
+    // observation of the tool result.
+    QCOMPARE(protocol.calls(), 2);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(tool->lastInput(), QString("hi"));
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    // The context carries the raw XML decision as the assistant message
+    // and the tool result as the observation of the next step.
+    QCOMPARE(agent.messageCount(), 4);
+    QVERIFY(agent.messages().at(1).content.contains(QStringLiteral("<function=echo>")));
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("echo:hi")));
+    QCOMPARE(agent.messages().at(3).content, QString("All done!"));
+}
+
+void AgentTest::agentMalformedXmlFunctionCallIsFedBack() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The model answers with a MALFORMED XML function call (the function
+    // block is not closed): the answer is not a valid tool call and it
+    // is not the final answer of the task either - the error of the
+    // decision is the observation of the next decision step, so the
+    // session does not end with a tool call text as the answer (the
+    // protection of the issue #88 for the shapes the parser can not
+    // read).
+    protocol.queueStep({false, {}, QStringLiteral("<function=echo><parameter=input>hi")});
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("recovered")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("recover the xml decision")));
+
+    // The malformed XML tool call did not end the task with the
+    // Completed state: the model corrected the decision and completed
+    // the task with the JSON tool call of the instructions.
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 6);
+    QCOMPARE(agent.messages().at(1).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("not a valid tool call")));
+    QCOMPARE(agent.messages().at(5).content, QString("recovered"));
 }
 
 void AgentTest::agentIterationLimit() {
