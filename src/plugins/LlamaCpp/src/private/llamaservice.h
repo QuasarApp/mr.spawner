@@ -148,7 +148,7 @@ struct GenerationMetrics {
  * | llamaCppChecksum       | auto         | the expected SHA-256 checksum of the release archive (optional)
  * | llamaCppBackend        | auto         | backend of the release archive (auto, cpu, cuda, vulkan, ...)
  * | llamaCppCudaVersion    | auto         | CUDA version of the cuda backend archive
- * | llamaCppModel          | auto, config | path of the .gguf model file
+ * | llamaCppModel          | auto, config | the model of the run: the .gguf model file of the launched server or the model selected for the queries (the "model" field of a "url" recommendation config is ignored - the model of an external service is resolved from the service, issue #91)
  * | llamaCppConfigPath     | config       | path of the model recommendation config file
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
@@ -218,11 +218,22 @@ struct GenerationMetrics {
  *
  * The model recommendation configuration file (llamaCppConfigPath) is a
  * JSON object with the fields: "name" (optional display name), "model"
- * (required .gguf model file), "backend" (auto|cpu|gpu|cuda|vulkan|metal,
- * default auto), "args" (optional extra llama-server arguments), "url"
- * (optional: connect to an existing service instead of launching one),
- * "token" (optional API token) and "port" (optional port of the launched
- * server, the Mr.Spawner default is 9931).
+ * (the .gguf model file of the server the plugin launches - required
+ * when the configuration launches a server, IGNORED when the
+ * configuration carries a "url" field: the local path of the model file
+ * is never sent as the model identifier of the queries of an external
+ * service connection, issue #91), "backend" (auto|cpu|gpu|cuda|vulkan|
+ * metal, default auto), "args" (optional extra llama-server arguments),
+ * "url" (optional: connect to an existing service instead of launching
+ * one), "token" (optional API token) and "port" (optional port of the
+ * launched server, the Mr.Spawner default is 9931).
+ *
+ * The model of the queries of a "url" connection (the external service
+ * connection of the config mode, issue #91) is resolved like in the
+ * manual mode: the model of the agent (llamaCppModel) when one is
+ * selected, else the model of the service resolved with the GET
+ * /v1/models probe of the queries (the multi-model / router mode llama.cpp
+ * service serves the model of its model list).
  *
  * The backend is mapped to the GPU layer offload argument of the
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
@@ -255,7 +266,9 @@ public:
     enum class Mode {
         Auto,       //!< install (when needed) and launch with default arguments
         Manual,     //!< connect to an existing service at llamaCppUrl
-        FromConfig  //!< launch the server from the recommendation config file
+        FromConfig  //!< launch the server from the recommendation config file,
+                    //!< or connect to the service of its "url" field
+                    //!< (the external service connection of issue #91)
     };
     Q_ENUM(Mode)
 
@@ -274,7 +287,7 @@ public:
         QString checksum;               //!< the expected SHA-256 of the release archive
         QString backend;                //!< the backend of the release archive (auto install)
         QString cudaVersion;            //!< the CUDA version of the cuda archive (auto install)
-        QString model;                  //!< .gguf model file (auto, config)
+        QString model;                  //!< the model of the run: the .gguf model file the plugin launches (auto, config without a "url") or the model of the agent (llamaCppModel); the "model" field of a recommendation config WITH a "url" is ignored (issue #91)
         QString configPath;             //!< recommendation config file (config)
         int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
@@ -306,7 +319,11 @@ public:
      * Reads the llamaCpp* settings from the QuasarApp configuration
      * service and validates them for the selected mode: manual mode
      * requires a well formed llamaCppUrl, config mode requires an
-     * existing and parseable llamaCppConfigPath with a "model" field.
+     * existing and parseable llamaCppConfigPath with a "model" field
+     * when the configuration launches a server (the "model" field is
+     * optional and ignored when the configuration carries a "url"
+     * field - the external service connection of issue #91 resolves
+     * the model of the queries from the service like the manual mode).
      * @param error the validation error message, empty on success
      * @return true when the configuration is valid for the mode
      */

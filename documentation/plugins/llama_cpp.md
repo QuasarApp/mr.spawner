@@ -43,7 +43,7 @@ value):
 | `llamaCppChecksum` | auto | the expected SHA-256 checksum of the release archive (optional) |
 | `llamaCppBackend` | auto | the backend of the release archive (`auto`, `cpu`, `cuda`, `vulkan`, ...) |
 | `llamaCppCudaVersion` | auto | the CUDA version of the cuda backend archive |
-| `llamaCppModel` | auto, config | the path of the `.gguf` model file |
+| `llamaCppModel` | auto, config | the model of the run: the path of the `.gguf` model file of the launched server or the model selected for the queries (the `model` field of a `url` recommendation config is ignored - the model of an external service is resolved from the service, issue #91) |
 | `llamaCppConfigPath` | config | the path of the model recommendation config file |
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
@@ -167,14 +167,14 @@ llamaCppConfigPath=/path/to/my-model.json
     "model": "/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "backend": "cpu",
     "port": 9931,
-    "args": ["--ctx-size", "4096"],
-    "url": "http://127.0.0.1:8080",
-    "token": "<the API token of an external service>"
+    "args": ["--ctx-size", "4096"]
 }
 ```
 
 The fields of the recommendation configuration: `name` (optional display name),
-`model` (the required `.gguf` model file), `backend` (`auto`, `cpu`, `gpu`,
+`model` (the `.gguf` model file - required when the configuration launches a
+local server, IGNORED when the configuration carries a `url` field, see below),
+`backend` (`auto`, `cpu`, `gpu`,
 `cuda`, `vulkan` or `metal`, the default `auto`), `args` (the extra llama-server
 arguments), `url` (connect to an existing service instead of launching one),
 `token` (the API token) and `port` (the port of the launched server). The
@@ -184,6 +184,28 @@ maps to `-ngl 0`, every GPU backend maps to `-ngl 999` (the full offload) and
 
 [../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
 the example recommendation configuration of this use case.
+
+A recommendation configuration with a `url` field connects to the service of
+that URL instead of launching a server (the config mode with an external
+service): no local server is launched, so the `model` field - the path of the
+`.gguf` model file of the local server - is NOT required there and is ignored
+(like the `backend`, the `args` and the `port` fields): the local path is
+never sent as the model identifier of the queries, because a multi-model
+(router mode) llama.cpp service validates the `model` field of the OpenAI
+compatible chat requests against its model list and rejects the local path
+with the HTTP 400 status (`model '<path>' not found`). The model of the
+queries is resolved like in the manual mode: the model of the agent (the
+`llamaCppModel` setting, the `-model` option of the agent) when one is
+selected, otherwise the model the service itself serves - resolved with one
+`GET /v1/models` probe of the plugin:
+
+```json
+{
+    "name": "Remote router service",
+    "url": "http://127.0.0.1:8080",
+    "token": "<the API token of the external service>"
+}
+```
 
 ### 5. Select the model of the run
 
@@ -479,7 +501,10 @@ failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
 release resolution, the lifecycle of the managed server, the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
-configuration and the errors of the config mode. The `agentTest` slot verifies
+configuration (the external service connection of issue #91: the `model` field
+of the config is optional there and its local path never reaches the queries -
+the model of the service is resolved with the `GET /v1/models` probe, and the
+model of the agent still pins the model of the queries) and the errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries
 the reasoning chunks of the protocol), the `networkProtocolManagerTest`
 slot verifies the registry the protocol is registered with, and the agent smoke

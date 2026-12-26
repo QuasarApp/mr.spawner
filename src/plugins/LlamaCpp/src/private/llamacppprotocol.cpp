@@ -187,8 +187,10 @@ QString LlamaCppProtocol::description() const {
                           "connects to an existing service at a user provided URL with "
                           "an optional API token (manual mode) or launches the server "
                           "from a model recommendation config with backend selection "
-                          "(config mode), and runs text completions against the "
-                          "/completion endpoint of the service.");
+                          "(config mode, which connects to the service of the \"url\" "
+                          "field of the config instead of launching a server), and "
+                          "runs text completions against the /completion endpoint of "
+                          "the service.");
 }
 
 QJsonObject LlamaCppProtocol::configuration() const {

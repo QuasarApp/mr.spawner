@@ -369,7 +369,15 @@ llamaCppConfigPath=/path/to/my-model.json
 [../examples/llama-cpp-model.json](../examples/llama-cpp-model.json) is the
 example recommendation configuration of this use case. A recommendation
 configuration with a `url` field connects to the service of that URL instead of
-launching a server (the config mode with an external service).
+launching a server (the config mode with an external service): the `model`
+field (the path of the local `.gguf` model file) is not required there and is
+ignored - no local server is launched and the local path is never sent as the
+model identifier of the queries. The model of the queries is resolved like in
+the manual mode use case: the model of the agent (the `llamaCppModel` setting,
+the `-model` option) when one is selected, otherwise the model the service
+itself serves (resolved with a `GET /v1/models` probe - a multi-model (router
+mode) service validates the model identifier of the queries against its model
+list).
 
 ## 7. Use case: give the agent skills
 

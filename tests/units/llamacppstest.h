@@ -89,6 +89,7 @@ private:
     void configureSchemaValidation();
     void configModeRecommendation();
     void configModeErrors();
+    void configModeWithUrlResolvesTheModelOfTheService();
 
     MrSpawner::ToolResult runQuery(const QString &prompt = QString());
     void setLlamaSetting(const QString &key, const QString &value);
