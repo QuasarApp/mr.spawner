@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.207.ec06f433</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.209.2e222023</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -238,7 +238,9 @@ Additional Inherited Members</h2></td></tr>
 <p>One <a class="el" href="#a2b00a66a4c250dc06b4246e309a2be08" title="start runs the agent loop for the given task. The method drives the state -&gt; decision -&gt; tool call -&gt;...">start()</a> run works as follows:</p><ol type="1">
 <li>the task is stored as the user message of the run context,</li>
 <li>the agent builds the model prompt (the system prompt, the tool descriptions of the tool manager and the message history) and queries the AI model through the connected protocol (or the default protocol of the connected protocol manager),</li>
-<li>the model decision is parsed: a JSON object with the "tool" key is a tool call (the Acting state), an answer that carries a malformed tool call is an error of the decision step (it is reported to the model as the observation), any other answer is the final answer of the task (the Completed state),</li>
+<li>the model decision is parsed: a JSON object with the "tool" key or an XML function call (the &lt;function=name&gt; block with the &lt;parameter=key&gt;value</li>
+</ol>
+<p>&lt;/parameter&gt; entries of issue #88 - the tool call format the models that were trained with it answer with) is a tool call (the Acting state), an answer that carries a malformed tool call is an error of the decision step (it is reported to the model as the observation), any other answer is the final answer of the task (the Completed state),</p><ol type="1">
 <li>the tool call is executed with the tool manager and its result (the output or the error message) is appended to the context as the observation of the next decision step (the Observing state).</li>
 </ol>
 <p>The loop features:</p><ul>
@@ -252,7 +254,7 @@ Additional Inherited Members</h2></td></tr>
 <li>context sessions (issue #71, the backend-agnostic sessions model of the review of EndrII on issue #83): with a connected context storage (setContextStorage) the agent works in the context session of the <a class="el" href="#a2f9e95f4c3a57903aed6afa050dcb4a9" title="setSessionId sets the id of the context session of the agent">setSessionId()</a> id - the session is created lazily when it does not exist yet, its full prior message history is restored before the task runs and every message of the run is appended to the session context (the storage persists the updated context as the checkpoints of the run). The MESSAGE HISTORY of the session is the single source of truth of the session: the model service keeps no state of the session between the turns of the runs. The native session of the model backend (the state the backend keeps on its side) is strictly an OPTIMIZATION of it: when the run resumes the session, the agent asks the model protocol to restore the native backend session of the session (<a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a7d5441050d31fae21dac76eec7bf818c" title="restoreSession attempts to restore the NATIVE session of the model backend (the backend-agnostic sess...">INetworkProtocol::restoreSession()</a>, with the stored "backend_session_id" handle of the session state); when the backend restores it, the queries of the run carry the new messages of the session only, and when the backend reports "not restored" (the cold start / fallback path) the queries carry the full message history with the task. The commit step of the run stores the model fingerprint of the run and the backend session handle of the backend (if any) in the session state, so the next run of the session can check the compatibility of the model and resume the native session. When the model or the context parameters changed since the last run of the session, the native session of the backend is not up to date for the model of the run: the agent warns in the log and continues the session as a cold start (the message history is replayed). </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00103">103</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00106">106</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5358ff2624f79d7a07c660d783b680d6" name="a5358ff2624f79d7a07c660d783b680d6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5358ff2624f79d7a07c660d783b680d6">&#9670;&#160;</a></span>Agent()</h2>
@@ -327,7 +329,7 @@ Here is the call graph for this function:</div>
 
 <p>Implements <a class="el" href="classMrSpawner_1_1IAgent.html#ad6bd675047ff6a529727ed6d9c971d1b">MrSpawner::IAgent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00501">501</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8cpp_source.html#l00503">503</a> of file <a class="el" href="agent_8cpp_source.html">agent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1426,7 +1428,7 @@ Here is the caller graph for this function:</div>
 <p>DefaultMaxIterations the default iteration limit of the agent loop: unlimited. </p>
 <p>The agent works on the task until the task is completed, failed or cancelled; <a class="el" href="#a1e2688e4cff6bb1ca8dd3f4350e5c3e0" title="setMaxIterations sets the iteration limit of the agent loop">setMaxIterations()</a> sets a concrete limit for the callers that need one. </p>
 
-<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00114">114</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="agent_8h_source.html#l00117">117</a> of file <a class="el" href="agent_8h_source.html">agent.h</a>.</p>
 
 </div>
 </div>
