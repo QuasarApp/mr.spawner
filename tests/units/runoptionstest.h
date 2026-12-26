@@ -10,8 +10,6 @@
 
 #include "test.h"
 
-#include <QString>
-
 /**
  * @brief The RunOptionsTest class
  *
@@ -22,21 +20,29 @@
  * the user and the values of a run never leak into the following runs of
  * the configuration directory.
  *
- * The injection lives in the main function of the executable (the test
- * suite does not run the executable), so the test verifies the injection
- * of the run options in the source of the main function of the executable
- * (the same source-verification pattern as the option scan of the
- * documentation test):
+ * The test runs the BUILT mrspawner executable (the path of the build-tree
+ * executable is the MRSPAWNER_EXECUTABLE_PATH compile definition of the test
+ * suite, the same pattern as the plugin paths of the tests and the command
+ * line test of the issue #95) with the -model option of the issue scenario
+ * and an isolated configuration directory, and verifies the behavior of the
+ * run itself instead of the text of the main function:
  *
- *  - the model of the -model option is injected as the llamaCppModel
- *    setting of the LlamaCpp plugin with the Manual save mode (the model
- *    of a run used to be persisted into the configuration file of the user
- *    and the stale model leaked into the following runs - a multi-model
- *    (router mode) service rejected it with HTTP 400),
- *  - every command line injection of the main function (the manual mode
- *    address/token, the model, the session store and the reasoning level)
- *    sets the Manual save mode of the configuration service before it
- *    writes the setting of the run.
+ *  - the run reports the model selection of the -model option (the option
+ *    reached the run),
+ *  - the configuration file of the run stays BYTE-IDENTICAL through the run:
+ *    the model of a run used to be persisted into the configuration file of
+ *    the user (the llamaCppModel setting written with the default (Auto)
+ *    save mode of the configuration service) and the stale model leaked into
+ *    the following runs - a multi-model (router mode) service rejected it
+ *    with HTTP 400 (issue #90).
+ *
+ * The configuration directory of the run is isolated per platform: the
+ * temporary XDG_CONFIG_HOME/HOME of the child process on Linux/macOS (the
+ * QSettings ini file of the user scope resolves under them), the real user
+ * configuration location on Windows (the QSettings ini file of the Windows
+ * user scope resolves with SHGetKnownFolderPath(FOLDERID_RoamingAppData),
+ * which no environment variable redirects - the pre-existing file is backed
+ * up and restored by the test guard).
  */
 class RunOptionsTest : public Test
 {
@@ -47,15 +53,10 @@ public:
     void test() override;
 
 private:
-    void modelOptionIsInjectedWithTheManualSaveMode();
-    void everyCommandLineInjectionUsesTheManualSaveMode();
-
-    // The source of the main function of the mrspawner executable (the
-    // injection of the run options lives there; the path of the source
-    // directory of the project is the MRSPAWNER_SOURCE_DIR compile
-    // definition of the test suite, the same pattern as the documentation
-    // test).
-    QString mainSource() const;
+    // The run of the built mrspawner executable with the -model option of
+    // the issue scenario and an isolated configuration directory leaves the
+    // configuration file of the run byte-identical (issue #90).
+    void modelOptionRunLeavesTheConfigurationFileUntouched();
 };
 
 #endif // RUNOPTIONSTEST_H

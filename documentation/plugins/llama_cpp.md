@@ -496,8 +496,10 @@ slot verifies the registry the protocol is registered with, and the agent smoke
 test (`scripts/smoke-test.sh`) runs the whole chain with an actual model.
 The `documentationTest` slot verifies that this document exists and that every
 setting it documents is a setting the plugin really reads.
-The `runOptionsTest` slot verifies that the run options of the agent that
-reach the plugin settings (the model of the `-model` option, the manual mode
-address and token, the session store and the reasoning level) are injected
-into the configuration service with the Manual save mode - a run never
+The `runOptionsTest` slot runs the built `mrspawner` executable with the
+`-model` option of the issue scenario and an isolated configuration directory
+(the temporary `XDG_CONFIG_HOME`/`HOME` of the child process on Linux/macOS,
+the real user configuration location with a backup/restore guard on Windows)
+and verifies that the run reports the model selection and that the
+configuration file stays byte-identical through the run - a run never
 rewrites the configuration file of the user (issue #90).
