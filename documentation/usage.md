@@ -371,6 +371,13 @@ example recommendation configuration of this use case. A recommendation
 configuration with a `url` field connects to the service of that URL instead of
 launching a server (the config mode with an external service).
 
+The config mode resolves the llama-server binary of the launched server like the
+auto mode does: the explicit `llamaCppBinaryPath`, the install directory
+(`llamaCppInstallDir`, defaulted to `~/.mrspawner/llamacpp` - the install
+directory of the auto mode - when it is not set) and the system `PATH`, so a
+runtime installed by an auto mode run is the runtime of the config mode as
+well.
+
 ## 7. Use case: give the agent skills
 
 A skill is an instruction the agent loads with its prompt.

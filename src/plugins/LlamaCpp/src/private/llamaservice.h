@@ -140,8 +140,8 @@ struct GenerationMetrics {
  * | llamaCppMode           | all          | "auto" (default), "manual", "config"
  * | llamaCppUrl            | manual, all  | base URL of the service
  * | llamaCppToken          | all          | API token sent as the Bearer header (only to the llama.cpp service)
- * | llamaCppBinaryPath     | auto         | explicit path of the llama-server binary
- * | llamaCppInstallDir     | auto         | install directory (default ~/.mrspawner/llamacpp)
+ * | llamaCppBinaryPath     | auto, config | explicit path of the llama-server binary
+ * | llamaCppInstallDir     | auto, config | install directory (default ~/.mrspawner/llamacpp - the runtime of the auto mode, shared with the config mode)
  * | llamaCppDownloadUrl    | auto         | explicit release archive URL override
  * | llamaCppRelease        | auto         | pinned llama.cpp release tag of the download (empty: the latest stable release is resolved dynamically)
  * | llamaCppLatestReleaseUrl | auto        | URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp)
@@ -224,6 +224,15 @@ struct GenerationMetrics {
  * "token" (optional API token) and "port" (optional port of the launched
  * server, the Mr.Spawner default is 9931).
  *
+ * The config mode resolves the llama-server binary of the launched server
+ * like the auto mode does (issue #92): the explicit llamaCppBinaryPath,
+ * the install directory (llamaCppInstallDir, defaulted to
+ * ~/.mrspawner/llamacpp - the install directory of the auto mode - when
+ * the user did not set it) and the system PATH, so a runtime installed by
+ * an auto mode run is the runtime of the config mode as well. The config
+ * mode does not install the runtime itself: the error of a missing binary
+ * suggests the auto mode install, which the config mode resolves.
+ *
  * The backend is mapped to the GPU layer offload argument of the
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
  * vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no
@@ -266,8 +275,8 @@ public:
         Mode mode = Mode::Auto;         //!< the operating mode
         QString url;                    //!< base URL override (manual: required)
         QString token;                  //!< the API token (optional)
-        QString binaryPath;             //!< explicit llama-server binary (auto)
-        QString installDir;             //!< install directory (auto)
+        QString binaryPath;             //!< explicit llama-server binary (auto, config)
+        QString installDir;             //!< install directory (auto, config; default ~/.mrspawner/llamacpp)
         QString downloadUrl;            //!< explicit release archive URL (auto install)
         QString release;                //!< pinned release tag of the download (auto install)
         QString latestReleaseUrl;       //!< URL of the latest release API (auto install)

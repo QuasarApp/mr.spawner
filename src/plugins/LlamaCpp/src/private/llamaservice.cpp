@@ -977,12 +977,23 @@ bool LlamaService::loadConfig(QString *error) {
     }
 
     case Mode::Auto:
-        if (m_config.installDir.isEmpty()) {
-            m_config.installDir = QDir(QDir::homePath())
-                                          .filePath(QStringLiteral(".mrspawner/llamacpp"));
-        }
-
         break;
+    }
+
+    // The install directory of the runtime (llamaCppInstallDir): the auto
+    // mode installs the runtime into it and EVERY mode that manages a local
+    // llama.cpp server (the auto mode and the config mode) resolves the
+    // llama-server binary from it (see effectiveBinary()), so a runtime
+    // installed by an auto mode run is visible to the config mode as well -
+    // the two modes share the default install directory of the project
+    // (~/.mrspawner/llamacpp) instead of the config mode failing with
+    // "The llama-server binary is not available" although the auto mode
+    // installed the runtime (the issue #92). The default is assigned to the
+    // two managed-server modes only: the manual mode connects to an existing
+    // service and neither installs a runtime nor launches a server.
+    if (m_config.installDir.isEmpty() && m_config.mode != Mode::Manual) {
+        m_config.installDir = QDir(QDir::homePath())
+                                      .filePath(QStringLiteral(".mrspawner/llamacpp"));
     }
 
     return true;
@@ -1635,8 +1646,11 @@ void LlamaService::startServer() {
     if (binary.isEmpty() || !QFileInfo::exists(binary)) {
         endOperation();
         emit serverStartFailed(QStringLiteral("The llama-server binary is not available. Install it "
-                                              "with the llama.cpp protocol in the auto mode or set "
-                                              "the llamaCppBinaryPath setting to the path of the "
+                                              "with the llama.cpp protocol in the auto mode (the "
+                                              "auto mode installs the runtime into the default "
+                                              "install directory of the project, which the config "
+                                              "mode resolves as well) or set the "
+                                              "llamaCppBinaryPath setting to the path of the "
                                               "llama-server binary."));
         return;
     }

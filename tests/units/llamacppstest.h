@@ -88,6 +88,7 @@ private:
     void autoModeManagedServerLifecycle();
     void configureSchemaValidation();
     void configModeRecommendation();
+    void configModeSeesTheRuntimeOfTheAutoMode();
     void configModeErrors();
 
     MrSpawner::ToolResult runQuery(const QString &prompt = QString());
