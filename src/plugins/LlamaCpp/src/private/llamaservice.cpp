@@ -919,20 +919,13 @@ bool LlamaService::loadConfig(QString *error) {
             m_config.recommendationArgs << arg.toString();
         }
 
-        const QString modelValue = root.value(QStringLiteral("model")).toString().trimmed();
-        if (modelValue.isEmpty()) {
-            if (error != nullptr) {
-                *error = QStringLiteral("The model recommendation config file '%1' "
-                                        "requires the 'model' field with the path "
-                                        "of the .gguf model file")
-                                 .arg(m_config.configPath);
-            }
-
-            return false;
-        }
-
-        m_config.model = modelValue;
-
+        // The "url" field of the recommendation config (the external
+        // service connection of issue #91) is read BEFORE the "model"
+        // field: with a "url" field the plugin connects to the existing
+        // service instead of launching a local server, so the "model"
+        // field of the config is not required there (the model of the
+        // queries is resolved from the service) and its local path is
+        // never sent as the model identifier of the queries.
         const QString configUrl = root.value(QStringLiteral("url")).toString().trimmed();
         if (!configUrl.isEmpty()) {
             if (!isHttpUrl(configUrl)) {
@@ -952,6 +945,39 @@ bool LlamaService::loadConfig(QString *error) {
 
             m_config.url = trimmedUrl;
         }
+
+        const QString modelValue = root.value(QStringLiteral("model")).toString().trimmed();
+        if (m_config.url.isEmpty()) {
+            // The configuration launches a local model server: the "model"
+            // field carries the path of the .gguf model file of that server
+            // and is required.
+            if (modelValue.isEmpty()) {
+                if (error != nullptr) {
+                    *error = QStringLiteral("The model recommendation config file '%1' "
+                                            "requires the 'model' field with the path "
+                                            "of the .gguf model file")
+                                 .arg(m_config.configPath);
+                }
+
+                return false;
+            }
+
+            m_config.model = modelValue;
+        }
+        // The configuration connects to an external service (the "url"
+        // field, issue #91): no local server is launched, so the "model"
+        // field of the recommendation config - the path of the .gguf model
+        // file of the LOCAL server - is optional and is ignored (like the
+        // "backend", the "args" and the "port" fields of the external
+        // service connection): the local path must NEVER reach the "model"
+        // field of the chat request of the queries, because the multi-model
+        // (router mode) llama.cpp service validates that field against its
+        // model list and rejects the local path with the HTTP 400 status
+        // ("model '<path>' not found"). The model of the queries is
+        // resolved like in the manual mode: the model of the agent (the
+        // llamaCppModel setting, read above) when one is selected, else the
+        // model of the service resolved with the GET /v1/models probe of the
+        // queries (decision 011).
 
         const QString configToken = root.value(QStringLiteral("token")).toString().trimmed();
         if (!configToken.isEmpty()) {
