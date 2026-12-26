@@ -2460,10 +2460,28 @@ void LlamaService::sendPropsRequest() {
     // The properties of the service are a best effort report of the
     // connection (issues #59 and #61): ONE request reads the context
     // window size AND the reasoning capabilities of the model that serves
-    // the queries. The probe uses the short health request timeout (a
-    // service that does not provide the /props endpoint must not delay the
-    // connection) and its failure is reported as an unknown report
+    // the queries. Its failure is reported as an unknown report
     // (propsProbeFailed()), never as a connection failure.
+    //
+    // The probe waits for the model child of a cold-starting (sleeping)
+    // router model the way the model query waits for it (issue #93): the
+    // "/props?model=" request of a multi-model (router mode) service makes
+    // the router SPAWN and LOAD the model child, which takes longer than
+    // the short health request timeout for a real model - the probe used to
+    // give up after it and the reports of the run stayed unknown for its
+    // whole life although the model loaded seconds later (the model query
+    // of the SAME run succeeded with its long idle timeout). The request is
+    // therefore bounded by the SAME idle (transfer) timeout as the chat
+    // request (requestIdleTimeoutMs) and by NO total time: a request that
+    // hangs without transferring bytes (the loading model child) is waited
+    // for, and a service that does not provide the /props endpoint answers
+    // it with an HTTP error status AT ONCE (an answer, not a timeout), so
+    // the connection is not delayed by a missing endpoint. The health probe
+    // of the server start ran before this probe in every mode (the manual
+    // and the config modes with a "url" health check the existing service,
+    // the auto and the config modes health poll the managed server), so the
+    // service answers HTTP requests when the probe runs, and the protocol
+    // watchdog of the lifecycle operation is the outer safety net of it.
     QString url = effectiveUrl() + QStringLiteral("/props");
 
     // The model name of the query is carried by the probe (issue #82): the
@@ -2480,7 +2498,7 @@ void LlamaService::sendPropsRequest() {
 
     if (!sendRequest(QStringLiteral("GET"), url,
                      QJsonObject(), m_config.token,
-                     healthRequestTimeoutMs, healthRequestTimeoutMs, QString())) {
+                     requestIdleTimeoutMs, 0, QString())) {
         const QString failure = QStringLiteral("The properties probe to %1 could not be "
                                                "started").arg(url);
 
