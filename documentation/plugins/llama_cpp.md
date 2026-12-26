@@ -43,7 +43,7 @@ value):
 | `llamaCppChecksum` | auto | the expected SHA-256 checksum of the release archive (optional) |
 | `llamaCppBackend` | auto | the backend of the release archive (`auto`, `cpu`, `cuda`, `vulkan`, ...) |
 | `llamaCppCudaVersion` | auto | the CUDA version of the cuda backend archive |
-| `llamaCppModel` | auto, config | the path of the `.gguf` model file |
+| `llamaCppModel` | auto, config | the path of the `.gguf` model file (the `-model` option of the agent selects it for the run only - a run never rewrites this setting of the user) |
 | `llamaCppConfigPath` | config | the path of the model recommendation config file |
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
@@ -191,6 +191,16 @@ The `-model` option of the agent selects the model of the protocol
 (`INetworkProtocol::selectModel()`): the protocol stores it as the
 `llamaCppModel` setting and reports it with its `models()`/`activeModel()`
 accessors.
+
+The selection belongs to the run only (issue #90): the agent injects the
+model of the `-model` option into its configuration for the run with the
+Manual save mode (the same pattern as the `-host`/`-port`/`-token` options),
+so the model of a run never rewrites the configuration file of the user and
+never leaks into the following runs - the model queries of a run without the
+`-model` option carry the `llamaCppModel` setting of the configuration file
+(or the model resolved from the service), never the model of a previous run.
+A user who wants a persistent model sets the `llamaCppModel` setting of the
+configuration file.
 
 ### 6. Bound the answer of the model
 
@@ -486,3 +496,8 @@ slot verifies the registry the protocol is registered with, and the agent smoke
 test (`scripts/smoke-test.sh`) runs the whole chain with an actual model.
 The `documentationTest` slot verifies that this document exists and that every
 setting it documents is a setting the plugin really reads.
+The `runOptionsTest` slot verifies that the run options of the agent that
+reach the plugin settings (the model of the `-model` option, the manual mode
+address and token, the session store and the reasoning level) are injected
+into the configuration service with the Manual save mode - a run never
+rewrites the configuration file of the user (issue #90).
