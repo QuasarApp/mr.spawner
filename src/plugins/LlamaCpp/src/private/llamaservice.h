@@ -287,7 +287,7 @@ public:
         QString checksum;               //!< the expected SHA-256 of the release archive
         QString backend;                //!< the backend of the release archive (auto install)
         QString cudaVersion;            //!< the CUDA version of the cuda archive (auto install)
-        QString model;                  //!< the model of the run: the .gguf model file the plugin launches (auto, config without a "url") or the model of the agent (llamaCppModel); the "model" field of a recommendation config WITH a "url" is ignored (issue #91)
+        QString model;                  //!< the model of the run: the .gguf model file the plugin launches (auto, config without a "url") or the pinned model of the queries (llamaCppModel / the -model option; the "model" field of a recommendation config WITH a "url" overrides it there); an external service connection validates the pin against the model list of the service (issue #91, the review of PR #102)
         QString configPath;             //!< recommendation config file (config)
         int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
@@ -320,10 +320,12 @@ public:
      * service and validates them for the selected mode: manual mode
      * requires a well formed llamaCppUrl, config mode requires an
      * existing and parseable llamaCppConfigPath with a "model" field
-     * when the configuration launches a server (the "model" field is
-     * optional and ignored when the configuration carries a "url"
-     * field - the external service connection of issue #91 resolves
-     * the model of the queries from the service like the manual mode).
+     * when the configuration launches a server. The "model" field is
+     * optional when the configuration carries a "url" field - the
+     * external service connection of issue #91: it is a candidate of
+     * the model of the queries (like the llamaCppModel setting) that
+     * the service serves or that is replaced with the model of the
+     * service at the query time (the review of PR #102).
      * @param error the validation error message, empty on success
      * @return true when the configuration is valid for the mode
      */
@@ -929,6 +931,8 @@ private:
     void resolveServiceModels();
     bool startModelsProbe();
     QString queryModel() const;
+    bool isExternalServiceConnection() const;
+    bool needsModelListProbe() const;
     void handleModelsResponse(int httpStatus, const QByteArray &body);
     void continueAfterModelsProbe();
     void sendPropsRequest();
@@ -1011,6 +1015,7 @@ private:
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
+    QStringList m_serviceModelIds; //!< the full model list of the service (the model list probe; the validation of the pinned model of an external service connection - issue #91, the review of PR #102)
     bool m_awaitingModels = false; //!< the model list request of the running operation is in flight (the completion of the agent, the properties probe of the connection or a session state request)
     bool m_slotRequestAfterModels = false; //!< true when the model list probe runs for the /slots request of the running session state operation (issue #83)
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)

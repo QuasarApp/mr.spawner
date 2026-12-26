@@ -90,6 +90,7 @@ private:
     void configModeRecommendation();
     void configModeErrors();
     void configModeWithUrlResolvesTheModelOfTheService();
+    void externalServiceConnectionRejectsTheStaleLocalModelSetting();
 
     MrSpawner::ToolResult runQuery(const QString &prompt = QString());
     void setLlamaSetting(const QString &key, const QString &value);

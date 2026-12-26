@@ -963,21 +963,36 @@ bool LlamaService::loadConfig(QString *error) {
             }
 
             m_config.model = modelValue;
+        } else if (!modelValue.isEmpty()) {
+            // The configuration connects to an external service (the "url"
+            // field, issue #91): no local server is launched, so the "model"
+            // field of the recommendation config is OPTIONAL - it is a
+            // candidate of the model of the queries (like the llamaCppModel
+            // setting read above, which this field overrides): the plugin
+            // uses it when the service serves that model and replaces it
+            // with the model of the service when it does not (the validation
+            // against the model list of the service at the query time - the
+            // review of ramanyankovichdev on PR #102: a valid service model
+            // identifier of the field is kept, an unserved one is reported
+            // with a warning instead of being sent). The local .gguf path of
+            // the old documented config shape is not served by an external
+            // service and never reaches the "model" field of the chat
+            // request of the queries (the multi-model router mode services
+            // reject it with the HTTP 400 status "model '<path>' not
+            // found").
+            m_config.model = modelValue;
         }
-        // The configuration connects to an external service (the "url"
-        // field, issue #91): no local server is launched, so the "model"
-        // field of the recommendation config - the path of the .gguf model
-        // file of the LOCAL server - is optional and is ignored (like the
-        // "backend", the "args" and the "port" fields of the external
-        // service connection): the local path must NEVER reach the "model"
-        // field of the chat request of the queries, because the multi-model
-        // (router mode) llama.cpp service validates that field against its
-        // model list and rejects the local path with the HTTP 400 status
-        // ("model '<path>' not found"). The model of the queries is
-        // resolved like in the manual mode: the model of the agent (the
-        // llamaCppModel setting, read above) when one is selected, else the
-        // model of the service resolved with the GET /v1/models probe of the
-        // queries (decision 011).
+        // The model of the queries of an external service connection (the
+        // "url" field, issue #91) is resolved like in the manual mode: the
+        // pinned model (the "model" field of the config or the
+        // llamaCppModel setting) when the service serves it, else the model
+        // of the service resolved with the GET /v1/models probe of the
+        // queries (decision 011). A pinned model the service does not serve
+        // - the local .gguf path a previous local run persisted in the
+        // llamaCppModel setting (the review of EndrII and
+        // ramanyankovichdev on PR #102: the stale setting of an earlier
+        // local run must not leak into the queries of an external service) -
+        // is replaced with the model of the service with a warning.
 
         const QString configToken = root.value(QStringLiteral("token")).toString().trimmed();
         if (!configToken.isEmpty()) {
@@ -1638,15 +1653,18 @@ void LlamaService::startServer() {
     // status of the agent (issue #72: the context window size, the used
     // tokens and the generated/prefilled token counters), the reasoning
     // capabilities detected from it (issue #61) AND the model resolved from
-    // its model list (the model name of the /props probe of the connection -
-    // issue #82 - and of the session state requests - issue #83) are dropped
-    // here, so the /props probe of the connection (fetchProps()) reads the
-    // properties of the server that is starting now and the model list probe
-    // resolves the model of the new server instead of carrying the model of
-    // a previous one (a manual mode connection may switch the service
-    // between two connections).
+    // its model list with the full model list of it (the model name of the
+    // /props probe of the connection - issue #82 - of the session state
+    // requests - issue #83 - and the validation of the pinned model of an
+    // external service connection - issue #91) are dropped here, so the
+    // /props probe of the connection (fetchProps()) reads the properties of
+    // the server that is starting now and the model list probe resolves the
+    // model of the new server instead of carrying the model of a previous
+    // one (a manual mode connection may switch the service between two
+    // connections).
     resetWorkStatus();
     m_serviceModel.clear();
+    m_serviceModelIds.clear();
     m_detectedReasoningLevels.clear();
     m_reasoningDetectionDone = false;
 
@@ -1910,12 +1928,12 @@ void LlamaService::completion(const QString &prompt) {
     // model of the query in its "model" field: the llama.cpp server serves
     // one model and ignores the field, but the other OpenAI compatible model
     // services - the already running service of the manual mode of the usage
-    // guide - answer a request without it with the HTTP 400 status. The
-    // model of the agent wins; when the agent selected no model, the model
-    // list of the service is resolved first (one probe that runs inside the
-    // completion operation, so the query is answered as soon as the model is
-    // known).
-    if (m_config.model.isEmpty() && m_serviceModel.isEmpty()) {
+    // guide - answer a request without it with the HTTP 400 status. The model
+    // list of the service is resolved first when the model of the query is
+    // unknown or when the external service connection has to validate its
+    // pinned model against the list (needsModelListProbe()), so the query is
+    // answered as soon as the model is known.
+    if (needsModelListProbe()) {
         resolveServiceModels();
         return;
     }
@@ -1951,16 +1969,70 @@ bool LlamaService::startModelsProbe() {
 }
 
 QString LlamaService::queryModel() const {
-    // The model of the query: the model of the agent wins, the model
-    // resolved from the model list of the service is the fallback (the
-    // resolution of the "model" field of the OpenAI compatible chat request
-    // - the model of the probe of issue #82 is the model of the query).
-    return m_config.model.isEmpty() ? m_serviceModel : m_config.model;
+    // The model of the query: the pinned model wins, the model resolved from
+    // the model list of the service is the fallback (the resolution of the
+    // "model" field of the OpenAI compatible chat request - the model of the
+    // probe of issue #82 is the model of the query).
+    if (m_config.model.isEmpty()) {
+        return m_serviceModel;
+    }
+
+    // The pinned model of an EXTERNAL service connection (the manual mode
+    // and the config mode with a "url" field - issue #91) is validated
+    // against the model list of the service (the review of EndrII and
+    // ramanyankovichdev on PR #102): a model the service does not serve -
+    // the local .gguf path a previous local run persisted in the
+    // llamaCppModel setting, the local path of the old documented config
+    // shape - is replaced with the model of the service (the first entry of
+    // its model list) instead of being sent as the model identifier of the
+    // queries (the multi-model router mode services reject it with the HTTP
+    // 400 status "model '<x>' not found"); the replacement is reported with
+    // a warning when the model list arrives (handleModelsResponse()). The
+    // validation runs when the model list is known: a service without a
+    // model list keeps the pin as is (there is nothing to validate it
+    // against - the single-model llama.cpp server ignores the field).
+    if (isExternalServiceConnection() && !m_serviceModelIds.isEmpty() &&
+            !m_serviceModelIds.contains(m_config.model)) {
+        return m_serviceModel;
+    }
+
+    return m_config.model;
+}
+
+bool LlamaService::isExternalServiceConnection() const {
+    // The connection runs against an EXTERNAL service: the manual mode and
+    // the config mode with a "url" field connect to an existing service and
+    // manage no local server, so the model of the queries is the model the
+    // service serves and the pinned model of the configuration (the
+    // llamaCppModel setting / the -model option, the "model" field of a
+    // recommendation config with a "url" field) is validated against the
+    // model list of the service (issue #91, the review of PR #102). The
+    // managed-server modes (the auto mode and the config mode without a
+    // "url" field) launch their own server: the "model" field of their
+    // configuration is the path of the .gguf model file of that server
+    // (the serverArguments() "-m" option), not a service identifier.
+    return m_config.mode == Mode::Manual ||
+           (m_config.mode == Mode::FromConfig && !m_config.url.isEmpty());
+}
+
+bool LlamaService::needsModelListProbe() const {
+    // The model list of the service is resolved before the request when the
+    // model of the query is unknown (the resolution of the "model" field of
+    // the OpenAI compatible chat request - decision 011) or when the
+    // external service connection has its model list unresolved yet: the
+    // pinned model of an external service connection is validated against
+    // the list (queryModel()), so the list is requested even when a model
+    // is pinned (the review of EndrII and ramanyankovichdev on PR #102 -
+    // the stale local model setting of an earlier local run must not reach
+    // the queries of an external service).
+    return queryModel().isEmpty() ||
+           (isExternalServiceConnection() && m_serviceModel.isEmpty());
 }
 
 void LlamaService::handleModelsResponse(int httpStatus, const QByteArray &body) {
     m_awaitingModels = false;
 
+    QStringList modelIds;
     if (httpStatus == 200) {
         QJsonParseError parseError{};
         const QJsonDocument document = QJsonDocument::fromJson(body, &parseError);
@@ -1985,11 +2057,44 @@ void LlamaService::handleModelsResponse(int httpStatus, const QByteArray &body) 
                 }
 
                 if (!modelId.isEmpty()) {
-                    m_serviceModel = modelId;
-                    break;
+                    modelIds.append(modelId);
                 }
             }
         }
+    }
+
+    // The COMPLETE model list of the service (the validation of the pinned
+    // model of an external service connection - the review of EndrII and
+    // ramanyankovichdev on PR #102) and the model of the queries: the first
+    // entry of the list, the fallback of the resolution of decision 011.
+    m_serviceModelIds = modelIds;
+    if (m_serviceModel.isEmpty() && !modelIds.isEmpty()) {
+        m_serviceModel = modelIds.first();
+    }
+
+    // The pinned model validation of an external service connection (issue
+    // #91, the review of PR #102): the pinned model of the queries (the
+    // llamaCppModel setting / the -model option, the "model" field of a
+    // recommendation config with a "url" field) is validated against the
+    // model list of the service. A model the service does not serve - the
+    // local .gguf path a previous local run persisted in the setting - is
+    // replaced with the model of the service (queryModel()) and the
+    // replacement is reported: the queries never carry the unserved model
+    // (the multi-model router mode services reject it with the HTTP 400
+    // status "model '<x>' not found"). A pinned model the service serves is
+    // kept and not reported (the review of ramanyankovichdev on PR #102: a
+    // valid service model identifier of the configuration is used).
+    if (isExternalServiceConnection() && !m_config.model.isEmpty() &&
+            !m_serviceModelIds.isEmpty() &&
+            !m_serviceModelIds.contains(m_config.model)) {
+        qWarning().noquote() << QStringLiteral("The model '%1' selected for the external "
+                                               "llama.cpp service at %2 is not served by it "
+                                               "(the models of the service: %3); the queries "
+                                               "of the connection carry the model '%4' of the "
+                                               "service instead.")
+                                     .arg(m_config.model, effectiveUrl(),
+                                          m_serviceModelIds.join(QStringLiteral(", ")),
+                                          m_serviceModel);
     }
 
     // The answer of the model list is recorded (a missing list, an invalid
@@ -2462,16 +2567,18 @@ void LlamaService::fetchProps() {
     // /props handler reads no query parameter), so carrying the model is
     // backward compatible.
     //
-    // The model of the probe is the model of the query (the model of the
-    // agent, else the model of the service); when both are unknown at the
-    // probe time, the model list of the service is resolved first (the same
-    // bounded graceful model list probe of the completion), so the reasoning
-    // levels of the model that serves the queries are determined BEFORE the
-    // first query of the agent (issue #82). A model list that does not
-    // resolve a model does not stop the probe: it runs without the model
-    // name (the service answers its own properties or the probe fails
-    // gracefully).
-    if (queryModel().isEmpty()) {
+    // The model of the probe is the model of the query (the pinned model of
+    // the connection when the service serves it, else the model of the
+    // service); when the model of the query is not resolved yet or the model
+    // list of the external service is not resolved yet (the validation of
+    // the pinned model - needsModelListProbe()), the model list of the
+    // service is resolved first (the same bounded graceful model list probe
+    // of the completion), so the reasoning levels of the model that serves
+    // the queries are determined BEFORE the first query of the agent (issue
+    // #82). A model list that does not resolve a model does not stop the
+    // probe: it runs without the model name (the service answers its own
+    // properties or the probe fails gracefully).
+    if (needsModelListProbe()) {
         if (!startModelsProbe()) {
             sendPropsRequest();
         }
@@ -2831,13 +2938,16 @@ void LlamaService::startSlotRequest(bool restore) {
     // restore endpoints of the sessions system are proxied requests too.
     // The slot request carries the model of the query in its "model"
     // field (the same field the chat request carries), and a single-model
-    // server ignores it. The model of the agent wins (queryModel()); when
-    // the agent selected no model and the model of the service is not
-    // resolved yet, the model list of the service is resolved first (the
-    // same bounded graceful probe the completion and the properties probe of
-    // the connection run inside their operation), so the slot request of the
-    // first query of a session carries the model name as well.
-    if (queryModel().isEmpty()) {
+    // server ignores it. The pinned model of the connection wins
+    // (queryModel(), validated against the model list of the service for an
+    // external service connection - issue #91); when the model of the query
+    // is not resolved yet or the model list of the external service is not
+    // resolved yet (the validation of the pinned model), the model list of
+    // the service is resolved first (the same bounded graceful probe the
+    // completion and the properties probe of the connection run inside their
+    // operation), so the slot request of the first query of a session
+    // carries the model name as well.
+    if (needsModelListProbe()) {
         m_slotRequestAfterModels = true;
 
         // A model list that can not be requested does not stop the session

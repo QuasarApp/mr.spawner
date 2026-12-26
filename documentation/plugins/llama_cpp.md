@@ -43,7 +43,7 @@ value):
 | `llamaCppChecksum` | auto | the expected SHA-256 checksum of the release archive (optional) |
 | `llamaCppBackend` | auto | the backend of the release archive (`auto`, `cpu`, `cuda`, `vulkan`, ...) |
 | `llamaCppCudaVersion` | auto | the CUDA version of the cuda backend archive |
-| `llamaCppModel` | auto, config | the model of the run: the path of the `.gguf` model file of the launched server or the model selected for the queries (the `model` field of a `url` recommendation config is ignored - the model of an external service is resolved from the service, issue #91) |
+| `llamaCppModel` | auto, config | the model of the run: the path of the `.gguf` model file of the launched server or the model selected for the queries (the `model` field of a `url` recommendation config overrides it there); an external service connection validates the selected model against the model list of the service - a model the service does not serve is replaced with the model of the service with a warning (issue #91, the review of PR #102) |
 | `llamaCppConfigPath` | config | the path of the model recommendation config file |
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
@@ -173,7 +173,8 @@ llamaCppConfigPath=/path/to/my-model.json
 
 The fields of the recommendation configuration: `name` (optional display name),
 `model` (the `.gguf` model file - required when the configuration launches a
-local server, IGNORED when the configuration carries a `url` field, see below),
+local server; an optional model identifier of the service when the
+configuration carries a `url` field, see below),
 `backend` (`auto`, `cpu`, `gpu`,
 `cuda`, `vulkan` or `metal`, the default `auto`), `args` (the extra llama-server
 arguments), `url` (connect to an existing service instead of launching one),
@@ -188,16 +189,20 @@ the example recommendation configuration of this use case.
 A recommendation configuration with a `url` field connects to the service of
 that URL instead of launching a server (the config mode with an external
 service): no local server is launched, so the `model` field - the path of the
-`.gguf` model file of the local server - is NOT required there and is ignored
-(like the `backend`, the `args` and the `port` fields): the local path is
-never sent as the model identifier of the queries, because a multi-model
-(router mode) llama.cpp service validates the `model` field of the OpenAI
-compatible chat requests against its model list and rejects the local path
-with the HTTP 400 status (`model '<path>' not found`). The model of the
-queries is resolved like in the manual mode: the model of the agent (the
-`llamaCppModel` setting, the `-model` option of the agent) when one is
-selected, otherwise the model the service itself serves - resolved with one
-`GET /v1/models` probe of the plugin:
+`.gguf` model file of the local server - is NOT required there. It is an
+optional model identifier of the service then (like the `llamaCppModel`
+setting, the `-model` option of the agent): the plugin validates it against
+the model list of the service (the `GET /v1/models` probe) and uses it when
+the service serves that model, and replaces it with the model of the service
+(with a warning) when it does not - the local `.gguf` path of the old
+documented configuration shape never reaches the queries, because a
+multi-model (router mode) llama.cpp service validates the `model` field of
+the OpenAI compatible chat requests against its model list and rejects the
+local path with the HTTP 400 status (`model '<path>' not found`). The model
+of the queries is resolved like in the manual mode: the selected model (the
+`model` field of the configuration, the `llamaCppModel` setting) when the
+service serves it, otherwise the model the service itself serves - resolved
+with one `GET /v1/models` probe of the plugin:
 
 ```json
 {
@@ -502,9 +507,13 @@ release archive (including the symbolic links of the archive), the dynamic lates
 release resolution, the lifecycle of the managed server, the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
 configuration (the external service connection of issue #91: the `model` field
-of the config is optional there and its local path never reaches the queries -
-the model of the service is resolved with the `GET /v1/models` probe, and the
-model of the agent still pins the model of the queries) and the errors of the config mode. The `agentTest` slot verifies
+of the config is optional there, the local path never reaches the queries and a
+served model identifier of the field is kept - the model of the service is
+resolved with the `GET /v1/models` probe, the selected model is validated
+against that model list - the model of the agent still pins the model of the
+queries when the service serves it, and the stale local model setting of an
+earlier local run is replaced with the model of the service with a warning) and
+the errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries
 the reasoning chunks of the protocol), the `networkProtocolManagerTest`
 slot verifies the registry the protocol is registered with, and the agent smoke
