@@ -300,7 +300,17 @@ sent event stream and the plugin reports what the stream carries as it arrives:
   reasoning levels of the reasoning level selection of the section 7) with the
   SAME request; the probe is a best effort operation - a
   service that does not report its context window size keeps the connection
-  (`contextSize` of the configuration report is 0 then). The context window
+  (`contextSize` of the configuration report is 0 then). The probe waits for
+  the model child of a cold-starting (sleeping) router model the way the
+  model query does (issue #93): its request carries the same idle
+  (transfer) timeout as the chat request and no total time, so the
+  `/props?model=` request that makes the router spawn and load a sleeping
+  model child is waited for instead of giving up after the short health
+  request timeout - the context window size and the reasoning levels of the
+  model are reported on the cold run of a sleeping-router service as well.
+  A service that does not provide the endpoint answers the probe with an
+  error status at once, so the connection is not delayed by the missing
+  endpoint. The context window
   usage of every query (the tokens the query occupies in the context window:
   the prompt tokens plus the completion tokens of it) is reported through the
   `progress` signal as well (`The context window uses U/T tokens (P%).`, or

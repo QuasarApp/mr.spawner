@@ -72,6 +72,7 @@ private:
     void singlePropsProbeReadsBothReports();
     void reasoningLevelsDetectedFromTheRouterService();
     void propsProbeCarriesTheModelOfTheQuery();
+    void propsProbeSurvivesTheColdStartOfTheRouterModel();
     void sessionStateRestoreAndSave();
     void sessionStateRestoreFailureFallsBackToReplay();
     void sessionStateSaveFailureInvalidatesTheStaleStateFile();

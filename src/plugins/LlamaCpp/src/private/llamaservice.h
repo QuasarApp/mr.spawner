@@ -130,7 +130,11 @@ struct GenerationMetrics {
  * SAME probe reads the reasoning capabilities of the active
  * model/template of the service as well (the reasoning levels the
  * abstract llamaCppReasoningLevel selection is resolved against - see
- * fetchProps()).
+ * fetchProps()). The probe waits for the model child of a cold-starting
+ * (sleeping) router model the way the model query waits for it (issue
+ * #93): its request carries the same idle (transfer) timeout as the chat
+ * request and no total time, so the reports of the run are read on the
+ * cold run of a sleeping-router service as well.
  *
  * All settings are read from the QuasarApp configuration service
  * (QuasarAppUtils::Settings::autoInstance()):
@@ -673,6 +677,17 @@ public:
      * the model list of the service is resolved first (the bounded graceful
      * model list probe of the completion). A single model server ignores
      * the extra parameter, so carrying the model is backward compatible.
+     *
+     * The probe waits for the model child of a cold-starting (sleeping)
+     * router model the way the model query waits for it (issue #93): its
+     * request is bounded by the SAME idle (transfer) timeout as the chat
+     * request and by NO total time, so the "/props?model=" request that
+     * makes the router SPAWN and LOAD a sleeping model child is waited for
+     * instead of giving up after the short health request timeout (the
+     * reports of the run used to stay unknown for its whole life on a cold
+     * run although the model loaded seconds later). A service that does not
+     * provide the endpoint answers the probe with an HTTP error status at
+     * once, so the connection is not delayed by a missing endpoint.
      *
      * The answer is reported through contextInfo() (the context window
      * size, 0 when the service does not answer or does not report one) and

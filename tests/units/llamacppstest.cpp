@@ -22,6 +22,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QSharedPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -230,6 +231,22 @@ public:
      */
     void setContextSize(qint64 nCtx) {
         m_contextSize = nCtx;
+    }
+
+    /**
+     * @brief setPropsDelayMs the delay of the /props answer of the fake service
+     *
+     * The /props request of the fake is answered after this delay instead of
+     * at once (0: the answer is immediate): the shape of the cold-starting
+     * (sleeping) router model of issue #93 - the "/props?model=" request
+     * makes the router SPAWN and LOAD the model child and the answer of the
+     * probe of the connection arrives seconds after the request (the model
+     * query of the same run waits for the child with its long idle timeout
+     * and succeeds).
+     * @param delayMs the delay of the /props answer in milliseconds
+     */
+    void setPropsDelayMs(int delayMs) {
+        m_propsDelayMs = delayMs;
     }
 
     /**
@@ -653,6 +670,39 @@ private:
             body = "{\"error\":\"not found\"}";
         }
 
+        // The cold-start delay of the /props answer (issue #93): the
+        // "/props?model=" request of a multi-model (router mode) service
+        // makes the router SPAWN and LOAD the model child, so the answer of
+        // the probe of the connection arrives seconds after the request
+        // (the shape of the sleeping-router model of the issue: the probe
+        // that gave up after the short health request timeout lost the
+        // reports of the run although the model loaded seconds later). The
+        // answer is scheduled on a timer; the socket is guarded with a
+        // QPointer because the plugin may have dropped the request (its
+        // timeout or its abort) before the delayed answer runs.
+        if (path.startsWith("/props") && m_propsDelayMs > 0) {
+            const int delayMs = m_propsDelayMs;
+            QPointer<QTcpSocket> guarded(socket);
+            QTimer::singleShot(delayMs, this, [this, guarded, status, body]() {
+                if (guarded.isNull() || guarded->state() != QAbstractSocket::ConnectedState) {
+                    return;
+                }
+
+                writeResponse(guarded.data(), status, body);
+            });
+            return;
+        }
+
+        writeResponse(socket, status, body);
+    }
+
+    /**
+     * @brief writeResponse writes an HTTP answer of the fake service
+     * @param socket the connection of the request
+     * @param status the HTTP status of the answer
+     * @param body the JSON body of the answer
+     */
+    void writeResponse(QTcpSocket *socket, int status, const QByteArray &body) {
         QByteArray response;
         response += "HTTP/1.1 " + QByteArray::number(status) +
                 (status == 200 ? " OK\r\n"
@@ -749,6 +799,7 @@ private:
     QList<bool> m_slotRestoreFilesPresent; //!< whether the state file existed in the slot save directory of the fake at every answered /slots restore request
     QByteArray m_chatAnswer; //!< the plain JSON answer body of the chat endpoint (empty: the default answer)
     qint64 m_contextSize = 0; //!< the context window size the /props endpoint reports (0: no /props endpoint)
+    int m_propsDelayMs = 0; //!< the delay of the /props answer in ms (0: the answer is immediate - the cold-start delay of issue #93)
     bool m_chatStream = false; //!< true: the chat endpoint answers with the server sent event stream
     QString m_streamReasoningField; //!< the reasoning delta field of the stream (empty: "reasoning")
     QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
@@ -948,6 +999,7 @@ void LlamaCppTest::test() {
     singlePropsProbeReadsBothReports();
     reasoningLevelsDetectedFromTheRouterService();
     propsProbeCarriesTheModelOfTheQuery();
+    propsProbeSurvivesTheColdStartOfTheRouterModel();
     sessionStateRestoreAndSave();
     sessionStateRestoreFailureFallsBackToReplay();
     sessionStateSaveFailureInvalidatesTheStaleStateFile();
@@ -2210,6 +2262,114 @@ void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
              qPrintable(QStringLiteral("The model name with a space is not percent encoded by "
                                        "the probe (%1)")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::propsProbeSurvivesTheColdStartOfTheRouterModel() {
+    // The /props probe of the connection survives the cold start of a
+    // router model (issue #93): the "/props?model=" request of a multi-model
+    // (router mode) service makes the router SPAWN and LOAD the model child,
+    // which takes longer than the short health request timeout for a real
+    // model - the probe that gave up after it lost the context window size
+    // AND the reasoning levels of the model for the whole run although the
+    // model query of the SAME run succeeded with its long idle timeout (the
+    // model loaded seconds after the probe gave up). The probe waits for
+    // the model child the way the model query waits for it: the fake answers
+    // the /props request after the cold start delay (above the 10 s total
+    // timeout the probe used to run with) and BOTH reports of the run are
+    // read from the delayed answer.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service reports its context window size AND the reasoning levels
+    // of the chat template of the model, but its /props answer arrives after
+    // the cold start delay of the sleeping router model (12 s - above the
+    // 10 s total timeout the probe used to run with).
+    fakeService->setContextSize(4096);
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+    fakeService->setPropsDelayMs(12000);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The delayed /props answer was waited for: the probe ran ONCE and the
+    // context window size of the service is reported by it (the probe of the
+    // old 10 s total timeout gave up before the answer and left the reports
+    // of the run unknown).
+    int propsProbes = 0;
+    for (const QString &path : fakeService->requestPaths()) {
+        if (path.startsWith(QStringLiteral("/props"))) {
+            ++propsProbes;
+        }
+    }
+
+    QVERIFY2(propsProbes == 1,
+             qPrintable(QStringLiteral("The connection ran %1 /props probes instead of one (the "
+                                       "request paths are: %2)")
+                                .arg(propsProbes)
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The context window size of the service is reported by the delayed
+    // answer ...
+    const QJsonObject reported = protocol->configuration();
+    QVERIFY2(reported.value(QStringLiteral("contextSize")).toDouble() == 4096.0,
+             qPrintable(QStringLiteral("The configuration reports the context size %1 although "
+                                       "the delayed /props answer of the service reports 4096 "
+                                       "tokens (the probe gave up before the cold-started model "
+                                       "answered)")
+                                .arg(reported.value(QStringLiteral("contextSize")).toDouble())));
+
+    // ... AND the reasoning levels of the delayed answer are detected from
+    // it: the levels of the model are the detected ones and the default
+    // abstract level ("mid") resolves to the weaker level of the two.
+    QStringList detectedLevels;
+    for (const QJsonValue &level :
+         reported.value(QStringLiteral("availableReasoningLevels")).toArray()) {
+        detectedLevels.append(level.toString());
+    }
+
+    QVERIFY2(detectedLevels == (QStringList{QStringLiteral("low"), QStringLiteral("high")}),
+             qPrintable(QStringLiteral("The configuration reports the reasoning levels %1 of a "
+                                       "service that exposes 'low' and 'high' in its delayed "
+                                       "/props answer")
+                                .arg(detectedLevels.join(QStringLiteral(", ")))));
+    QVERIFY2(reported.value(QStringLiteral("reasoningEffort")).toString() == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The 'mid' reasoning level resolved to '%1' instead of the "
+                                       "weaker 'low' level of the model")
+                                .arg(reported.value(QStringLiteral("reasoningEffort")).toString())));
+
+    // The resolved model-specific level is carried by the model query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                  == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the detected 'low' level of the model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                          .toString())));
 
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
