@@ -89,6 +89,17 @@ install time through the releases list API of the project (the binary releases
 of llama.cpp are pre-releases and the stable tagged releases carry no binary
 archives).
 
+The lifecycle of the auto mode connection is reported in the log as it happens
+(issue #94): the resolved release of the install (`The latest llama.cpp release
+is ...`), the download of the release archive (`Downloading the llama.cpp
+release archive ...`), the extraction (`Extracting the llama.cpp release
+archive ...`), the installed binary (`The llama.cpp release is installed: ...`,
+or `The llama-server binary is already available: ...` when the runtime is
+already installed) and the start of the managed server with its address and
+its PID (`The llama.cpp server is running at ... (PID ...)`) are logged as
+they happen - the silent multi-minute download of the large release archives
+(the CUDA archives are hundreds of megabytes) no longer looks like a hang.
+
 ### 2. The manual mode: an already running llama.cpp service
 
 The plugin connects to the existing service at the user provided `llamaCppUrl`
@@ -477,7 +488,10 @@ reports - an object that carries one of its two required counts only), the
 install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
-release resolution, the lifecycle of the managed server, the configuration schema
+release resolution, the lifecycle of the managed server, the lifecycle log of the
+auto mode connection (the resolved release, the download, the extraction, the
+installed binary and the started server with its address and PID - issue #94),
+the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
 configuration and the errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries

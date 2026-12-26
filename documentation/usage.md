@@ -470,6 +470,14 @@ server).
   window of the service against the context window size the service reports for
   it (`The context window of the llama.cpp service is T tokens.` at the
   connection),
+* the install and the start of the llama.cpp runtime of the auto mode are
+  logged as they happen too (`The latest llama.cpp release is ...`,
+  `Downloading the llama.cpp release archive ...`, `Extracting the llama.cpp
+  release archive ...`, `The llama.cpp release is installed: ...` and `The
+  llama.cpp server is running at ... (PID ...)`): the download, the extraction
+  and the start of the runtime - the longest steps of a fresh install, minutes
+  for the large CUDA release archives - are visible in the log of the run and
+  no longer look like a hang (issue #94),
 * the final answer is logged with one log line per answer line (`The answer of
   the agent: ...`, the continuation lines of a multi-line answer indented),
 * the status of the work of the run is displayed at the end of every run as a

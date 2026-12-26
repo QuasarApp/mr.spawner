@@ -856,14 +856,17 @@ private:
  *
  * A scoped qInstallMessageHandler() window of the tests (the audit log
  * collector pattern of the work_dir boundary and the agent tests): it
- * collects the warning messages of the run and restores the previous
- * handler in its destructor. The restore must not depend on the end of the
- * test function: a failing QVERIFY2 returns early, and a handler that points
- * at a destroyed local object crashes the next message of the run.
+ * collects the warning messages of the run (and the qInfo() messages as
+ * well when the guard is created with the info collection flag - the
+ * lifecycle log of the auto mode install, issue #94) and restores the
+ * previous handler in its destructor. The restore must not depend on the
+ * end of the test function: a failing QVERIFY2 returns early, and a
+ * handler that points at a destroyed local object crashes the next
+ * message of the run.
  */
 class MessageHandlerGuard {
 public:
-    MessageHandlerGuard() {
+    explicit MessageHandlerGuard(bool collectInfo = false) : m_collectInfo(collectInfo) {
         s_activeGuard = this;
         m_previousHandler = qInstallMessageHandler(&MessageHandlerGuard::collect);
     }
@@ -891,12 +894,17 @@ public:
 
 private:
     static void collect(QtMsgType type, const QMessageLogContext &, const QString &message) {
-        if (s_activeGuard != nullptr && type == QtWarningMsg) {
+        if (s_activeGuard == nullptr) {
+            return;
+        }
+
+        if (type == QtWarningMsg || (s_activeGuard->m_collectInfo && type == QtInfoMsg)) {
             s_activeGuard->m_messages.append(message);
         }
     }
 
     static inline MessageHandlerGuard *s_activeGuard = nullptr;
+    bool m_collectInfo = false;
     QtMessageHandler m_previousHandler = nullptr;
     QStringList m_messages;
 };
@@ -962,6 +970,7 @@ void LlamaCppTest::test() {
     autoModeSymlinkArchiveExtraction();
     autoModeLatestReleaseResolution();
     autoModeManagedServerLifecycle();
+    autoModeLifecycleIsLogged();
     configureSchemaValidation();
     configModeRecommendation();
     configModeErrors();
@@ -3707,6 +3716,174 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     QVERIFY2(finalStop.isSuccessful(), qPrintable(finalStop.error));
 
     delete fakeService;
+    m_fakeService = nullptr;
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::autoModeLifecycleIsLogged() {
+    clearLlamaSettings();
+
+    // The lifecycle of the auto mode connection is reported in the log as
+    // it happens (issue #94): the fresh install of the runtime (the
+    // resolved release, the download of the archive, the extraction and
+    // the installed binary) and the start of the managed server (its
+    // address and its PID) are no longer silent - the messages the service
+    // emits through its installed() and serverStarted() signals and the
+    // steps of the install reach the log of the run instead of being
+    // folded into the operation results only.
+
+    // The dynamic latest release resolution + the install of the fixture
+    // archive: the resolved release, the download, the extraction and the
+    // install report of the service are logged as they happen (the start
+    // of the extracted fixture binary fails afterwards - it exits with a
+    // failure code - and the install log is already there).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+#ifdef Q_OS_WIN
+    const QString fixtureName = QStringLiteral("llama-server-test.zip");
+#else
+    const QString fixtureName = QStringLiteral("llama-server-test.tar.gz");
+#endif
+
+    QFile fixtureFile(QStringLiteral(LLAMACPP_TEST_FIXTURES_DIR) + QLatin1Char('/') + fixtureName);
+    QVERIFY2(fixtureFile.open(QIODevice::ReadOnly),
+             qPrintable(QStringLiteral("The fixture archive '%1' can not be opened")
+                                .arg(fixtureName)));
+    fakeService->setArchive(fixtureFile.readAll());
+    fixtureFile.close();
+
+    // The name of the release asset of the current platform (the same
+    // scheme as the releaseAssetName() of the plugin) and the API answer
+    // of the tests: the releases list with the release of the fixture
+    // archive (the numeric tag is normalized to the "b<build>" form).
+    QString platform;
+#if defined(Q_OS_WIN)
+    platform = QStringLiteral("win");
+#elif defined(Q_OS_MACOS)
+    platform = QStringLiteral("macos");
+#else
+    platform = QStringLiteral("ubuntu");
+#endif
+    QString arch;
+#if defined(Q_PROCESSOR_X86_64) || defined(Q_PROCESSOR_AMD64)
+    arch = QStringLiteral("x64");
+#else
+    arch = QStringLiteral("arm64");
+#endif
+    QString backendPart;
+    if (platform == QLatin1String("win")) {
+        backendPart = QStringLiteral("-cpu");
+    }
+
+    const QString extension = platform == QLatin1String("win")
+                                      ? QStringLiteral("zip")
+                                      : QStringLiteral("tar.gz");
+    const QString asset = QStringLiteral("llama-b777777-bin-%1%2-%3.%4")
+                                  .arg(platform, backendPart, arch, extension);
+
+    QJsonObject assetObject;
+    assetObject.insert(QStringLiteral("name"), asset);
+    assetObject.insert(QStringLiteral("browser_download_url"),
+                       QStringLiteral("http://127.0.0.1:%1/%2")
+                               .arg(fakeService->port())
+                               .arg(fixtureName));
+    QJsonArray assets;
+    assets.append(assetObject);
+    QJsonObject releaseObject;
+    releaseObject.insert(QStringLiteral("tag_name"), QStringLiteral("777777"));
+    releaseObject.insert(QStringLiteral("assets"), assets);
+
+    QJsonArray releases;
+    releases.append(releaseObject);
+    fakeService->setReleaseInfo(QJsonDocument(releases).toJson(QJsonDocument::Compact));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"),
+                    QDir(m_temp->path()).filePath(QStringLiteral("lifecycle-install")));
+    setLlamaSetting(QStringLiteral("llamaCppLatestReleaseUrl"),
+                    QStringLiteral("http://127.0.0.1:%1/releases/latest").arg(fakeService->port()));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The qInfo() messages of the connection are collected (the lifecycle
+    // log of issue #94): the resolved release of the install, the download
+    // of the archive, the extraction and the installed() message of the
+    // service are logged as they happen.
+    {
+        MessageHandlerGuard guard(true);
+        const MrSpawner::ToolResult installed = protocol->connect();
+
+        QVERIFY2(guard.contains(QStringLiteral("The latest llama.cpp release is b777777")),
+                 qPrintable(QStringLiteral("The resolved release of the install was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("Downloading the llama.cpp release archive")),
+                 qPrintable(QStringLiteral("The download of the release archive was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("Extracting the llama.cpp release archive")),
+                 qPrintable(QStringLiteral("The extraction of the release archive was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("The llama.cpp release is installed")),
+                 qPrintable(QStringLiteral("The installed() message of the service was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+
+        // The start of the extracted fixture binary fails (the fixture
+        // exits with a failure code), the install log is already there.
+        QVERIFY(!installed.isSuccessful());
+    }
+
+    // The start of the managed server reports its address and its PID:
+    // the fake server program of the tests stays running and the fake
+    // service answers the health endpoint of the configured port (the
+    // binary of the fixture archive is not a real server, so the binary
+    // path of the run is the fake server program of the test).
+    delete fakeService;
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    auto *healthService = new FakeLlamaService;
+    m_fakeService = healthService;
+    QVERIFY2(healthService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppPort"), QString::number(healthService->port()));
+    setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), serverProgram);
+    setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+    {
+        MessageHandlerGuard guard(true);
+        const MrSpawner::ToolResult started = protocol->connect();
+        QVERIFY2(started.isSuccessful(), qPrintable(started.error));
+
+        // The install of the already available binary and the start of the
+        // managed server are reported in the log: the installed() message
+        // of the already available binary and the serverStarted() message
+        // of the service (the address and the PID of the server).
+        QVERIFY2(guard.contains(QStringLiteral("The llama-server binary is already available")),
+                 qPrintable(QStringLiteral("The already available binary report was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("The llama.cpp server is running at")),
+                 qPrintable(QStringLiteral("The server start was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("(PID ")),
+                 qPrintable(QStringLiteral("The server start report carries no PID: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    // The managed server is stopped and cleaned up (the disconnect of the
+    // lifecycle of the managed server).
+    const MrSpawner::ToolResult stopped = protocol->disconnect();
+    QVERIFY2(stopped.isSuccessful(), qPrintable(stopped.error));
+
+    delete healthService;
     m_fakeService = nullptr;
 
     clearLlamaSettings();
