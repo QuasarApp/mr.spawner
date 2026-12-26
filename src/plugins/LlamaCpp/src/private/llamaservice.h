@@ -430,14 +430,6 @@ public:
     static QStringList orderedReasoningLevels(const QStringList &levels);
 
     /**
-     * @brief hasOffReasoningLevel true when the model exposes an "off" level
-     * @param levels the reasoning levels of the model
-     * @return true when one of the levels disables the reasoning
-     *         ("off" or "none")
-     */
-    static bool hasOffReasoningLevel(const QStringList &levels);
-
-    /**
      * @brief effectiveUrl the base URL of the service
      *
      * The llamaCppUrl (or the "url" field of the recommendation config)

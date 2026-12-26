@@ -245,9 +245,12 @@ model); with no level at all the abstract level is resolved against the
 ordered llama.cpp effort scale (the fallback of issue #82) and the resolved
 level is sent with the query: the llama.cpp server applies the
 `reasoning_effort` field when the chat template of the model supports it and
-ignores it otherwise. The `off` level of a model that does not expose an
-`off`/`none` level disables the reasoning with the thinking switch of the chat
-template and reports that the model may not support that switch.
+ignores it otherwise. The `off` level disables the reasoning with the
+`enable_thinking: false` thinking switch of the chat template for EVERY model
+(whether the model exposes reasoning effort levels of its own or not) and is
+sent without a warning: the llama.cpp server ignores a chat template field its
+template does not use (the query answers HTTP 200), and the connection log
+reports the selection and the levels the model exposes once.
 
 ```ini
 [General]

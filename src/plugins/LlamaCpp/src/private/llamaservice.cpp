@@ -2189,17 +2189,6 @@ QString LlamaService::resolveReasoningEffort(ReasoningLevel level,
     return QString();
 }
 
-bool LlamaService::hasOffReasoningLevel(const QStringList &levels) {
-    for (const QString &level : levels) {
-        const QString normalized = level.trimmed().toLower();
-        if (normalized == QLatin1String("off") || normalized == QLatin1String("none")) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 void LlamaService::sendCompletionRequest() {
     // The stream state of the previous query is dropped: the chat request
     // of this query is a streamed one (issue #59) and its server sent
@@ -2280,24 +2269,20 @@ void LlamaService::sendCompletionRequest() {
     // fallback of issue #82): the query carries a resolved effort level that
     // the llama.cpp server applies when its chat template supports the field
     // and ignores otherwise, instead of running without any effect.
-    const QStringList availableLevels = availableReasoningLevels();
     if (m_config.reasoningLevel == ReasoningLevel::Off) {
+        // The "off" level disables the reasoning with the thinking switch of
+        // the chat template for EVERY model - whether the model exposes
+        // reasoning effort levels of its own or not - and WITHOUT a warning
+        // (the review of issue #82, cycle 3): the llama.cpp server ignores a
+        // chat template field its template does not use (the query answers
+        // HTTP 200), so an unsupported switch is not a failure of the query.
+        // The selection and the levels the model exposes are reported ONCE
+        // with the connection-time resolution log of the protocol (the
+        // per-query "the model may not support that switch" warnings were
+        // removed).
         QJsonObject templateKwargs;
         templateKwargs.insert(QStringLiteral("enable_thinking"), false);
         body.insert(QStringLiteral("chat_template_kwargs"), templateKwargs);
-
-        if (availableLevels.isEmpty()) {
-            qWarning().noquote() << QStringLiteral("The model exposes no reasoning levels: the 'off' "
-                                                    "reasoning level disables the reasoning with the "
-                                                    "thinking switch of the chat template and the "
-                                                    "model may not support that switch");
-        } else if (!hasOffReasoningLevel(availableLevels)) {
-            qWarning().noquote() << QStringLiteral("The model does not expose an 'off' reasoning "
-                                                    "level: the 'off' reasoning level disables the "
-                                                    "reasoning with the thinking switch of the chat "
-                                                    "template and the model may not support that "
-                                                    "switch");
-        }
     } else {
         // The abstract level is resolved against the reasoning levels the
         // model exposes; when the model exposes no effort levels of its own

@@ -1116,9 +1116,16 @@ void LlamaCppProtocol::logReasoningResolution() {
                                       m_service->availableReasoningLevels());
 
     if (level == ReasoningLevel::Off) {
+        // The "off" level is reported ONCE here (the review of issue #82,
+        // cycle 3): the thinking switch is sent with every model query
+        // without a per-query warning - the llama.cpp server ignores a chat
+        // template field its template does not use - so this log says which
+        // mechanism disables the reasoning and what the model exposes.
         qInfo().noquote() << QStringLiteral("The reasoning level 'off' is selected: the reasoning "
-                                            "of the model queries is disabled (the thinking switch "
-                                            "of the chat template). The model exposes %1")
+                                            "of the model queries is disabled with the thinking "
+                                            "switch of the chat template (the llama.cpp server "
+                                            "ignores the switch when the chat template of the "
+                                            "model does not use it). The model exposes %1")
                                  .arg(available.isEmpty()
                                               ? QStringLiteral("no reasoning levels")
                                               : QStringLiteral("the reasoning levels: %1")

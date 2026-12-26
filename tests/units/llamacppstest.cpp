@@ -852,6 +852,56 @@ private:
 };
 
 /**
+ * @brief The MessageHandlerGuard class
+ *
+ * A scoped qInstallMessageHandler() window of the tests (the audit log
+ * collector pattern of the work_dir boundary and the agent tests): it
+ * collects the warning messages of the run and restores the previous
+ * handler in its destructor. The restore must not depend on the end of the
+ * test function: a failing QVERIFY2 returns early, and a handler that points
+ * at a destroyed local object crashes the next message of the run.
+ */
+class MessageHandlerGuard {
+public:
+    MessageHandlerGuard() {
+        s_activeGuard = this;
+        m_previousHandler = qInstallMessageHandler(&MessageHandlerGuard::collect);
+    }
+
+    ~MessageHandlerGuard() {
+        qInstallMessageHandler(m_previousHandler);
+        s_activeGuard = nullptr;
+    }
+
+    MessageHandlerGuard(const MessageHandlerGuard &) = delete;
+    MessageHandlerGuard &operator=(const MessageHandlerGuard &) = delete;
+
+    QStringList messages() const {
+        return m_messages;
+    }
+
+    bool contains(const QString &text) const {
+        for (const QString &message : m_messages) {
+            if (message.contains(text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    static void collect(QtMsgType type, const QMessageLogContext &, const QString &message) {
+        if (s_activeGuard != nullptr && type == QtWarningMsg) {
+            s_activeGuard->m_messages.append(message);
+        }
+    }
+
+    static inline MessageHandlerGuard *s_activeGuard = nullptr;
+    QtMessageHandler m_previousHandler = nullptr;
+    QStringList m_messages;
+};
+
+/**
  * @brief the llamaCpp* settings of the plugin, cleared between the tests
  */
 const QStringList llamaSettingKeys = {
@@ -1764,7 +1814,9 @@ void LlamaCppTest::reasoningOffDisablesTheReasoning() {
 
     // The model exposes reasoning levels, none of them is an "off" level:
     // the plugin disables the reasoning with the thinking switch of the
-    // chat template and reports the fallback with the warning of the query.
+    // chat template - and WITHOUT a warning (the review of issue #82, cycle
+    // 3): the llama.cpp server ignores the switch when the chat template of
+    // the model does not use it.
     fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
 
     const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
@@ -1780,26 +1832,38 @@ void LlamaCppTest::reasoningOffDisablesTheReasoning() {
     const MrSpawner::ToolResult connect = protocol->connect();
     QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
 
-    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
-    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
-    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+    {
+        MessageHandlerGuard guard;
+        setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
+        const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
 
-    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
-    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
-             qPrintable(QStringLiteral("The 'off' reasoning level sent the effort '%1' with the "
-                                       "query")
-                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
-                                             .toString())));
-    const QJsonObject templateKwargs = bodies.last()
+        const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+        QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+        QVERIFY2(!bodies.last().contains(QStringLiteral("reasoning_effort")),
+                 qPrintable(QStringLiteral("The 'off' reasoning level sent the effort '%1' with the "
+                                           "query")
+                                    .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                                 .toString())));
+        const QJsonObject templateKwargs = bodies.last()
                                                .value(QStringLiteral("chat_template_kwargs"))
                                                .toObject();
-    QVERIFY2(templateKwargs.contains(QStringLiteral("enable_thinking")),
-             qPrintable(QStringLiteral("The 'off' reasoning level did not send the thinking "
-                                       "switch of the chat template")));
-    QVERIFY2(!templateKwargs.value(QStringLiteral("enable_thinking")).toBool(),
-             qPrintable(QStringLiteral("The thinking switch of the chat template is enabled "
-                                       "with the 'off' reasoning level")));
+        QVERIFY2(templateKwargs.contains(QStringLiteral("enable_thinking")),
+                 qPrintable(QStringLiteral("The 'off' reasoning level did not send the thinking "
+                                           "switch of the chat template")));
+        QVERIFY2(!templateKwargs.value(QStringLiteral("enable_thinking")).toBool(),
+                 qPrintable(QStringLiteral("The thinking switch of the chat template is enabled "
+                                           "with the 'off' reasoning level")));
+
+        // The reported behavior of the issue #82 review (cycle 3): the 'off'
+        // query of a model without an 'off' level does NOT warn "the model
+        // may not support that switch" - the thinking switch is sent and the
+        // server ignores it when the chat template does not use it.
+        QVERIFY2(!guard.contains(QStringLiteral("reasoning")),
+                 qPrintable(QStringLiteral("The 'off' query of a model without an 'off' reasoning "
+                                           "level warned: %1")
+                                    .arg(guard.messages().join(QStringLiteral("; ")))));
+    }
 
     fakeService->stop();
     m_fakeService = nullptr;
@@ -1865,25 +1929,40 @@ void LlamaCppTest::reasoningWithoutLevelsFallsBack() {
              QString(QStringLiteral("medium")));
 
     // The "off" level of a model without reasoning levels still disables
-    // the reasoning with the thinking switch of the chat template (the
-    // plugin reports that the model may not support that switch).
-    setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
-    const MrSpawner::ToolResult offPong = runQuery(QStringLiteral("ping"));
-    QVERIFY2(offPong.isSuccessful(), qPrintable(offPong.error));
+    // the reasoning with the thinking switch of the chat template - and
+    // WITHOUT the reported warning of the issue #82 review (cycle 3): the
+    // llama.cpp server ignores the switch when the chat template of the
+    // model does not use it, so the query does not warn that "the model may
+    // not support that switch".
+    {
+        MessageHandlerGuard guard;
+        setLlamaSetting(QStringLiteral("llamaCppReasoningLevel"), QStringLiteral("off"));
+        const MrSpawner::ToolResult offPong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(offPong.isSuccessful(), qPrintable(offPong.error));
 
-    const QList<QJsonObject> offBodies = fakeService->chatRequestBodies();
-    QVERIFY2(!offBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
-    QVERIFY2(!offBodies.last().contains(QStringLiteral("reasoning_effort")),
-             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
-                                       "levels sent the effort field")));
-    const QJsonObject offKwargs = offBodies.last()
-                                         .value(QStringLiteral("chat_template_kwargs"))
-                                         .toObject();
-    QVERIFY2(offKwargs.contains(QStringLiteral("enable_thinking")) &&
-                 !offKwargs.value(QStringLiteral("enable_thinking")).toBool(),
-             qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
-                                       "levels did not disable the reasoning with the thinking "
-                                       "switch of the chat template")));
+        const QList<QJsonObject> offBodies = fakeService->chatRequestBodies();
+        QVERIFY2(!offBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+        QVERIFY2(!offBodies.last().contains(QStringLiteral("reasoning_effort")),
+                 qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
+                                           "levels sent the effort field")));
+        const QJsonObject offKwargs = offBodies.last()
+                                          .value(QStringLiteral("chat_template_kwargs"))
+                                          .toObject();
+        QVERIFY2(offKwargs.contains(QStringLiteral("enable_thinking")) &&
+                     !offKwargs.value(QStringLiteral("enable_thinking")).toBool(),
+                 qPrintable(QStringLiteral("The 'off' reasoning level of a model without reasoning "
+                                           "levels did not disable the reasoning with the thinking "
+                                           "switch of the chat template")));
+
+        // The pin of the reported behavior (issue #82, cycle 3): the 'off'
+        // query of a model without reasoning levels does NOT warn "The model
+        // exposes no reasoning levels" - the selection is reported once with
+        // the connection log, not with a warning of every query.
+        QVERIFY2(!guard.contains(QStringLiteral("reasoning")),
+                 qPrintable(QStringLiteral("The 'off' query of a model without reasoning levels "
+                                           "warned: %1")
+                                    .arg(guard.messages().join(QStringLiteral("; ")))));
+    }
 
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
