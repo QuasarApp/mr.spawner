@@ -80,7 +80,11 @@ the archive is extracted with libarchive (the tar/tar.gz archives of the
 Linux/macOS releases and the zip archives of the Windows releases), the
 extracted binary is made executable, the symbolic links of the archive (the
 shared libraries of the releases) are recreated and the managed server is
-started with the library directories of the install tree in its library path.
+started with the library directories of the install tree in its library path -
+the library directories of the install tree join the library path only when
+the resolved llama-server binary lives inside the install directory, so a
+binary of the explicit `llamaCppBinaryPath` or of the system `PATH` keeps its
+own libraries instead of loading the libraries of the install tree.
 
 When neither `llamaCppDownloadUrl` nor `llamaCppRelease` is set the plugin does
 not hardcode the llama.cpp version: the latest published release that provides
@@ -189,6 +193,11 @@ directory of the auto mode - when it is not set) and the system `PATH`, so a
 runtime installed by an auto mode run is the runtime of the config mode as
 well. The config mode does not install the runtime itself: the error of a
 missing binary suggests the auto mode install, which the config mode resolves.
+The managed server of the config mode is started with the library directories
+of the install tree in its library path only when the resolved binary lives
+inside the install directory: a binary of the explicit `llamaCppBinaryPath` or
+of the system `PATH` keeps its own libraries instead of loading the libraries
+of the install tree (the runtime of the auto mode).
 
 [../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
 the example recommendation configuration of this use case.
@@ -491,7 +500,12 @@ configuration, the config mode that resolves the runtime of the auto mode from t
 default install directory (the `configModeSeesTheRuntimeOfTheAutoMode()` slot: the
 `installDir` configuration field of the config mode - the default install
 directory and the explicit override, the manual mode without one - and the config
-mode start of a fake binary planted into the default install directory) and the
+mode start of a fake binary planted into the default install directory of the
+redirected HOME of the test - the real home of the machine is never written), the
+library path of the managed server start (the
+`serverLibraryPathFollowsTheBinaryOfTheInstallDir()` slot: the library
+directories of the install tree join the library path of the started server only
+when the resolved binary lives inside the install directory) and the
 errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries
 the reasoning chunks of the protocol), the `networkProtocolManagerTest`

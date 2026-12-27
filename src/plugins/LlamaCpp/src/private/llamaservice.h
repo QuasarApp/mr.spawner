@@ -181,7 +181,12 @@ struct GenerationMetrics {
  *   archive (the shared libraries of the llama.cpp releases, for example
  *   libllama.so.1) are recreated as well and the managed server process
  *   is started with the library directories of the install tree in its
- *   library path, so the installed build loads its own libraries.
+ *   library path, so the installed build loads its own libraries - the
+ *   library directories of the install tree join the library path only
+ *   when the resolved llama-server binary lives inside the install
+ *   directory (the review of PR #101): a binary of the explicit
+ *   llamaCppBinaryPath setting or of the system PATH carries its own
+ *   libraries and the install tree does not shadow them.
  *
  * The release download URL of the archive install: when
  * llamaCppDownloadUrl is set it is used as is; when llamaCppRelease pins a
@@ -536,7 +541,10 @@ public:
      * service answers the health check. Auto and config mode build the
      * llama-server command line (model, host, port, backend offload and
      * the recommendation arguments) and the library path of the install
-     * tree, start the process (the process is watched through the
+     * tree (the library directories of the install tree join the library
+     * path only when the resolved binary lives inside the install
+     * directory - a binary of another source keeps its own libraries),
+     * start the process (the process is watched through the
      * QProcess signals, never with a blocking wait) and poll the /health
      * endpoint with a timer until it answers or the start timeout expires
      * (no new probe is sent while the previous one is still in flight).

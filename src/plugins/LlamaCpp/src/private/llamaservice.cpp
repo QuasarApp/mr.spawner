@@ -1555,8 +1555,23 @@ QStringList LlamaService::libraryDirectories(const QString &binary) const {
     }
 
     // Every directory of the install tree that carries a shared library of
-    // the release archive.
-    if (!m_config.installDir.isEmpty() && QFileInfo(m_config.installDir).isDir()) {
+    // the release archive - only when the resolved llama-server binary lives
+    // inside the install directory (the review of PR #101): the binary and
+    // the shared libraries of the release archive belong to the SAME install
+    // (the auto mode installs them together), so a binary of another source -
+    // the explicit llamaCppBinaryPath setting or the system PATH - keeps its
+    // OWN libraries: the library path entries of the install tree would
+    // SHADOW them (the review scenario: a custom /usr/local/bin/llama-server
+    // with its libraries in /usr/local/lib would load the auto-installed
+    // libllama.so of the shared default install directory instead of its
+    // own). The containment is the lexical prefix check of the symbolic link
+    // escape check (isInsideDirectory(), both paths are made absolute first).
+    const bool binaryInsideInstallDir =
+            !binary.isEmpty() && !m_config.installDir.isEmpty() &&
+            isInsideDirectory(QFileInfo(binary).absoluteFilePath(),
+                              QFileInfo(m_config.installDir).absoluteFilePath());
+
+    if (binaryInsideInstallDir && QFileInfo(m_config.installDir).isDir()) {
         const QStringList patterns = sharedLibraryPatterns();
         QDirIterator directoryIterator(m_config.installDir,
                                        QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks,
