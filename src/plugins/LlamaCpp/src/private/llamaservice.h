@@ -140,8 +140,8 @@ struct GenerationMetrics {
  * | llamaCppMode           | all          | "auto" (default), "manual", "config"
  * | llamaCppUrl            | manual, all  | base URL of the service
  * | llamaCppToken          | all          | API token sent as the Bearer header (only to the llama.cpp service)
- * | llamaCppBinaryPath     | auto         | explicit path of the llama-server binary
- * | llamaCppInstallDir     | auto         | install directory (default ~/.mrspawner/llamacpp)
+ * | llamaCppBinaryPath     | auto, config | explicit path of the llama-server binary
+ * | llamaCppInstallDir     | auto, config | install directory (default ~/.mrspawner/llamacpp - the runtime of the auto mode, shared with the config mode)
  * | llamaCppDownloadUrl    | auto         | explicit release archive URL override
  * | llamaCppRelease        | auto         | pinned llama.cpp release tag of the download (empty: the latest stable release is resolved dynamically)
  * | llamaCppLatestReleaseUrl | auto        | URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp)
@@ -181,7 +181,12 @@ struct GenerationMetrics {
  *   archive (the shared libraries of the llama.cpp releases, for example
  *   libllama.so.1) are recreated as well and the managed server process
  *   is started with the library directories of the install tree in its
- *   library path, so the installed build loads its own libraries.
+ *   library path, so the installed build loads its own libraries - the
+ *   library directories of the install tree join the library path only
+ *   when the resolved llama-server binary lives inside the install
+ *   directory (the review of PR #101): a binary of the explicit
+ *   llamaCppBinaryPath setting or of the system PATH carries its own
+ *   libraries and the install tree does not shadow them.
  *
  * The release download URL of the archive install: when
  * llamaCppDownloadUrl is set it is used as is; when llamaCppRelease pins a
@@ -235,6 +240,15 @@ struct GenerationMetrics {
  * /v1/models probe of the queries (the multi-model / router mode llama.cpp
  * service serves the model of its model list).
  *
+ * The config mode resolves the llama-server binary of the launched server
+ * like the auto mode does (issue #92): the explicit llamaCppBinaryPath,
+ * the install directory (llamaCppInstallDir, defaulted to
+ * ~/.mrspawner/llamacpp - the install directory of the auto mode - when
+ * the user did not set it) and the system PATH, so a runtime installed by
+ * an auto mode run is the runtime of the config mode as well. The config
+ * mode does not install the runtime itself: the error of a missing binary
+ * suggests the auto mode install, which the config mode resolves.
+ *
  * The backend is mapped to the GPU layer offload argument of the
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
  * vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no
@@ -279,8 +293,8 @@ public:
         Mode mode = Mode::Auto;         //!< the operating mode
         QString url;                    //!< base URL override (manual: required)
         QString token;                  //!< the API token (optional)
-        QString binaryPath;             //!< explicit llama-server binary (auto)
-        QString installDir;             //!< install directory (auto)
+        QString binaryPath;             //!< explicit llama-server binary (auto, config)
+        QString installDir;             //!< install directory (auto, config; default ~/.mrspawner/llamacpp)
         QString downloadUrl;            //!< explicit release archive URL (auto install)
         QString release;                //!< pinned release tag of the download (auto install)
         QString latestReleaseUrl;       //!< URL of the latest release API (auto install)
@@ -546,7 +560,10 @@ public:
      * service answers the health check. Auto and config mode build the
      * llama-server command line (model, host, port, backend offload and
      * the recommendation arguments) and the library path of the install
-     * tree, start the process (the process is watched through the
+     * tree (the library directories of the install tree join the library
+     * path only when the resolved binary lives inside the install
+     * directory - a binary of another source keeps its own libraries),
+     * start the process (the process is watched through the
      * QProcess signals, never with a blocking wait) and poll the /health
      * endpoint with a timer until it answers or the start timeout expires
      * (no new probe is sent while the previous one is still in flight).

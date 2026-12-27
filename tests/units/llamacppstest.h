@@ -86,8 +86,11 @@ private:
     void autoModeSymlinkArchiveExtraction();
     void autoModeLatestReleaseResolution();
     void autoModeManagedServerLifecycle();
+    void autoModeLifecycleIsLogged();
     void configureSchemaValidation();
     void configModeRecommendation();
+    void configModeSeesTheRuntimeOfTheAutoMode();
+    void serverLibraryPathFollowsTheBinaryOfTheInstallDir();
     void configModeErrors();
     void configModeWithUrlResolvesTheModelOfTheService();
     void externalServiceConnectionRejectsTheStaleLocalModelSetting();

@@ -225,6 +225,13 @@ endpoint of the llama.cpp server, so the server applies the chat template of the
 model to the prompt: an instruction tuned model answers the task instead of
 continuing the document of the agent prompt.
 
+The `-model` option selects the model of the run only (issue #90): the agent
+injects it into its configuration for the run with the Manual save mode (the
+same pattern as the `-host`/`-port`/`-token` options), so the model of a run
+never rewrites the configuration file of the user and never leaks into the
+following runs; a persistent model is the `llamaCppModel` setting of the
+configuration file.
+
 Every setting of the plugin (the install directory of the runtime, the port of
 the managed server, the backend of the release archive, ...) is documented in
 [plugins/llama_cpp.md](plugins/llama_cpp.md).
@@ -385,6 +392,13 @@ otherwise the model the service itself serves (resolved with a `GET /v1/models`
 probe - a multi-model (router mode) service validates the model identifier of
 the queries against its model list).
 
+The config mode resolves the llama-server binary of the launched server like the
+auto mode does: the explicit `llamaCppBinaryPath`, the install directory
+(`llamaCppInstallDir`, defaulted to `~/.mrspawner/llamacpp` - the install
+directory of the auto mode - when it is not set) and the system `PATH`, so a
+runtime installed by an auto mode run is the runtime of the config mode as
+well.
+
 ## 7. Use case: give the agent skills
 
 A skill is an instruction the agent loads with its prompt.
@@ -484,6 +498,14 @@ server).
   window of the service against the context window size the service reports for
   it (`The context window of the llama.cpp service is T tokens.` at the
   connection),
+* the install and the start of the llama.cpp runtime of the auto mode are
+  logged as they happen too (`The latest llama.cpp release is ...`,
+  `Downloading the llama.cpp release archive ...`, `Extracting the llama.cpp
+  release archive ...`, `The llama.cpp release is installed: ...` and `The
+  llama.cpp server is running at ... (PID ...)`): the download, the extraction
+  and the start of the runtime - the longest steps of a fresh install, minutes
+  for the large CUDA release archives - are visible in the log of the run and
+  no longer look like a hang (issue #94),
 * the final answer is logged with one log line per answer line (`The answer of
   the agent: ...`, the continuation lines of a multi-line answer indented),
 * the status of the work of the run is displayed at the end of every run as a

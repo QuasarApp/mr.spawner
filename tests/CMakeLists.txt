@@ -122,3 +122,14 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
 # directory of the llama.cpp plugin test above).
 target_compile_definitions(${TEST_EXEC} PRIVATE
     MRSPAWNER_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+
+# The run options unit test of the mrspawner executable (issue #90) runs the
+# built executable with the -model option of the issue scenario and an
+# isolated configuration directory: the path of the built mrspawner executable
+# is passed to the test as a compile definition and the test executable
+# depends on the mrspawner target, so the executable is always built before
+# the test runs (the same pattern as the command line test of the issue #95
+# and the plugin paths of the tests above).
+target_compile_definitions(${TEST_EXEC} PRIVATE
+    MRSPAWNER_EXECUTABLE_PATH="$<TARGET_FILE:mrspawner>")
+add_dependencies(${TEST_EXEC} mrspawner)

@@ -934,14 +934,17 @@ private:
  *
  * A scoped qInstallMessageHandler() window of the tests (the audit log
  * collector pattern of the work_dir boundary and the agent tests): it
- * collects the warning messages of the run and restores the previous
- * handler in its destructor. The restore must not depend on the end of the
- * test function: a failing QVERIFY2 returns early, and a handler that points
- * at a destroyed local object crashes the next message of the run.
+ * collects the warning messages of the run (and the qInfo() messages as
+ * well when the guard is created with the info collection flag - the
+ * lifecycle log of the auto mode install, issue #94) and restores the
+ * previous handler in its destructor. The restore must not depend on the
+ * end of the test function: a failing QVERIFY2 returns early, and a
+ * handler that points at a destroyed local object crashes the next
+ * message of the run.
  */
 class MessageHandlerGuard {
 public:
-    MessageHandlerGuard() {
+    explicit MessageHandlerGuard(bool collectInfo = false) : m_collectInfo(collectInfo) {
         s_activeGuard = this;
         m_previousHandler = qInstallMessageHandler(&MessageHandlerGuard::collect);
     }
@@ -969,14 +972,153 @@ public:
 
 private:
     static void collect(QtMsgType type, const QMessageLogContext &, const QString &message) {
-        if (s_activeGuard != nullptr && type == QtWarningMsg) {
+        if (s_activeGuard == nullptr) {
+            return;
+        }
+
+        if (type == QtWarningMsg || (s_activeGuard->m_collectInfo && type == QtInfoMsg)) {
             s_activeGuard->m_messages.append(message);
         }
     }
 
     static inline MessageHandlerGuard *s_activeGuard = nullptr;
+    bool m_collectInfo = false;
     QtMessageHandler m_previousHandler = nullptr;
     QStringList m_messages;
+};
+
+/**
+ * @brief HomeDirectoryGuard the HOME environment redirection guard of the
+ *  config mode end to end test (the review of PR #101)
+ *
+ * The end to end part of configModeSeesTheRuntimeOfTheAutoMode() redirects
+ * the HOME environment variable of the test process to a temporary
+ * directory: the plugin resolves the default install directory
+ * (~/.mrspawner/llamacpp) from QDir::homePath(), which reads the HOME
+ * environment variable on the Unix platforms (the end to end part is skipped
+ * on Windows, where QDir::homePath() resolves the user profile with the user
+ * profile API and the environment redirection does not reach it). The fake
+ * server program of the test is planted into the redirected home then - the
+ * real home directory of the machine is never written (a test killed mid-run
+ * can not leave the fake server program behind for the later real runs of
+ * the agent) and the fixture does not depend on the state of the real home.
+ * The guard restores the previous environment (HOME or its absence) when the
+ * test function returns - also when it returns early through a failing
+ * QVERIFY2 assertion.
+ */
+class HomeDirectoryGuard {
+public:
+    explicit HomeDirectoryGuard(const QString &homeDirectory)
+        : m_previousHome(qgetenv("HOME")),
+          m_previousHomeWasSet(!qgetenv("HOME").isNull()) {
+        qputenv("HOME", homeDirectory.toLocal8Bit());
+    }
+
+    ~HomeDirectoryGuard() {
+        if (m_previousHomeWasSet) {
+            qputenv("HOME", m_previousHome);
+        } else {
+            qunsetenv("HOME");
+        }
+    }
+
+    HomeDirectoryGuard(const HomeDirectoryGuard &) = delete;
+    HomeDirectoryGuard &operator=(const HomeDirectoryGuard &) = delete;
+
+private:
+    QByteArray m_previousHome;
+    bool m_previousHomeWasSet;
+};
+
+/**
+ * @brief DefaultInstallDirFixture the default install directory fixture of
+ *  the config mode test (issue #92)
+ *
+ * The end to end part of configModeSeesTheRuntimeOfTheAutoMode() plants the
+ * fake server program of the test into the DEFAULT install directory of the
+ * plugin (~/.mrspawner/llamacpp, the install directory of the auto mode) -
+ * inside the redirected HOME of the test (a temporary home directory, the
+ * review of PR #101), so the real home directory of the machine is never
+ * written. The temporary home is always clean (the fixture does not depend
+ * on the state of the real home) and the guard removes the planted fixture
+ * directory and the two directories the fixture created while they are empty
+ * again (QDir::rmdir refuses a non-empty directory, so a directory the
+ * machine filled in the meantime is never touched), also when the test
+ * function returns early through a failing QVERIFY2 assertion.
+ */
+class DefaultInstallDirFixture {
+public:
+    explicit DefaultInstallDirFixture(const QString &mrspawnerDirectory)
+        : m_installDirectory(QDir(mrspawnerDirectory).filePath(QStringLiteral("llamacpp"))),
+          m_fixtureDirectory(QDir(m_installDirectory).filePath(QStringLiteral("llama-issue92-test"))) {
+    }
+
+    ~DefaultInstallDirFixture() {
+        if (!m_planted) {
+            return;
+        }
+
+        // The planted fixture directory is removed with its content; the
+        // install directory of the plugin and the .mrspawner directory the
+        // fixture created are removed while they are empty again.
+        QDir(m_fixtureDirectory).removeRecursively();
+
+        const QDir installDirectory(m_installDirectory);
+        if (installDirectory.exists() &&
+                installDirectory.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty()) {
+            installDirectory.rmdir(m_installDirectory);
+
+            const QString mrspawnerPath = QFileInfo(m_installDirectory).absolutePath();
+            const QDir mrspawnerDirectory(mrspawnerPath);
+            if (mrspawnerDirectory.exists() &&
+                    mrspawnerDirectory.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty()) {
+                mrspawnerDirectory.rmdir(mrspawnerPath);
+            }
+        }
+    }
+
+    DefaultInstallDirFixture(const DefaultInstallDirFixture &) = delete;
+    DefaultInstallDirFixture &operator=(const DefaultInstallDirFixture &) = delete;
+
+    /**
+     * @brief plant copies the fake server program of the test into the
+     *  fixture directory under the file name of the llama-server binary of
+     *  the platform (the binary name the plugin resolves in the install
+     *  directory) and makes it executable
+     * @return true when the fixture was planted
+     */
+    bool plant(const QString &programPath) {
+        QDir().mkpath(m_fixtureDirectory);
+
+        const QString binaryPath = QDir(m_fixtureDirectory).filePath(llamaServerBinaryName());
+        if (!QFile::copy(programPath, binaryPath)) {
+            QDir(m_fixtureDirectory).removeRecursively();
+            return false;
+        }
+
+        // The planted binary is executable for the current user (the copy
+        // does not carry the permissions of the source program).
+        QFile::setPermissions(binaryPath,
+                              QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                              QFileDevice::ExeOwner | QFileDevice::ReadGroup |
+                              QFileDevice::ExeGroup | QFileDevice::ReadOther |
+                              QFileDevice::ExeOther);
+        m_planted = true;
+        return true;
+    }
+
+private:
+    static QString llamaServerBinaryName() {
+#ifdef Q_OS_WIN
+        return QStringLiteral("llama-server.exe");
+#else
+        return QStringLiteral("llama-server");
+#endif
+    }
+
+    QString m_installDirectory;
+    QString m_fixtureDirectory;
+    bool m_planted = false;
 };
 
 /**
@@ -1040,8 +1182,11 @@ void LlamaCppTest::test() {
     autoModeSymlinkArchiveExtraction();
     autoModeLatestReleaseResolution();
     autoModeManagedServerLifecycle();
+    autoModeLifecycleIsLogged();
     configureSchemaValidation();
     configModeRecommendation();
+    configModeSeesTheRuntimeOfTheAutoMode();
+    serverLibraryPathFollowsTheBinaryOfTheInstallDir();
     configModeErrors();
     configModeWithUrlResolvesTheModelOfTheService();
     externalServiceConnectionRejectsTheStaleLocalModelSetting();
@@ -3529,6 +3674,418 @@ void LlamaCppTest::configModeRecommendation() {
     clearLlamaSettings();
 }
 
+void LlamaCppTest::configModeSeesTheRuntimeOfTheAutoMode() {
+    clearLlamaSettings();
+
+    // The config mode resolves the llama-server binary like the auto mode
+    // does (the issue #92): the explicit llamaCppBinaryPath, the install
+    // directory - defaulted to ~/.mrspawner/llamacpp, the install directory
+    // of the auto mode, when the user did not set llamaCppInstallDir - and
+    // the system PATH, so a runtime installed by an auto mode run is the
+    // runtime of the config mode as well.
+
+    const QString configPath = QDir(m_temp->path()).filePath(QStringLiteral("issue92-recommendation.json"));
+    QFile configFile(configPath);
+    QVERIFY(configFile.open(QIODevice::WriteOnly));
+    configFile.write("{\"name\":\"issue92-test\",\"model\":\"/models/test.gguf\",\"backend\":\"cpu\"}");
+    configFile.close();
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The configuration of the config mode without the install directory
+    // setting resolves the DEFAULT install directory of the project (the
+    // install directory of the auto mode).
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), configPath);
+
+    const QJsonObject configuration = protocol->configuration();
+    QVERIFY2(!configuration.contains(QStringLiteral("configurationError")),
+             qPrintable(QStringLiteral("The config mode configuration was rejected: %1")
+                                .arg(configuration.value(QStringLiteral("configurationError")).toString())));
+    const QString defaultInstallDir =
+            QDir(QDir::homePath()).filePath(QStringLiteral(".mrspawner/llamacpp"));
+    QVERIFY2(configuration.value(QStringLiteral("installDir")).toString() == defaultInstallDir,
+             qPrintable(QStringLiteral("The config mode resolved the install directory '%1' instead of "
+                                       "the default install directory of the auto mode '%2'")
+                                .arg(configuration.value(QStringLiteral("installDir")).toString(),
+                                     defaultInstallDir)));
+
+    // The explicit install directory setting wins over the default.
+    const QString explicitInstallDir = QDir(m_temp->path()).filePath(QStringLiteral("issue92-install"));
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"), explicitInstallDir);
+    QVERIFY2(protocol->configuration().value(QStringLiteral("installDir")).toString() == explicitInstallDir,
+             qPrintable(QStringLiteral("The explicit llamaCppInstallDir setting did not win over the "
+                                       "default install directory: %1")
+                                .arg(protocol->configuration().value(QStringLiteral("installDir")).toString())));
+
+    // The manual mode connects to an existing service and manages no local
+    // server: the DEFAULT install directory is not assigned to it (the
+    // explicit llamaCppInstallDir setting of the managed-server modes above
+    // is cleared first - the default resolution is the mode-scoped part of
+    // the issue #92 fix).
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"), QString());
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
+    setLlamaSetting(QStringLiteral("llamaCppUrl"), QStringLiteral("http://127.0.0.1:9"));
+    QVERIFY2(protocol->configuration().value(QStringLiteral("installDir")).toString().isEmpty(),
+             qPrintable(QStringLiteral("The manual mode resolved an install directory: %1")
+                                .arg(protocol->configuration().value(QStringLiteral("installDir")).toString())));
+
+    clearLlamaSettings();
+    // The end to end part of the issue scenario (the non-Windows part: the
+    // fake server program of the test is a shell script on the Unix
+    // platforms and the planted binary carries the file name of the
+    // llama-server binary of the platform, which a batch script can not be -
+    // the hermetic part above pins the resolution on every platform):
+    //
+    // The fake server program is planted into the DEFAULT install directory
+    // of the plugin (<temp home>/.mrspawner/llamacpp/..., the install
+    // directory of the auto mode) - inside the redirected HOME of the test -
+    // and the config mode of the recommendation config without the binary
+    // path starts the server from it: the runtime installed by an auto mode
+    // run is the runtime of the config mode (the connection of the issue
+    // does NOT fail with "The llama-server binary is not available"). The
+    // real home directory of the machine is never written (a test killed
+    // mid-run can not leave the fake server program behind for the later
+    // real runs of the agent) and the temporary home is always clean (the
+    // fixture does not depend on the state of the real home).
+#ifdef Q_OS_WIN
+    qInfo() << "The end to end part of configModeSeesTheRuntimeOfTheAutoMode is skipped on "
+               "Windows (the fake server program of the test can not carry the llama-server.exe "
+               "binary name of the plugin); the hermetic install directory resolution is verified "
+               "above.";
+#else
+    // The temporary home of the redirected HOME of the test (the QTemporaryDir
+    // removes the tree when the test function returns).
+    QTemporaryDir tempHome;
+    QVERIFY2(tempHome.isValid(),
+             qPrintable(QStringLiteral("The temporary home directory of the test can not be "
+                                       "created")));
+
+    // The HOME redirection guard restores the previous environment when the
+    // test function returns (also through a failing QVERIFY2 assertion).
+    HomeDirectoryGuard homeGuard(tempHome.path());
+
+    // The default install directory of the plugin resolves from the
+    // redirected HOME of the test.
+    const QString mrspawnerDirectory = QDir(QDir::homePath()).filePath(QStringLiteral(".mrspawner"));
+
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    DefaultInstallDirFixture fixture(mrspawnerDirectory);
+    QVERIFY2(fixture.plant(serverProgram),
+             qPrintable(QStringLiteral("The fake server program can not be planted into the "
+                                       "default install directory")));
+
+    // The recommendation config of the issue scenario: the model and the
+    // backend of the server, the port of the fake service of the test,
+    // no binary path (the binary is resolved from the default install
+    // directory of the plugin).
+    const QString runtimeConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("issue92-runtime-recommendation.json"));
+    QFile runtimeConfigFile(runtimeConfigPath);
+    QVERIFY(runtimeConfigFile.open(QIODevice::WriteOnly));
+    runtimeConfigFile.write(QStringLiteral(
+                "{\"name\":\"issue92-runtime\",\"model\":\"/models/test.gguf\","
+                "\"backend\":\"cpu\",\"port\":%1}")
+                .arg(fakeService->port()).toUtf8());
+    runtimeConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), runtimeConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+    // The argument file of the fake server program is removed first: its
+    // existence after the connect proves that the PLANTED binary of the
+    // default install directory ran (the fake server program records the
+    // arguments of the start into it).
+    const QString argumentsPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-args.txt"));
+    QFile::remove(argumentsPath);
+    // The config mode starts the server from the runtime of the default
+    // install directory (the issue scenario: the runtime installed by an
+    // auto mode run is the runtime of the config mode).
+    const MrSpawner::ToolResult connected = protocol->connect();
+    QVERIFY2(connected.isSuccessful(),
+             qPrintable(QStringLiteral("The config mode did not start the server from the "
+                                       "runtime of the default install directory: %1")
+                                .arg(connected.error)));
+    QVERIFY2(connected.output.contains(QStringLiteral("The llama.cpp server is running at")),
+             qPrintable(connected.output));
+    QVERIFY(protocol->isConnected());
+
+    // The planted binary is the binary of the start: the argument file
+    // of the fake server program is waited for with a bounded poll (the
+    // process start is asynchronous and the health endpoint of the start
+    // is answered by the fake service of the test, mistakes/053).
+    bool argumentsWritten = false;
+    for (int attempt = 0; attempt < 100 && !argumentsWritten; ++attempt) {
+        argumentsWritten = QFile::exists(argumentsPath);
+        if (!argumentsWritten) {
+            QTest::qWait(50);
+        }
+    }
+
+    QVERIFY2(argumentsWritten,
+             qPrintable(QStringLiteral("The fake server program of the default install "
+                                       "directory did not run (the argument file was not "
+                                       "written)")));
+
+    // The disconnect stops the managed server of the config mode (the
+    // config mode manages the server it started itself).
+    const MrSpawner::ToolResult stopped = protocol->disconnect();
+    QVERIFY2(stopped.isSuccessful(), qPrintable(stopped.error));
+    QVERIFY(!protocol->isConnected());
+
+    delete fakeService;
+    m_fakeService = nullptr;
+#endif
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::serverLibraryPathFollowsTheBinaryOfTheInstallDir() {
+    clearLlamaSettings();
+
+    // The library path of the managed server start (the review of PR #101):
+    // the library directories of the install tree join the library path of
+    // the started server process only when the resolved llama-server binary
+    // lives inside the install directory - the binary of the install tree
+    // and the shared libraries of the release archive belong to the SAME
+    // install, while a binary of the explicit llamaCppBinaryPath setting or
+    // of the system PATH carries its OWN libraries and the library path
+    // entries of the install tree must not shadow them (the review scenario:
+    // a custom /usr/local/bin/llama-server with its libraries in
+    // /usr/local/lib would load the auto-installed libllama.so of the shared
+    // default install directory instead of its own).
+    //
+    // The pin starts the managed server of the config mode twice with the
+    // fake server program of the test (it records the environment of its
+    // start into the environment file of the test) against the fake
+    // llama.cpp service of the test:
+    //
+    // - the binary OUTSIDE the install directory (the explicit
+    //   llamaCppBinaryPath setting of the review scenario): the library path
+    //   of the server process carries the directory of the binary itself and
+    //   NOT the library directory of the install tree;
+    // - the binary INSIDE the install directory (resolved from the install
+    //   directory by the plugin): the library path of the server process
+    //   carries BOTH the directory of the binary itself and the library
+    //   directory of the install tree (the scan of the shared libraries of
+    //   the install tree).
+    //
+    // The pin runs on the Linux platforms only: the fake server program of
+    // the test records its environment with the env tool of the shell and
+    // the library path variable of the platform is LD_LIBRARY_PATH on Linux
+    // (on macOS the loader of the platform strips the DYLD_* variables of a
+    // SIP protected shell - the fake program can not observe them - and on
+    // Windows the fake server program of the test is a batch file).
+#if !defined(Q_OS_LINUX)
+    qInfo() << "The library path pin of the managed server start is skipped on this platform "
+               "(the fake server program of the test observes the LD_LIBRARY_PATH variable of "
+               "the Linux platforms); the binary resolution of the modes is verified on every "
+               "platform by the config mode test.";
+#else
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    // The install tree of the fixture: the bin directory with the planted
+    // llama-server binary and the lib directory with the fake shared library
+    // of the release archive (the file names of the Linux platforms - the
+    // part runs on Linux only).
+    const QString installDir = QDir(m_temp->path()).filePath(QStringLiteral("lib-install"));
+    const QString binaryDirectory = QDir(installDir).filePath(QStringLiteral("bin"));
+    const QString libraryDirectory = QDir(installDir).filePath(QStringLiteral("lib"));
+    QVERIFY(QDir().mkpath(binaryDirectory));
+    QVERIFY(QDir().mkpath(libraryDirectory));
+
+    const QString plantedBinary = QDir(binaryDirectory).filePath(QStringLiteral("llama-server"));
+    QVERIFY2(QFile::copy(serverProgram, plantedBinary),
+             qPrintable(QStringLiteral("The fake server program can not be planted into the "
+                                       "install directory")));
+    QFile::setPermissions(plantedBinary,
+                          QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                          QFileDevice::ExeOwner | QFileDevice::ReadGroup |
+                          QFileDevice::ExeGroup | QFileDevice::ReadOther |
+                          QFileDevice::ExeOther);
+
+    // The fake shared library of the release archive: the file name matches
+    // the shared library patterns of the platform (*.so on Linux), so the
+    // lib directory of the install tree joins the library path of the server
+    // start when the resolved binary lives inside the install directory.
+    QFile libraryFile(QDir(libraryDirectory).filePath(QStringLiteral("libllama.so")));
+    QVERIFY(libraryFile.open(QIODevice::WriteOnly));
+    libraryFile.close();
+
+    // The binary of the explicit llamaCppBinaryPath setting OUTSIDE the
+    // install directory (the binary source of the review scenario).
+    const QString externalDirectory =
+            QDir(m_temp->path()).filePath(QStringLiteral("external-binary"));
+    QVERIFY(QDir().mkpath(externalDirectory));
+    const QString externalBinary =
+            QDir(externalDirectory).filePath(QStringLiteral("llama-server"));
+    QVERIFY2(QFile::copy(serverProgram, externalBinary),
+             qPrintable(QStringLiteral("The fake server program can not be copied into the "
+                                       "external binary directory")));
+    QFile::setPermissions(externalBinary,
+                          QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                          QFileDevice::ExeOwner | QFileDevice::ReadGroup |
+                          QFileDevice::ExeGroup | QFileDevice::ReadOther |
+                          QFileDevice::ExeOther);
+
+    const QString environmentPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-env.txt"));
+
+    // The recommendation config of the managed server start: the port of the
+    // fake service of the test, no url (the config mode launches the server).
+    const QString configPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("lib-path-recommendation.json"));
+    QFile configFile(configPath);
+    QVERIFY(configFile.open(QIODevice::WriteOnly));
+    configFile.write(QStringLiteral(
+                "{\"name\":\"lib-path-test\",\"model\":\"/models/test.gguf\","
+                "\"backend\":\"cpu\",\"port\":%1}")
+                .arg(fakeService->port()).toUtf8());
+    configFile.close();
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The LD_LIBRARY_PATH line of the environment the fake server program
+    // recorded (the library path variable of the Linux platforms): the
+    // environment file is polled, the env tool of the shell writes it right
+    // after the start (the file may be created before its content is
+    // complete).
+    const auto readLibraryPathLine = [&environmentPath]() -> QString {
+        for (int attempt = 0; attempt < 20; ++attempt) {
+            QFile environmentFile(environmentPath);
+            if (environmentFile.open(QIODevice::ReadOnly)) {
+                const QString environment = QString::fromLocal8Bit(environmentFile.readAll());
+                environmentFile.close();
+
+                for (const QString &line : environment.split(QLatin1Char('\n'))) {
+                    if (line.startsWith(QStringLiteral("LD_LIBRARY_PATH="))) {
+                        return line;
+                    }
+                }
+            }
+
+            QTest::qWait(50);
+        }
+
+        return QString();
+    };
+
+    // The managed server start of the configuration: the start succeeds and
+    // the environment file of the fake server program is written (the
+    // process start is asynchronous and the health endpoint of the start is
+    // answered by the fake service of the test, mistakes/053).
+    const auto startManagedServer = [&](const QString &binaryPath, QString *error) -> bool {
+        setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+        setLlamaSetting(QStringLiteral("llamaCppConfigPath"), configPath);
+        setLlamaSetting(QStringLiteral("llamaCppInstallDir"), installDir);
+        setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), binaryPath);
+        setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+        // The environment file of the start is removed first: its existence
+        // after the connect proves that the fake server program ran.
+        QFile::remove(environmentPath);
+
+        const MrSpawner::ToolResult connected = protocol->connect();
+        if (!connected.isSuccessful()) {
+            *error = connected.error;
+            return false;
+        }
+
+        for (int attempt = 0; attempt < 100; ++attempt) {
+            if (QFile::exists(environmentPath)) {
+                return true;
+            }
+
+            QTest::qWait(50);
+        }
+
+        *error = QStringLiteral("The fake server program of the start did not run (the "
+                                "environment file was not written)");
+        return false;
+    };
+
+    // Part 1: the binary of the explicit llamaCppBinaryPath setting OUTSIDE
+    // the install directory (the review scenario: a custom llama-server
+    // binary with its own libraries in the config mode).
+    QString startError;
+    QVERIFY2(startManagedServer(externalBinary, &startError), qPrintable(startError));
+    QVERIFY(protocol->isConnected());
+
+    const QString externalLibraryPath = readLibraryPathLine();
+    QVERIFY2(!externalLibraryPath.isEmpty(),
+             qPrintable(QStringLiteral("The fake server program recorded no LD_LIBRARY_PATH "
+                                       "variable (the library path of the start was not "
+                                       "applied)")));
+    QVERIFY2(externalLibraryPath.contains(externalDirectory),
+             qPrintable(QStringLiteral("The library path of the server start does not carry the "
+                                       "directory of the binary itself: %1")
+                                .arg(externalLibraryPath)));
+    QVERIFY2(!externalLibraryPath.contains(libraryDirectory),
+             qPrintable(QStringLiteral("The library directory of the install tree '%1' is in the "
+                                       "library path of the server start although the binary of "
+                                       "the start comes from the explicit llamaCppBinaryPath "
+                                       "setting outside the install directory (%2) - the "
+                                       "libraries of the install tree shadow the libraries of "
+                                       "the binary")
+                                .arg(libraryDirectory, externalLibraryPath)));
+
+    const MrSpawner::ToolResult stoppedFirst = protocol->disconnect();
+    QVERIFY2(stoppedFirst.isSuccessful(), qPrintable(stoppedFirst.error));
+    QVERIFY(!protocol->isConnected());
+
+    // Part 2: the binary INSIDE the install directory (the plugin resolves
+    // it from the install directory: the planted binary of the bin
+    // directory): the library directory of the install tree joins the
+    // library path of the server start (the scan of the shared libraries of
+    // the release archive).
+    startError.clear();
+    QVERIFY2(startManagedServer(QString(), &startError), qPrintable(startError));
+    QVERIFY(protocol->isConnected());
+
+    const QString installedLibraryPath = readLibraryPathLine();
+    QVERIFY2(!installedLibraryPath.isEmpty(),
+             qPrintable(QStringLiteral("The fake server program recorded no LD_LIBRARY_PATH "
+                                       "variable for the binary of the install directory")));
+    QVERIFY2(installedLibraryPath.contains(binaryDirectory),
+             qPrintable(QStringLiteral("The library path of the server start does not carry the "
+                                       "directory of the binary itself: %1")
+                                .arg(installedLibraryPath)));
+    QVERIFY2(installedLibraryPath.contains(libraryDirectory),
+             qPrintable(QStringLiteral("The library directory of the install tree '%1' is NOT in "
+                                       "the library path of the server start although the binary "
+                                       "of the start lives inside the install directory (%2) - "
+                                       "the installed build does not load the libraries of its "
+                                       "own install tree")
+                                .arg(libraryDirectory, installedLibraryPath)));
+
+    const MrSpawner::ToolResult stoppedSecond = protocol->disconnect();
+    QVERIFY2(stoppedSecond.isSuccessful(), qPrintable(stoppedSecond.error));
+    QVERIFY(!protocol->isConnected());
+
+    delete fakeService;
+    m_fakeService = nullptr;
+#endif
+
+    clearLlamaSettings();
+}
+
 void LlamaCppTest::configModeErrors() {
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
 
@@ -3996,6 +4553,8 @@ QString LlamaCppTest::fakeServerProgram() const {
     // test answers the /health endpoint of the configured port).
     const QString argumentsPath =
             QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-args.txt"));
+    const QString environmentPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-env.txt"));
 
 #ifdef Q_OS_WIN
     const QString scriptPath = QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server.bat"));
@@ -4019,6 +4578,13 @@ QString LlamaCppTest::fakeServerProgram() const {
     script.write(QString("printf '%s\\n' \"$@\" > \"%1\"\n")
                          .arg(QDir::toNativeSeparators(argumentsPath))
                          .toLocal8Bit());
+    // The environment of the start is recorded into the environment file of
+    // the test (the library path pin of the managed server start, the review
+    // of PR #101): the env tool of the shell writes the environment the
+    // process was started with.
+    script.write(QString("env > \"%1\"\n")
+                     .arg(QDir::toNativeSeparators(environmentPath))
+                     .toLocal8Bit());
     script.write("sleep 30\n");
 #endif
     script.close();
@@ -4209,6 +4775,174 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     QVERIFY2(finalStop.isSuccessful(), qPrintable(finalStop.error));
 
     delete fakeService;
+    m_fakeService = nullptr;
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::autoModeLifecycleIsLogged() {
+    clearLlamaSettings();
+
+    // The lifecycle of the auto mode connection is reported in the log as
+    // it happens (issue #94): the fresh install of the runtime (the
+    // resolved release, the download of the archive, the extraction and
+    // the installed binary) and the start of the managed server (its
+    // address and its PID) are no longer silent - the messages the service
+    // emits through its installed() and serverStarted() signals and the
+    // steps of the install reach the log of the run instead of being
+    // folded into the operation results only.
+
+    // The dynamic latest release resolution + the install of the fixture
+    // archive: the resolved release, the download, the extraction and the
+    // install report of the service are logged as they happen (the start
+    // of the extracted fixture binary fails afterwards - it exits with a
+    // failure code - and the install log is already there).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+#ifdef Q_OS_WIN
+    const QString fixtureName = QStringLiteral("llama-server-test.zip");
+#else
+    const QString fixtureName = QStringLiteral("llama-server-test.tar.gz");
+#endif
+
+    QFile fixtureFile(QStringLiteral(LLAMACPP_TEST_FIXTURES_DIR) + QLatin1Char('/') + fixtureName);
+    QVERIFY2(fixtureFile.open(QIODevice::ReadOnly),
+             qPrintable(QStringLiteral("The fixture archive '%1' can not be opened")
+                                .arg(fixtureName)));
+    fakeService->setArchive(fixtureFile.readAll());
+    fixtureFile.close();
+
+    // The name of the release asset of the current platform (the same
+    // scheme as the releaseAssetName() of the plugin) and the API answer
+    // of the tests: the releases list with the release of the fixture
+    // archive (the numeric tag is normalized to the "b<build>" form).
+    QString platform;
+#if defined(Q_OS_WIN)
+    platform = QStringLiteral("win");
+#elif defined(Q_OS_MACOS)
+    platform = QStringLiteral("macos");
+#else
+    platform = QStringLiteral("ubuntu");
+#endif
+    QString arch;
+#if defined(Q_PROCESSOR_X86_64) || defined(Q_PROCESSOR_AMD64)
+    arch = QStringLiteral("x64");
+#else
+    arch = QStringLiteral("arm64");
+#endif
+    QString backendPart;
+    if (platform == QLatin1String("win")) {
+        backendPart = QStringLiteral("-cpu");
+    }
+
+    const QString extension = platform == QLatin1String("win")
+                                      ? QStringLiteral("zip")
+                                      : QStringLiteral("tar.gz");
+    const QString asset = QStringLiteral("llama-b777777-bin-%1%2-%3.%4")
+                                  .arg(platform, backendPart, arch, extension);
+
+    QJsonObject assetObject;
+    assetObject.insert(QStringLiteral("name"), asset);
+    assetObject.insert(QStringLiteral("browser_download_url"),
+                       QStringLiteral("http://127.0.0.1:%1/%2")
+                               .arg(fakeService->port())
+                               .arg(fixtureName));
+    QJsonArray assets;
+    assets.append(assetObject);
+    QJsonObject releaseObject;
+    releaseObject.insert(QStringLiteral("tag_name"), QStringLiteral("777777"));
+    releaseObject.insert(QStringLiteral("assets"), assets);
+
+    QJsonArray releases;
+    releases.append(releaseObject);
+    fakeService->setReleaseInfo(QJsonDocument(releases).toJson(QJsonDocument::Compact));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"),
+                    QDir(m_temp->path()).filePath(QStringLiteral("lifecycle-install")));
+    setLlamaSetting(QStringLiteral("llamaCppLatestReleaseUrl"),
+                    QStringLiteral("http://127.0.0.1:%1/releases/latest").arg(fakeService->port()));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The qInfo() messages of the connection are collected (the lifecycle
+    // log of issue #94): the resolved release of the install, the download
+    // of the archive, the extraction and the installed() message of the
+    // service are logged as they happen.
+    {
+        MessageHandlerGuard guard(true);
+        const MrSpawner::ToolResult installed = protocol->connect();
+
+        QVERIFY2(guard.contains(QStringLiteral("The latest llama.cpp release is b777777")),
+                 qPrintable(QStringLiteral("The resolved release of the install was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("Downloading the llama.cpp release archive")),
+                 qPrintable(QStringLiteral("The download of the release archive was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("Extracting the llama.cpp release archive")),
+                 qPrintable(QStringLiteral("The extraction of the release archive was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("The llama.cpp release is installed")),
+                 qPrintable(QStringLiteral("The installed() message of the service was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+
+        // The start of the extracted fixture binary fails (the fixture
+        // exits with a failure code), the install log is already there.
+        QVERIFY(!installed.isSuccessful());
+    }
+
+    // The start of the managed server reports its address and its PID:
+    // the fake server program of the tests stays running and the fake
+    // service answers the health endpoint of the configured port (the
+    // binary of the fixture archive is not a real server, so the binary
+    // path of the run is the fake server program of the test).
+    delete fakeService;
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    auto *healthService = new FakeLlamaService;
+    m_fakeService = healthService;
+    QVERIFY2(healthService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppPort"), QString::number(healthService->port()));
+    setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), serverProgram);
+    setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+    {
+        MessageHandlerGuard guard(true);
+        const MrSpawner::ToolResult started = protocol->connect();
+        QVERIFY2(started.isSuccessful(), qPrintable(started.error));
+
+        // The install of the already available binary and the start of the
+        // managed server are reported in the log: the installed() message
+        // of the already available binary and the serverStarted() message
+        // of the service (the address and the PID of the server).
+        QVERIFY2(guard.contains(QStringLiteral("The llama-server binary is already available")),
+                 qPrintable(QStringLiteral("The already available binary report was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("The llama.cpp server is running at")),
+                 qPrintable(QStringLiteral("The server start was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("(PID ")),
+                 qPrintable(QStringLiteral("The server start report carries no PID: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    // The managed server is stopped and cleaned up (the disconnect of the
+    // lifecycle of the managed server).
+    const MrSpawner::ToolResult stopped = protocol->disconnect();
+    QVERIFY2(stopped.isSuccessful(), qPrintable(stopped.error));
+
+    delete healthService;
     m_fakeService = nullptr;
 
     clearLlamaSettings();
