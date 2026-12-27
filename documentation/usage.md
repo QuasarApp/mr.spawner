@@ -104,13 +104,19 @@ option of the agent carries it now (the review of EndrII on issue #95: "on our
 side we must implement short options for all supported commands").
 
 The value of an option is the argument that follows it (`-m foo`) or the text
-attached to the option name with an equals sign (`-m=foo`). A single dash
-token is recognized as an option only when its name (the text before an
-attached `=` value) is the exact name of a registered option: a typo like
-`-taks` is reported as an unknown option instead of running the `-t` option
-with the value `aks` (the compacted short option form of the Qt
-QCommandLineParser, where `-taks` would be the `-t` option with the value
-`aks`, is not accepted - the review of ramanyankovichdev on PR #98).
+attached to the option name with an equals sign (`-m=foo`). The command line is
+parsed with the native single dash word option mode of the Qt
+QCommandLineParser (the `ParseAsLongOptions` mode - the mode the Qt tools
+`uic`, `rcc` parse their arguments with - selected by the `Params` class of
+the QuasarApp library): a single dash token is recognized as an option only
+when its name (the text before an attached `=` value) is the exact name of a
+registered option, and an unknown single dash token is reported as the
+unknown option with the name the user typed it (`-hos` -> `Unknown option
+'hos'.` - the native error text of the Qt parser). A typo like `-taks` is
+reported as an unknown option instead of running the `-t` option with the
+value `aks` (the compacted short option form of the Qt QCommandLineParser,
+where `-taks` would be the `-t` option with the value `aks`, is not accepted
+- the review of ramanyankovichdev on PR #98).
 
 Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
@@ -174,11 +180,12 @@ that report `requiresApproval`):
   file (command line > configuration file > default).
 
 The command line is validated before the configuration is parsed: an unknown
-option aborts the run with an error that names the unknown option as the user
-typed it (the single dash form included - the mistyped `-hos` argument is
-reported as the unknown option 'hos') and the help hint (the exit code 1, the
-agent is not started) - a valid option of the command line is never silently
-dropped together with an unknown one.
+option aborts the run with the native error of the Qt QCommandLineParser (the
+`Params` class of the QuasarApp library reports the parser error text) that
+names the unknown option as the user typed it (the single dash form included -
+the mistyped `-hos` argument is reported as the unknown option 'hos') and the
+help hint (the exit code 1, the agent is not started) - a valid option of the
+command line is never silently dropped together with an unknown one.
 
 The `-host`, `-port`, `-token` and `-m` options take the address, the API
 token and the model of an **already running** model service (the manual mode

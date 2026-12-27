@@ -91,7 +91,7 @@ void CommandLineTest::test() {
     unknownDoubleDashOptionIsNamedAsTyped();
     unknownShortOptionIsNamed();
     multipleUnknownOptionsAreListed();
-    theValueOfAnOptionIsNotScannedAsAnOption();
+    theValueOfAnOptionIsNotParsedAsAnOption();
     multiCharacterSingleDashTypoIsReportedAsUnknown();
     theCompactShortOptionFormIsReportedAsUnknown();
     theValueFormsOfAnOptionAreNotReported();
@@ -106,8 +106,11 @@ void CommandLineTest::test() {
 void CommandLineTest::unknownSingleDashOptionIsNamedAsTyped() {
     // The scenario of the issue #95: the user typed the single dash form of
     // the -host option with a typo ("-hos"): the error names the option the
-    // user typed instead of the character list of the compacted short option
-    // parsing of the Qt parser ("Unknown options: o, s.").
+    // user typed - the native QCommandLineParser error text of the Qt
+    // library ("Unknown option 'hos'.", the ParseAsLongOptions single dash
+    // word option mode of the Qt parser selected by the Params class of the
+    // QuasarApp library) - instead of the character list of the compacted
+    // short option parsing mode ("Unknown options: o, s.").
     QString standardError;
     const int exitCode = runMrSpawner({QStringLiteral("-hos"), QStringLiteral("x")},
                                       standardError);
@@ -170,12 +173,12 @@ void CommandLineTest::multipleUnknownOptionsAreListed() {
                                     .arg(standardError)));
 }
 
-void CommandLineTest::theValueOfAnOptionIsNotScannedAsAnOption() {
+void CommandLineTest::theValueOfAnOptionIsNotParsedAsAnOption() {
     // The value of an option that expects one is the argument that follows
     // it (the Qt QCommandLineParser takes it unconditionally, even when it
     // starts with a dash): the "-hos" argument of the "-task -hos -bogus"
     // command line is the value of the -task option and not an unknown
-    // option, the scan continues with the "-bogus" argument and names it.
+    // option, the parse continues with the "-bogus" argument and names it.
     QString standardError;
     const int exitCode = runMrSpawner(
             {QStringLiteral("-task"), QStringLiteral("-hos"), QStringLiteral("-bogus")},
@@ -189,7 +192,7 @@ void CommandLineTest::theValueOfAnOptionIsNotScannedAsAnOption() {
                                        "name the unknown option after the value: %1")
                                     .arg(standardError)));
     QVERIFY2(!standardError.contains(QLatin1String("'hos'")),
-             qPrintable(QStringLiteral("The value of the -task option was scanned as an "
+             qPrintable(QStringLiteral("The value of the -task option was parsed as an "
                                        "option: %1").arg(standardError)));
 }
 
@@ -198,13 +201,15 @@ void CommandLineTest::multiCharacterSingleDashTypoIsReportedAsUnknown() {
     // typed the single dash form of the -task option with a typo ("-taks").
     // With the short options of the run almost every letter is a short
     // option that takes a value, so the compacted short option form of the
-    // Qt parser made the typo pass the option scan (the "-taks" argument was
-    // the "-t" option with the attached value "aks" and the agent ran the
-    // task "aks" instead of reporting the unknown option like the main
-    // branch did). A single dash token is an option of the run only when its
-    // name is the exact name of a registered option, so the typo is reported
-    // with the name the user typed it and the run aborts before the task
-    // runs.
+    // Qt parser made the typo pass the option parsing (the "-taks" argument
+    // was the "-t" option with the attached value "aks" and the agent ran
+    // the task "aks" instead of reporting the unknown option like the main
+    // branch did). The ParseAsLongOptions single dash word option mode of
+    // the Qt QCommandLineParser (selected by the Params class of the
+    // QuasarApp library) accepts a single dash token as an option only when
+    // its name is the exact name of a registered option, so the typo is
+    // reported with the name the user typed it and the run aborts before
+    // the task runs.
     QString standardError;
     const int exitCode = runMrSpawner({QStringLiteral("-taks"), QStringLiteral("fix the bug")},
                                       standardError);
@@ -226,9 +231,11 @@ void CommandLineTest::theCompactShortOptionFormIsReportedAsUnknown() {
     // The compacted short option form of the Qt parser (the "-mfoo" argument
     // would be the "-m" option with the attached value "foo") is NOT a valid
     // option of the run (the review of ramanyankovichdev on PR #98): the
-    // token is not the exact name of a registered option, so the scan
-    // reports it with the name the user typed it, next to the other unknown
-    // option of the command line (the plural list).
+    // token is not the exact name of a registered option (the exact-name
+    // rule is the native behavior of the ParseAsLongOptions single dash word
+    // option mode of the Qt parser), so the parse reports it with the name
+    // the user typed it, next to the other unknown option of the command
+    // line (the plural list).
     QString standardError;
     const int exitCode = runMrSpawner({QStringLiteral("-mfoo"), QStringLiteral("-hos")},
                                       standardError);
@@ -250,9 +257,10 @@ void CommandLineTest::theValueFormsOfAnOptionAreNotReported() {
     // belongs to the option of the same token. The run of every command line
     // of this test reaches the port validation of the main function (the "-p
     // abc" invalid port aborts the run before the plugins are loaded), which
-    // proves that the value forms passed the option scan AND the Params
-    // parse of the command line (an unknown option of the command line
-    // aborts the run with the parse error instead of the port validation).
+    // proves that the value forms pass the option parsing of the run (the
+    // Params class parse with the Qt QCommandLineParser): an unknown option
+    // of the command line aborts the run with the native parse error instead
+    // of the port validation.
     const QList<QStringList> runs = {
         QStringList{QStringLiteral("-m"), QStringLiteral("foo"),
                     QStringLiteral("-p"), QStringLiteral("abc")},
