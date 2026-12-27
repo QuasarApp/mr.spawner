@@ -103,6 +103,15 @@ The `-m` and the `-h` options carried the short form before; every other
 option of the agent carries it now (the review of EndrII on issue #95: "on our
 side we must implement short options for all supported commands").
 
+The value of an option is the argument that follows it (`-m foo`) or the text
+attached to the option name with an equals sign (`-m=foo`). A single dash
+token is recognized as an option only when its name (the text before an
+attached `=` value) is the exact name of a registered option: a typo like
+`-taks` is reported as an unknown option instead of running the `-t` option
+with the value `aks` (the compacted short option form of the Qt
+QCommandLineParser, where `-taks` would be the `-t` option with the value
+`aks`, is not accepted - the review of ramanyankovichdev on PR #98).
+
 Every option can also be set in the configuration file of the application
 (`~/.config/QuasarApp/MrSpawner.ini` on Linux, the `[General]` section), with
 the priority: **command line > configuration file > default value**.

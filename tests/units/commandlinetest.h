@@ -32,7 +32,15 @@
  * help request works in every dash form of the two help option names ("-h",
  * "--h", "-help" and "--help" - the review of EndrII on PR #98: the "--h"
  * run passed the option parsing but bypassed the help path of the main
- * function).
+ * function). The single dash typos of the review of ramanyankovichdev on PR
+ * #98 are reported as unknown options too: a multi character single dash
+ * token that is not the exact name of a registered option ("-taks", the
+ * compacted short option form of the Qt QCommandLineParser) is reported with
+ * the name the user typed it instead of running the short option of its
+ * first letter with the rest of the token as the value of it, and the two
+ * value forms of an option (the value in the argument that follows it, "-m
+ * foo", and the value attached with an equals sign, "-m=foo") are not
+ * reported.
  */
 class CommandLineTest: public Test
 {
@@ -48,7 +56,9 @@ protected:
     void unknownShortOptionIsNamed();
     void multipleUnknownOptionsAreListed();
     void theValueOfAnOptionIsNotScannedAsAnOption();
-    void theCompactShortOptionFormIsNotReported();
+    void multiCharacterSingleDashTypoIsReportedAsUnknown();
+    void theCompactShortOptionFormIsReportedAsUnknown();
+    void theValueFormsOfAnOptionAreNotReported();
     void aKnownOptionWithoutItsValueIsNotUnknown();
     void shortOptionResolvesTheSettingOfTheRun();
     void shortOptionReasoningLevelIsValidated();

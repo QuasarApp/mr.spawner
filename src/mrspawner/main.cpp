@@ -210,12 +210,20 @@ bool isHelpRequested() {
  * names of the registered options to the double dash form before the Qt
  * parse, so only the unknown single dash tokens are split into their
  * characters by it. This scan reports the unknown options BEFORE the Params
- * parse, with the same rules as the Qt parser: the "--" separator ends the
- * options parsing (the arguments after it are positional), the value of an
- * option that expects one is the argument that follows it (the Qt parser
- * takes it unconditionally, even when it starts with a dash), the compacted
- * short option form ("-mfoo" is the "-m foo" option with the attached value
- * "foo") is a valid option of the run and every other unknown argument is
+ * parse, with the rules of the registered options of the run: the "--"
+ * separator ends the options parsing (the arguments after it are positional),
+ * the value of an option that expects one is the argument that follows it (the
+ * Qt parser takes it unconditionally, even when it starts with a dash) and a
+ * single dash token is an option of the run only when its name (the text
+ * before an attached "=" value) is the exact name of a registered option (the
+ * value attached with an equals sign, "-m=foo", or in the argument that
+ * follows it, "-m foo"). The compacted short option form of the Qt parser is
+ * NOT a valid option of the run: with the short options of the agent almost
+ * every letter is a short option that takes a value, so the compacted form
+ * made most single dash typos pass this scan (the "-taks" argument of the
+ * review of ramanyankovichdev on PR #98 was the "-t" option with the attached
+ * value "aks" and the agent ran the task "aks" instead of reporting the
+ * unknown option like the main branch did). Every other unknown argument is
  * reported with the name the user typed it.
  * @param arguments the command line arguments without the executable name
  *        (the same list the Params parse call of the run takes)
@@ -286,17 +294,21 @@ QStringList unknownOptions(const QStringList &arguments,
             continue;
         }
 
-        // The compacted short option form of the Qt parser (the "-mfoo"
-        // argument is the "-m foo" option with the attached value "foo"):
-        // the first character of the single dash argument is the name of a
-        // known option that expects a value, so the argument is a valid
-        // option of the run and not an unknown option.
-        if (!doubleDash && !name.isEmpty()) {
-            const auto first = knownOptions.constFind(name.left(1));
-            if (first != knownOptions.constEnd() && *first) {
-                continue;
-            }
-        }
+        // A single dash token is an option of the run only when its name (the
+        // text before an attached "=" value) is the exact name of a registered
+        // option: the value attached with an equals sign ("-m=foo" is the -m
+        // option with the value "foo") and the value in the argument that
+        // follows the option ("-m foo") are the two value forms of it. The
+        // compacted short option form of the Qt parser is NOT accepted (the
+        // "-mfoo" argument would be the "-m" option with the attached value
+        // "foo"): with the short options of the agent almost every letter is a
+        // short option that takes a value, so the compacted form made most
+        // single dash typos pass this scan (the "-taks" argument of the review
+        // of ramanyankovichdev on PR #98 was the "-t" option with the value
+        // "aks" and the agent ran the task "aks" instead of reporting the
+        // unknown option). Such a token is not the exact name of an option, so
+        // it falls through to the unknown option report below with the name
+        // the user typed it.
 
         // The option is unknown: it is reported with the name the user
         // typed it (the "-hos" argument is the unknown option "hos", the
@@ -906,7 +918,16 @@ int main(int argc, char *argv[]) {
     // of the Params class, which the Params class appends itself), so an
     // unknown option aborts the run with the error that names it ("-hos" ->
     // "Unknown option 'hos'.") like the double dash form of the Qt parser
-    // does, with the help hint and the failed exit code of the parse.
+    // does, with the help hint and the failed exit code of the parse. A
+    // single dash token is an option of the run only when its name is the
+    // exact name of a registered option (the review of ramanyankovichdev on
+    // PR #98: with the short options of the agent almost every letter is a
+    // short option that takes a value, so the compacted short option form of
+    // the Qt parser made most single dash typos pass the scan - the "-taks"
+    // argument was the "-t" option with the value "aks" and the agent ran the
+    // task "aks" instead of reporting the unknown option; the value of an
+    // option is the argument that follows it or the text attached with an
+    // equals sign, "-m=foo").
     {
         QList<QCommandLineOption> commandLineOptions = agentOptions();
         commandLineOptions.append(Params::availableArguments());

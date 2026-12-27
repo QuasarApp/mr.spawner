@@ -92,7 +92,9 @@ void CommandLineTest::test() {
     unknownShortOptionIsNamed();
     multipleUnknownOptionsAreListed();
     theValueOfAnOptionIsNotScannedAsAnOption();
-    theCompactShortOptionFormIsNotReported();
+    multiCharacterSingleDashTypoIsReportedAsUnknown();
+    theCompactShortOptionFormIsReportedAsUnknown();
+    theValueFormsOfAnOptionAreNotReported();
     aKnownOptionWithoutItsValueIsNotUnknown();
     shortOptionResolvesTheSettingOfTheRun();
     shortOptionReasoningLevelIsValidated();
@@ -191,11 +193,42 @@ void CommandLineTest::theValueOfAnOptionIsNotScannedAsAnOption() {
                                        "option: %1").arg(standardError)));
 }
 
-void CommandLineTest::theCompactShortOptionFormIsNotReported() {
+void CommandLineTest::multiCharacterSingleDashTypoIsReportedAsUnknown() {
+    // The scenario of the review of ramanyankovichdev on PR #98: the user
+    // typed the single dash form of the -task option with a typo ("-taks").
+    // With the short options of the run almost every letter is a short
+    // option that takes a value, so the compacted short option form of the
+    // Qt parser made the typo pass the option scan (the "-taks" argument was
+    // the "-t" option with the attached value "aks" and the agent ran the
+    // task "aks" instead of reporting the unknown option like the main
+    // branch did). A single dash token is an option of the run only when its
+    // name is the exact name of a registered option, so the typo is reported
+    // with the name the user typed it and the run aborts before the task
+    // runs.
+    QString standardError;
+    const int exitCode = runMrSpawner({QStringLiteral("-taks"), QStringLiteral("fix the bug")},
+                                      standardError);
+
+    QVERIFY2(exitCode == 1,
+             qPrintable(QStringLiteral("The '-taks \"fix the bug\"' command line did not abort "
+                                       "the run with the exit code 1 (the multi character single "
+                                       "dash typo ran the -t option with the attached value): "
+                                       "%1").arg(standardError)));
+    QVERIFY2(standardError.contains(QLatin1String("Unknown option 'taks'.")),
+             qPrintable(QStringLiteral("The '-taks' command line error does not name the typo "
+                                       "option as the user typed it: %1").arg(standardError)));
+    QVERIFY2(standardError.contains(QLatin1String("The command line was not parsed.")),
+             qPrintable(QStringLiteral("The '-taks' command line error carries no help hint: "
+                                       "%1").arg(standardError)));
+}
+
+void CommandLineTest::theCompactShortOptionFormIsReportedAsUnknown() {
     // The compacted short option form of the Qt parser (the "-mfoo" argument
-    // is the "-m foo" option with the attached value): it is a valid option
-    // of the run and not an unknown option - the scan continues with the
-    // next argument and names the unknown option after it.
+    // would be the "-m" option with the attached value "foo") is NOT a valid
+    // option of the run (the review of ramanyankovichdev on PR #98): the
+    // token is not the exact name of a registered option, so the scan
+    // reports it with the name the user typed it, next to the other unknown
+    // option of the command line (the plural list).
     QString standardError;
     const int exitCode = runMrSpawner({QStringLiteral("-mfoo"), QStringLiteral("-hos")},
                                       standardError);
@@ -203,10 +236,47 @@ void CommandLineTest::theCompactShortOptionFormIsNotReported() {
     QVERIFY2(exitCode == 1,
              qPrintable(QStringLiteral("The '-mfoo -hos' command line did not abort the run "
                                        "with the exit code 1: %1").arg(standardError)));
-    QVERIFY2(standardError.contains(QLatin1String("Unknown option 'hos'.")),
-             qPrintable(QStringLiteral("The '-mfoo -hos' command line error does not name "
-                                       "the unknown option after the compacted short "
-                                       "option: %1").arg(standardError)));
+    QVERIFY2(standardError.contains(QLatin1String("Unknown options: mfoo, hos.")),
+             qPrintable(QStringLiteral("The '-mfoo -hos' command line error does not report the "
+                                       "compacted short option form and the unknown option by "
+                                       "their names: %1").arg(standardError)));
+}
+
+void CommandLineTest::theValueFormsOfAnOptionAreNotReported() {
+    // The two value forms of an option are not reported as unknown options
+    // (the review of ramanyankovichdev on PR #98: "-m foo" and "-m=foo"
+    // would still work"): the value of an option that expects one is the
+    // argument that follows it, and the value attached with an equals sign
+    // belongs to the option of the same token. The run of every command line
+    // of this test reaches the port validation of the main function (the "-p
+    // abc" invalid port aborts the run before the plugins are loaded), which
+    // proves that the value forms passed the option scan AND the Params
+    // parse of the command line (an unknown option of the command line
+    // aborts the run with the parse error instead of the port validation).
+    const QList<QStringList> runs = {
+        QStringList{QStringLiteral("-m"), QStringLiteral("foo"),
+                    QStringLiteral("-p"), QStringLiteral("abc")},
+        QStringList{QStringLiteral("-m=foo"), QStringLiteral("-p"), QStringLiteral("abc")},
+        QStringList{QStringLiteral("-task=fix"), QStringLiteral("-p"), QStringLiteral("abc")},
+    };
+
+    for (const QStringList &arguments : runs) {
+        QString standardError;
+        const int exitCode = runMrSpawner(arguments, standardError);
+        const QString commandLine = arguments.join(QLatin1Char(' '));
+
+        QVERIFY2(exitCode == 1,
+                 qPrintable(QStringLiteral("The '%1' command line did not abort the run with the "
+                                           "exit code 1: %2").arg(commandLine, standardError)));
+        QVERIFY2(!standardError.contains(QLatin1String("Unknown option")),
+                 qPrintable(QStringLiteral("The '%1' command line reported a value form of an "
+                                           "option as an unknown option: %2")
+                                        .arg(commandLine, standardError)));
+        QVERIFY2(standardError.contains(QLatin1String("The -port option value 'abc' is not a valid port number")),
+                 qPrintable(QStringLiteral("The '%1' command line did not reach the port validation of the "
+                                           "run (the value form does not parse through the command line): "
+                                           "%2").arg(commandLine, standardError)));
+    }
 }
 
 void CommandLineTest::aKnownOptionWithoutItsValueIsNotUnknown() {
