@@ -1646,6 +1646,11 @@ server).</p>
   and the start of the runtime - the longest steps of a fresh install, minutes
   for the large CUDA release archives - are visible in the log of the run and
   no longer look like a hang (issue #94),</li>
+<li>the <code>/props</code> probe request of the connection is logged as well
+  (<code>Requesting the model properties from '...' ...</code>): the probe waits for a
+  cold-starting (sleeping) model of a multi-model service the way the model
+  query does (issue #93), and the request line keeps that wait from looking
+  like a hang of the connection,</li>
 <li>the final answer is logged with one log line per answer line (<code>The answer of
   the agent: ...</code>, the continuation lines of a multi-line answer indented),</li>
 <li>the status of the work of the run is displayed at the end of every run as a

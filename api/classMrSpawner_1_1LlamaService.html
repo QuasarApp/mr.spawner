@@ -49,7 +49,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.217.646eb23f</span>
+   <div id="projectname">MrSpawner<span id="projectnumber">&#160;0.221.a3799382</span>
    </div>
    <div id="projectbrief">MrSpawner is base back end library for your c++ Qt projects.</div>
   </td>
@@ -271,7 +271,7 @@ Static Public Member Functions</h2></td></tr>
 </ul>
 <p>The service runs the whole lifecycle asynchronously (the Qt way): the lifecycle methods (<a class="el" href="#ad4ae0e56b4d3b1620ed216c68708686e" title="ensureInstalled ensures the llama-server binary is available (auto mode)">ensureInstalled()</a>, <a class="el" href="#aa1a2386f7b677a75f50b64c081ec23fa" title="startServer starts the llama.cpp server for the mode">startServer()</a>, <a class="el" href="#a2419f938038a142543bccfba9ac26c2a" title="healthCheck queries the /health endpoint of the service">healthCheck()</a>, <a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the model that serves the queries">fetchProps()</a>, <a class="el" href="#ad901694704511e789e3530863c34582f" title="completion runs a completion against the service">completion()</a> and <a class="el" href="#a8a531419dee48279aebe1dcae467b443" title="stopServer stops the server started by the plugin (cleanup)">stopServer()</a>) start their work and return immediately; the result of every operation is reported asynchronously through the <a class="el" href="#ab766689c7c6f5719948e85eab5449fb9" title="installed the llama.cpp runtime is installed (or was already available)">installed()</a>/installFailed(), <a class="el" href="#ade9859e0ded0c6f0570b7dd0a6a4e1f7" title="serverStarted the llama.cpp server is running">serverStarted()</a>/serverStartFailed(), <a class="el" href="#a81e63d662e2edb47e5319dd2fbffb068" title="healthChecked the health endpoint answered">healthChecked()</a>/healthCheckFailed(), <a class="el" href="#a51cb6ac7cb763eb05d09b9858108936c" title="completionReady the completion of the service arrived">completionReady()</a>/ <a class="el" href="#af37be41fc765269606f86d2f557a59df" title="completionFailed the completion of the service failed">completionFailed()</a> and <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a> signals. All the HTTP requests run as asynchronous Qt requests of the QNetworkAccessManager of the service (the Qt classes are used directly, no wrapper class of them is created): the service keeps the reply of the request of the running operation and matches its answer to that reply, so a slow health probe can never be mistaken for the answer of a completion. The managed llama-server process is watched through the QProcess signals (started, finished and errorOccurred) plus the health polling timer - the service never runs a blocking wait loop and never blocks a thread while the server starts, runs or stops. The whole plugin (service, HTTP requests and process watching) runs in the thread of the agent as an asynchronous signal/slot machine: no extra physical thread of the plugin is created and nothing blocks that thread.</p>
 <p>The model queries are streamed model queries (issue #59): the chat request of <a class="el" href="#ad901694704511e789e3530863c34582f" title="completion runs a completion against the service">completion()</a> carries the "stream" flag of the OpenAI compatible contract with its "stream_options" (the usage report of the final chunk), so the reasoning tokens of a reasoning model (the chain of thought of the model, the "reasoning"/"reasoning_content" delta fields of the llama.cpp server) and the answer chunks are reported as they arrive (the <a class="el" href="#a6e181f6bb57350dbcd94f310ff332980" title="reasoningChunk a chunk of the model reasoning arrived">reasoningChunk()</a>/completionChunk() signals) instead of waiting for the complete answer. The final chunk of the stream carries the "timings" and the "usage" objects of the llama.cpp server: the generation statistics of the query (the prompt processing speed and the generation speed of the server in tokens per second and the token counts of the query) are reported through <a class="el" href="#aa1e3445f2c7263dc59d311c1a4cac01f" title="completionMetrics the performance report of the running completion arrived">completionMetrics()</a> together with the context window usage of the query (the tokens the query occupies in the context window of the service). A service that answers the chat request without server sent events (a non streaming service or a service that ignores the "stream" flag) answers with the complete JSON answer as before, and the "timings"/"usage" objects of that answer are reported through <a class="el" href="#aa1e3445f2c7263dc59d311c1a4cac01f" title="completionMetrics the performance report of the running completion arrived">completionMetrics()</a> as well.</p>
-<p>The context window size of the service is tracked with the /props endpoint of the llama.cpp server (<a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the model that serves the queries">fetchProps()</a>, the best effort operation of the connection): the context window size the service reports is kept for the context window report of the queries and is reported through <a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the /props probe of the connection answered">contextInfo()</a> (0 when the service does not provide one - the connection is not failed by a missing context report). The SAME probe reads the reasoning capabilities of the active model/template of the service as well (the reasoning levels the abstract llamaCppReasoningLevel selection is resolved against - see <a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the model that serves the queries">fetchProps()</a>).</p>
+<p>The context window size of the service is tracked with the /props endpoint of the llama.cpp server (<a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the model that serves the queries">fetchProps()</a>, the best effort operation of the connection): the context window size the service reports is kept for the context window report of the queries and is reported through <a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the /props probe of the connection answered">contextInfo()</a> (0 when the service does not provide one - the connection is not failed by a missing context report). The SAME probe reads the reasoning capabilities of the active model/template of the service as well (the reasoning levels the abstract llamaCppReasoningLevel selection is resolved against - see <a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the model that serves the queries">fetchProps()</a>). The probe waits for the model child of a cold-starting (sleeping) router model the way the model query waits for it (issue #93): its request carries the same idle (transfer) timeout as the chat request and no total time, so the reports of the run are read on the cold run of a sleeping-router service as well.</p>
 <p>All settings are read from the QuasarApp configuration service (QuasarAppUtils::Settings::autoInstance()):</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -330,7 +330,7 @@ Static Public Member Functions</h2></td></tr>
 <p>The backend is mapped to the GPU layer offload argument of the llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda, vulkan, metal) maps to -ngl 999 (full offload) and "auto" adds no offload argument (the llama.cpp default).</p>
 <p>The reasoning level of the model queries (issue #61): the abstract reasoning level of the llamaCppReasoningLevel setting ("off", "low", "mid" - the default - or "max") is resolved against the reasoning levels the active model/template exposes. The available levels are detected at the connection time with the /props endpoint of the llama.cpp server (the chat_template_caps.reasoning_effort_levels field of the answer - see <a class="el" href="#ab04a53fca7cb469a7c72ac2952fd4f98" title="fetchProps reads the properties of the model that serves the queries">fetchProps()</a>); the explicit llamaCppReasoningLevels setting is the fallback of the detection for a service that exposes no capabilities. The resolved level is sent with every model query in the "reasoning_effort" field of the OpenAI compatible chat request ("max" -&gt; the highest/last level of the model, "low" -&gt; the lowest/first level, "mid" -&gt; the level closest to the arithmetic mean of the levels with a deterministic tie-breaking; see <a class="el" href="#a872a7bf841368cae6a2b90bdbcdfad11" title="resolveReasoningEffort maps an abstract reasoning level to a model-specific reasoning level (the mapp...">resolveReasoningEffort()</a>) and the "off" level disables the reasoning with the thinking switch of the chat template (chat_template_kwargs.enable_thinking = false). </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00263">263</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00267">267</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a87534c0568f3af779b3c2acec32f0da9" name="a87534c0568f3af779b3c2acec32f0da9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a87534c0568f3af779b3c2acec32f0da9">&#9670;&#160;</a></span>Mode</h2>
@@ -362,7 +362,7 @@ Static Public Member Functions</h2></td></tr>
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00269">269</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8h_source.html#l00273">273</a> of file <a class="el" href="llamaservice_8h_source.html">llamaservice.h</a>.</p>
 
 </div>
 </div>
@@ -443,7 +443,7 @@ Static Public Member Functions</h2></td></tr>
 <p>abort stops an in-flight model query </p>
 <p>The <a class="el" href="classMrSpawner_1_1INetworkProtocol.html#a956f46cd28c44a311e30a8c9aa4ee498" title="abort stops an in-flight model query. The default implementation does nothing; protocols that run net...">INetworkProtocol::abort()</a> contract: the request of the running query is cancelled and the query is ended. The managed llama-server process is NOT touched - aborting one query must not throw away the loaded model - and the method is safe to call before the query started, after it finished and multiple times. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l03028">3028</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l03056">3056</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -970,6 +970,7 @@ Here is the call graph for this function:</div>
 <p>fetchProps reads the properties of the model that serves the queries </p>
 <p>Best effort operation of the connection (issues #59, #61 and #82): ONE GET /props request reads BOTH reports of the service - the context window size (the "default_generation_settings.n_ctx" value of the server, with the "default_generation_settings.params.n_ctx" and the top level "n_ctx" fallbacks of the older servers) AND the reasoning capabilities of the active model/template (the "chat_template_caps.reasoning_effort_levels" field of the answer - the reasoning effort levels the chat template of the model supports, the levels the abstract llamaCppReasoningLevel selection is resolved against).</p>
 <p>The probe carries the model name of the query in its "?model=" query parameter (issue #82): the multi-model (router mode) llama.cpp service answers the /props request WITHOUT a model name with the properties of the router itself (its dummy properties - no context window size and no chat template capabilities of any model) and proxies the request to the model that serves it only WITH the parameter, so the reasoning levels of the model that serves the queries are determined before the first query of the agent. The model of the probe is the model of the query (the model of the agent, else the model of the service); when both are unknown at the probe time, the model list of the service is resolved first (the bounded graceful model list probe of the completion). A single model server ignores the extra parameter, so carrying the model is backward compatible.</p>
+<p>The probe waits for the model child of a cold-starting (sleeping) router model the way the model query waits for it (issue #93): its request is bounded by the SAME idle (transfer) timeout as the chat request and by NO total time, so the "/props?model=" request that makes the router SPAWN and LOAD a sleeping model child is waited for instead of giving up after the short health request timeout (the reports of the run used to stay unknown for its whole life on a cold run although the model loaded seconds later). A service that does not provide the endpoint answers the probe with an HTTP error status at once, so the connection is not delayed by a missing endpoint. The probe request is reported in the log before it runs (issue #93 review), so the wait of a cold-starting model load is not a silent gap of the log.</p>
 <p>The answer is reported through <a class="el" href="#a58323fdd92eb7e9591dd5c78852f1235" title="contextInfo the /props probe of the connection answered">contextInfo()</a> (the context window size, 0 when the service does not answer or does not report one) and the failure of the probe through <a class="el" href="#a44765fc77c66c1b0d7b79bb95bc65247" title="propsProbeFailed the /props probe of the connection could not be run">propsProbeFailed()</a>; the probe never fails the connection of the protocol (a service without the endpoint keeps the connection: the context window report of the queries carries the used tokens only and the queries fall back to the explicit llamaCppReasoningLevels setting). </p>
 
 <p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02478">2478</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
@@ -1532,7 +1533,7 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02840">2840</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02868">2868</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1577,7 +1578,7 @@ Here is the caller graph for this function:</div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02846">2846</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02874">2874</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1807,7 +1808,7 @@ Here is the caller graph for this function:</div>
 </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02817">2817</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l02845">2845</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2024,7 +2025,7 @@ Here is the call graph for this function:</div>
 <p>stopServer stops the server started by the plugin (cleanup) </p>
 <p>Asynchronous operation of the service: sends a terminate to the managed process and kills it when it does not exit in time, reporting the result through <a class="el" href="#a388affa8433a8b29d589a046f6702d76" title="serverStopped the server started by the plugin was stopped">serverStopped()</a>. Servers that were not started by the plugin (manual mode, external services) are left untouched. </p>
 
-<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l03009">3009</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="llamaservice_8cpp_source.html#l03037">3037</a> of file <a class="el" href="llamaservice_8cpp_source.html">llamaservice.cpp</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
