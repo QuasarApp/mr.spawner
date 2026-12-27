@@ -331,7 +331,12 @@ ToolResult LlamaCppProtocol::connect() {
         // The progress of the lifecycle is reported through the log of the
         // plugin (qInfo) and not through the progress signal of the
         // protocol interface: that signal reports the progress of an
-        // in-flight model query, not the steps of a connection.
+        // in-flight model query, not the steps of a connection. The steps
+        // of the install (the resolved release, the download of the archive
+        // and the extraction) are logged by the service as they happen and
+        // the result messages of the install and of the start (the installed
+        // binary, the address and the PID of the server) are logged by the
+        // result handlers of the protocol (issue #94).
         qInfo() << QStringLiteral("Ensuring the llama-server binary is available");
 
         const ToolResult install = runServiceOperation(Operation::Install);
@@ -879,6 +884,14 @@ void LlamaCppProtocol::onInstallSucceeded(const QString &message) {
         return;
     }
 
+    // The lifecycle of the connection is reported in the log as it happens
+    // (issue #94): the install message of the service (the installed release
+    // or the already available binary) is logged here as it arrives, next to
+    // the operation result it is folded into - the success messages used to
+    // be folded into the result only, so the install of the auto mode was
+    // silent in the log of the run (only the failures were reported).
+    qInfo().noquote() << message;
+
     finishOperation(message, QString(), false, false);
 }
 
@@ -894,6 +907,12 @@ void LlamaCppProtocol::onStartSucceeded(const QString &message) {
     if (m_pendingOperation != Operation::Start) {
         return;
     }
+
+    // The lifecycle of the connection is reported in the log as it happens
+    // (issue #94): the start message of the service (the address and the PID
+    // of the managed server, the address of an existing service) is logged
+    // here as it arrives, next to the operation result it is folded into.
+    qInfo().noquote() << message;
 
     finishOperation(message, QString(), false, false);
 }

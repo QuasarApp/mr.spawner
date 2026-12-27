@@ -87,6 +87,7 @@ private:
     void autoModeSymlinkArchiveExtraction();
     void autoModeLatestReleaseResolution();
     void autoModeManagedServerLifecycle();
+    void autoModeLifecycleIsLogged();
     void configureSchemaValidation();
     void configModeRecommendation();
     void configModeErrors();
