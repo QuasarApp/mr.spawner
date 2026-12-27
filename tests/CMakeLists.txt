@@ -123,12 +123,13 @@ target_compile_definitions(${TEST_EXEC} PRIVATE
 target_compile_definitions(${TEST_EXEC} PRIVATE
     MRSPAWNER_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 
-# The command line unit test of the mrspawner executable (the issue #95) runs
-# the built executable with the unknown option command lines of the issue:
-# the path of the built mrspawner executable is passed to the test as a
-# compile definition and the test executable depends on the mrspawner target,
-# so the executable is always built before the test runs (the same pattern as
-# the plugin paths of the tests above).
+# The command line unit test (the issue #95) and the run options unit test
+# (issue #90) of the mrspawner executable run the built executable with the
+# command lines of their issue scenarios: the path of the built mrspawner
+# executable is passed to the tests as a compile definition and the test
+# executable depends on the mrspawner target, so the executable is always
+# built before the tests run (the same pattern as the plugin paths of the
+# tests above).
 target_compile_definitions(${TEST_EXEC} PRIVATE
     MRSPAWNER_EXECUTABLE_PATH="$<TARGET_FILE:mrspawner>")
 add_dependencies(${TEST_EXEC} mrspawner)

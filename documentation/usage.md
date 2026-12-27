@@ -255,6 +255,13 @@ endpoint of the llama.cpp server, so the server applies the chat template of the
 model to the prompt: an instruction tuned model answers the task instead of
 continuing the document of the agent prompt.
 
+The `-model` option selects the model of the run only (issue #90): the agent
+injects it into its configuration for the run with the Manual save mode (the
+same pattern as the `-host`/`-port`/`-token` options), so the model of a run
+never rewrites the configuration file of the user and never leaks into the
+following runs; a persistent model is the `llamaCppModel` setting of the
+configuration file.
+
 Every setting of the plugin (the install directory of the runtime, the port of
 the managed server, the backend of the release archive, ...) is documented in
 [plugins/llama_cpp.md](plugins/llama_cpp.md).
@@ -338,11 +345,15 @@ llamaCppToken=<the API token of the service>
 
 The model query of the agent carries the identifier of the model of the run in
 the `model` field of the OpenAI compatible chat request: the model of the `-m`
-option (or of the `llamaCppModel` setting) when the agent selected one,
-otherwise the model the service itself serves - resolved with one
+option (or of the `llamaCppModel` setting) when the agent selected one -
+validated against the model list of the service, a model the service does not
+serve (the local `.gguf` path of an earlier local run) is replaced with the
+model of the service with a warning - otherwise the model the service itself
+serves - resolved with one
 `GET /v1/models` probe of the plugin, so a service that requires the field of
 the OpenAI compatible contract answers the query as well. A service that
-provides no model list answers the query without the field.
+provides no model list answers the query with the selected model or without
+the field.
 
 When the service rejects the model query, the agent reports the reason of the
 service instead of the transport error of the network stack: the service
@@ -399,7 +410,24 @@ llamaCppConfigPath=/path/to/my-model.json
 [../examples/llama-cpp-model.json](../examples/llama-cpp-model.json) is the
 example recommendation configuration of this use case. A recommendation
 configuration with a `url` field connects to the service of that URL instead of
-launching a server (the config mode with an external service).
+launching a server (the config mode with an external service): the `model`
+field (the path of the local `.gguf` model file) is not required there - it is
+an optional model identifier of the service then, validated against the model
+list of the service (used when the service serves it, replaced with the model
+of the service with a warning when it does not - the local path never reaches
+the queries). The model of the queries is resolved like in the manual mode use
+case: the selected model (the `model` field of the configuration, the
+`llamaCppModel` setting, the `-model` option) when the service serves it,
+otherwise the model the service itself serves (resolved with a `GET /v1/models`
+probe - a multi-model (router mode) service validates the model identifier of
+the queries against its model list).
+
+The config mode resolves the llama-server binary of the launched server like the
+auto mode does: the explicit `llamaCppBinaryPath`, the install directory
+(`llamaCppInstallDir`, defaulted to `~/.mrspawner/llamacpp` - the install
+directory of the auto mode - when it is not set) and the system `PATH`, so a
+runtime installed by an auto mode run is the runtime of the config mode as
+well.
 
 ## 7. Use case: give the agent skills
 
@@ -500,6 +528,19 @@ server).
   window of the service against the context window size the service reports for
   it (`The context window of the llama.cpp service is T tokens.` at the
   connection),
+* the install and the start of the llama.cpp runtime of the auto mode are
+  logged as they happen too (`The latest llama.cpp release is ...`,
+  `Downloading the llama.cpp release archive ...`, `Extracting the llama.cpp
+  release archive ...`, `The llama.cpp release is installed: ...` and `The
+  llama.cpp server is running at ... (PID ...)`): the download, the extraction
+  and the start of the runtime - the longest steps of a fresh install, minutes
+  for the large CUDA release archives - are visible in the log of the run and
+  no longer look like a hang (issue #94),
+* the `/props` probe request of the connection is logged as well
+  (`Requesting the model properties from '...' ...`): the probe waits for a
+  cold-starting (sleeping) model of a multi-model service the way the model
+  query does (issue #93), and the request line keeps that wait from looking
+  like a hang of the connection,
 * the final answer is logged with one log line per answer line (`The answer of
   the agent: ...`, the continuation lines of a multi-line answer indented),
 * the status of the work of the run is displayed at the end of every run as a

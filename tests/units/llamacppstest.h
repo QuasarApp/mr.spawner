@@ -72,6 +72,7 @@ private:
     void singlePropsProbeReadsBothReports();
     void reasoningLevelsDetectedFromTheRouterService();
     void propsProbeCarriesTheModelOfTheQuery();
+    void propsProbeSurvivesTheColdStartOfTheRouterModel();
     void sessionStateRestoreAndSave();
     void sessionStateRestoreFailureFallsBackToReplay();
     void sessionStateSaveFailureInvalidatesTheStaleStateFile();
@@ -86,9 +87,14 @@ private:
     void autoModeSymlinkArchiveExtraction();
     void autoModeLatestReleaseResolution();
     void autoModeManagedServerLifecycle();
+    void autoModeLifecycleIsLogged();
     void configureSchemaValidation();
     void configModeRecommendation();
+    void configModeSeesTheRuntimeOfTheAutoMode();
+    void serverLibraryPathFollowsTheBinaryOfTheInstallDir();
     void configModeErrors();
+    void configModeWithUrlResolvesTheModelOfTheService();
+    void externalServiceConnectionRejectsTheStaleLocalModelSetting();
 
     MrSpawner::ToolResult runQuery(const QString &prompt = QString());
     void setLlamaSetting(const QString &key, const QString &value);

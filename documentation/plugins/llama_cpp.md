@@ -35,15 +35,15 @@ value):
 | `llamaCppMode` | all | `auto` (the default), `manual` or `config` |
 | `llamaCppUrl` | manual, all | the base URL of the service |
 | `llamaCppToken` | all | the API token sent as the `Authorization: Bearer` header (only to the llama.cpp service) |
-| `llamaCppBinaryPath` | auto | the explicit path of the llama-server binary |
-| `llamaCppInstallDir` | auto | the install directory of the runtime (default `~/.mrspawner/llamacpp`) |
+| `llamaCppBinaryPath` | auto, config | the explicit path of the llama-server binary |
+| `llamaCppInstallDir` | auto, config | the install directory of the runtime (default `~/.mrspawner/llamacpp` - the runtime of the auto mode, shared with the config mode) |
 | `llamaCppDownloadUrl` | auto | the explicit release archive URL override |
 | `llamaCppRelease` | auto | the pinned llama.cpp release tag of the download (empty: the latest published release is resolved dynamically) |
 | `llamaCppLatestReleaseUrl` | auto | the URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp) |
 | `llamaCppChecksum` | auto | the expected SHA-256 checksum of the release archive (optional) |
 | `llamaCppBackend` | auto | the backend of the release archive (`auto`, `cpu`, `cuda`, `vulkan`, ...) |
 | `llamaCppCudaVersion` | auto | the CUDA version of the cuda backend archive |
-| `llamaCppModel` | auto, config | the path of the `.gguf` model file |
+| `llamaCppModel` | auto, config | the model of the run: the path of the `.gguf` model file of the launched server or the model selected for the queries (the `-model` option of the agent selects it for the run only - a run never rewrites this setting of the user; the `model` field of a `url` recommendation config overrides it there); an external service connection validates the selected model against the model list of the service - a model the service does not serve is replaced with the model of the service with a warning (issue #91, the review of PR #102) |
 | `llamaCppConfigPath` | config | the path of the model recommendation config file |
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
@@ -80,7 +80,11 @@ the archive is extracted with libarchive (the tar/tar.gz archives of the
 Linux/macOS releases and the zip archives of the Windows releases), the
 extracted binary is made executable, the symbolic links of the archive (the
 shared libraries of the releases) are recreated and the managed server is
-started with the library directories of the install tree in its library path.
+started with the library directories of the install tree in its library path -
+the library directories of the install tree join the library path only when
+the resolved llama-server binary lives inside the install directory, so a
+binary of the explicit `llamaCppBinaryPath` or of the system `PATH` keeps its
+own libraries instead of loading the libraries of the install tree.
 
 When neither `llamaCppDownloadUrl` nor `llamaCppRelease` is set the plugin does
 not hardcode the llama.cpp version: the latest published release that provides
@@ -88,6 +92,17 @@ the release archive of the current platform is resolved dynamically at the
 install time through the releases list API of the project (the binary releases
 of llama.cpp are pre-releases and the stable tagged releases carry no binary
 archives).
+
+The lifecycle of the auto mode connection is reported in the log as it happens
+(issue #94): the resolved release of the install (`The latest llama.cpp release
+is ...`), the download of the release archive (`Downloading the llama.cpp
+release archive ...`), the extraction (`Extracting the llama.cpp release
+archive ...`), the installed binary (`The llama.cpp release is installed: ...`,
+or `The llama-server binary is already available: ...` when the runtime is
+already installed) and the start of the managed server with its address and
+its PID (`The llama.cpp server is running at ... (PID ...)`) are logged as
+they happen - the silent multi-minute download of the large release archives
+(the CUDA archives are hundreds of megabytes) no longer looks like a hang.
 
 ### 2. The manual mode: an already running llama.cpp service
 
@@ -167,14 +182,15 @@ llamaCppConfigPath=/path/to/my-model.json
     "model": "/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "backend": "cpu",
     "port": 9931,
-    "args": ["--ctx-size", "4096"],
-    "url": "http://127.0.0.1:8080",
-    "token": "<the API token of an external service>"
+    "args": ["--ctx-size", "4096"]
 }
 ```
 
 The fields of the recommendation configuration: `name` (optional display name),
-`model` (the required `.gguf` model file), `backend` (`auto`, `cpu`, `gpu`,
+`model` (the `.gguf` model file - required when the configuration launches a
+local server; an optional model identifier of the service when the
+configuration carries a `url` field, see below),
+`backend` (`auto`, `cpu`, `gpu`,
 `cuda`, `vulkan` or `metal`, the default `auto`), `args` (the extra llama-server
 arguments), `url` (connect to an existing service instead of launching one),
 `token` (the API token) and `port` (the port of the launched server). The
@@ -182,8 +198,47 @@ backend is mapped to the GPU layer offload argument of the llama-server: `cpu`
 maps to `-ngl 0`, every GPU backend maps to `-ngl 999` (the full offload) and
 `auto` adds no offload argument.
 
+The config mode resolves the llama-server binary of the launched server like the
+auto mode does: the explicit `llamaCppBinaryPath`, the install directory
+(`llamaCppInstallDir`, defaulted to `~/.mrspawner/llamacpp` - the install
+directory of the auto mode - when it is not set) and the system `PATH`, so a
+runtime installed by an auto mode run is the runtime of the config mode as
+well. The config mode does not install the runtime itself: the error of a
+missing binary suggests the auto mode install, which the config mode resolves.
+The managed server of the config mode is started with the library directories
+of the install tree in its library path only when the resolved binary lives
+inside the install directory: a binary of the explicit `llamaCppBinaryPath` or
+of the system `PATH` keeps its own libraries instead of loading the libraries
+of the install tree (the runtime of the auto mode).
+
 [../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
 the example recommendation configuration of this use case.
+
+A recommendation configuration with a `url` field connects to the service of
+that URL instead of launching a server (the config mode with an external
+service): no local server is launched, so the `model` field - the path of the
+`.gguf` model file of the local server - is NOT required there. It is an
+optional model identifier of the service then (like the `llamaCppModel`
+setting, the `-model` option of the agent): the plugin validates it against
+the model list of the service (the `GET /v1/models` probe) and uses it when
+the service serves that model, and replaces it with the model of the service
+(with a warning) when it does not - the local `.gguf` path of the old
+documented configuration shape never reaches the queries, because a
+multi-model (router mode) llama.cpp service validates the `model` field of
+the OpenAI compatible chat requests against its model list and rejects the
+local path with the HTTP 400 status (`model '<path>' not found`). The model
+of the queries is resolved like in the manual mode: the selected model (the
+`model` field of the configuration, the `llamaCppModel` setting) when the
+service serves it, otherwise the model the service itself serves - resolved
+with one `GET /v1/models` probe of the plugin:
+
+```json
+{
+    "name": "Remote router service",
+    "url": "http://127.0.0.1:8080",
+    "token": "<the API token of the external service>"
+}
+```
 
 ### 5. Select the model of the run
 
@@ -191,6 +246,16 @@ The `-model` option of the agent selects the model of the protocol
 (`INetworkProtocol::selectModel()`): the protocol stores it as the
 `llamaCppModel` setting and reports it with its `models()`/`activeModel()`
 accessors.
+
+The selection belongs to the run only (issue #90): the agent injects the
+model of the `-model` option into its configuration for the run with the
+Manual save mode (the same pattern as the `-host`/`-port`/`-token` options),
+so the model of a run never rewrites the configuration file of the user and
+never leaks into the following runs - the model queries of a run without the
+`-model` option carry the `llamaCppModel` setting of the configuration file
+(or the model resolved from the service), never the model of a previous run.
+A user who wants a persistent model sets the `llamaCppModel` setting of the
+configuration file.
 
 ### 6. Bound the answer of the model
 
@@ -300,7 +365,20 @@ sent event stream and the plugin reports what the stream carries as it arrives:
   reasoning levels of the reasoning level selection of the section 7) with the
   SAME request; the probe is a best effort operation - a
   service that does not report its context window size keeps the connection
-  (`contextSize` of the configuration report is 0 then). The context window
+  (`contextSize` of the configuration report is 0 then). The probe waits for
+  the model child of a cold-starting (sleeping) router model the way the
+  model query does (issue #93): its request carries the same idle
+  (transfer) timeout as the chat request and no total time, so the
+  `/props?model=` request that makes the router spawn and load a sleeping
+  model child is waited for instead of giving up after the short health
+  request timeout - the context window size and the reasoning levels of the
+  model are reported on the cold run of a sleeping-router service as well.
+  A service that does not provide the endpoint answers the probe with an
+  error status at once, so the connection is not delayed by the missing
+  endpoint. The probe request is reported in the log before it runs
+  (`Requesting the model properties from '...' ...`), so the wait of a
+  cold-starting model load is not a silent gap of the log that looks like a
+  hang of the connection. The context window
   usage of every query (the tokens the query occupies in the context window:
   the prompt tokens plus the completion tokens of it) is reported through the
   `progress` signal as well (`The context window uses U/T tokens (P%).`, or
@@ -477,12 +555,38 @@ reports - an object that carries one of its two required counts only), the
 install
 failure, the install and the extraction of a fixture
 release archive (including the symbolic links of the archive), the dynamic latest
-release resolution, the lifecycle of the managed server, the configuration schema
+release resolution, the lifecycle of the managed server, the lifecycle log of the
+auto mode connection (the resolved release, the download, the extraction, the
+installed binary and the started server with its address and PID - issue #94),
+the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
-configuration and the errors of the config mode. The `agentTest` slot verifies
+configuration (the external service connection of issue #91: the `model` field
+of the config is optional there, the local path never reaches the queries and a
+served model identifier of the field is kept - the model of the service is
+resolved with the `GET /v1/models` probe, the selected model is validated
+against that model list - the model of the agent still pins the model of the
+queries when the service serves it, and the stale local model setting of an
+earlier local run is replaced with the model of the service with a warning), the
+config mode that resolves the runtime of the auto mode from the default install
+directory (the `configModeSeesTheRuntimeOfTheAutoMode()` slot: the `installDir`
+configuration field of the config mode - the default install directory and the
+explicit override, the manual mode without one - and the config mode start of a
+fake binary planted into the default install directory of the redirected HOME of
+the test - the real home of the machine is never written), the library path of
+the managed server start (the `serverLibraryPathFollowsTheBinaryOfTheInstallDir()`
+slot: the library directories of the install tree join the library path of the
+started server only when the resolved binary lives inside the install directory)
+and the errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries
 the reasoning chunks of the protocol), the `networkProtocolManagerTest`
 slot verifies the registry the protocol is registered with, and the agent smoke
 test (`scripts/smoke-test.sh`) runs the whole chain with an actual model.
 The `documentationTest` slot verifies that this document exists and that every
 setting it documents is a setting the plugin really reads.
+The `runOptionsTest` slot runs the built `mrspawner` executable with the
+`-model` option of the issue scenario and an isolated configuration directory
+(the temporary `XDG_CONFIG_HOME`/`HOME` of the child process on Linux/macOS,
+the real user configuration location with a backup/restore guard on Windows)
+and verifies that the run reports the model selection and that the
+configuration file stays byte-identical through the run - a run never
+rewrites the configuration file of the user (issue #90).

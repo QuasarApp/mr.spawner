@@ -130,7 +130,11 @@ struct GenerationMetrics {
  * SAME probe reads the reasoning capabilities of the active
  * model/template of the service as well (the reasoning levels the
  * abstract llamaCppReasoningLevel selection is resolved against - see
- * fetchProps()).
+ * fetchProps()). The probe waits for the model child of a cold-starting
+ * (sleeping) router model the way the model query waits for it (issue
+ * #93): its request carries the same idle (transfer) timeout as the chat
+ * request and no total time, so the reports of the run are read on the
+ * cold run of a sleeping-router service as well.
  *
  * All settings are read from the QuasarApp configuration service
  * (QuasarAppUtils::Settings::autoInstance()):
@@ -140,15 +144,15 @@ struct GenerationMetrics {
  * | llamaCppMode           | all          | "auto" (default), "manual", "config"
  * | llamaCppUrl            | manual, all  | base URL of the service
  * | llamaCppToken          | all          | API token sent as the Bearer header (only to the llama.cpp service)
- * | llamaCppBinaryPath     | auto         | explicit path of the llama-server binary
- * | llamaCppInstallDir     | auto         | install directory (default ~/.mrspawner/llamacpp)
+ * | llamaCppBinaryPath     | auto, config | explicit path of the llama-server binary
+ * | llamaCppInstallDir     | auto, config | install directory (default ~/.mrspawner/llamacpp - the runtime of the auto mode, shared with the config mode)
  * | llamaCppDownloadUrl    | auto         | explicit release archive URL override
  * | llamaCppRelease        | auto         | pinned llama.cpp release tag of the download (empty: the latest stable release is resolved dynamically)
  * | llamaCppLatestReleaseUrl | auto        | URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp)
  * | llamaCppChecksum       | auto         | the expected SHA-256 checksum of the release archive (optional)
  * | llamaCppBackend        | auto         | backend of the release archive (auto, cpu, cuda, vulkan, ...)
  * | llamaCppCudaVersion    | auto         | CUDA version of the cuda backend archive
- * | llamaCppModel          | auto, config | path of the .gguf model file
+ * | llamaCppModel          | auto, config | the model of the run: the .gguf model file of the launched server or the model selected for the queries (the "model" field of a "url" recommendation config is ignored - the model of an external service is resolved from the service, issue #91)
  * | llamaCppConfigPath     | config       | path of the model recommendation config file
  * | llamaCppPort           | auto, config | port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server itself listens on 8080 by default)
  * | llamaCppStartTimeoutMs | auto, config | start health check timeout (default 60000)
@@ -181,7 +185,12 @@ struct GenerationMetrics {
  *   archive (the shared libraries of the llama.cpp releases, for example
  *   libllama.so.1) are recreated as well and the managed server process
  *   is started with the library directories of the install tree in its
- *   library path, so the installed build loads its own libraries.
+ *   library path, so the installed build loads its own libraries - the
+ *   library directories of the install tree join the library path only
+ *   when the resolved llama-server binary lives inside the install
+ *   directory (the review of PR #101): a binary of the explicit
+ *   llamaCppBinaryPath setting or of the system PATH carries its own
+ *   libraries and the install tree does not shadow them.
  *
  * The release download URL of the archive install: when
  * llamaCppDownloadUrl is set it is used as is; when llamaCppRelease pins a
@@ -218,11 +227,31 @@ struct GenerationMetrics {
  *
  * The model recommendation configuration file (llamaCppConfigPath) is a
  * JSON object with the fields: "name" (optional display name), "model"
- * (required .gguf model file), "backend" (auto|cpu|gpu|cuda|vulkan|metal,
- * default auto), "args" (optional extra llama-server arguments), "url"
- * (optional: connect to an existing service instead of launching one),
- * "token" (optional API token) and "port" (optional port of the launched
- * server, the Mr.Spawner default is 9931).
+ * (the .gguf model file of the server the plugin launches - required
+ * when the configuration launches a server, IGNORED when the
+ * configuration carries a "url" field: the local path of the model file
+ * is never sent as the model identifier of the queries of an external
+ * service connection, issue #91), "backend" (auto|cpu|gpu|cuda|vulkan|
+ * metal, default auto), "args" (optional extra llama-server arguments),
+ * "url" (optional: connect to an existing service instead of launching
+ * one), "token" (optional API token) and "port" (optional port of the
+ * launched server, the Mr.Spawner default is 9931).
+ *
+ * The model of the queries of a "url" connection (the external service
+ * connection of the config mode, issue #91) is resolved like in the
+ * manual mode: the model of the agent (llamaCppModel) when one is
+ * selected, else the model of the service resolved with the GET
+ * /v1/models probe of the queries (the multi-model / router mode llama.cpp
+ * service serves the model of its model list).
+ *
+ * The config mode resolves the llama-server binary of the launched server
+ * like the auto mode does (issue #92): the explicit llamaCppBinaryPath,
+ * the install directory (llamaCppInstallDir, defaulted to
+ * ~/.mrspawner/llamacpp - the install directory of the auto mode - when
+ * the user did not set it) and the system PATH, so a runtime installed by
+ * an auto mode run is the runtime of the config mode as well. The config
+ * mode does not install the runtime itself: the error of a missing binary
+ * suggests the auto mode install, which the config mode resolves.
  *
  * The backend is mapped to the GPU layer offload argument of the
  * llama-server: "cpu" maps to -ngl 0, every GPU backend (gpu, cuda,
@@ -255,7 +284,9 @@ public:
     enum class Mode {
         Auto,       //!< install (when needed) and launch with default arguments
         Manual,     //!< connect to an existing service at llamaCppUrl
-        FromConfig  //!< launch the server from the recommendation config file
+        FromConfig  //!< launch the server from the recommendation config file,
+                    //!< or connect to the service of its "url" field
+                    //!< (the external service connection of issue #91)
     };
     Q_ENUM(Mode)
 
@@ -266,15 +297,15 @@ public:
         Mode mode = Mode::Auto;         //!< the operating mode
         QString url;                    //!< base URL override (manual: required)
         QString token;                  //!< the API token (optional)
-        QString binaryPath;             //!< explicit llama-server binary (auto)
-        QString installDir;             //!< install directory (auto)
+        QString binaryPath;             //!< explicit llama-server binary (auto, config)
+        QString installDir;             //!< install directory (auto, config; default ~/.mrspawner/llamacpp)
         QString downloadUrl;            //!< explicit release archive URL (auto install)
         QString release;                //!< pinned release tag of the download (auto install)
         QString latestReleaseUrl;       //!< URL of the latest release API (auto install)
         QString checksum;               //!< the expected SHA-256 of the release archive
         QString backend;                //!< the backend of the release archive (auto install)
         QString cudaVersion;            //!< the CUDA version of the cuda archive (auto install)
-        QString model;                  //!< .gguf model file (auto, config)
+        QString model;                  //!< the model of the run: the .gguf model file the plugin launches (auto, config without a "url") or the pinned model of the queries (llamaCppModel / the -model option; the "model" field of a recommendation config WITH a "url" overrides it there); an external service connection validates the pin against the model list of the service (issue #91, the review of PR #102)
         QString configPath;             //!< recommendation config file (config)
         int port = 9931;                //!< local server port (auto, config)
         int startTimeoutMs = 60000;     //!< health check timeout of the start
@@ -306,7 +337,13 @@ public:
      * Reads the llamaCpp* settings from the QuasarApp configuration
      * service and validates them for the selected mode: manual mode
      * requires a well formed llamaCppUrl, config mode requires an
-     * existing and parseable llamaCppConfigPath with a "model" field.
+     * existing and parseable llamaCppConfigPath with a "model" field
+     * when the configuration launches a server. The "model" field is
+     * optional when the configuration carries a "url" field - the
+     * external service connection of issue #91: it is a candidate of
+     * the model of the queries (like the llamaCppModel setting) that
+     * the service serves or that is replaced with the model of the
+     * service at the query time (the review of PR #102).
      * @param error the validation error message, empty on success
      * @return true when the configuration is valid for the mode
      */
@@ -527,7 +564,10 @@ public:
      * service answers the health check. Auto and config mode build the
      * llama-server command line (model, host, port, backend offload and
      * the recommendation arguments) and the library path of the install
-     * tree, start the process (the process is watched through the
+     * tree (the library directories of the install tree join the library
+     * path only when the resolved binary lives inside the install
+     * directory - a binary of another source keeps its own libraries),
+     * start the process (the process is watched through the
      * QProcess signals, never with a blocking wait) and poll the /health
      * endpoint with a timer until it answers or the start timeout expires
      * (no new probe is sent while the previous one is still in flight).
@@ -673,6 +713,20 @@ public:
      * the model list of the service is resolved first (the bounded graceful
      * model list probe of the completion). A single model server ignores
      * the extra parameter, so carrying the model is backward compatible.
+     *
+     * The probe waits for the model child of a cold-starting (sleeping)
+     * router model the way the model query waits for it (issue #93): its
+     * request is bounded by the SAME idle (transfer) timeout as the chat
+     * request and by NO total time, so the "/props?model=" request that
+     * makes the router SPAWN and LOAD a sleeping model child is waited for
+     * instead of giving up after the short health request timeout (the
+     * reports of the run used to stay unknown for its whole life on a cold
+     * run although the model loaded seconds later). A service that does not
+     * provide the endpoint answers the probe with an HTTP error status at
+     * once, so the connection is not delayed by a missing endpoint. The
+     * probe request is reported in the log before it runs (issue #93
+     * review), so the wait of a cold-starting model load is not a silent
+     * gap of the log.
      *
      * The answer is reported through contextInfo() (the context window
      * size, 0 when the service does not answer or does not report one) and
@@ -912,6 +966,8 @@ private:
     void resolveServiceModels();
     bool startModelsProbe();
     QString queryModel() const;
+    bool isExternalServiceConnection() const;
+    bool needsModelListProbe() const;
     void handleModelsResponse(int httpStatus, const QByteArray &body);
     void continueAfterModelsProbe();
     void sendPropsRequest();
@@ -994,6 +1050,7 @@ private:
     QString m_archiveUrl; //!< the download URL of the running install
     QString m_resolvedRelease; //!< the dynamically resolved latest stable release tag
     QString m_serviceModel; //!< the identifier of the model the service serves (the model list probe)
+    QStringList m_serviceModelIds; //!< the full model list of the service (the model list probe; the validation of the pinned model of an external service connection - issue #91, the review of PR #102)
     bool m_awaitingModels = false; //!< the model list request of the running operation is in flight (the completion of the agent, the properties probe of the connection or a session state request)
     bool m_slotRequestAfterModels = false; //!< true when the model list probe runs for the /slots request of the running session state operation (issue #83)
     QString m_pendingPrompt; //!< the prompt of the running completion (the model list probe runs inside it)

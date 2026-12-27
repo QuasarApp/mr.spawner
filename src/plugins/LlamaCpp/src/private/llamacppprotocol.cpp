@@ -187,8 +187,10 @@ QString LlamaCppProtocol::description() const {
                           "connects to an existing service at a user provided URL with "
                           "an optional API token (manual mode) or launches the server "
                           "from a model recommendation config with backend selection "
-                          "(config mode), and runs text completions against the "
-                          "/completion endpoint of the service.");
+                          "(config mode, which connects to the service of the \"url\" "
+                          "field of the config instead of launching a server), and "
+                          "runs text completions against the /completion endpoint of "
+                          "the service.");
 }
 
 QJsonObject LlamaCppProtocol::configuration() const {
@@ -210,6 +212,13 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("port"), config.port);
     json.insert(QStringLiteral("configPath"), config.configPath);
     json.insert(QStringLiteral("binaryPath"), config.binaryPath);
+    // The install directory of the runtime (issue #92): the directory the
+    // mode manages the local llama.cpp server from - the default install
+    // directory of the project (~/.mrspawner/llamacpp) when the user did
+    // not set llamaCppInstallDir, so the runtime installed by an auto mode
+    // run is the runtime of the config mode as well (empty in the manual
+    // mode, which manages no local server).
+    json.insert(QStringLiteral("installDir"), config.installDir);
     json.insert(QStringLiteral("maxTokens"), config.maxTokens);
     json.insert(QStringLiteral("hasChecksum"), !config.checksum.isEmpty());
     json.insert(QStringLiteral("downloadUrl"), m_service->buildDownloadUrl());
@@ -331,7 +340,12 @@ ToolResult LlamaCppProtocol::connect() {
         // The progress of the lifecycle is reported through the log of the
         // plugin (qInfo) and not through the progress signal of the
         // protocol interface: that signal reports the progress of an
-        // in-flight model query, not the steps of a connection.
+        // in-flight model query, not the steps of a connection. The steps
+        // of the install (the resolved release, the download of the archive
+        // and the extraction) are logged by the service as they happen and
+        // the result messages of the install and of the start (the installed
+        // binary, the address and the PID of the server) are logged by the
+        // result handlers of the protocol (issue #94).
         qInfo() << QStringLiteral("Ensuring the llama-server binary is available");
 
         const ToolResult install = runServiceOperation(Operation::Install);
@@ -879,6 +893,14 @@ void LlamaCppProtocol::onInstallSucceeded(const QString &message) {
         return;
     }
 
+    // The lifecycle of the connection is reported in the log as it happens
+    // (issue #94): the install message of the service (the installed release
+    // or the already available binary) is logged here as it arrives, next to
+    // the operation result it is folded into - the success messages used to
+    // be folded into the result only, so the install of the auto mode was
+    // silent in the log of the run (only the failures were reported).
+    qInfo().noquote() << message;
+
     finishOperation(message, QString(), false, false);
 }
 
@@ -894,6 +916,12 @@ void LlamaCppProtocol::onStartSucceeded(const QString &message) {
     if (m_pendingOperation != Operation::Start) {
         return;
     }
+
+    // The lifecycle of the connection is reported in the log as it happens
+    // (issue #94): the start message of the service (the address and the PID
+    // of the managed server, the address of an existing service) is logged
+    // here as it arrives, next to the operation result it is folded into.
+    qInfo().noquote() << message;
 
     finishOperation(message, QString(), false, false);
 }

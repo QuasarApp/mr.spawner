@@ -22,6 +22,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QSharedPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -83,17 +84,29 @@ public:
      * @brief setRouterMode the multi-model (router mode) behavior of the fake service
      *
      * The multi-model (router mode) llama.cpp service (--models-dir /
-     * --models-preset, issues #82 and #83): the service proxies every
-     * request to the model that serves it, so the fake enforces BOTH shapes
+     * --models-preset, issues #82, #83 and #91): the service proxies every
+     * request to the model that serves it, so the fake enforces the shapes
      * the router shows:
      * - the /props request WITHOUT a "?model=" parameter is answered with
      *   the dummy properties of the router itself (the "role:router" answer
      *   with the n_ctx 0 and without the chat template capabilities of any
      *   model) and WITH the parameter with the properties of the model
      *   (setReasoningCapabilities()/setContextSize()); the model of the
-     *   parameter must be the model of the model list of the fake
-     *   (setServiceModel()) - an unknown model is answered with the 404
-     *   status of the "model '<x>' not found" error of the router;
+     *   parameter must be one of the models of the model list of the fake
+     *   (setServiceModel()/setServiceModels()) - an unknown model is
+     *   answered with the 404 status of the "model '<x>' not found" error
+     *   of the router;
+     * - the chat request whose JSON body carries a "model" field that is
+     *   not one of the models of the model list of the fake is answered
+     *   with the 400 status and the "model '<x>' not found" error of the
+     *   router (a request without a model name is answered with "model
+     *   name is missing from the request"), so the model of the queries of
+     *   the plugin is the model the service serves (the local path of a
+     *   model recommendation config and the stale local model setting of an
+     *   earlier local run never reach the query - issue #91, the review of
+     *   PR #102); the enforcement runs when the fake carries a model list
+     *   (setServiceModel()/setServiceModels()) - a fake without a list
+     *   keeps the permissive behavior of a single-model server;
      * - the /slots session state request whose JSON body carries no "model"
      *   field is answered with the 400 status and the error body of the
      *   router ("model name is missing from the request"), so the session
@@ -110,10 +123,29 @@ public:
      * An empty id keeps the fake without a model list (it answers the
      * /v1/models path with the 404 status of an unknown path), so the
      * probe of the plugin falls back to the query without the "model"
-     * field.
+     * field. The single-model shape of setServiceModels(): the model of the
+     * fake is the first (and only) entry of its model list.
      */
     void setServiceModel(const QString &id) {
-        m_serviceModelId = id;
+        m_serviceModelIds = id.isEmpty() ? QStringList() : QStringList{id};
+    }
+
+    /**
+     * @brief setServiceModels the full model list of the fake service
+     *
+     * The model list the /v1/models path of the fake answers (the OpenAI
+     * compatible "data"/"id" shape) and the list the router mode validation
+     * of the fake checks the "model" field of the chat requests and the
+     * "?model=" parameter of the /props requests against (the multi-model
+     * router mode service serves every model of its list). An empty list
+     * keeps the fake without a model list (the /v1/models path is unknown
+     * to it), so the validation of the pinned model of the plugin has
+     * nothing to validate against and the pin passes through (the
+     * single-model server shape - the plugin can not validate a model the
+     * service does not list).
+     */
+    void setServiceModels(const QStringList &ids) {
+        m_serviceModelIds = ids;
     }
 
     /**
@@ -230,6 +262,22 @@ public:
      */
     void setContextSize(qint64 nCtx) {
         m_contextSize = nCtx;
+    }
+
+    /**
+     * @brief setPropsDelayMs the delay of the /props answer of the fake service
+     *
+     * The /props request of the fake is answered after this delay instead of
+     * at once (0: the answer is immediate): the shape of the cold-starting
+     * (sleeping) router model of issue #93 - the "/props?model=" request
+     * makes the router SPAWN and LOAD the model child and the answer of the
+     * probe of the connection arrives seconds after the request (the model
+     * query of the same run waits for the child with its long idle timeout
+     * and succeeds).
+     * @param delayMs the delay of the /props answer in milliseconds
+     */
+    void setPropsDelayMs(int delayMs) {
+        m_propsDelayMs = delayMs;
     }
 
     /**
@@ -443,14 +491,14 @@ private:
             // capabilities of any model) and proxies the request to the
             // model that serves it WITH the parameter (the properties of
             // that model). The model of the parameter must be one of the
-            // models of the router (the model of the model list of the
-            // fake); an unknown model is answered with the 404 status of
-            // the "model '<x>' not found" error of the router.
+            // models of the router (the model list of the fake); an unknown
+            // model is answered with the 404 status of the "model '<x>' not
+            // found" error of the router.
             const QString model = queryParamFromPath(path, "model");
             if (model.isEmpty()) {
                 body = "{\"role\":\"router\",\"model_path\":\"none\","
                        "\"default_generation_settings\":{\"params\":{},\"n_ctx\":0}}";
-            } else if (model != m_serviceModelId) {
+            } else if (!m_serviceModelIds.contains(model)) {
                 status = 404;
                 body = "{\"error\":{\"message\":\"model '" + model.toUtf8()
                        + "' not found\",\"type\":\"invalid_request_error\"}}";
@@ -465,20 +513,67 @@ private:
             // shape of the server AND the "chat_template_caps" object with
             // the reasoning effort levels of the chat template of the model.
             body = propsAnswerBody();
-        } else if (path.startsWith("/v1/models") && !m_serviceModelId.isEmpty()) {
-            // The model list of the service: the identifier of the model the
-            // service serves (the OpenAI compatible "data"/"id" shape).
-            body = "{\"object\":\"list\",\"data\":[{\"id\":\"" +
-                    m_serviceModelId.toUtf8() + "\",\"object\":\"model\"}]}";
+        } else if (path.startsWith("/v1/models") && !m_serviceModelIds.isEmpty()) {
+            // The model list of the service: the identifiers of the models
+            // the service serves (the OpenAI compatible "data"/"id" shape -
+            // the full list of the multi-model router mode service, the
+            // validation list of the pinned model of the plugin - issue
+            // #91, the review of PR #102).
+            QJsonArray modelsJson;
+            for (const QString &modelId : m_serviceModelIds) {
+                QJsonObject modelEntry;
+                modelEntry.insert(QStringLiteral("id"), modelId);
+                modelEntry.insert(QStringLiteral("object"), QStringLiteral("model"));
+                modelsJson.append(modelEntry);
+            }
+
+            QJsonObject modelsList;
+            modelsList.insert(QStringLiteral("object"), QStringLiteral("list"));
+            modelsList.insert(QStringLiteral("data"), modelsJson);
+            body = QJsonDocument(modelsList).toJson(QJsonDocument::Compact);
         } else if (path.startsWith("/completion") || path.startsWith("/v1/chat/completions")) {
             // The body of the chat request is recorded: the query assertions
             // check the shape of the request the plugin sends (the "model"
             // field of the OpenAI compatible chat contract).
-            m_chatBodies.append(data.mid(headerEnd + 4));
+            const QByteArray chatRequestBody = data.mid(headerEnd + 4);
+            m_chatBodies.append(chatRequestBody);
+
+            // The "model" field of the chat request (the model validation of
+            // the multi-model router mode service of issue #91).
+            const QJsonDocument chatDocument = QJsonDocument::fromJson(chatRequestBody);
+            const QString chatModel = chatDocument.isObject()
+                                              ? chatDocument.object()
+                                                        .value(QStringLiteral("model"))
+                                                        .toString()
+                                                        .trimmed()
+                                              : QString();
 
             if (m_chatFailureStatus != 0) {
                 status = m_chatFailureStatus;
                 body = m_chatFailureBody;
+            } else if (m_routerMode && !m_serviceModelIds.isEmpty()
+                       && (chatModel.isEmpty() || !m_serviceModelIds.contains(chatModel))) {
+                // The model validation of the multi-model (router mode)
+                // llama.cpp service (issue #91): the router validates the
+                // "model" field of the OpenAI compatible chat request against
+                // its model list and rejects a request without a model name
+                // ("model name is missing from the request") or with an
+                // unknown model ("model '<x>' not found") with the HTTP 400
+                // status. The enforcement runs when the fake carries a model
+                // list (setServiceModel()/setServiceModels()): the queries of
+                // the plugin carry the model of the service - the local path
+                // of the "model" field of a recommendation config with a
+                // "url" field and the stale local model setting of an earlier
+                // local run never reach the query of an external service
+                // connection (the review of PR #102).
+                status = 400;
+                body = chatModel.isEmpty()
+                               ? QByteArray("{\"error\":{\"code\":400,\"message\":"
+                                             "\"model name is missing from the request\","
+                                             "\"type\":\"invalid_request_error\"}}")
+                               : QByteArray("{\"error\":{\"code\":400,\"message\":\"model '"
+                                             + chatModel.toUtf8()
+                                             + "' not found\",\"type\":\"invalid_request_error\"}}");
             } else {
                 bool authorized = m_token.isEmpty();
                 for (const QByteArray &line : lines.mid(1)) {
@@ -653,6 +748,39 @@ private:
             body = "{\"error\":\"not found\"}";
         }
 
+        // The cold-start delay of the /props answer (issue #93): the
+        // "/props?model=" request of a multi-model (router mode) service
+        // makes the router SPAWN and LOAD the model child, so the answer of
+        // the probe of the connection arrives seconds after the request
+        // (the shape of the sleeping-router model of the issue: the probe
+        // that gave up after the short health request timeout lost the
+        // reports of the run although the model loaded seconds later). The
+        // answer is scheduled on a timer; the socket is guarded with a
+        // QPointer because the plugin may have dropped the request (its
+        // timeout or its abort) before the delayed answer runs.
+        if (path.startsWith("/props") && m_propsDelayMs > 0) {
+            const int delayMs = m_propsDelayMs;
+            QPointer<QTcpSocket> guarded(socket);
+            QTimer::singleShot(delayMs, this, [this, guarded, status, body]() {
+                if (guarded.isNull() || guarded->state() != QAbstractSocket::ConnectedState) {
+                    return;
+                }
+
+                writeResponse(guarded.data(), status, body);
+            });
+            return;
+        }
+
+        writeResponse(socket, status, body);
+    }
+
+    /**
+     * @brief writeResponse writes an HTTP answer of the fake service
+     * @param socket the connection of the request
+     * @param status the HTTP status of the answer
+     * @param body the JSON body of the answer
+     */
+    void writeResponse(QTcpSocket *socket, int status, const QByteArray &body) {
         QByteArray response;
         response += "HTTP/1.1 " + QByteArray::number(status) +
                 (status == 200 ? " OK\r\n"
@@ -736,7 +864,7 @@ private:
     QString m_token;
     QByteArray m_archive;
     QByteArray m_releaseInfo;
-    QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
+    QStringList m_serviceModelIds; //!< the model list of the fake service (empty: the fake has no model list)
     bool m_routerMode = false; //!< true: the fake is a multi-model (router mode) service (the dummy /props answer without the model name + the /slots model name enforcement, issues #82 and #83)
     QByteArray m_propsBody; //!< the /props answer of the fake (empty: the fake has no reasoning capabilities)
     int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
@@ -749,6 +877,7 @@ private:
     QList<bool> m_slotRestoreFilesPresent; //!< whether the state file existed in the slot save directory of the fake at every answered /slots restore request
     QByteArray m_chatAnswer; //!< the plain JSON answer body of the chat endpoint (empty: the default answer)
     qint64 m_contextSize = 0; //!< the context window size the /props endpoint reports (0: no /props endpoint)
+    int m_propsDelayMs = 0; //!< the delay of the /props answer in ms (0: the answer is immediate - the cold-start delay of issue #93)
     bool m_chatStream = false; //!< true: the chat endpoint answers with the server sent event stream
     QString m_streamReasoningField; //!< the reasoning delta field of the stream (empty: "reasoning")
     QStringList m_requestPaths; //!< the paths of the answered requests (the endpoint assertions)
@@ -856,14 +985,17 @@ private:
  *
  * A scoped qInstallMessageHandler() window of the tests (the audit log
  * collector pattern of the work_dir boundary and the agent tests): it
- * collects the warning messages of the run and restores the previous
- * handler in its destructor. The restore must not depend on the end of the
- * test function: a failing QVERIFY2 returns early, and a handler that points
- * at a destroyed local object crashes the next message of the run.
+ * collects the warning messages of the run (and the qInfo() messages as
+ * well when the guard is created with the info collection flag - the
+ * lifecycle log of the auto mode install, issue #94) and restores the
+ * previous handler in its destructor. The restore must not depend on the
+ * end of the test function: a failing QVERIFY2 returns early, and a
+ * handler that points at a destroyed local object crashes the next
+ * message of the run.
  */
 class MessageHandlerGuard {
 public:
-    MessageHandlerGuard() {
+    explicit MessageHandlerGuard(bool collectInfo = false) : m_collectInfo(collectInfo) {
         s_activeGuard = this;
         m_previousHandler = qInstallMessageHandler(&MessageHandlerGuard::collect);
     }
@@ -891,14 +1023,153 @@ public:
 
 private:
     static void collect(QtMsgType type, const QMessageLogContext &, const QString &message) {
-        if (s_activeGuard != nullptr && type == QtWarningMsg) {
+        if (s_activeGuard == nullptr) {
+            return;
+        }
+
+        if (type == QtWarningMsg || (s_activeGuard->m_collectInfo && type == QtInfoMsg)) {
             s_activeGuard->m_messages.append(message);
         }
     }
 
     static inline MessageHandlerGuard *s_activeGuard = nullptr;
+    bool m_collectInfo = false;
     QtMessageHandler m_previousHandler = nullptr;
     QStringList m_messages;
+};
+
+/**
+ * @brief HomeDirectoryGuard the HOME environment redirection guard of the
+ *  config mode end to end test (the review of PR #101)
+ *
+ * The end to end part of configModeSeesTheRuntimeOfTheAutoMode() redirects
+ * the HOME environment variable of the test process to a temporary
+ * directory: the plugin resolves the default install directory
+ * (~/.mrspawner/llamacpp) from QDir::homePath(), which reads the HOME
+ * environment variable on the Unix platforms (the end to end part is skipped
+ * on Windows, where QDir::homePath() resolves the user profile with the user
+ * profile API and the environment redirection does not reach it). The fake
+ * server program of the test is planted into the redirected home then - the
+ * real home directory of the machine is never written (a test killed mid-run
+ * can not leave the fake server program behind for the later real runs of
+ * the agent) and the fixture does not depend on the state of the real home.
+ * The guard restores the previous environment (HOME or its absence) when the
+ * test function returns - also when it returns early through a failing
+ * QVERIFY2 assertion.
+ */
+class HomeDirectoryGuard {
+public:
+    explicit HomeDirectoryGuard(const QString &homeDirectory)
+        : m_previousHome(qgetenv("HOME")),
+          m_previousHomeWasSet(!qgetenv("HOME").isNull()) {
+        qputenv("HOME", homeDirectory.toLocal8Bit());
+    }
+
+    ~HomeDirectoryGuard() {
+        if (m_previousHomeWasSet) {
+            qputenv("HOME", m_previousHome);
+        } else {
+            qunsetenv("HOME");
+        }
+    }
+
+    HomeDirectoryGuard(const HomeDirectoryGuard &) = delete;
+    HomeDirectoryGuard &operator=(const HomeDirectoryGuard &) = delete;
+
+private:
+    QByteArray m_previousHome;
+    bool m_previousHomeWasSet;
+};
+
+/**
+ * @brief DefaultInstallDirFixture the default install directory fixture of
+ *  the config mode test (issue #92)
+ *
+ * The end to end part of configModeSeesTheRuntimeOfTheAutoMode() plants the
+ * fake server program of the test into the DEFAULT install directory of the
+ * plugin (~/.mrspawner/llamacpp, the install directory of the auto mode) -
+ * inside the redirected HOME of the test (a temporary home directory, the
+ * review of PR #101), so the real home directory of the machine is never
+ * written. The temporary home is always clean (the fixture does not depend
+ * on the state of the real home) and the guard removes the planted fixture
+ * directory and the two directories the fixture created while they are empty
+ * again (QDir::rmdir refuses a non-empty directory, so a directory the
+ * machine filled in the meantime is never touched), also when the test
+ * function returns early through a failing QVERIFY2 assertion.
+ */
+class DefaultInstallDirFixture {
+public:
+    explicit DefaultInstallDirFixture(const QString &mrspawnerDirectory)
+        : m_installDirectory(QDir(mrspawnerDirectory).filePath(QStringLiteral("llamacpp"))),
+          m_fixtureDirectory(QDir(m_installDirectory).filePath(QStringLiteral("llama-issue92-test"))) {
+    }
+
+    ~DefaultInstallDirFixture() {
+        if (!m_planted) {
+            return;
+        }
+
+        // The planted fixture directory is removed with its content; the
+        // install directory of the plugin and the .mrspawner directory the
+        // fixture created are removed while they are empty again.
+        QDir(m_fixtureDirectory).removeRecursively();
+
+        const QDir installDirectory(m_installDirectory);
+        if (installDirectory.exists() &&
+                installDirectory.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty()) {
+            installDirectory.rmdir(m_installDirectory);
+
+            const QString mrspawnerPath = QFileInfo(m_installDirectory).absolutePath();
+            const QDir mrspawnerDirectory(mrspawnerPath);
+            if (mrspawnerDirectory.exists() &&
+                    mrspawnerDirectory.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty()) {
+                mrspawnerDirectory.rmdir(mrspawnerPath);
+            }
+        }
+    }
+
+    DefaultInstallDirFixture(const DefaultInstallDirFixture &) = delete;
+    DefaultInstallDirFixture &operator=(const DefaultInstallDirFixture &) = delete;
+
+    /**
+     * @brief plant copies the fake server program of the test into the
+     *  fixture directory under the file name of the llama-server binary of
+     *  the platform (the binary name the plugin resolves in the install
+     *  directory) and makes it executable
+     * @return true when the fixture was planted
+     */
+    bool plant(const QString &programPath) {
+        QDir().mkpath(m_fixtureDirectory);
+
+        const QString binaryPath = QDir(m_fixtureDirectory).filePath(llamaServerBinaryName());
+        if (!QFile::copy(programPath, binaryPath)) {
+            QDir(m_fixtureDirectory).removeRecursively();
+            return false;
+        }
+
+        // The planted binary is executable for the current user (the copy
+        // does not carry the permissions of the source program).
+        QFile::setPermissions(binaryPath,
+                              QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                              QFileDevice::ExeOwner | QFileDevice::ReadGroup |
+                              QFileDevice::ExeGroup | QFileDevice::ReadOther |
+                              QFileDevice::ExeOther);
+        m_planted = true;
+        return true;
+    }
+
+private:
+    static QString llamaServerBinaryName() {
+#ifdef Q_OS_WIN
+        return QStringLiteral("llama-server.exe");
+#else
+        return QStringLiteral("llama-server");
+#endif
+    }
+
+    QString m_installDirectory;
+    QString m_fixtureDirectory;
+    bool m_planted = false;
 };
 
 /**
@@ -948,6 +1219,7 @@ void LlamaCppTest::test() {
     singlePropsProbeReadsBothReports();
     reasoningLevelsDetectedFromTheRouterService();
     propsProbeCarriesTheModelOfTheQuery();
+    propsProbeSurvivesTheColdStartOfTheRouterModel();
     sessionStateRestoreAndSave();
     sessionStateRestoreFailureFallsBackToReplay();
     sessionStateSaveFailureInvalidatesTheStaleStateFile();
@@ -962,9 +1234,14 @@ void LlamaCppTest::test() {
     autoModeSymlinkArchiveExtraction();
     autoModeLatestReleaseResolution();
     autoModeManagedServerLifecycle();
+    autoModeLifecycleIsLogged();
     configureSchemaValidation();
     configModeRecommendation();
+    configModeSeesTheRuntimeOfTheAutoMode();
+    serverLibraryPathFollowsTheBinaryOfTheInstallDir();
     configModeErrors();
+    configModeWithUrlResolvesTheModelOfTheService();
+    externalServiceConnectionRejectsTheStaleLocalModelSetting();
 
     clearLlamaSettings();
     cleanupTestCase();
@@ -1240,8 +1517,11 @@ void LlamaCppTest::chatRequestCarriesTheModelOfTheService() {
     QVERIFY2(fakeService->start(m_fakeToken),
              qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
 
-    // The service serves a model of its own and the agent selected none.
-    fakeService->setServiceModel(QStringLiteral("fake-service-model:Q4_K_M"));
+    // The service serves the models of its list (the first one is the model
+    // of the queries of the agent that selected none) and the agent selected
+    // none at the first query.
+    fakeService->setServiceModels({QStringLiteral("fake-service-model:Q4_K_M"),
+                                   QStringLiteral("the-model-of-the-agent")});
 
     const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
@@ -1274,7 +1554,11 @@ void LlamaCppTest::chatRequestCarriesTheModelOfTheService() {
                                        "model of the service")
                                 .arg(bodies.first().value(QStringLiteral("model")).toString())));
 
-    // The model of the agent wins over the model of the service.
+    // The model of the agent wins over the model of the service when the
+    // service serves it: the pin of an external service connection is
+    // validated against the model list of the service (the review of PR
+    // #102) - "the-model-of-the-agent" is the SECOND entry of the list of
+    // the fake, so the query carries the pin instead of the first model.
     setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
     const MrSpawner::ToolResult secondPong = runQuery(QStringLiteral("ping"));
     QVERIFY2(secondPong.isSuccessful(), qPrintable(secondPong.error));
@@ -2186,8 +2470,13 @@ void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
              qPrintable(QStringLiteral("The manual mode configuration was rejected")));
 
     // The model of the agent is known at the probe time: the probe carries
-    // it and the model list of the service is not requested (the model of
-    // the query needs no resolution before the probe).
+    // it. The model list of the service is requested once to validate the
+    // pin against it (the review of PR #102: the connection of an external
+    // service validates its pinned model); the fake carries NO model list
+    // (its /v1/models path is unknown to it), so the validation has nothing
+    // to validate against and the pin passes through unchanged (the
+    // single-model server shape - the plugin can not validate a model the
+    // service does not list).
     setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
     const MrSpawner::ToolResult connect = protocol->connect();
     QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
@@ -2195,9 +2484,10 @@ void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
     QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props?model=the-model-of-the-agent")),
              qPrintable(QStringLiteral("The request paths are: %1")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
-    QVERIFY2(!fakeService->requestPaths().contains(QStringLiteral("/v1/models")),
-             qPrintable(QStringLiteral("The probe of a known model requested the model list of "
-                                       "the service (%1)")
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/v1/models")),
+             qPrintable(QStringLiteral("The probe of a pinned model of an external service "
+                                       "connection did not request the model list of the service "
+                                       "for its validation (%1)")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
 
     // The model name is percent encoded in the query parameter (the model
@@ -2210,6 +2500,127 @@ void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
              qPrintable(QStringLiteral("The model name with a space is not percent encoded by "
                                        "the probe (%1)")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    fakeService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::propsProbeSurvivesTheColdStartOfTheRouterModel() {
+    // The /props probe of the connection survives the cold start of a
+    // router model (issue #93): the "/props?model=" request of a multi-model
+    // (router mode) service makes the router SPAWN and LOAD the model child,
+    // which takes longer than the short health request timeout for a real
+    // model - the probe that gave up after it lost the context window size
+    // AND the reasoning levels of the model for the whole run although the
+    // model query of the SAME run succeeded with its long idle timeout (the
+    // model loaded seconds after the probe gave up). The probe waits for
+    // the model child the way the model query waits for it: the fake answers
+    // the /props request after the cold start delay (above the 10 s total
+    // timeout the probe used to run with) and BOTH reports of the run are
+    // read from the delayed answer.
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(fakeService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    // The service reports its context window size AND the reasoning levels
+    // of the chat template of the model, but its /props answer arrives after
+    // the cold start delay of the sleeping router model (12 s - above the
+    // 10 s total timeout the probe used to run with).
+    fakeService->setContextSize(4096);
+    fakeService->setReasoningCapabilities({QStringLiteral("low"), QStringLiteral("high")});
+    fakeService->setPropsDelayMs(12000);
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    QJsonObject configuration;
+    configuration.insert(QStringLiteral("mode"), QStringLiteral("manual"));
+    configuration.insert(QStringLiteral("url"),
+                         QStringLiteral("http://127.0.0.1:%1").arg(fakeService->port()));
+    configuration.insert(QStringLiteral("token"), m_fakeToken);
+    QVERIFY2(protocol->configure(configuration),
+             qPrintable(QStringLiteral("The manual mode configuration was rejected")));
+
+    // The probe request is reported in the log BEFORE it waits for the
+    // cold-starting model (issue #93 review): the wait of a sleeping model
+    // load (up to the idle timeout of the model query) is no longer a
+    // silent gap of the log that looks like a hang of the connection.
+    MrSpawner::ToolResult connect;
+    {
+        MessageHandlerGuard guard(true);
+        connect = protocol->connect();
+
+        QVERIFY2(guard.contains(QStringLiteral("Requesting the model properties")),
+                 qPrintable(QStringLiteral("The /props probe request was not logged before it "
+                                           "waited for the cold-starting model: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+
+    // The delayed /props answer was waited for: the probe ran ONCE and the
+    // context window size of the service is reported by it (the probe of the
+    // old 10 s total timeout gave up before the answer and left the reports
+    // of the run unknown).
+    int propsProbes = 0;
+    for (const QString &path : fakeService->requestPaths()) {
+        if (path.startsWith(QStringLiteral("/props"))) {
+            ++propsProbes;
+        }
+    }
+
+    QVERIFY2(propsProbes == 1,
+             qPrintable(QStringLiteral("The connection ran %1 /props probes instead of one (the "
+                                       "request paths are: %2)")
+                                .arg(propsProbes)
+                                .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
+
+    // The context window size of the service is reported by the delayed
+    // answer ...
+    const QJsonObject reported = protocol->configuration();
+    QVERIFY2(reported.value(QStringLiteral("contextSize")).toDouble() == 4096.0,
+             qPrintable(QStringLiteral("The configuration reports the context size %1 although "
+                                       "the delayed /props answer of the service reports 4096 "
+                                       "tokens (the probe gave up before the cold-started model "
+                                       "answered)")
+                                .arg(reported.value(QStringLiteral("contextSize")).toDouble())));
+
+    // ... AND the reasoning levels of the delayed answer are detected from
+    // it: the levels of the model are the detected ones and the default
+    // abstract level ("mid") resolves to the weaker level of the two.
+    QStringList detectedLevels;
+    for (const QJsonValue &level :
+         reported.value(QStringLiteral("availableReasoningLevels")).toArray()) {
+        detectedLevels.append(level.toString());
+    }
+
+    QVERIFY2(detectedLevels == (QStringList{QStringLiteral("low"), QStringLiteral("high")}),
+             qPrintable(QStringLiteral("The configuration reports the reasoning levels %1 of a "
+                                       "service that exposes 'low' and 'high' in its delayed "
+                                       "/props answer")
+                                .arg(detectedLevels.join(QStringLiteral(", ")))));
+    QVERIFY2(reported.value(QStringLiteral("reasoningEffort")).toString() == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The 'mid' reasoning level resolved to '%1' instead of the "
+                                       "weaker 'low' level of the model")
+                                .arg(reported.value(QStringLiteral("reasoningEffort")).toString())));
+
+    // The resolved model-specific level is carried by the model query.
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(), qPrintable(pong.error));
+
+    const QList<QJsonObject> bodies = fakeService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("reasoning_effort")).toString()
+                  == QStringLiteral("low"),
+             qPrintable(QStringLiteral("The chat request carries the reasoning effort '%1' "
+                                       "instead of the detected 'low' level of the model")
+                                .arg(bodies.last().value(QStringLiteral("reasoning_effort"))
+                                          .toString())));
 
     const MrSpawner::ToolResult stop = protocol->disconnect();
     QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
@@ -3436,6 +3847,418 @@ void LlamaCppTest::configModeRecommendation() {
     clearLlamaSettings();
 }
 
+void LlamaCppTest::configModeSeesTheRuntimeOfTheAutoMode() {
+    clearLlamaSettings();
+
+    // The config mode resolves the llama-server binary like the auto mode
+    // does (the issue #92): the explicit llamaCppBinaryPath, the install
+    // directory - defaulted to ~/.mrspawner/llamacpp, the install directory
+    // of the auto mode, when the user did not set llamaCppInstallDir - and
+    // the system PATH, so a runtime installed by an auto mode run is the
+    // runtime of the config mode as well.
+
+    const QString configPath = QDir(m_temp->path()).filePath(QStringLiteral("issue92-recommendation.json"));
+    QFile configFile(configPath);
+    QVERIFY(configFile.open(QIODevice::WriteOnly));
+    configFile.write("{\"name\":\"issue92-test\",\"model\":\"/models/test.gguf\",\"backend\":\"cpu\"}");
+    configFile.close();
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The configuration of the config mode without the install directory
+    // setting resolves the DEFAULT install directory of the project (the
+    // install directory of the auto mode).
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), configPath);
+
+    const QJsonObject configuration = protocol->configuration();
+    QVERIFY2(!configuration.contains(QStringLiteral("configurationError")),
+             qPrintable(QStringLiteral("The config mode configuration was rejected: %1")
+                                .arg(configuration.value(QStringLiteral("configurationError")).toString())));
+    const QString defaultInstallDir =
+            QDir(QDir::homePath()).filePath(QStringLiteral(".mrspawner/llamacpp"));
+    QVERIFY2(configuration.value(QStringLiteral("installDir")).toString() == defaultInstallDir,
+             qPrintable(QStringLiteral("The config mode resolved the install directory '%1' instead of "
+                                       "the default install directory of the auto mode '%2'")
+                                .arg(configuration.value(QStringLiteral("installDir")).toString(),
+                                     defaultInstallDir)));
+
+    // The explicit install directory setting wins over the default.
+    const QString explicitInstallDir = QDir(m_temp->path()).filePath(QStringLiteral("issue92-install"));
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"), explicitInstallDir);
+    QVERIFY2(protocol->configuration().value(QStringLiteral("installDir")).toString() == explicitInstallDir,
+             qPrintable(QStringLiteral("The explicit llamaCppInstallDir setting did not win over the "
+                                       "default install directory: %1")
+                                .arg(protocol->configuration().value(QStringLiteral("installDir")).toString())));
+
+    // The manual mode connects to an existing service and manages no local
+    // server: the DEFAULT install directory is not assigned to it (the
+    // explicit llamaCppInstallDir setting of the managed-server modes above
+    // is cleared first - the default resolution is the mode-scoped part of
+    // the issue #92 fix).
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"), QString());
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("manual"));
+    setLlamaSetting(QStringLiteral("llamaCppUrl"), QStringLiteral("http://127.0.0.1:9"));
+    QVERIFY2(protocol->configuration().value(QStringLiteral("installDir")).toString().isEmpty(),
+             qPrintable(QStringLiteral("The manual mode resolved an install directory: %1")
+                                .arg(protocol->configuration().value(QStringLiteral("installDir")).toString())));
+
+    clearLlamaSettings();
+    // The end to end part of the issue scenario (the non-Windows part: the
+    // fake server program of the test is a shell script on the Unix
+    // platforms and the planted binary carries the file name of the
+    // llama-server binary of the platform, which a batch script can not be -
+    // the hermetic part above pins the resolution on every platform):
+    //
+    // The fake server program is planted into the DEFAULT install directory
+    // of the plugin (<temp home>/.mrspawner/llamacpp/..., the install
+    // directory of the auto mode) - inside the redirected HOME of the test -
+    // and the config mode of the recommendation config without the binary
+    // path starts the server from it: the runtime installed by an auto mode
+    // run is the runtime of the config mode (the connection of the issue
+    // does NOT fail with "The llama-server binary is not available"). The
+    // real home directory of the machine is never written (a test killed
+    // mid-run can not leave the fake server program behind for the later
+    // real runs of the agent) and the temporary home is always clean (the
+    // fixture does not depend on the state of the real home).
+#ifdef Q_OS_WIN
+    qInfo() << "The end to end part of configModeSeesTheRuntimeOfTheAutoMode is skipped on "
+               "Windows (the fake server program of the test can not carry the llama-server.exe "
+               "binary name of the plugin); the hermetic install directory resolution is verified "
+               "above.";
+#else
+    // The temporary home of the redirected HOME of the test (the QTemporaryDir
+    // removes the tree when the test function returns).
+    QTemporaryDir tempHome;
+    QVERIFY2(tempHome.isValid(),
+             qPrintable(QStringLiteral("The temporary home directory of the test can not be "
+                                       "created")));
+
+    // The HOME redirection guard restores the previous environment when the
+    // test function returns (also through a failing QVERIFY2 assertion).
+    HomeDirectoryGuard homeGuard(tempHome.path());
+
+    // The default install directory of the plugin resolves from the
+    // redirected HOME of the test.
+    const QString mrspawnerDirectory = QDir(QDir::homePath()).filePath(QStringLiteral(".mrspawner"));
+
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    DefaultInstallDirFixture fixture(mrspawnerDirectory);
+    QVERIFY2(fixture.plant(serverProgram),
+             qPrintable(QStringLiteral("The fake server program can not be planted into the "
+                                       "default install directory")));
+
+    // The recommendation config of the issue scenario: the model and the
+    // backend of the server, the port of the fake service of the test,
+    // no binary path (the binary is resolved from the default install
+    // directory of the plugin).
+    const QString runtimeConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("issue92-runtime-recommendation.json"));
+    QFile runtimeConfigFile(runtimeConfigPath);
+    QVERIFY(runtimeConfigFile.open(QIODevice::WriteOnly));
+    runtimeConfigFile.write(QStringLiteral(
+                "{\"name\":\"issue92-runtime\",\"model\":\"/models/test.gguf\","
+                "\"backend\":\"cpu\",\"port\":%1}")
+                .arg(fakeService->port()).toUtf8());
+    runtimeConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), runtimeConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+    // The argument file of the fake server program is removed first: its
+    // existence after the connect proves that the PLANTED binary of the
+    // default install directory ran (the fake server program records the
+    // arguments of the start into it).
+    const QString argumentsPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-args.txt"));
+    QFile::remove(argumentsPath);
+    // The config mode starts the server from the runtime of the default
+    // install directory (the issue scenario: the runtime installed by an
+    // auto mode run is the runtime of the config mode).
+    const MrSpawner::ToolResult connected = protocol->connect();
+    QVERIFY2(connected.isSuccessful(),
+             qPrintable(QStringLiteral("The config mode did not start the server from the "
+                                       "runtime of the default install directory: %1")
+                                .arg(connected.error)));
+    QVERIFY2(connected.output.contains(QStringLiteral("The llama.cpp server is running at")),
+             qPrintable(connected.output));
+    QVERIFY(protocol->isConnected());
+
+    // The planted binary is the binary of the start: the argument file
+    // of the fake server program is waited for with a bounded poll (the
+    // process start is asynchronous and the health endpoint of the start
+    // is answered by the fake service of the test, mistakes/053).
+    bool argumentsWritten = false;
+    for (int attempt = 0; attempt < 100 && !argumentsWritten; ++attempt) {
+        argumentsWritten = QFile::exists(argumentsPath);
+        if (!argumentsWritten) {
+            QTest::qWait(50);
+        }
+    }
+
+    QVERIFY2(argumentsWritten,
+             qPrintable(QStringLiteral("The fake server program of the default install "
+                                       "directory did not run (the argument file was not "
+                                       "written)")));
+
+    // The disconnect stops the managed server of the config mode (the
+    // config mode manages the server it started itself).
+    const MrSpawner::ToolResult stopped = protocol->disconnect();
+    QVERIFY2(stopped.isSuccessful(), qPrintable(stopped.error));
+    QVERIFY(!protocol->isConnected());
+
+    delete fakeService;
+    m_fakeService = nullptr;
+#endif
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::serverLibraryPathFollowsTheBinaryOfTheInstallDir() {
+    clearLlamaSettings();
+
+    // The library path of the managed server start (the review of PR #101):
+    // the library directories of the install tree join the library path of
+    // the started server process only when the resolved llama-server binary
+    // lives inside the install directory - the binary of the install tree
+    // and the shared libraries of the release archive belong to the SAME
+    // install, while a binary of the explicit llamaCppBinaryPath setting or
+    // of the system PATH carries its OWN libraries and the library path
+    // entries of the install tree must not shadow them (the review scenario:
+    // a custom /usr/local/bin/llama-server with its libraries in
+    // /usr/local/lib would load the auto-installed libllama.so of the shared
+    // default install directory instead of its own).
+    //
+    // The pin starts the managed server of the config mode twice with the
+    // fake server program of the test (it records the environment of its
+    // start into the environment file of the test) against the fake
+    // llama.cpp service of the test:
+    //
+    // - the binary OUTSIDE the install directory (the explicit
+    //   llamaCppBinaryPath setting of the review scenario): the library path
+    //   of the server process carries the directory of the binary itself and
+    //   NOT the library directory of the install tree;
+    // - the binary INSIDE the install directory (resolved from the install
+    //   directory by the plugin): the library path of the server process
+    //   carries BOTH the directory of the binary itself and the library
+    //   directory of the install tree (the scan of the shared libraries of
+    //   the install tree).
+    //
+    // The pin runs on the Linux platforms only: the fake server program of
+    // the test records its environment with the env tool of the shell and
+    // the library path variable of the platform is LD_LIBRARY_PATH on Linux
+    // (on macOS the loader of the platform strips the DYLD_* variables of a
+    // SIP protected shell - the fake program can not observe them - and on
+    // Windows the fake server program of the test is a batch file).
+#if !defined(Q_OS_LINUX)
+    qInfo() << "The library path pin of the managed server start is skipped on this platform "
+               "(the fake server program of the test observes the LD_LIBRARY_PATH variable of "
+               "the Linux platforms); the binary resolution of the modes is verified on every "
+               "platform by the config mode test.";
+#else
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    // The install tree of the fixture: the bin directory with the planted
+    // llama-server binary and the lib directory with the fake shared library
+    // of the release archive (the file names of the Linux platforms - the
+    // part runs on Linux only).
+    const QString installDir = QDir(m_temp->path()).filePath(QStringLiteral("lib-install"));
+    const QString binaryDirectory = QDir(installDir).filePath(QStringLiteral("bin"));
+    const QString libraryDirectory = QDir(installDir).filePath(QStringLiteral("lib"));
+    QVERIFY(QDir().mkpath(binaryDirectory));
+    QVERIFY(QDir().mkpath(libraryDirectory));
+
+    const QString plantedBinary = QDir(binaryDirectory).filePath(QStringLiteral("llama-server"));
+    QVERIFY2(QFile::copy(serverProgram, plantedBinary),
+             qPrintable(QStringLiteral("The fake server program can not be planted into the "
+                                       "install directory")));
+    QFile::setPermissions(plantedBinary,
+                          QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                          QFileDevice::ExeOwner | QFileDevice::ReadGroup |
+                          QFileDevice::ExeGroup | QFileDevice::ReadOther |
+                          QFileDevice::ExeOther);
+
+    // The fake shared library of the release archive: the file name matches
+    // the shared library patterns of the platform (*.so on Linux), so the
+    // lib directory of the install tree joins the library path of the server
+    // start when the resolved binary lives inside the install directory.
+    QFile libraryFile(QDir(libraryDirectory).filePath(QStringLiteral("libllama.so")));
+    QVERIFY(libraryFile.open(QIODevice::WriteOnly));
+    libraryFile.close();
+
+    // The binary of the explicit llamaCppBinaryPath setting OUTSIDE the
+    // install directory (the binary source of the review scenario).
+    const QString externalDirectory =
+            QDir(m_temp->path()).filePath(QStringLiteral("external-binary"));
+    QVERIFY(QDir().mkpath(externalDirectory));
+    const QString externalBinary =
+            QDir(externalDirectory).filePath(QStringLiteral("llama-server"));
+    QVERIFY2(QFile::copy(serverProgram, externalBinary),
+             qPrintable(QStringLiteral("The fake server program can not be copied into the "
+                                       "external binary directory")));
+    QFile::setPermissions(externalBinary,
+                          QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                          QFileDevice::ExeOwner | QFileDevice::ReadGroup |
+                          QFileDevice::ExeGroup | QFileDevice::ReadOther |
+                          QFileDevice::ExeOther);
+
+    const QString environmentPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-env.txt"));
+
+    // The recommendation config of the managed server start: the port of the
+    // fake service of the test, no url (the config mode launches the server).
+    const QString configPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("lib-path-recommendation.json"));
+    QFile configFile(configPath);
+    QVERIFY(configFile.open(QIODevice::WriteOnly));
+    configFile.write(QStringLiteral(
+                "{\"name\":\"lib-path-test\",\"model\":\"/models/test.gguf\","
+                "\"backend\":\"cpu\",\"port\":%1}")
+                .arg(fakeService->port()).toUtf8());
+    configFile.close();
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The LD_LIBRARY_PATH line of the environment the fake server program
+    // recorded (the library path variable of the Linux platforms): the
+    // environment file is polled, the env tool of the shell writes it right
+    // after the start (the file may be created before its content is
+    // complete).
+    const auto readLibraryPathLine = [&environmentPath]() -> QString {
+        for (int attempt = 0; attempt < 20; ++attempt) {
+            QFile environmentFile(environmentPath);
+            if (environmentFile.open(QIODevice::ReadOnly)) {
+                const QString environment = QString::fromLocal8Bit(environmentFile.readAll());
+                environmentFile.close();
+
+                for (const QString &line : environment.split(QLatin1Char('\n'))) {
+                    if (line.startsWith(QStringLiteral("LD_LIBRARY_PATH="))) {
+                        return line;
+                    }
+                }
+            }
+
+            QTest::qWait(50);
+        }
+
+        return QString();
+    };
+
+    // The managed server start of the configuration: the start succeeds and
+    // the environment file of the fake server program is written (the
+    // process start is asynchronous and the health endpoint of the start is
+    // answered by the fake service of the test, mistakes/053).
+    const auto startManagedServer = [&](const QString &binaryPath, QString *error) -> bool {
+        setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+        setLlamaSetting(QStringLiteral("llamaCppConfigPath"), configPath);
+        setLlamaSetting(QStringLiteral("llamaCppInstallDir"), installDir);
+        setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), binaryPath);
+        setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+        // The environment file of the start is removed first: its existence
+        // after the connect proves that the fake server program ran.
+        QFile::remove(environmentPath);
+
+        const MrSpawner::ToolResult connected = protocol->connect();
+        if (!connected.isSuccessful()) {
+            *error = connected.error;
+            return false;
+        }
+
+        for (int attempt = 0; attempt < 100; ++attempt) {
+            if (QFile::exists(environmentPath)) {
+                return true;
+            }
+
+            QTest::qWait(50);
+        }
+
+        *error = QStringLiteral("The fake server program of the start did not run (the "
+                                "environment file was not written)");
+        return false;
+    };
+
+    // Part 1: the binary of the explicit llamaCppBinaryPath setting OUTSIDE
+    // the install directory (the review scenario: a custom llama-server
+    // binary with its own libraries in the config mode).
+    QString startError;
+    QVERIFY2(startManagedServer(externalBinary, &startError), qPrintable(startError));
+    QVERIFY(protocol->isConnected());
+
+    const QString externalLibraryPath = readLibraryPathLine();
+    QVERIFY2(!externalLibraryPath.isEmpty(),
+             qPrintable(QStringLiteral("The fake server program recorded no LD_LIBRARY_PATH "
+                                       "variable (the library path of the start was not "
+                                       "applied)")));
+    QVERIFY2(externalLibraryPath.contains(externalDirectory),
+             qPrintable(QStringLiteral("The library path of the server start does not carry the "
+                                       "directory of the binary itself: %1")
+                                .arg(externalLibraryPath)));
+    QVERIFY2(!externalLibraryPath.contains(libraryDirectory),
+             qPrintable(QStringLiteral("The library directory of the install tree '%1' is in the "
+                                       "library path of the server start although the binary of "
+                                       "the start comes from the explicit llamaCppBinaryPath "
+                                       "setting outside the install directory (%2) - the "
+                                       "libraries of the install tree shadow the libraries of "
+                                       "the binary")
+                                .arg(libraryDirectory, externalLibraryPath)));
+
+    const MrSpawner::ToolResult stoppedFirst = protocol->disconnect();
+    QVERIFY2(stoppedFirst.isSuccessful(), qPrintable(stoppedFirst.error));
+    QVERIFY(!protocol->isConnected());
+
+    // Part 2: the binary INSIDE the install directory (the plugin resolves
+    // it from the install directory: the planted binary of the bin
+    // directory): the library directory of the install tree joins the
+    // library path of the server start (the scan of the shared libraries of
+    // the release archive).
+    startError.clear();
+    QVERIFY2(startManagedServer(QString(), &startError), qPrintable(startError));
+    QVERIFY(protocol->isConnected());
+
+    const QString installedLibraryPath = readLibraryPathLine();
+    QVERIFY2(!installedLibraryPath.isEmpty(),
+             qPrintable(QStringLiteral("The fake server program recorded no LD_LIBRARY_PATH "
+                                       "variable for the binary of the install directory")));
+    QVERIFY2(installedLibraryPath.contains(binaryDirectory),
+             qPrintable(QStringLiteral("The library path of the server start does not carry the "
+                                       "directory of the binary itself: %1")
+                                .arg(installedLibraryPath)));
+    QVERIFY2(installedLibraryPath.contains(libraryDirectory),
+             qPrintable(QStringLiteral("The library directory of the install tree '%1' is NOT in "
+                                       "the library path of the server start although the binary "
+                                       "of the start lives inside the install directory (%2) - "
+                                       "the installed build does not load the libraries of its "
+                                       "own install tree")
+                                .arg(libraryDirectory, installedLibraryPath)));
+
+    const MrSpawner::ToolResult stoppedSecond = protocol->disconnect();
+    QVERIFY2(stoppedSecond.isSuccessful(), qPrintable(stoppedSecond.error));
+    QVERIFY(!protocol->isConnected());
+
+    delete fakeService;
+    m_fakeService = nullptr;
+#endif
+
+    clearLlamaSettings();
+}
+
 void LlamaCppTest::configModeErrors() {
     setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
 
@@ -3459,7 +4282,9 @@ void LlamaCppTest::configModeErrors() {
     QVERIFY(!connect.isSuccessful());
     QVERIFY(connect.error.contains(QStringLiteral("not a valid JSON")));
 
-    // A config file without the model field is a structured error.
+    // A config file WITHOUT the model field (and without a "url" field -
+    // the local server launch of issue #91) is a structured error: the
+    // launched server needs the path of its .gguf model file.
     const QString noModelPath = QDir(m_temp->path()).filePath(QStringLiteral("nomodel.json"));
     QFile noModelFile(noModelPath);
     QVERIFY(noModelFile.open(QIODevice::WriteOnly));
@@ -3468,7 +4293,9 @@ void LlamaCppTest::configModeErrors() {
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"), noModelPath);
     connect = protocol->connect();
     QVERIFY(!connect.isSuccessful());
-    QVERIFY(connect.error.contains(QStringLiteral("model")));
+    QVERIFY2(connect.error.contains(QStringLiteral("requires the 'model' field")),
+             qPrintable(QStringLiteral("The config mode without the model field reported: %1")
+                                .arg(connect.error)));
 
     // An unknown backend is a structured error.
     const QString badBackendPath = QDir(m_temp->path()).filePath(QStringLiteral("badbackend.json"));
@@ -3484,6 +4311,411 @@ void LlamaCppTest::configModeErrors() {
     clearLlamaSettings();
 }
 
+void LlamaCppTest::configModeWithUrlResolvesTheModelOfTheService() {
+    clearLlamaSettings();
+
+    // The config mode with a "url" field connects to an existing model
+    // service instead of launching a server (the documented use case of the
+    // usage guide). Issue #91: against a MULTI-MODEL (router mode) service
+    // the "model" field of the recommendation config - the path of the .gguf
+    // model file of the LOCAL server the plugin would launch - is not
+    // required there and its local path is never sent as the model
+    // identifier of the queries: the model of the queries is resolved like
+    // in the manual mode - the model of the agent (llamaCppModel) when one
+    // is selected, else the model of the service resolved with the GET
+    // /v1/models probe. The fake service enforces the model validation of
+    // the router mode (setRouterMode + setServiceModel): a chat request
+    // with an unknown model is answered with the HTTP 400 status of the
+    // issue ("model '<x>' not found").
+
+    // Part 1: the recommendation config of the issue scenario - the local
+    // "model" path WITH a "url" field - connects to the router mode service
+    // and the queries carry the model of the service, not the local path.
+    auto *routerService = new FakeLlamaService;
+    m_fakeService = routerService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(routerService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    routerService->setRouterMode(true);
+    routerService->setServiceModel(QStringLiteral("the-router-model"));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    const QString configPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("url-model-recommendation.json"));
+    QFile configFile(configPath);
+    QVERIFY(configFile.open(QIODevice::WriteOnly));
+    configFile.write(QStringLiteral(
+                "{\"name\":\"Remote router service\",\"model\":\"/models/local-only.gguf\","
+                "\"url\":\"http://127.0.0.1:%1\",\"token\":\"%2\"}")
+                .arg(routerService->port())
+                .arg(m_fakeToken)
+                .toUtf8());
+    configFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), configPath);
+
+    // The local "model" path of the recommendation config is not served by
+    // the router mode service: the plugin replaces it with the model of the
+    // service and reports the replacement with a warning (the review of
+    // ramanyankovichdev on PR #102: an unserved "model" field of a "url"
+    // configuration is not ignored silently). The guard window covers the
+    // connection and the query of this part; the parts below carry no
+    // message that contains the local path.
+    MessageHandlerGuard guard;
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QVERIFY(connect.output.contains(QStringLiteral("Connected to the existing")));
+
+    // The /props probe of the connection carries the model of the service
+    // (the router mode service proxies the probe to the model only with the
+    // model name - issue #82): the local path of the recommendation config
+    // did not reach it.
+    QVERIFY2(routerService->requestPaths().contains(QStringLiteral("/props?model=the-router-model")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(routerService->requestPaths().join(QStringLiteral(", ")))));
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(),
+             qPrintable(QStringLiteral("The router mode service rejected the queries of the "
+                                       "config mode with a 'url' field and a local 'model' "
+                                       "path: %1")
+                                .arg(pong.error)));
+
+    // The chat request carries the model of the service, NOT the local path
+    // of the recommendation config (the rejection of the issue: HTTP 400
+    // "model '<local path>' not found").
+    const QList<QJsonObject> bodies = routerService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("model")).toString()
+                     == QStringLiteral("the-router-model"),
+             qPrintable(QStringLiteral("The chat request of the config mode with a 'url' field "
+                                       "carries the model '%1' instead of the model of the "
+                                       "service (the local path of the recommendation config "
+                                       "leaked into the query)")
+                                .arg(bodies.last().value(QStringLiteral("model")).toString())));
+
+    // The unserved local "model" path of the recommendation config is
+    // reported with a warning (the review of ramanyankovichdev on PR #102).
+    QVERIFY2(guard.contains(QStringLiteral("/models/local-only.gguf")),
+             qPrintable(QStringLiteral("The unserved local 'model' path of the recommendation "
+                                       "config was not reported: %1")
+                                .arg(guard.messages().join(QStringLiteral(" | ")))));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    routerService->stop();
+    m_fakeService = nullptr;
+
+    // Part 2: the recommendation config WITHOUT the "model" field connects
+    // to the external service (the "model" field is optional with a "url"
+    // field - the connection of the issue failed with "requires the 'model'
+    // field" without it).
+    clearLlamaSettings();
+
+    auto *noModelService = new FakeLlamaService;
+    m_fakeService = noModelService;
+    QVERIFY2(noModelService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    noModelService->setRouterMode(true);
+    noModelService->setServiceModel(QStringLiteral("the-router-model"));
+
+    const QString noModelConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("url-no-model-recommendation.json"));
+    QFile noModelConfigFile(noModelConfigPath);
+    QVERIFY(noModelConfigFile.open(QIODevice::WriteOnly));
+    noModelConfigFile.write(QStringLiteral("{\"name\":\"Remote router service\","
+                                           "\"url\":\"http://127.0.0.1:%1\"}")
+                                    .arg(noModelService->port())
+                                    .toUtf8());
+    noModelConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), noModelConfigPath);
+
+    const MrSpawner::ToolResult noModelConnect = protocol->connect();
+    QVERIFY2(noModelConnect.isSuccessful(),
+             qPrintable(QStringLiteral("The config mode with a 'url' field and no 'model' field "
+                                       "was rejected: %1")
+                                .arg(noModelConnect.error)));
+
+    const MrSpawner::ToolResult noModelPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(noModelPong.isSuccessful(), qPrintable(noModelPong.error));
+
+    const QList<QJsonObject> noModelBodies = noModelService->chatRequestBodies();
+    QVERIFY2(!noModelBodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QCOMPARE(noModelBodies.last().value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("the-router-model")));
+
+    const MrSpawner::ToolResult noModelStop = protocol->disconnect();
+    QVERIFY2(noModelStop.isSuccessful(), qPrintable(noModelStop.error));
+
+    noModelService->stop();
+    m_fakeService = nullptr;
+
+    // Part 3: the model of the agent (the llamaCppModel setting) still
+    // selects the model of the queries of a "url" connection when the
+    // service serves it (the pinning path of a specific model of a
+    // multi-model service: the pin is validated against the model list of
+    // the service - the review of PR #102 - and the served pin wins over
+    // the first model of the list; the local path of the recommendation
+    // config never shadows it).
+    clearLlamaSettings();
+
+    auto *pinningService = new FakeLlamaService;
+    m_fakeService = pinningService;
+    QVERIFY2(pinningService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    // The model list of the fake serves the pinned model of the agent (the
+    // second entry of its list): the validation of the pin keeps it and the
+    // queries carry it instead of the first model of the list.
+    pinningService->setServiceModels({QStringLiteral("the-service-model"),
+                                      QStringLiteral("the-model-of-the-agent")});
+
+    const QString pinningConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("url-pinning-recommendation.json"));
+    QFile pinningConfigFile(pinningConfigPath);
+    QVERIFY(pinningConfigFile.open(QIODevice::WriteOnly));
+    pinningConfigFile.write(QStringLiteral("{\"name\":\"Pinned model service\","
+                                           "\"url\":\"http://127.0.0.1:%1\"}")
+                                    .arg(pinningService->port())
+                                    .toUtf8());
+    pinningConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), pinningConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
+
+    const MrSpawner::ToolResult pinningConnect = protocol->connect();
+    QVERIFY2(pinningConnect.isSuccessful(), qPrintable(pinningConnect.error));
+
+    const MrSpawner::ToolResult pinningPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pinningPong.isSuccessful(), qPrintable(pinningPong.error));
+
+    const QList<QJsonObject> pinningBodies = pinningService->chatRequestBodies();
+    QVERIFY2(!pinningBodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QCOMPARE(pinningBodies.last().value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("the-model-of-the-agent")));
+
+    const MrSpawner::ToolResult pinningStop = protocol->disconnect();
+    QVERIFY2(pinningStop.isSuccessful(), qPrintable(pinningStop.error));
+
+    pinningService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::externalServiceConnectionRejectsTheStaleLocalModelSetting() {
+    clearLlamaSettings();
+
+    // The stale local model setting of an earlier local run (the review of
+    // EndrII and ramanyankovichdev on PR #102, issue #91): the llamaCppModel
+    // setting of the configuration file carries the local .gguf path a
+    // previous local run persisted there (the -model option selection that
+    // PR #103 stopped persisting - the configuration files written before it
+    // still carry the path), and the run switches to an external service
+    // connection (the config mode with a "url" field): the stale local path
+    // must NEVER reach the "model" field of the queries of the external
+    // service - the multi-model (router mode) service rejects it with the
+    // HTTP 400 status "model '<path>' not found" - the plugin validates the
+    // pin against the model list of the service and replaces an unserved pin
+    // with the model of the service (with a warning).
+
+    // Part 1: the switch from the local config mode to the external service
+    // connection WITHOUT clearing the application settings: the local
+    // "model" path of the settings survives into the external connection and
+    // the queries of the router mode service carry its model, not the stale
+    // local path.
+    auto *routerService = new FakeLlamaService;
+    m_fakeService = routerService;
+    QVERIFY2(routerService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    routerService->setRouterMode(true);
+    routerService->setServiceModel(QStringLiteral("the-router-model"));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The local config mode state of the earlier run: the recommendation
+    // config launches a local server (no "url" field) and the local .gguf
+    // path of it is persisted in the llamaCppModel setting.
+    const QString localConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("stale-local-recommendation.json"));
+    QFile localConfigFile(localConfigPath);
+    QVERIFY(localConfigFile.open(QIODevice::WriteOnly));
+    localConfigFile.write(QStringLiteral("{\"name\":\"Local server\","
+                                         "\"model\":\"/models/local-only.gguf\"}")
+                                  .toUtf8());
+    localConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), localConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("/models/local-only.gguf"));
+
+    // The switch: the same application settings now carry the external
+    // service connection (the "url" field of the recommendation config); the
+    // stale llamaCppModel setting is NOT cleared (the regression scenario of
+    // the review: the settings of the local run survive into the external
+    // connection).
+    const QString externalConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("stale-external-recommendation.json"));
+    QFile externalConfigFile(externalConfigPath);
+    QVERIFY(externalConfigFile.open(QIODevice::WriteOnly));
+    externalConfigFile.write(QStringLiteral("{\"name\":\"External router service\","
+                                            "\"url\":\"http://127.0.0.1:%1\"}")
+                                     .arg(routerService->port())
+                                     .toUtf8());
+    externalConfigFile.close();
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), externalConfigPath);
+
+    {
+        // The replacement of the unserved pin is reported with a warning
+        // (the connection and the query run inside this window).
+        MessageHandlerGuard guard;
+
+        const MrSpawner::ToolResult connect = protocol->connect();
+        QVERIFY2(connect.isSuccessful(),
+                 qPrintable(QStringLiteral("The external service connection with the stale local "
+                                           "model setting was rejected: %1")
+                                    .arg(connect.error)));
+
+        const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(pong.isSuccessful(),
+                 qPrintable(QStringLiteral("The router mode service rejected the queries of the "
+                                           "external connection with the stale local model "
+                                           "setting: %1")
+                                    .arg(pong.error)));
+
+        // The chat request carries the model of the service, NOT the stale
+        // local path of the setting (the leak of the review: HTTP 400
+        // "model '<path>' not found").
+        const QList<QJsonObject> bodies = routerService->chatRequestBodies();
+        QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+        QVERIFY2(bodies.last().value(QStringLiteral("model")).toString()
+                         == QStringLiteral("the-router-model"),
+                 qPrintable(QStringLiteral("The chat request of the external service connection "
+                                           "carries the model '%1' instead of the model of the "
+                                           "service (the stale local model setting of the earlier "
+                                           "local run leaked into the query)")
+                                    .arg(bodies.last().value(QStringLiteral("model")).toString())));
+
+        QVERIFY2(guard.contains(QStringLiteral("/models/local-only.gguf")),
+                 qPrintable(QStringLiteral("The stale local model setting was not reported: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    routerService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    // Part 2: the "model" field of a "url" recommendation config that the
+    // service SERVES is kept (the review of ramanyankovichdev on PR #102:
+    // {"url": ..., "model": "qwen3-0.6b"} carried that identifier on main -
+    // silently ignoring it would send the FIRST model of the list of a
+    // router, which can be the wrong one).
+    auto *multiModelService = new FakeLlamaService;
+    m_fakeService = multiModelService;
+    QVERIFY2(multiModelService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    multiModelService->setRouterMode(true);
+    multiModelService->setServiceModels({QStringLiteral("the-first-model"),
+                                         QStringLiteral("qwen3-0.6b")});
+
+    // Part 2 continued: the served "model" field of the config is the pin of
+    // the connection (it overrides the empty llamaCppModel setting).
+    const QString servedModelConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("served-model-recommendation.json"));
+    QFile servedModelConfigFile(servedModelConfigPath);
+    QVERIFY(servedModelConfigFile.open(QIODevice::WriteOnly));
+    servedModelConfigFile.write(QStringLiteral("{\"name\":\"Router service\","
+                                              "\"model\":\"qwen3-0.6b\","
+                                              "\"url\":\"http://127.0.0.1:%1\"}")
+                                       .arg(multiModelService->port())
+                                       .toUtf8());
+    servedModelConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), servedModelConfigPath);
+
+    {
+        // The served pin is kept silently (no replacement warning).
+        MessageHandlerGuard guard;
+
+        const MrSpawner::ToolResult servedConnect = protocol->connect();
+        QVERIFY2(servedConnect.isSuccessful(), qPrintable(servedConnect.error));
+
+        const MrSpawner::ToolResult servedPong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(servedPong.isSuccessful(), qPrintable(servedPong.error));
+
+        // The chat request carries the served "model" field of the config,
+        // NOT the first model of the list of the service.
+        const QList<QJsonObject> servedBodies = multiModelService->chatRequestBodies();
+        QVERIFY2(!servedBodies.isEmpty(),
+                 qPrintable(QStringLiteral("The service received no chat request")));
+        QCOMPARE(servedBodies.last().value(QStringLiteral("model")).toString(),
+                 QString(QStringLiteral("qwen3-0.6b")));
+
+        QVERIFY2(!guard.contains(QStringLiteral("is not served by it")),
+                 qPrintable(QStringLiteral("The served 'model' field of the recommendation config "
+                                           "was reported as unserved: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    const MrSpawner::ToolResult servedStop = protocol->disconnect();
+    QVERIFY2(servedStop.isSuccessful(), qPrintable(servedStop.error));
+
+    multiModelService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    // Part 3: a service WITHOUT a model list keeps the pin as is (the
+    // validation has nothing to validate against - the single-model server
+    // shape of the manual mode of decision 011).
+    auto *plainService = new FakeLlamaService;
+    m_fakeService = plainService;
+    QVERIFY2(plainService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString plainConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("plain-service-recommendation.json"));
+    QFile plainConfigFile(plainConfigPath);
+    QVERIFY(plainConfigFile.open(QIODevice::WriteOnly));
+    plainConfigFile.write(QStringLiteral("{\"name\":\"Plain service\","
+                                         "\"url\":\"http://127.0.0.1:%1\"}")
+                                  .arg(plainService->port())
+                                  .toUtf8());
+    plainConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), plainConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-pinned-model"));
+
+    const MrSpawner::ToolResult plainConnect = protocol->connect();
+    QVERIFY2(plainConnect.isSuccessful(), qPrintable(plainConnect.error));
+
+    const MrSpawner::ToolResult plainPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(plainPong.isSuccessful(), qPrintable(plainPong.error));
+
+    const QList<QJsonObject> plainBodies = plainService->chatRequestBodies();
+    QVERIFY2(!plainBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QCOMPARE(plainBodies.last().value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("the-pinned-model")));
+
+    const MrSpawner::ToolResult plainStop = protocol->disconnect();
+    QVERIFY2(plainStop.isSuccessful(), qPrintable(plainStop.error));
+
+    plainService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
 QString LlamaCppTest::fakeServerProgram() const {
     // The "llama-server" of the managed server lifecycle test: a small
     // program of the test temporary directory that records the arguments
@@ -3494,6 +4726,8 @@ QString LlamaCppTest::fakeServerProgram() const {
     // test answers the /health endpoint of the configured port).
     const QString argumentsPath =
             QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-args.txt"));
+    const QString environmentPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server-env.txt"));
 
 #ifdef Q_OS_WIN
     const QString scriptPath = QDir(m_temp->path()).filePath(QStringLiteral("fake-llama-server.bat"));
@@ -3517,6 +4751,13 @@ QString LlamaCppTest::fakeServerProgram() const {
     script.write(QString("printf '%s\\n' \"$@\" > \"%1\"\n")
                          .arg(QDir::toNativeSeparators(argumentsPath))
                          .toLocal8Bit());
+    // The environment of the start is recorded into the environment file of
+    // the test (the library path pin of the managed server start, the review
+    // of PR #101): the env tool of the shell writes the environment the
+    // process was started with.
+    script.write(QString("env > \"%1\"\n")
+                     .arg(QDir::toNativeSeparators(environmentPath))
+                     .toLocal8Bit());
     script.write("sleep 30\n");
 #endif
     script.close();
@@ -3707,6 +4948,174 @@ void LlamaCppTest::autoModeManagedServerLifecycle() {
     QVERIFY2(finalStop.isSuccessful(), qPrintable(finalStop.error));
 
     delete fakeService;
+    m_fakeService = nullptr;
+
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::autoModeLifecycleIsLogged() {
+    clearLlamaSettings();
+
+    // The lifecycle of the auto mode connection is reported in the log as
+    // it happens (issue #94): the fresh install of the runtime (the
+    // resolved release, the download of the archive, the extraction and
+    // the installed binary) and the start of the managed server (its
+    // address and its PID) are no longer silent - the messages the service
+    // emits through its installed() and serverStarted() signals and the
+    // steps of the install reach the log of the run instead of being
+    // folded into the operation results only.
+
+    // The dynamic latest release resolution + the install of the fixture
+    // archive: the resolved release, the download, the extraction and the
+    // install report of the service are logged as they happen (the start
+    // of the extracted fixture binary fails afterwards - it exits with a
+    // failure code - and the install log is already there).
+    auto *fakeService = new FakeLlamaService;
+    m_fakeService = fakeService;
+    QVERIFY2(fakeService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+#ifdef Q_OS_WIN
+    const QString fixtureName = QStringLiteral("llama-server-test.zip");
+#else
+    const QString fixtureName = QStringLiteral("llama-server-test.tar.gz");
+#endif
+
+    QFile fixtureFile(QStringLiteral(LLAMACPP_TEST_FIXTURES_DIR) + QLatin1Char('/') + fixtureName);
+    QVERIFY2(fixtureFile.open(QIODevice::ReadOnly),
+             qPrintable(QStringLiteral("The fixture archive '%1' can not be opened")
+                                .arg(fixtureName)));
+    fakeService->setArchive(fixtureFile.readAll());
+    fixtureFile.close();
+
+    // The name of the release asset of the current platform (the same
+    // scheme as the releaseAssetName() of the plugin) and the API answer
+    // of the tests: the releases list with the release of the fixture
+    // archive (the numeric tag is normalized to the "b<build>" form).
+    QString platform;
+#if defined(Q_OS_WIN)
+    platform = QStringLiteral("win");
+#elif defined(Q_OS_MACOS)
+    platform = QStringLiteral("macos");
+#else
+    platform = QStringLiteral("ubuntu");
+#endif
+    QString arch;
+#if defined(Q_PROCESSOR_X86_64) || defined(Q_PROCESSOR_AMD64)
+    arch = QStringLiteral("x64");
+#else
+    arch = QStringLiteral("arm64");
+#endif
+    QString backendPart;
+    if (platform == QLatin1String("win")) {
+        backendPart = QStringLiteral("-cpu");
+    }
+
+    const QString extension = platform == QLatin1String("win")
+                                      ? QStringLiteral("zip")
+                                      : QStringLiteral("tar.gz");
+    const QString asset = QStringLiteral("llama-b777777-bin-%1%2-%3.%4")
+                                  .arg(platform, backendPart, arch, extension);
+
+    QJsonObject assetObject;
+    assetObject.insert(QStringLiteral("name"), asset);
+    assetObject.insert(QStringLiteral("browser_download_url"),
+                       QStringLiteral("http://127.0.0.1:%1/%2")
+                               .arg(fakeService->port())
+                               .arg(fixtureName));
+    QJsonArray assets;
+    assets.append(assetObject);
+    QJsonObject releaseObject;
+    releaseObject.insert(QStringLiteral("tag_name"), QStringLiteral("777777"));
+    releaseObject.insert(QStringLiteral("assets"), assets);
+
+    QJsonArray releases;
+    releases.append(releaseObject);
+    fakeService->setReleaseInfo(QJsonDocument(releases).toJson(QJsonDocument::Compact));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppInstallDir"),
+                    QDir(m_temp->path()).filePath(QStringLiteral("lifecycle-install")));
+    setLlamaSetting(QStringLiteral("llamaCppLatestReleaseUrl"),
+                    QStringLiteral("http://127.0.0.1:%1/releases/latest").arg(fakeService->port()));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The qInfo() messages of the connection are collected (the lifecycle
+    // log of issue #94): the resolved release of the install, the download
+    // of the archive, the extraction and the installed() message of the
+    // service are logged as they happen.
+    {
+        MessageHandlerGuard guard(true);
+        const MrSpawner::ToolResult installed = protocol->connect();
+
+        QVERIFY2(guard.contains(QStringLiteral("The latest llama.cpp release is b777777")),
+                 qPrintable(QStringLiteral("The resolved release of the install was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("Downloading the llama.cpp release archive")),
+                 qPrintable(QStringLiteral("The download of the release archive was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("Extracting the llama.cpp release archive")),
+                 qPrintable(QStringLiteral("The extraction of the release archive was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("The llama.cpp release is installed")),
+                 qPrintable(QStringLiteral("The installed() message of the service was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+
+        // The start of the extracted fixture binary fails (the fixture
+        // exits with a failure code), the install log is already there.
+        QVERIFY(!installed.isSuccessful());
+    }
+
+    // The start of the managed server reports its address and its PID:
+    // the fake server program of the tests stays running and the fake
+    // service answers the health endpoint of the configured port (the
+    // binary of the fixture archive is not a real server, so the binary
+    // path of the run is the fake server program of the test).
+    delete fakeService;
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    auto *healthService = new FakeLlamaService;
+    m_fakeService = healthService;
+    QVERIFY2(healthService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString serverProgram = fakeServerProgram();
+    QVERIFY2(!serverProgram.isEmpty(),
+             qPrintable(QStringLiteral("The fake llama-server program can not be created")));
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("auto"));
+    setLlamaSetting(QStringLiteral("llamaCppPort"), QString::number(healthService->port()));
+    setLlamaSetting(QStringLiteral("llamaCppBinaryPath"), serverProgram);
+    setLlamaSetting(QStringLiteral("llamaCppStartTimeoutMs"), QStringLiteral("20000"));
+
+    {
+        MessageHandlerGuard guard(true);
+        const MrSpawner::ToolResult started = protocol->connect();
+        QVERIFY2(started.isSuccessful(), qPrintable(started.error));
+
+        // The install of the already available binary and the start of the
+        // managed server are reported in the log: the installed() message
+        // of the already available binary and the serverStarted() message
+        // of the service (the address and the PID of the server).
+        QVERIFY2(guard.contains(QStringLiteral("The llama-server binary is already available")),
+                 qPrintable(QStringLiteral("The already available binary report was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("The llama.cpp server is running at")),
+                 qPrintable(QStringLiteral("The server start was not logged: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+        QVERIFY2(guard.contains(QStringLiteral("(PID ")),
+                 qPrintable(QStringLiteral("The server start report carries no PID: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    // The managed server is stopped and cleaned up (the disconnect of the
+    // lifecycle of the managed server).
+    const MrSpawner::ToolResult stopped = protocol->disconnect();
+    QVERIFY2(stopped.isSuccessful(), qPrintable(stopped.error));
+
+    delete healthService;
     m_fakeService = nullptr;
 
     clearLlamaSettings();

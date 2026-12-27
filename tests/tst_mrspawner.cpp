@@ -26,6 +26,7 @@
 #include "units/documentationtest.h"
 #include "units/installscripttest.h"
 #include "units/commandlinetest.h"
+#include "units/runoptionstest.h"
 #include "units/mcpfixtureserver.h"
 
 #define TestCase(name, testClass) \
@@ -68,6 +69,7 @@ private slots:
     TestCase(documentationTest, DocumentationTest);
     TestCase(installScriptTest, InstallScriptTest);
     TestCase(commandLineTest, CommandLineTest);
+    TestCase(runOptionsTest, RunOptionsTest);
 
     // END TEST CASES
 
