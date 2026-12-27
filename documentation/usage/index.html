@@ -1214,14 +1214,15 @@ target do).</p>
 <h2 id="2-the-command-line-of-the-agent">2. The command line of the agent<a class="headerlink" href="#2-the-command-line-of-the-agent" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>mrspawner [options]
 
-  -agent &lt;name&gt;          the agent that must be run (the name of the plugin
+  -a, -agent &lt;name&gt;      the agent that must be run (the name of the plugin
                          that provides the agent, e.g. agent_loop)
-  -task &lt;text&gt;           the task the agent works on
+  -t, -task &lt;text&gt;       the task the agent works on
   -m, -model &lt;name&gt;      the AI model the agent uses (the path of the .gguf
                          model file of the llama.cpp protocol)
-  -maxIterations &lt;count&gt; the maximum number of the decision steps of one task
+  -i, -maxIterations &lt;count&gt;
+                         the maximum number of the decision steps of one task
                          run (below 1: the unlimited default of the agent)
-  -workDirectories &lt;paths&gt;
+  -w, -workDirectories &lt;paths&gt;
                          the working directories whitelist of the agent: a
                          comma separated list of directories the agent
                          modifies (the file tools of the base tools plugin
@@ -1230,32 +1231,34 @@ target do).</p>
                          access outside them is read-only; without the option
                          the whitelist carries the current working directory
                          of the process (the PWD of the run)
-  -skillsPath &lt;path&gt;     the directory with the additional agent skills
-  -mcpServersPath &lt;path&gt; the MCP server configuration of the McpServers plugin
-  -session &lt;id&gt;          the context session the agent works in (any id, e.g.
+  -s, -skillsPath &lt;path&gt; the directory with the additional agent skills
+  -c, -mcpServersPath &lt;path&gt;
+                         the MCP server configuration of the McpServers plugin
+  -e, -session &lt;id&gt;      the context session the agent works in (any id, e.g.
                          "my session"): the prior context of the session is
                          restored before the task runs, the task continues the
                          conversation and the new messages are stored in the
                          session (the session is created lazily when it does
                          not exist yet)
-  -sessionsPath &lt;path&gt;   the directory of the context session store (the
+  -n, -sessionsPath &lt;path&gt;
+                         the directory of the context session store (the
                          -session option; the default is ~/.agents/sessions)
-  -host &lt;address&gt;        the address of an already running model service (a
+  -o, -host &lt;address&gt;    the address of an already running model service (a
                          host or an http(s) URL): the agent connects to that
                          service (the manual mode of the LlamaCpp plugin,
                          the use case of section 5)
-  -port &lt;port&gt;           the port of the model service of the -host option
-  -token &lt;token&gt;         the API token of an already running model service
+  -p, -port &lt;port&gt;       the port of the model service of the -host option
+  -k, -token &lt;token&gt;     the API token of an already running model service
                          (the -host option): the agent sends it to the
                          service as the Bearer authentication token of the
                          model queries (a service that protects its endpoint
                          with an API key)
-  -reasoning &lt;level&gt;     the abstract reasoning level of the AI model
+  -r, -reasoning &lt;level&gt; the abstract reasoning level of the AI model
                          ('off', 'low', 'mid' - the default - or
                          'max'): the agent resolves it against the
                          reasoning levels the model exposes and sends the
                          resolved level with the model queries
-  -yolo &lt;bool&gt;           the yolo mode of the agent as ONE bool state
+  -y, -yolo &lt;bool&gt;       the yolo mode of the agent as ONE bool state
                          (enabled/disabled, the default of every run is
                          enabled): with the enabled state the tools that
                          require the approval of the user run without
@@ -1269,6 +1272,28 @@ target do).</p>
 <p>The QuasarApp library adds the two base options of every console application of
 the project: <code>-verbose &lt;level&gt;</code> (the debug log) and <code>-fileLog &lt;path&gt;</code> (the log
 file of the run).</p>
+<p>Every option of the agent carries a <strong>short single character form</strong> (the first
+name of the lines above: <code>-a</code>, <code>-t</code>, <code>-m</code>, ...): the short form works with the
+single dash and the double dash form (<code>-a agent_loop</code>, <code>--a agent_loop</code> and
+<code>-agent agent_loop</code> select the same option), and the help message of the run
+(the <code>-h</code> option) lists the two forms of every option (<code>-a, --agent &lt;name&gt;</code>).
+The <code>-m</code> and the <code>-h</code> options carried the short form before; every other
+option of the agent carries it now (the review of EndrII on issue #95: "on our
+side we must implement short options for all supported commands").</p>
+<p>The value of an option is the argument that follows it (<code>-m foo</code>) or the text
+attached to the option name with an equals sign (<code>-m=foo</code>). The command line is
+parsed with the native single dash word option mode of the Qt
+QCommandLineParser (the <code>ParseAsLongOptions</code> mode - the mode the Qt tools
+<code>uic</code>, <code>rcc</code> parse their arguments with - selected by the <code>Params</code> class of
+the QuasarApp library): a single dash token is recognized as an option only
+when its name (the text before an attached <code>=</code> value) is the exact name of a
+registered option, and an unknown single dash token is reported as the
+unknown option with the name the user typed it (<code>-hos</code> -&gt; <code>Unknown option
+'hos'.</code> - the native error text of the Qt parser). A typo like <code>-taks</code> is
+reported as an unknown option instead of running the <code>-t</code> option with the
+value <code>aks</code> (the compacted short option form of the Qt QCommandLineParser,
+where <code>-taks</code> would be the <code>-t</code> option with the value <code>aks</code>, is not accepted
+- the review of ramanyankovichdev on PR #98).</p>
 <p>Every option can also be set in the configuration file of the application
 (<code>~/.config/QuasarApp/MrSpawner.ini</code> on Linux, the <code>[General]</code> section), with
 the priority: <strong>command line &gt; configuration file &gt; default value</strong>.</p>
@@ -1330,7 +1355,10 @@ that report <code>requiresApproval</code>):</p>
   file (command line &gt; configuration file &gt; default).</li>
 </ul>
 <p>The command line is validated before the configuration is parsed: an unknown
-option aborts the run with an error that lists the unknown options and the
+option aborts the run with the native error of the Qt QCommandLineParser (the
+<code>Params</code> class of the QuasarApp library reports the parser error text) that
+names the unknown option as the user typed it (the single dash form included -
+the mistyped <code>-hos</code> argument is reported as the unknown option 'hos') and the
 help hint (the exit code 1, the agent is not started) - a valid option of the
 command line is never silently dropped together with an unknown one.</p>
 <p>The <code>-host</code>, <code>-port</code>, <code>-token</code> and <code>-m</code> options take the address, the API
