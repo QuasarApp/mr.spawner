@@ -210,6 +210,13 @@ QJsonObject LlamaCppProtocol::configuration() const {
     json.insert(QStringLiteral("port"), config.port);
     json.insert(QStringLiteral("configPath"), config.configPath);
     json.insert(QStringLiteral("binaryPath"), config.binaryPath);
+    // The install directory of the runtime (issue #92): the directory the
+    // mode manages the local llama.cpp server from - the default install
+    // directory of the project (~/.mrspawner/llamacpp) when the user did
+    // not set llamaCppInstallDir, so the runtime installed by an auto mode
+    // run is the runtime of the config mode as well (empty in the manual
+    // mode, which manages no local server).
+    json.insert(QStringLiteral("installDir"), config.installDir);
     json.insert(QStringLiteral("maxTokens"), config.maxTokens);
     json.insert(QStringLiteral("hasChecksum"), !config.checksum.isEmpty());
     json.insert(QStringLiteral("downloadUrl"), m_service->buildDownloadUrl());

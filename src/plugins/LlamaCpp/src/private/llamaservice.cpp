@@ -977,12 +977,23 @@ bool LlamaService::loadConfig(QString *error) {
     }
 
     case Mode::Auto:
-        if (m_config.installDir.isEmpty()) {
-            m_config.installDir = QDir(QDir::homePath())
-                                          .filePath(QStringLiteral(".mrspawner/llamacpp"));
-        }
-
         break;
+    }
+
+    // The install directory of the runtime (llamaCppInstallDir): the auto
+    // mode installs the runtime into it and EVERY mode that manages a local
+    // llama.cpp server (the auto mode and the config mode) resolves the
+    // llama-server binary from it (see effectiveBinary()), so a runtime
+    // installed by an auto mode run is visible to the config mode as well -
+    // the two modes share the default install directory of the project
+    // (~/.mrspawner/llamacpp) instead of the config mode failing with
+    // "The llama-server binary is not available" although the auto mode
+    // installed the runtime (the issue #92). The default is assigned to the
+    // two managed-server modes only: the manual mode connects to an existing
+    // service and neither installs a runtime nor launches a server.
+    if (m_config.installDir.isEmpty() && m_config.mode != Mode::Manual) {
+        m_config.installDir = QDir(QDir::homePath())
+                                      .filePath(QStringLiteral(".mrspawner/llamacpp"));
     }
 
     return true;
@@ -1568,8 +1579,23 @@ QStringList LlamaService::libraryDirectories(const QString &binary) const {
     }
 
     // Every directory of the install tree that carries a shared library of
-    // the release archive.
-    if (!m_config.installDir.isEmpty() && QFileInfo(m_config.installDir).isDir()) {
+    // the release archive - only when the resolved llama-server binary lives
+    // inside the install directory (the review of PR #101): the binary and
+    // the shared libraries of the release archive belong to the SAME install
+    // (the auto mode installs them together), so a binary of another source -
+    // the explicit llamaCppBinaryPath setting or the system PATH - keeps its
+    // OWN libraries: the library path entries of the install tree would
+    // SHADOW them (the review scenario: a custom /usr/local/bin/llama-server
+    // with its libraries in /usr/local/lib would load the auto-installed
+    // libllama.so of the shared default install directory instead of its
+    // own). The containment is the lexical prefix check of the symbolic link
+    // escape check (isInsideDirectory(), both paths are made absolute first).
+    const bool binaryInsideInstallDir =
+            !binary.isEmpty() && !m_config.installDir.isEmpty() &&
+            isInsideDirectory(QFileInfo(binary).absoluteFilePath(),
+                              QFileInfo(m_config.installDir).absoluteFilePath());
+
+    if (binaryInsideInstallDir && QFileInfo(m_config.installDir).isDir()) {
         const QStringList patterns = sharedLibraryPatterns();
         QDirIterator directoryIterator(m_config.installDir,
                                        QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks,
@@ -1659,8 +1685,11 @@ void LlamaService::startServer() {
     if (binary.isEmpty() || !QFileInfo::exists(binary)) {
         endOperation();
         emit serverStartFailed(QStringLiteral("The llama-server binary is not available. Install it "
-                                              "with the llama.cpp protocol in the auto mode or set "
-                                              "the llamaCppBinaryPath setting to the path of the "
+                                              "with the llama.cpp protocol in the auto mode (the "
+                                              "auto mode installs the runtime into the default "
+                                              "install directory of the project, which the config "
+                                              "mode resolves as well) or set the "
+                                              "llamaCppBinaryPath setting to the path of the "
                                               "llama-server binary."));
         return;
     }

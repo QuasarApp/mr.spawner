@@ -35,8 +35,8 @@ value):
 | `llamaCppMode` | all | `auto` (the default), `manual` or `config` |
 | `llamaCppUrl` | manual, all | the base URL of the service |
 | `llamaCppToken` | all | the API token sent as the `Authorization: Bearer` header (only to the llama.cpp service) |
-| `llamaCppBinaryPath` | auto | the explicit path of the llama-server binary |
-| `llamaCppInstallDir` | auto | the install directory of the runtime (default `~/.mrspawner/llamacpp`) |
+| `llamaCppBinaryPath` | auto, config | the explicit path of the llama-server binary |
+| `llamaCppInstallDir` | auto, config | the install directory of the runtime (default `~/.mrspawner/llamacpp` - the runtime of the auto mode, shared with the config mode) |
 | `llamaCppDownloadUrl` | auto | the explicit release archive URL override |
 | `llamaCppRelease` | auto | the pinned llama.cpp release tag of the download (empty: the latest published release is resolved dynamically) |
 | `llamaCppLatestReleaseUrl` | auto | the URL of the latest release API (default: the GitHub releases list endpoint of llama.cpp) |
@@ -80,7 +80,11 @@ the archive is extracted with libarchive (the tar/tar.gz archives of the
 Linux/macOS releases and the zip archives of the Windows releases), the
 extracted binary is made executable, the symbolic links of the archive (the
 shared libraries of the releases) are recreated and the managed server is
-started with the library directories of the install tree in its library path.
+started with the library directories of the install tree in its library path -
+the library directories of the install tree join the library path only when
+the resolved llama-server binary lives inside the install directory, so a
+binary of the explicit `llamaCppBinaryPath` or of the system `PATH` keeps its
+own libraries instead of loading the libraries of the install tree.
 
 When neither `llamaCppDownloadUrl` nor `llamaCppRelease` is set the plugin does
 not hardcode the llama.cpp version: the latest published release that provides
@@ -192,6 +196,19 @@ arguments), `url` (connect to an existing service instead of launching one),
 backend is mapped to the GPU layer offload argument of the llama-server: `cpu`
 maps to `-ngl 0`, every GPU backend maps to `-ngl 999` (the full offload) and
 `auto` adds no offload argument.
+
+The config mode resolves the llama-server binary of the launched server like the
+auto mode does: the explicit `llamaCppBinaryPath`, the install directory
+(`llamaCppInstallDir`, defaulted to `~/.mrspawner/llamacpp` - the install
+directory of the auto mode - when it is not set) and the system `PATH`, so a
+runtime installed by an auto mode run is the runtime of the config mode as
+well. The config mode does not install the runtime itself: the error of a
+missing binary suggests the auto mode install, which the config mode resolves.
+The managed server of the config mode is started with the library directories
+of the install tree in its library path only when the resolved binary lives
+inside the install directory: a binary of the explicit `llamaCppBinaryPath` or
+of the system `PATH` keeps its own libraries instead of loading the libraries
+of the install tree (the runtime of the auto mode).
 
 [../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
 the example recommendation configuration of this use case.
@@ -503,7 +520,17 @@ auto mode connection (the resolved release, the download, the extraction, the
 installed binary and the started server with its address and PID - issue #94),
 the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
-configuration and the errors of the config mode. The `agentTest` slot verifies
+configuration, the config mode that resolves the runtime of the auto mode from the
+default install directory (the `configModeSeesTheRuntimeOfTheAutoMode()` slot: the
+`installDir` configuration field of the config mode - the default install
+directory and the explicit override, the manual mode without one - and the config
+mode start of a fake binary planted into the default install directory of the
+redirected HOME of the test - the real home of the machine is never written), the
+library path of the managed server start (the
+`serverLibraryPathFollowsTheBinaryOfTheInstallDir()` slot: the library
+directories of the install tree join the library path of the started server only
+when the resolved binary lives inside the install directory) and the
+errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries
 the reasoning chunks of the protocol), the `networkProtocolManagerTest`
 slot verifies the registry the protocol is registered with, and the agent smoke
