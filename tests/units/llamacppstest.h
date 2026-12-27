@@ -93,6 +93,8 @@ private:
     void configModeSeesTheRuntimeOfTheAutoMode();
     void serverLibraryPathFollowsTheBinaryOfTheInstallDir();
     void configModeErrors();
+    void configModeWithUrlResolvesTheModelOfTheService();
+    void externalServiceConnectionRejectsTheStaleLocalModelSetting();
 
     MrSpawner::ToolResult runQuery(const QString &prompt = QString());
     void setLlamaSetting(const QString &key, const QString &value);

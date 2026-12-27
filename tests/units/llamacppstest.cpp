@@ -84,17 +84,29 @@ public:
      * @brief setRouterMode the multi-model (router mode) behavior of the fake service
      *
      * The multi-model (router mode) llama.cpp service (--models-dir /
-     * --models-preset, issues #82 and #83): the service proxies every
-     * request to the model that serves it, so the fake enforces BOTH shapes
+     * --models-preset, issues #82, #83 and #91): the service proxies every
+     * request to the model that serves it, so the fake enforces the shapes
      * the router shows:
      * - the /props request WITHOUT a "?model=" parameter is answered with
      *   the dummy properties of the router itself (the "role:router" answer
      *   with the n_ctx 0 and without the chat template capabilities of any
      *   model) and WITH the parameter with the properties of the model
      *   (setReasoningCapabilities()/setContextSize()); the model of the
-     *   parameter must be the model of the model list of the fake
-     *   (setServiceModel()) - an unknown model is answered with the 404
-     *   status of the "model '<x>' not found" error of the router;
+     *   parameter must be one of the models of the model list of the fake
+     *   (setServiceModel()/setServiceModels()) - an unknown model is
+     *   answered with the 404 status of the "model '<x>' not found" error
+     *   of the router;
+     * - the chat request whose JSON body carries a "model" field that is
+     *   not one of the models of the model list of the fake is answered
+     *   with the 400 status and the "model '<x>' not found" error of the
+     *   router (a request without a model name is answered with "model
+     *   name is missing from the request"), so the model of the queries of
+     *   the plugin is the model the service serves (the local path of a
+     *   model recommendation config and the stale local model setting of an
+     *   earlier local run never reach the query - issue #91, the review of
+     *   PR #102); the enforcement runs when the fake carries a model list
+     *   (setServiceModel()/setServiceModels()) - a fake without a list
+     *   keeps the permissive behavior of a single-model server;
      * - the /slots session state request whose JSON body carries no "model"
      *   field is answered with the 400 status and the error body of the
      *   router ("model name is missing from the request"), so the session
@@ -111,10 +123,29 @@ public:
      * An empty id keeps the fake without a model list (it answers the
      * /v1/models path with the 404 status of an unknown path), so the
      * probe of the plugin falls back to the query without the "model"
-     * field.
+     * field. The single-model shape of setServiceModels(): the model of the
+     * fake is the first (and only) entry of its model list.
      */
     void setServiceModel(const QString &id) {
-        m_serviceModelId = id;
+        m_serviceModelIds = id.isEmpty() ? QStringList() : QStringList{id};
+    }
+
+    /**
+     * @brief setServiceModels the full model list of the fake service
+     *
+     * The model list the /v1/models path of the fake answers (the OpenAI
+     * compatible "data"/"id" shape) and the list the router mode validation
+     * of the fake checks the "model" field of the chat requests and the
+     * "?model=" parameter of the /props requests against (the multi-model
+     * router mode service serves every model of its list). An empty list
+     * keeps the fake without a model list (the /v1/models path is unknown
+     * to it), so the validation of the pinned model of the plugin has
+     * nothing to validate against and the pin passes through (the
+     * single-model server shape - the plugin can not validate a model the
+     * service does not list).
+     */
+    void setServiceModels(const QStringList &ids) {
+        m_serviceModelIds = ids;
     }
 
     /**
@@ -460,14 +491,14 @@ private:
             // capabilities of any model) and proxies the request to the
             // model that serves it WITH the parameter (the properties of
             // that model). The model of the parameter must be one of the
-            // models of the router (the model of the model list of the
-            // fake); an unknown model is answered with the 404 status of
-            // the "model '<x>' not found" error of the router.
+            // models of the router (the model list of the fake); an unknown
+            // model is answered with the 404 status of the "model '<x>' not
+            // found" error of the router.
             const QString model = queryParamFromPath(path, "model");
             if (model.isEmpty()) {
                 body = "{\"role\":\"router\",\"model_path\":\"none\","
                        "\"default_generation_settings\":{\"params\":{},\"n_ctx\":0}}";
-            } else if (model != m_serviceModelId) {
+            } else if (!m_serviceModelIds.contains(model)) {
                 status = 404;
                 body = "{\"error\":{\"message\":\"model '" + model.toUtf8()
                        + "' not found\",\"type\":\"invalid_request_error\"}}";
@@ -482,20 +513,67 @@ private:
             // shape of the server AND the "chat_template_caps" object with
             // the reasoning effort levels of the chat template of the model.
             body = propsAnswerBody();
-        } else if (path.startsWith("/v1/models") && !m_serviceModelId.isEmpty()) {
-            // The model list of the service: the identifier of the model the
-            // service serves (the OpenAI compatible "data"/"id" shape).
-            body = "{\"object\":\"list\",\"data\":[{\"id\":\"" +
-                    m_serviceModelId.toUtf8() + "\",\"object\":\"model\"}]}";
+        } else if (path.startsWith("/v1/models") && !m_serviceModelIds.isEmpty()) {
+            // The model list of the service: the identifiers of the models
+            // the service serves (the OpenAI compatible "data"/"id" shape -
+            // the full list of the multi-model router mode service, the
+            // validation list of the pinned model of the plugin - issue
+            // #91, the review of PR #102).
+            QJsonArray modelsJson;
+            for (const QString &modelId : m_serviceModelIds) {
+                QJsonObject modelEntry;
+                modelEntry.insert(QStringLiteral("id"), modelId);
+                modelEntry.insert(QStringLiteral("object"), QStringLiteral("model"));
+                modelsJson.append(modelEntry);
+            }
+
+            QJsonObject modelsList;
+            modelsList.insert(QStringLiteral("object"), QStringLiteral("list"));
+            modelsList.insert(QStringLiteral("data"), modelsJson);
+            body = QJsonDocument(modelsList).toJson(QJsonDocument::Compact);
         } else if (path.startsWith("/completion") || path.startsWith("/v1/chat/completions")) {
             // The body of the chat request is recorded: the query assertions
             // check the shape of the request the plugin sends (the "model"
             // field of the OpenAI compatible chat contract).
-            m_chatBodies.append(data.mid(headerEnd + 4));
+            const QByteArray chatRequestBody = data.mid(headerEnd + 4);
+            m_chatBodies.append(chatRequestBody);
+
+            // The "model" field of the chat request (the model validation of
+            // the multi-model router mode service of issue #91).
+            const QJsonDocument chatDocument = QJsonDocument::fromJson(chatRequestBody);
+            const QString chatModel = chatDocument.isObject()
+                                              ? chatDocument.object()
+                                                        .value(QStringLiteral("model"))
+                                                        .toString()
+                                                        .trimmed()
+                                              : QString();
 
             if (m_chatFailureStatus != 0) {
                 status = m_chatFailureStatus;
                 body = m_chatFailureBody;
+            } else if (m_routerMode && !m_serviceModelIds.isEmpty()
+                       && (chatModel.isEmpty() || !m_serviceModelIds.contains(chatModel))) {
+                // The model validation of the multi-model (router mode)
+                // llama.cpp service (issue #91): the router validates the
+                // "model" field of the OpenAI compatible chat request against
+                // its model list and rejects a request without a model name
+                // ("model name is missing from the request") or with an
+                // unknown model ("model '<x>' not found") with the HTTP 400
+                // status. The enforcement runs when the fake carries a model
+                // list (setServiceModel()/setServiceModels()): the queries of
+                // the plugin carry the model of the service - the local path
+                // of the "model" field of a recommendation config with a
+                // "url" field and the stale local model setting of an earlier
+                // local run never reach the query of an external service
+                // connection (the review of PR #102).
+                status = 400;
+                body = chatModel.isEmpty()
+                               ? QByteArray("{\"error\":{\"code\":400,\"message\":"
+                                             "\"model name is missing from the request\","
+                                             "\"type\":\"invalid_request_error\"}}")
+                               : QByteArray("{\"error\":{\"code\":400,\"message\":\"model '"
+                                             + chatModel.toUtf8()
+                                             + "' not found\",\"type\":\"invalid_request_error\"}}");
             } else {
                 bool authorized = m_token.isEmpty();
                 for (const QByteArray &line : lines.mid(1)) {
@@ -786,7 +864,7 @@ private:
     QString m_token;
     QByteArray m_archive;
     QByteArray m_releaseInfo;
-    QString m_serviceModelId; //!< the model of the model list of the fake (empty: the fake has no model list)
+    QStringList m_serviceModelIds; //!< the model list of the fake service (empty: the fake has no model list)
     bool m_routerMode = false; //!< true: the fake is a multi-model (router mode) service (the dummy /props answer without the model name + the /slots model name enforcement, issues #82 and #83)
     QByteArray m_propsBody; //!< the /props answer of the fake (empty: the fake has no reasoning capabilities)
     int m_chatFailureStatus = 0; //!< the status the chat endpoint answers (0: the normal answer)
@@ -1162,6 +1240,8 @@ void LlamaCppTest::test() {
     configModeSeesTheRuntimeOfTheAutoMode();
     serverLibraryPathFollowsTheBinaryOfTheInstallDir();
     configModeErrors();
+    configModeWithUrlResolvesTheModelOfTheService();
+    externalServiceConnectionRejectsTheStaleLocalModelSetting();
 
     clearLlamaSettings();
     cleanupTestCase();
@@ -1437,8 +1517,11 @@ void LlamaCppTest::chatRequestCarriesTheModelOfTheService() {
     QVERIFY2(fakeService->start(m_fakeToken),
              qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
 
-    // The service serves a model of its own and the agent selected none.
-    fakeService->setServiceModel(QStringLiteral("fake-service-model:Q4_K_M"));
+    // The service serves the models of its list (the first one is the model
+    // of the queries of the agent that selected none) and the agent selected
+    // none at the first query.
+    fakeService->setServiceModels({QStringLiteral("fake-service-model:Q4_K_M"),
+                                   QStringLiteral("the-model-of-the-agent")});
 
     const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
 
@@ -1471,7 +1554,11 @@ void LlamaCppTest::chatRequestCarriesTheModelOfTheService() {
                                        "model of the service")
                                 .arg(bodies.first().value(QStringLiteral("model")).toString())));
 
-    // The model of the agent wins over the model of the service.
+    // The model of the agent wins over the model of the service when the
+    // service serves it: the pin of an external service connection is
+    // validated against the model list of the service (the review of PR
+    // #102) - "the-model-of-the-agent" is the SECOND entry of the list of
+    // the fake, so the query carries the pin instead of the first model.
     setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
     const MrSpawner::ToolResult secondPong = runQuery(QStringLiteral("ping"));
     QVERIFY2(secondPong.isSuccessful(), qPrintable(secondPong.error));
@@ -2383,8 +2470,13 @@ void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
              qPrintable(QStringLiteral("The manual mode configuration was rejected")));
 
     // The model of the agent is known at the probe time: the probe carries
-    // it and the model list of the service is not requested (the model of
-    // the query needs no resolution before the probe).
+    // it. The model list of the service is requested once to validate the
+    // pin against it (the review of PR #102: the connection of an external
+    // service validates its pinned model); the fake carries NO model list
+    // (its /v1/models path is unknown to it), so the validation has nothing
+    // to validate against and the pin passes through unchanged (the
+    // single-model server shape - the plugin can not validate a model the
+    // service does not list).
     setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
     const MrSpawner::ToolResult connect = protocol->connect();
     QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
@@ -2392,9 +2484,10 @@ void LlamaCppTest::propsProbeCarriesTheModelOfTheQuery() {
     QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/props?model=the-model-of-the-agent")),
              qPrintable(QStringLiteral("The request paths are: %1")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
-    QVERIFY2(!fakeService->requestPaths().contains(QStringLiteral("/v1/models")),
-             qPrintable(QStringLiteral("The probe of a known model requested the model list of "
-                                       "the service (%1)")
+    QVERIFY2(fakeService->requestPaths().contains(QStringLiteral("/v1/models")),
+             qPrintable(QStringLiteral("The probe of a pinned model of an external service "
+                                       "connection did not request the model list of the service "
+                                       "for its validation (%1)")
                                 .arg(fakeService->requestPaths().join(QStringLiteral(", ")))));
 
     // The model name is percent encoded in the query parameter (the model
@@ -4189,7 +4282,9 @@ void LlamaCppTest::configModeErrors() {
     QVERIFY(!connect.isSuccessful());
     QVERIFY(connect.error.contains(QStringLiteral("not a valid JSON")));
 
-    // A config file without the model field is a structured error.
+    // A config file WITHOUT the model field (and without a "url" field -
+    // the local server launch of issue #91) is a structured error: the
+    // launched server needs the path of its .gguf model file.
     const QString noModelPath = QDir(m_temp->path()).filePath(QStringLiteral("nomodel.json"));
     QFile noModelFile(noModelPath);
     QVERIFY(noModelFile.open(QIODevice::WriteOnly));
@@ -4198,7 +4293,9 @@ void LlamaCppTest::configModeErrors() {
     setLlamaSetting(QStringLiteral("llamaCppConfigPath"), noModelPath);
     connect = protocol->connect();
     QVERIFY(!connect.isSuccessful());
-    QVERIFY(connect.error.contains(QStringLiteral("model")));
+    QVERIFY2(connect.error.contains(QStringLiteral("requires the 'model' field")),
+             qPrintable(QStringLiteral("The config mode without the model field reported: %1")
+                                .arg(connect.error)));
 
     // An unknown backend is a structured error.
     const QString badBackendPath = QDir(m_temp->path()).filePath(QStringLiteral("badbackend.json"));
@@ -4211,6 +4308,411 @@ void LlamaCppTest::configModeErrors() {
     QVERIFY(!connect.isSuccessful());
     QVERIFY(connect.error.contains(QStringLiteral("tpu")));
 
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::configModeWithUrlResolvesTheModelOfTheService() {
+    clearLlamaSettings();
+
+    // The config mode with a "url" field connects to an existing model
+    // service instead of launching a server (the documented use case of the
+    // usage guide). Issue #91: against a MULTI-MODEL (router mode) service
+    // the "model" field of the recommendation config - the path of the .gguf
+    // model file of the LOCAL server the plugin would launch - is not
+    // required there and its local path is never sent as the model
+    // identifier of the queries: the model of the queries is resolved like
+    // in the manual mode - the model of the agent (llamaCppModel) when one
+    // is selected, else the model of the service resolved with the GET
+    // /v1/models probe. The fake service enforces the model validation of
+    // the router mode (setRouterMode + setServiceModel): a chat request
+    // with an unknown model is answered with the HTTP 400 status of the
+    // issue ("model '<x>' not found").
+
+    // Part 1: the recommendation config of the issue scenario - the local
+    // "model" path WITH a "url" field - connects to the router mode service
+    // and the queries carry the model of the service, not the local path.
+    auto *routerService = new FakeLlamaService;
+    m_fakeService = routerService;
+    m_fakeToken = QStringLiteral("test-token");
+    QVERIFY2(routerService->start(m_fakeToken),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    routerService->setRouterMode(true);
+    routerService->setServiceModel(QStringLiteral("the-router-model"));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    const QString configPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("url-model-recommendation.json"));
+    QFile configFile(configPath);
+    QVERIFY(configFile.open(QIODevice::WriteOnly));
+    configFile.write(QStringLiteral(
+                "{\"name\":\"Remote router service\",\"model\":\"/models/local-only.gguf\","
+                "\"url\":\"http://127.0.0.1:%1\",\"token\":\"%2\"}")
+                .arg(routerService->port())
+                .arg(m_fakeToken)
+                .toUtf8());
+    configFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), configPath);
+
+    // The local "model" path of the recommendation config is not served by
+    // the router mode service: the plugin replaces it with the model of the
+    // service and reports the replacement with a warning (the review of
+    // ramanyankovichdev on PR #102: an unserved "model" field of a "url"
+    // configuration is not ignored silently). The guard window covers the
+    // connection and the query of this part; the parts below carry no
+    // message that contains the local path.
+    MessageHandlerGuard guard;
+
+    const MrSpawner::ToolResult connect = protocol->connect();
+    QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
+    QVERIFY(connect.output.contains(QStringLiteral("Connected to the existing")));
+
+    // The /props probe of the connection carries the model of the service
+    // (the router mode service proxies the probe to the model only with the
+    // model name - issue #82): the local path of the recommendation config
+    // did not reach it.
+    QVERIFY2(routerService->requestPaths().contains(QStringLiteral("/props?model=the-router-model")),
+             qPrintable(QStringLiteral("The request paths are: %1")
+                                .arg(routerService->requestPaths().join(QStringLiteral(", ")))));
+
+    const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pong.isSuccessful(),
+             qPrintable(QStringLiteral("The router mode service rejected the queries of the "
+                                       "config mode with a 'url' field and a local 'model' "
+                                       "path: %1")
+                                .arg(pong.error)));
+
+    // The chat request carries the model of the service, NOT the local path
+    // of the recommendation config (the rejection of the issue: HTTP 400
+    // "model '<local path>' not found").
+    const QList<QJsonObject> bodies = routerService->chatRequestBodies();
+    QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QVERIFY2(bodies.last().value(QStringLiteral("model")).toString()
+                     == QStringLiteral("the-router-model"),
+             qPrintable(QStringLiteral("The chat request of the config mode with a 'url' field "
+                                       "carries the model '%1' instead of the model of the "
+                                       "service (the local path of the recommendation config "
+                                       "leaked into the query)")
+                                .arg(bodies.last().value(QStringLiteral("model")).toString())));
+
+    // The unserved local "model" path of the recommendation config is
+    // reported with a warning (the review of ramanyankovichdev on PR #102).
+    QVERIFY2(guard.contains(QStringLiteral("/models/local-only.gguf")),
+             qPrintable(QStringLiteral("The unserved local 'model' path of the recommendation "
+                                       "config was not reported: %1")
+                                .arg(guard.messages().join(QStringLiteral(" | ")))));
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    routerService->stop();
+    m_fakeService = nullptr;
+
+    // Part 2: the recommendation config WITHOUT the "model" field connects
+    // to the external service (the "model" field is optional with a "url"
+    // field - the connection of the issue failed with "requires the 'model'
+    // field" without it).
+    clearLlamaSettings();
+
+    auto *noModelService = new FakeLlamaService;
+    m_fakeService = noModelService;
+    QVERIFY2(noModelService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    noModelService->setRouterMode(true);
+    noModelService->setServiceModel(QStringLiteral("the-router-model"));
+
+    const QString noModelConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("url-no-model-recommendation.json"));
+    QFile noModelConfigFile(noModelConfigPath);
+    QVERIFY(noModelConfigFile.open(QIODevice::WriteOnly));
+    noModelConfigFile.write(QStringLiteral("{\"name\":\"Remote router service\","
+                                           "\"url\":\"http://127.0.0.1:%1\"}")
+                                    .arg(noModelService->port())
+                                    .toUtf8());
+    noModelConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), noModelConfigPath);
+
+    const MrSpawner::ToolResult noModelConnect = protocol->connect();
+    QVERIFY2(noModelConnect.isSuccessful(),
+             qPrintable(QStringLiteral("The config mode with a 'url' field and no 'model' field "
+                                       "was rejected: %1")
+                                .arg(noModelConnect.error)));
+
+    const MrSpawner::ToolResult noModelPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(noModelPong.isSuccessful(), qPrintable(noModelPong.error));
+
+    const QList<QJsonObject> noModelBodies = noModelService->chatRequestBodies();
+    QVERIFY2(!noModelBodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QCOMPARE(noModelBodies.last().value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("the-router-model")));
+
+    const MrSpawner::ToolResult noModelStop = protocol->disconnect();
+    QVERIFY2(noModelStop.isSuccessful(), qPrintable(noModelStop.error));
+
+    noModelService->stop();
+    m_fakeService = nullptr;
+
+    // Part 3: the model of the agent (the llamaCppModel setting) still
+    // selects the model of the queries of a "url" connection when the
+    // service serves it (the pinning path of a specific model of a
+    // multi-model service: the pin is validated against the model list of
+    // the service - the review of PR #102 - and the served pin wins over
+    // the first model of the list; the local path of the recommendation
+    // config never shadows it).
+    clearLlamaSettings();
+
+    auto *pinningService = new FakeLlamaService;
+    m_fakeService = pinningService;
+    QVERIFY2(pinningService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    // The model list of the fake serves the pinned model of the agent (the
+    // second entry of its list): the validation of the pin keeps it and the
+    // queries carry it instead of the first model of the list.
+    pinningService->setServiceModels({QStringLiteral("the-service-model"),
+                                      QStringLiteral("the-model-of-the-agent")});
+
+    const QString pinningConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("url-pinning-recommendation.json"));
+    QFile pinningConfigFile(pinningConfigPath);
+    QVERIFY(pinningConfigFile.open(QIODevice::WriteOnly));
+    pinningConfigFile.write(QStringLiteral("{\"name\":\"Pinned model service\","
+                                           "\"url\":\"http://127.0.0.1:%1\"}")
+                                    .arg(pinningService->port())
+                                    .toUtf8());
+    pinningConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), pinningConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-model-of-the-agent"));
+
+    const MrSpawner::ToolResult pinningConnect = protocol->connect();
+    QVERIFY2(pinningConnect.isSuccessful(), qPrintable(pinningConnect.error));
+
+    const MrSpawner::ToolResult pinningPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(pinningPong.isSuccessful(), qPrintable(pinningPong.error));
+
+    const QList<QJsonObject> pinningBodies = pinningService->chatRequestBodies();
+    QVERIFY2(!pinningBodies.isEmpty(),
+             qPrintable(QStringLiteral("The service received no chat request")));
+    QCOMPARE(pinningBodies.last().value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("the-model-of-the-agent")));
+
+    const MrSpawner::ToolResult pinningStop = protocol->disconnect();
+    QVERIFY2(pinningStop.isSuccessful(), qPrintable(pinningStop.error));
+
+    pinningService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+}
+
+void LlamaCppTest::externalServiceConnectionRejectsTheStaleLocalModelSetting() {
+    clearLlamaSettings();
+
+    // The stale local model setting of an earlier local run (the review of
+    // EndrII and ramanyankovichdev on PR #102, issue #91): the llamaCppModel
+    // setting of the configuration file carries the local .gguf path a
+    // previous local run persisted there (the -model option selection that
+    // PR #103 stopped persisting - the configuration files written before it
+    // still carry the path), and the run switches to an external service
+    // connection (the config mode with a "url" field): the stale local path
+    // must NEVER reach the "model" field of the queries of the external
+    // service - the multi-model (router mode) service rejects it with the
+    // HTTP 400 status "model '<path>' not found" - the plugin validates the
+    // pin against the model list of the service and replaces an unserved pin
+    // with the model of the service (with a warning).
+
+    // Part 1: the switch from the local config mode to the external service
+    // connection WITHOUT clearing the application settings: the local
+    // "model" path of the settings survives into the external connection and
+    // the queries of the router mode service carry its model, not the stale
+    // local path.
+    auto *routerService = new FakeLlamaService;
+    m_fakeService = routerService;
+    QVERIFY2(routerService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    routerService->setRouterMode(true);
+    routerService->setServiceModel(QStringLiteral("the-router-model"));
+
+    const auto protocol = m_protocolManager->protocol(QStringLiteral("llama_cpp"));
+
+    // The local config mode state of the earlier run: the recommendation
+    // config launches a local server (no "url" field) and the local .gguf
+    // path of it is persisted in the llamaCppModel setting.
+    const QString localConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("stale-local-recommendation.json"));
+    QFile localConfigFile(localConfigPath);
+    QVERIFY(localConfigFile.open(QIODevice::WriteOnly));
+    localConfigFile.write(QStringLiteral("{\"name\":\"Local server\","
+                                         "\"model\":\"/models/local-only.gguf\"}")
+                                  .toUtf8());
+    localConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), localConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("/models/local-only.gguf"));
+
+    // The switch: the same application settings now carry the external
+    // service connection (the "url" field of the recommendation config); the
+    // stale llamaCppModel setting is NOT cleared (the regression scenario of
+    // the review: the settings of the local run survive into the external
+    // connection).
+    const QString externalConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("stale-external-recommendation.json"));
+    QFile externalConfigFile(externalConfigPath);
+    QVERIFY(externalConfigFile.open(QIODevice::WriteOnly));
+    externalConfigFile.write(QStringLiteral("{\"name\":\"External router service\","
+                                            "\"url\":\"http://127.0.0.1:%1\"}")
+                                     .arg(routerService->port())
+                                     .toUtf8());
+    externalConfigFile.close();
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), externalConfigPath);
+
+    {
+        // The replacement of the unserved pin is reported with a warning
+        // (the connection and the query run inside this window).
+        MessageHandlerGuard guard;
+
+        const MrSpawner::ToolResult connect = protocol->connect();
+        QVERIFY2(connect.isSuccessful(),
+                 qPrintable(QStringLiteral("The external service connection with the stale local "
+                                           "model setting was rejected: %1")
+                                    .arg(connect.error)));
+
+        const MrSpawner::ToolResult pong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(pong.isSuccessful(),
+                 qPrintable(QStringLiteral("The router mode service rejected the queries of the "
+                                           "external connection with the stale local model "
+                                           "setting: %1")
+                                    .arg(pong.error)));
+
+        // The chat request carries the model of the service, NOT the stale
+        // local path of the setting (the leak of the review: HTTP 400
+        // "model '<path>' not found").
+        const QList<QJsonObject> bodies = routerService->chatRequestBodies();
+        QVERIFY2(!bodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+        QVERIFY2(bodies.last().value(QStringLiteral("model")).toString()
+                         == QStringLiteral("the-router-model"),
+                 qPrintable(QStringLiteral("The chat request of the external service connection "
+                                           "carries the model '%1' instead of the model of the "
+                                           "service (the stale local model setting of the earlier "
+                                           "local run leaked into the query)")
+                                    .arg(bodies.last().value(QStringLiteral("model")).toString())));
+
+        QVERIFY2(guard.contains(QStringLiteral("/models/local-only.gguf")),
+                 qPrintable(QStringLiteral("The stale local model setting was not reported: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    const MrSpawner::ToolResult stop = protocol->disconnect();
+    QVERIFY2(stop.isSuccessful(), qPrintable(stop.error));
+
+    routerService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    // Part 2: the "model" field of a "url" recommendation config that the
+    // service SERVES is kept (the review of ramanyankovichdev on PR #102:
+    // {"url": ..., "model": "qwen3-0.6b"} carried that identifier on main -
+    // silently ignoring it would send the FIRST model of the list of a
+    // router, which can be the wrong one).
+    auto *multiModelService = new FakeLlamaService;
+    m_fakeService = multiModelService;
+    QVERIFY2(multiModelService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+    multiModelService->setRouterMode(true);
+    multiModelService->setServiceModels({QStringLiteral("the-first-model"),
+                                         QStringLiteral("qwen3-0.6b")});
+
+    // Part 2 continued: the served "model" field of the config is the pin of
+    // the connection (it overrides the empty llamaCppModel setting).
+    const QString servedModelConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("served-model-recommendation.json"));
+    QFile servedModelConfigFile(servedModelConfigPath);
+    QVERIFY(servedModelConfigFile.open(QIODevice::WriteOnly));
+    servedModelConfigFile.write(QStringLiteral("{\"name\":\"Router service\","
+                                              "\"model\":\"qwen3-0.6b\","
+                                              "\"url\":\"http://127.0.0.1:%1\"}")
+                                       .arg(multiModelService->port())
+                                       .toUtf8());
+    servedModelConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), servedModelConfigPath);
+
+    {
+        // The served pin is kept silently (no replacement warning).
+        MessageHandlerGuard guard;
+
+        const MrSpawner::ToolResult servedConnect = protocol->connect();
+        QVERIFY2(servedConnect.isSuccessful(), qPrintable(servedConnect.error));
+
+        const MrSpawner::ToolResult servedPong = runQuery(QStringLiteral("ping"));
+        QVERIFY2(servedPong.isSuccessful(), qPrintable(servedPong.error));
+
+        // The chat request carries the served "model" field of the config,
+        // NOT the first model of the list of the service.
+        const QList<QJsonObject> servedBodies = multiModelService->chatRequestBodies();
+        QVERIFY2(!servedBodies.isEmpty(),
+                 qPrintable(QStringLiteral("The service received no chat request")));
+        QCOMPARE(servedBodies.last().value(QStringLiteral("model")).toString(),
+                 QString(QStringLiteral("qwen3-0.6b")));
+
+        QVERIFY2(!guard.contains(QStringLiteral("is not served by it")),
+                 qPrintable(QStringLiteral("The served 'model' field of the recommendation config "
+                                           "was reported as unserved: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
+
+    const MrSpawner::ToolResult servedStop = protocol->disconnect();
+    QVERIFY2(servedStop.isSuccessful(), qPrintable(servedStop.error));
+
+    multiModelService->stop();
+    m_fakeService = nullptr;
+    clearLlamaSettings();
+
+    // Part 3: a service WITHOUT a model list keeps the pin as is (the
+    // validation has nothing to validate against - the single-model server
+    // shape of the manual mode of decision 011).
+    auto *plainService = new FakeLlamaService;
+    m_fakeService = plainService;
+    QVERIFY2(plainService->start(QString()),
+             qPrintable(QStringLiteral("The fake llama.cpp service failed to start")));
+
+    const QString plainConfigPath =
+            QDir(m_temp->path()).filePath(QStringLiteral("plain-service-recommendation.json"));
+    QFile plainConfigFile(plainConfigPath);
+    QVERIFY(plainConfigFile.open(QIODevice::WriteOnly));
+    plainConfigFile.write(QStringLiteral("{\"name\":\"Plain service\","
+                                         "\"url\":\"http://127.0.0.1:%1\"}")
+                                  .arg(plainService->port())
+                                  .toUtf8());
+    plainConfigFile.close();
+
+    setLlamaSetting(QStringLiteral("llamaCppMode"), QStringLiteral("config"));
+    setLlamaSetting(QStringLiteral("llamaCppConfigPath"), plainConfigPath);
+    setLlamaSetting(QStringLiteral("llamaCppModel"), QStringLiteral("the-pinned-model"));
+
+    const MrSpawner::ToolResult plainConnect = protocol->connect();
+    QVERIFY2(plainConnect.isSuccessful(), qPrintable(plainConnect.error));
+
+    const MrSpawner::ToolResult plainPong = runQuery(QStringLiteral("ping"));
+    QVERIFY2(plainPong.isSuccessful(), qPrintable(plainPong.error));
+
+    const QList<QJsonObject> plainBodies = plainService->chatRequestBodies();
+    QVERIFY2(!plainBodies.isEmpty(), qPrintable(QStringLiteral("The service received no chat request")));
+    QCOMPARE(plainBodies.last().value(QStringLiteral("model")).toString(),
+             QString(QStringLiteral("the-pinned-model")));
+
+    const MrSpawner::ToolResult plainStop = protocol->disconnect();
+    QVERIFY2(plainStop.isSuccessful(), qPrintable(plainStop.error));
+
+    plainService->stop();
+    m_fakeService = nullptr;
     clearLlamaSettings();
 }
 

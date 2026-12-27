@@ -43,7 +43,7 @@ value):
 | `llamaCppChecksum` | auto | the expected SHA-256 checksum of the release archive (optional) |
 | `llamaCppBackend` | auto | the backend of the release archive (`auto`, `cpu`, `cuda`, `vulkan`, ...) |
 | `llamaCppCudaVersion` | auto | the CUDA version of the cuda backend archive |
-| `llamaCppModel` | auto, config | the path of the `.gguf` model file (the `-model` option of the agent selects it for the run only - a run never rewrites this setting of the user) |
+| `llamaCppModel` | auto, config | the model of the run: the path of the `.gguf` model file of the launched server or the model selected for the queries (the `-model` option of the agent selects it for the run only - a run never rewrites this setting of the user; the `model` field of a `url` recommendation config overrides it there); an external service connection validates the selected model against the model list of the service - a model the service does not serve is replaced with the model of the service with a warning (issue #91, the review of PR #102) |
 | `llamaCppConfigPath` | config | the path of the model recommendation config file |
 | `llamaCppPort` | auto, config | the port of the server managed by the plugin (the Mr.Spawner default is 9931; the llama.cpp server listens on 8080 by default) |
 | `llamaCppStartTimeoutMs` | auto, config | the start health check timeout (default 60000) |
@@ -182,14 +182,15 @@ llamaCppConfigPath=/path/to/my-model.json
     "model": "/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "backend": "cpu",
     "port": 9931,
-    "args": ["--ctx-size", "4096"],
-    "url": "http://127.0.0.1:8080",
-    "token": "<the API token of an external service>"
+    "args": ["--ctx-size", "4096"]
 }
 ```
 
 The fields of the recommendation configuration: `name` (optional display name),
-`model` (the required `.gguf` model file), `backend` (`auto`, `cpu`, `gpu`,
+`model` (the `.gguf` model file - required when the configuration launches a
+local server; an optional model identifier of the service when the
+configuration carries a `url` field, see below),
+`backend` (`auto`, `cpu`, `gpu`,
 `cuda`, `vulkan` or `metal`, the default `auto`), `args` (the extra llama-server
 arguments), `url` (connect to an existing service instead of launching one),
 `token` (the API token) and `port` (the port of the launched server). The
@@ -212,6 +213,32 @@ of the install tree (the runtime of the auto mode).
 
 [../../examples/llama-cpp-model.json](../../examples/llama-cpp-model.json) is
 the example recommendation configuration of this use case.
+
+A recommendation configuration with a `url` field connects to the service of
+that URL instead of launching a server (the config mode with an external
+service): no local server is launched, so the `model` field - the path of the
+`.gguf` model file of the local server - is NOT required there. It is an
+optional model identifier of the service then (like the `llamaCppModel`
+setting, the `-model` option of the agent): the plugin validates it against
+the model list of the service (the `GET /v1/models` probe) and uses it when
+the service serves that model, and replaces it with the model of the service
+(with a warning) when it does not - the local `.gguf` path of the old
+documented configuration shape never reaches the queries, because a
+multi-model (router mode) llama.cpp service validates the `model` field of
+the OpenAI compatible chat requests against its model list and rejects the
+local path with the HTTP 400 status (`model '<path>' not found`). The model
+of the queries is resolved like in the manual mode: the selected model (the
+`model` field of the configuration, the `llamaCppModel` setting) when the
+service serves it, otherwise the model the service itself serves - resolved
+with one `GET /v1/models` probe of the plugin:
+
+```json
+{
+    "name": "Remote router service",
+    "url": "http://127.0.0.1:8080",
+    "token": "<the API token of the external service>"
+}
+```
 
 ### 5. Select the model of the run
 
@@ -533,17 +560,23 @@ auto mode connection (the resolved release, the download, the extraction, the
 installed binary and the started server with its address and PID - issue #94),
 the configuration schema
 validation, the config mode with and without the `url` field of the recommendation
-configuration, the config mode that resolves the runtime of the auto mode from the
-default install directory (the `configModeSeesTheRuntimeOfTheAutoMode()` slot: the
-`installDir` configuration field of the config mode - the default install
-directory and the explicit override, the manual mode without one - and the config
-mode start of a fake binary planted into the default install directory of the
-redirected HOME of the test - the real home of the machine is never written), the
-library path of the managed server start (the
-`serverLibraryPathFollowsTheBinaryOfTheInstallDir()` slot: the library
-directories of the install tree join the library path of the started server only
-when the resolved binary lives inside the install directory) and the
-errors of the config mode. The `agentTest` slot verifies
+configuration (the external service connection of issue #91: the `model` field
+of the config is optional there, the local path never reaches the queries and a
+served model identifier of the field is kept - the model of the service is
+resolved with the `GET /v1/models` probe, the selected model is validated
+against that model list - the model of the agent still pins the model of the
+queries when the service serves it, and the stale local model setting of an
+earlier local run is replaced with the model of the service with a warning), the
+config mode that resolves the runtime of the auto mode from the default install
+directory (the `configModeSeesTheRuntimeOfTheAutoMode()` slot: the `installDir`
+configuration field of the config mode - the default install directory and the
+explicit override, the manual mode without one - and the config mode start of a
+fake binary planted into the default install directory of the redirected HOME of
+the test - the real home of the machine is never written), the library path of
+the managed server start (the `serverLibraryPathFollowsTheBinaryOfTheInstallDir()`
+slot: the library directories of the install tree join the library path of the
+started server only when the resolved binary lives inside the install directory)
+and the errors of the config mode. The `agentTest` slot verifies
 the reasoning relay of the agent (the `reasoning` signal of the agent carries
 the reasoning chunks of the protocol), the `networkProtocolManagerTest`
 slot verifies the registry the protocol is registered with, and the agent smoke

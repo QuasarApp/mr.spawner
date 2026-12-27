@@ -315,11 +315,15 @@ llamaCppToken=<the API token of the service>
 
 The model query of the agent carries the identifier of the model of the run in
 the `model` field of the OpenAI compatible chat request: the model of the `-m`
-option (or of the `llamaCppModel` setting) when the agent selected one,
-otherwise the model the service itself serves - resolved with one
+option (or of the `llamaCppModel` setting) when the agent selected one -
+validated against the model list of the service, a model the service does not
+serve (the local `.gguf` path of an earlier local run) is replaced with the
+model of the service with a warning - otherwise the model the service itself
+serves - resolved with one
 `GET /v1/models` probe of the plugin, so a service that requires the field of
 the OpenAI compatible contract answers the query as well. A service that
-provides no model list answers the query without the field.
+provides no model list answers the query with the selected model or without
+the field.
 
 When the service rejects the model query, the agent reports the reason of the
 service instead of the transport error of the network stack: the service
@@ -376,7 +380,17 @@ llamaCppConfigPath=/path/to/my-model.json
 [../examples/llama-cpp-model.json](../examples/llama-cpp-model.json) is the
 example recommendation configuration of this use case. A recommendation
 configuration with a `url` field connects to the service of that URL instead of
-launching a server (the config mode with an external service).
+launching a server (the config mode with an external service): the `model`
+field (the path of the local `.gguf` model file) is not required there - it is
+an optional model identifier of the service then, validated against the model
+list of the service (used when the service serves it, replaced with the model
+of the service with a warning when it does not - the local path never reaches
+the queries). The model of the queries is resolved like in the manual mode use
+case: the selected model (the `model` field of the configuration, the
+`llamaCppModel` setting, the `-model` option) when the service serves it,
+otherwise the model the service itself serves (resolved with a `GET /v1/models`
+probe - a multi-model (router mode) service validates the model identifier of
+the queries against its model list).
 
 The config mode resolves the llama-server binary of the launched server like the
 auto mode does: the explicit `llamaCppBinaryPath`, the install directory
