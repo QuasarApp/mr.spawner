@@ -1345,7 +1345,7 @@ value):</p>
 <tr>
 <td><code>llamaCppModel</code></td>
 <td>auto, config</td>
-<td>the path of the <code>.gguf</code> model file (the <code>-model</code> option of the agent selects it for the run only - a run never rewrites this setting of the user)</td>
+<td>the model of the run: the path of the <code>.gguf</code> model file of the launched server or the model selected for the queries (the <code>-model</code> option of the agent selects it for the run only - a run never rewrites this setting of the user; the <code>model</code> field of a <code>url</code> recommendation config overrides it there); an external service connection validates the selected model against the model list of the service - a model the service does not serve is replaced with the model of the service with a warning (issue #91, the review of PR #102)</td>
 </tr>
 <tr>
 <td><code>llamaCppConfigPath</code></td>
@@ -1487,13 +1487,14 @@ selection, and the server is started accordingly:</p>
 <span class="w">    </span><span class="nt">"model"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/absolute/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"backend"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cpu"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"port"</span><span class="p">:</span><span class="w"> </span><span class="mi">9931</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"--ctx-size"</span><span class="p">,</span><span class="w"> </span><span class="s2">"4096"</span><span class="p">],</span>
-<span class="w">    </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8080"</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">"token"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;the API token of an external service&gt;"</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"--ctx-size"</span><span class="p">,</span><span class="w"> </span><span class="s2">"4096"</span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>The fields of the recommendation configuration: <code>name</code> (optional display name),
-<code>model</code> (the required <code>.gguf</code> model file), <code>backend</code> (<code>auto</code>, <code>cpu</code>, <code>gpu</code>,
+<code>model</code> (the <code>.gguf</code> model file - required when the configuration launches a
+local server; an optional model identifier of the service when the
+configuration carries a <code>url</code> field, see below),
+<code>backend</code> (<code>auto</code>, <code>cpu</code>, <code>gpu</code>,
 <code>cuda</code>, <code>vulkan</code> or <code>metal</code>, the default <code>auto</code>), <code>args</code> (the extra llama-server
 arguments), <code>url</code> (connect to an existing service instead of launching one),
 <code>token</code> (the API token) and <code>port</code> (the port of the launched server). The
@@ -1514,6 +1515,29 @@ of the system <code>PATH</code> keeps its own libraries instead of loading the l
 of the install tree (the runtime of the auto mode).</p>
 <p><a href="../../../examples/llama-cpp-model.json">../../examples/llama-cpp-model.json</a> is
 the example recommendation configuration of this use case.</p>
+<p>A recommendation configuration with a <code>url</code> field connects to the service of
+that URL instead of launching a server (the config mode with an external
+service): no local server is launched, so the <code>model</code> field - the path of the
+<code>.gguf</code> model file of the local server - is NOT required there. It is an
+optional model identifier of the service then (like the <code>llamaCppModel</code>
+setting, the <code>-model</code> option of the agent): the plugin validates it against
+the model list of the service (the <code>GET /v1/models</code> probe) and uses it when
+the service serves that model, and replaces it with the model of the service
+(with a warning) when it does not - the local <code>.gguf</code> path of the old
+documented configuration shape never reaches the queries, because a
+multi-model (router mode) llama.cpp service validates the <code>model</code> field of
+the OpenAI compatible chat requests against its model list and rejects the
+local path with the HTTP 400 status (<code>model '&lt;path&gt;' not found</code>). The model
+of the queries is resolved like in the manual mode: the selected model (the
+<code>model</code> field of the configuration, the <code>llamaCppModel</code> setting) when the
+service serves it, otherwise the model the service itself serves - resolved
+with one <code>GET /v1/models</code> probe of the plugin:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Remote router service"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://127.0.0.1:8080"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"token"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;the API token of the external service&gt;"</span>
+<span class="p">}</span>
+</code></pre></div>
 <h3 id="5-select-the-model-of-the-run">5. Select the model of the run<a class="headerlink" href="#5-select-the-model-of-the-run" title="Permanent link">&para;</a></h3>
 <p>The <code>-model</code> option of the agent selects the model of the protocol
 (<code>INetworkProtocol::selectModel()</code>): the protocol stores it as the
@@ -1833,17 +1857,23 @@ auto mode connection (the resolved release, the download, the extraction, the
 installed binary and the started server with its address and PID - issue #94),
 the configuration schema
 validation, the config mode with and without the <code>url</code> field of the recommendation
-configuration, the config mode that resolves the runtime of the auto mode from the
-default install directory (the <code>configModeSeesTheRuntimeOfTheAutoMode()</code> slot: the
-<code>installDir</code> configuration field of the config mode - the default install
-directory and the explicit override, the manual mode without one - and the config
-mode start of a fake binary planted into the default install directory of the
-redirected HOME of the test - the real home of the machine is never written), the
-library path of the managed server start (the
-<code>serverLibraryPathFollowsTheBinaryOfTheInstallDir()</code> slot: the library
-directories of the install tree join the library path of the started server only
-when the resolved binary lives inside the install directory) and the
-errors of the config mode. The <code>agentTest</code> slot verifies
+configuration (the external service connection of issue #91: the <code>model</code> field
+of the config is optional there, the local path never reaches the queries and a
+served model identifier of the field is kept - the model of the service is
+resolved with the <code>GET /v1/models</code> probe, the selected model is validated
+against that model list - the model of the agent still pins the model of the
+queries when the service serves it, and the stale local model setting of an
+earlier local run is replaced with the model of the service with a warning), the
+config mode that resolves the runtime of the auto mode from the default install
+directory (the <code>configModeSeesTheRuntimeOfTheAutoMode()</code> slot: the <code>installDir</code>
+configuration field of the config mode - the default install directory and the
+explicit override, the manual mode without one - and the config mode start of a
+fake binary planted into the default install directory of the redirected HOME of
+the test - the real home of the machine is never written), the library path of
+the managed server start (the <code>serverLibraryPathFollowsTheBinaryOfTheInstallDir()</code>
+slot: the library directories of the install tree join the library path of the
+started server only when the resolved binary lives inside the install directory)
+and the errors of the config mode. The <code>agentTest</code> slot verifies
 the reasoning relay of the agent (the <code>reasoning</code> signal of the agent carries
 the reasoning chunks of the protocol), the <code>networkProtocolManagerTest</code>
 slot verifies the registry the protocol is registered with, and the agent smoke

@@ -1459,11 +1459,15 @@ application instead of the command line (the <code>[General]</code> section):</p
 </code></pre></div>
 <p>The model query of the agent carries the identifier of the model of the run in
 the <code>model</code> field of the OpenAI compatible chat request: the model of the <code>-m</code>
-option (or of the <code>llamaCppModel</code> setting) when the agent selected one,
-otherwise the model the service itself serves - resolved with one
+option (or of the <code>llamaCppModel</code> setting) when the agent selected one -
+validated against the model list of the service, a model the service does not
+serve (the local <code>.gguf</code> path of an earlier local run) is replaced with the
+model of the service with a warning - otherwise the model the service itself
+serves - resolved with one
 <code>GET /v1/models</code> probe of the plugin, so a service that requires the field of
 the OpenAI compatible contract answers the query as well. A service that
-provides no model list answers the query without the field.</p>
+provides no model list answers the query with the selected model or without
+the field.</p>
 <p>When the service rejects the model query, the agent reports the reason of the
 service instead of the transport error of the network stack: the service
 answers its reason in the <code>error</code> object of its answer body
@@ -1508,7 +1512,17 @@ llama-server:</p>
 <p><a href="../../examples/llama-cpp-model.json">../examples/llama-cpp-model.json</a> is the
 example recommendation configuration of this use case. A recommendation
 configuration with a <code>url</code> field connects to the service of that URL instead of
-launching a server (the config mode with an external service).</p>
+launching a server (the config mode with an external service): the <code>model</code>
+field (the path of the local <code>.gguf</code> model file) is not required there - it is
+an optional model identifier of the service then, validated against the model
+list of the service (used when the service serves it, replaced with the model
+of the service with a warning when it does not - the local path never reaches
+the queries). The model of the queries is resolved like in the manual mode use
+case: the selected model (the <code>model</code> field of the configuration, the
+<code>llamaCppModel</code> setting, the <code>-model</code> option) when the service serves it,
+otherwise the model the service itself serves (resolved with a <code>GET /v1/models</code>
+probe - a multi-model (router mode) service validates the model identifier of
+the queries against its model list).</p>
 <p>The config mode resolves the llama-server binary of the launched server like the
 auto mode does: the explicit <code>llamaCppBinaryPath</code>, the install directory
 (<code>llamaCppInstallDir</code>, defaulted to <code>~/.mrspawner/llamacpp</code> - the install
