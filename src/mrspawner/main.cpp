@@ -968,6 +968,32 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    // The model of the run (-model option, issue #90): the model name (the
+    // path of the local .gguf model file or the model identifier of the
+    // service) is injected into the configuration service with the Manual
+    // save mode (the same pattern as the -host/-port/-token options: a
+    // command line option never rewrites the configuration file of the
+    // user), so the LlamaCpp plugin queries the model of the run (the
+    // plugin reads the llamaCppModel setting) and the selection stays in
+    // the memory of the run only. Without the injection the protocol stored
+    // the model of the -model option into the configuration file of the
+    // user with the default (Auto) save mode of the configuration service,
+    // and the stale model leaked into the following runs: the model queries
+    // of a run without the -model option carried the persisted path in the
+    // `model` field of the chat request and a multi-model (router mode)
+    // service rejected it (HTTP 400). A user who wants a persistent model
+    // sets the llamaCppModel setting of the configuration file.
+    if (!model.isEmpty()) {
+        config->setMode(QuasarAppUtils::SettingsSaveMode::Manual);
+        config->setStrValue(QStringLiteral("llamaCppModel"), model.trimmed());
+
+        qInfo().noquote() << QStringLiteral("The agent uses the model '%1' for the model queries "
+                                            "of the run (the model of the run is selected in the "
+                                            "memory of the run only, the configuration file of "
+                                            "the user is not rewritten).")
+                                     .arg(model.trimmed());
+    }
+
     // The context session store of the run (issue #71, the backend-agnostic
     // sessions model of the review of EndrII on issue #83): the sessions of
     // the context session system store their message history - the context
