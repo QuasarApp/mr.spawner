@@ -2317,7 +2317,20 @@ void LlamaCppTest::propsProbeSurvivesTheColdStartOfTheRouterModel() {
     QVERIFY2(protocol->configure(configuration),
              qPrintable(QStringLiteral("The manual mode configuration was rejected")));
 
-    const MrSpawner::ToolResult connect = protocol->connect();
+    // The probe request is reported in the log BEFORE it waits for the
+    // cold-starting model (issue #93 review): the wait of a sleeping model
+    // load (up to the idle timeout of the model query) is no longer a
+    // silent gap of the log that looks like a hang of the connection.
+    MrSpawner::ToolResult connect;
+    {
+        MessageHandlerGuard guard(true);
+        connect = protocol->connect();
+
+        QVERIFY2(guard.contains(QStringLiteral("Requesting the model properties")),
+                 qPrintable(QStringLiteral("The /props probe request was not logged before it "
+                                           "waited for the cold-starting model: %1")
+                                    .arg(guard.messages().join(QStringLiteral(" | ")))));
+    }
     QVERIFY2(connect.isSuccessful(), qPrintable(connect.error));
 
     // The delayed /props answer was waited for: the probe ran ONCE and the

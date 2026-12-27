@@ -687,7 +687,10 @@ public:
      * reports of the run used to stay unknown for its whole life on a cold
      * run although the model loaded seconds later). A service that does not
      * provide the endpoint answers the probe with an HTTP error status at
-     * once, so the connection is not delayed by a missing endpoint.
+     * once, so the connection is not delayed by a missing endpoint. The
+     * probe request is reported in the log before it runs (issue #93
+     * review), so the wait of a cold-starting model load is not a silent
+     * gap of the log.
      *
      * The answer is reported through contextInfo() (the context window
      * size, 0 when the service does not answer or does not report one) and

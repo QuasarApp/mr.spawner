@@ -2520,6 +2520,16 @@ void LlamaService::sendPropsRequest() {
         url += QStringLiteral("?model=") + QString::fromUtf8(QUrl::toPercentEncoding(model));
     }
 
+    // The probe request is reported in the log as it happens (issue #93
+    // review): the probe waits for the model child of a cold-starting
+    // (sleeping) router model up to the idle timeout of the model query,
+    // and that wait is silent without the line - a connection that waits
+    // for a loading model looks like a hang.
+    qInfo().noquote()
+            << QStringLiteral("Requesting the model properties from '%1' (a sleeping model of a "
+                              "multi-model service may take a while to load) ...")
+                    .arg(url);
+
     if (!sendRequest(QStringLiteral("GET"), url,
                      QJsonObject(), m_config.token,
                      requestIdleTimeoutMs, 0, QString())) {

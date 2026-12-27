@@ -321,7 +321,10 @@ sent event stream and the plugin reports what the stream carries as it arrives:
   model are reported on the cold run of a sleeping-router service as well.
   A service that does not provide the endpoint answers the probe with an
   error status at once, so the connection is not delayed by the missing
-  endpoint. The context window
+  endpoint. The probe request is reported in the log before it runs
+  (`Requesting the model properties from '...' ...`), so the wait of a
+  cold-starting model load is not a silent gap of the log that looks like a
+  hang of the connection. The context window
   usage of every query (the tokens the query occupies in the context window:
   the prompt tokens plus the completion tokens of it) is reported through the
   `progress` signal as well (`The context window uses U/T tokens (P%).`, or
