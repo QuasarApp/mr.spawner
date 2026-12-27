@@ -1345,7 +1345,7 @@ value):</p>
 <tr>
 <td><code>llamaCppModel</code></td>
 <td>auto, config</td>
-<td>the path of the <code>.gguf</code> model file</td>
+<td>the path of the <code>.gguf</code> model file (the <code>-model</code> option of the agent selects it for the run only - a run never rewrites this setting of the user)</td>
 </tr>
 <tr>
 <td><code>llamaCppConfigPath</code></td>
@@ -1503,6 +1503,15 @@ the example recommendation configuration of this use case.</p>
 (<code>INetworkProtocol::selectModel()</code>): the protocol stores it as the
 <code>llamaCppModel</code> setting and reports it with its <code>models()</code>/<code>activeModel()</code>
 accessors.</p>
+<p>The selection belongs to the run only (issue #90): the agent injects the
+model of the <code>-model</code> option into its configuration for the run with the
+Manual save mode (the same pattern as the <code>-host</code>/<code>-port</code>/<code>-token</code> options),
+so the model of a run never rewrites the configuration file of the user and
+never leaks into the following runs - the model queries of a run without the
+<code>-model</code> option carry the <code>llamaCppModel</code> setting of the configuration file
+(or the model resolved from the service), never the model of a previous run.
+A user who wants a persistent model sets the <code>llamaCppModel</code> setting of the
+configuration file.</p>
 <h3 id="6-bound-the-answer-of-the-model">6. Bound the answer of the model<a class="headerlink" href="#6-bound-the-answer-of-the-model" title="Permanent link">&para;</a></h3>
 <p>The <code>llamaCppMaxTokens</code> setting bounds the length of the generated answer (the
 <code>max_tokens</code> field of the model query). Without it the server generates until the
@@ -1801,7 +1810,14 @@ the reasoning chunks of the protocol), the <code>networkProtocolManagerTest</cod
 slot verifies the registry the protocol is registered with, and the agent smoke
 test (<code>scripts/smoke-test.sh</code>) runs the whole chain with an actual model.
 The <code>documentationTest</code> slot verifies that this document exists and that every
-setting it documents is a setting the plugin really reads.</p>
+setting it documents is a setting the plugin really reads.
+The <code>runOptionsTest</code> slot runs the built <code>mrspawner</code> executable with the
+<code>-model</code> option of the issue scenario and an isolated configuration directory
+(the temporary <code>XDG_CONFIG_HOME</code>/<code>HOME</code> of the child process on Linux/macOS,
+the real user configuration location with a backup/restore guard on Windows)
+and verifies that the run reports the model selection and that the
+configuration file stays byte-identical through the run - a run never
+rewrites the configuration file of the user (issue #90).</p>
 
 
 
