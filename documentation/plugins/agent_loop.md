@@ -53,7 +53,9 @@ run:
 The loop stops with the `Failed` state only when the caller set a concrete limit
 and the model does not complete the task within those steps, or when the model
 answers with a malformed tool call in every step (`Agent::MaxInvalidDecisions`,
-3 steps).
+3 steps). A plain text announcement before the first tool call is fed back
+without a separate failure limit; the normal iteration limit bounds that
+recovery loop.
 
 ### 3. Run the agent with the tools, the skills and the MCP servers of the agent
 
@@ -121,9 +123,10 @@ the task only after a tool call of the run, or as the explicit completion
 object `{"done": true, "answer": "<final result>"}` for a task that needs
 no tools (the instructions of the agent require exactly one decision per
 step - a tool call or the explicit completion). A malformed completion
-object is fed back like a malformed tool call, and a model that answers
-with announcements in every step fails the task after 3 steps
-(`Agent::MaxPrematureAnswers`).
+object is fed back like a malformed tool call. Repeated announcements are
+fed back in the same way and do not fail the task after a fixed number of
+steps; the normal iteration limit bounds a run that never reaches a tool
+call or an explicit completion.
 
 ## The configuration of the plugin
 

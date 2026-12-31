@@ -147,7 +147,6 @@ bool Agent::start(const QString &task) {
     m_activeTool.clear();
     m_activeProtocol = nullptr;
     m_invalidDecisions = 0;
-    m_prematureAnswers = 0;
     m_toolCallsExecuted = 0;
     // The cancel request belongs to the running loop only: the new run
     // starts without a cancel request (cancel() is ignored when no loop
@@ -413,28 +412,13 @@ void Agent::runLoop() {
         if (decision == Decision::PrematureAnswer) {
             // The model answered with plain text before any tool call of
             // the run (a status or intent announcement, issue #104): the
-            // answer is NOT the final answer of the task, the task does
-            // not end with an announcement. The answer is reported to the
-            // model as the observation, so the model calls the tool it
-            // announced or confirms the completion explicitly in the
-            // next step.
+            // answer is NOT the final answer of the task. Every such answer
+            // is reported to the model as the observation, so the model gets
+            // another decision step and can call the tool it announced or
+            // confirm the completion explicitly. There is no separate
+            // premature-answer failure limit: the caller's iteration limit,
+            // cancellation, a model error or a valid decision bounds the run.
             appendMessage(ContextMessage(MessageRole::Assistant, modelResult.output));
-            ++m_prematureAnswers;
-
-            if (m_prematureAnswers >= MaxPrematureAnswers) {
-                // The model answers with announcements in every step: the
-                // task does not move forward.
-                setState(AgentState::Failed);
-                ToolResult result;
-                result.status = ToolStatus::Error;
-                result.error = QStringLiteral("The model answered with a text announcement %1 "
-                                               "times in a row without calling a tool or confirming "
-                                               "the completion of the task")
-                                        .arg(m_prematureAnswers);
-                emit finished(result);
-                return;
-            }
-
             setState(AgentState::Observing);
             QJsonObject metadata;
             metadata.insert(QStringLiteral("tool"), QStringLiteral("premature"));
@@ -443,10 +427,10 @@ void Agent::runLoop() {
                                                       "task yet: no tool call of this run has been "
                                                       "executed and the answer does not confirm the "
                                                       "completion. Answer with a single JSON object "
-                                                      "with the \\\"tool\\\" key and call the tool now "
+                                                      "with the \"tool\" key and call the tool now "
                                                       "instead of announcing that you will, or "
                                                       "confirm the completion with the explicit "
-                                                      "object {\\\"done\\\": true, \\\"answer\\\": "
+                                                      "object {\"done\": true, \"answer\": "
                                                       "<final result>} when the task needs no "
                                                       "tools. The answer was: %1")
                                                .arg(modelResult.output.trimmed()),
@@ -455,10 +439,8 @@ void Agent::runLoop() {
             continue;
         }
 
-        // A valid decision resets the counters of the invalid and the
-        // premature decisions.
+        // A valid decision resets the counter of invalid decisions.
         m_invalidDecisions = 0;
-        m_prematureAnswers = 0;
 
         if (decision == Decision::FinalAnswer) {
             appendMessage(ContextMessage(MessageRole::Assistant, finalAnswer));

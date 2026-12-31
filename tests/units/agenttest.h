@@ -57,7 +57,8 @@ protected:
     void agentPrematureTextAnswerIsFedBack();
     void agentExplicitDoneCompletesWithoutTools();
     void agentMalformedDoneIsFedBack();
-    void agentPrematureAnswersFailTheTask();
+    void agentPrematureAnswersAreFedBackUntilToolCall();
+    void agentPrematureAnswersRespectTheIterationLimit();
     void agentToolCallWithTrailingDecisionIsExecuted();
     void agentDoneWithTrailingTextCompletesWithoutTools();
     void agentIterationLimit();

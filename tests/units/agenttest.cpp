@@ -489,7 +489,8 @@ void AgentTest::test() {
     agentPrematureTextAnswerIsFedBack();
     agentExplicitDoneCompletesWithoutTools();
     agentMalformedDoneIsFedBack();
-    agentPrematureAnswersFailTheTask();
+    agentPrematureAnswersAreFedBackUntilToolCall();
+    agentPrematureAnswersRespectTheIterationLimit();
     agentToolCallWithTrailingDecisionIsExecuted();
     agentDoneWithTrailingTextCompletesWithoutTools();
     agentIterationLimit();
@@ -1236,27 +1237,72 @@ void AgentTest::agentMalformedDoneIsFedBack() {
     QCOMPARE(agent.messages().at(5).content, QString("recovered"));
 }
 
-void AgentTest::agentPrematureAnswersFailTheTask() {
+void AgentTest::agentPrematureAnswersAreFedBackUntilToolCall() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
     FakeProtocol protocol;
-    // The model answers with announcements in every step: the task
-    // does not move forward and the loop stops with the Failed state
-    // after the premature answer limit.
+    // The reviewer scenario: a model can announce the work several times
+    // before it makes the first tool call. Every announcement is an
+    // observation, not a reason to end the run; the loop must give the
+    // model another decision step until it actually calls a tool.
+    for (int i = 0; i < 4; ++i) {
+        protocol.queueStep({false, {},
+                            QStringLiteral("I will do the work now (%1).").arg(i)});
+    }
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+    agent.setMaxIterations(10);
+
+    QVERIFY(agent.start(QStringLiteral("test all the tools")));
+
+    QCOMPARE(protocol.calls(), 6);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 12);
+    for (int i = 0; i < 4; ++i) {
+        QCOMPARE(agent.messages().at(1 + i * 2).role, MrSpawner::MessageRole::Assistant);
+        QCOMPARE(agent.messages().at(2 + i * 2).role, MrSpawner::MessageRole::Tool);
+        QVERIFY(agent.messages().at(2 + i * 2).content.contains(
+                QStringLiteral("not the final answer")));
+    }
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("\"tool\"")));
+    QVERIFY(agent.messages().at(2).content.contains(
+            QStringLiteral("{\"done\": true, \"answer\":")));
+    QCOMPARE(agent.messages().at(9).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(10).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(10).content.contains(QStringLiteral("echo:hi")));
+    QCOMPARE(agent.messages().at(11).content, QStringLiteral("All done!"));
+}
+
+void AgentTest::agentPrematureAnswersRespectTheIterationLimit() {
+    FakeProtocol protocol;
     for (int i = 0; i < 5; ++i) {
         protocol.queueStep({false, {}, QStringLiteral("I will do the work now.")});
     }
 
     MrSpawner::Agent agent;
     agent.setProtocol(&protocol);
+    agent.setMaxIterations(4);
 
     QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
     QVERIFY(agent.start(QStringLiteral("premature answers")));
 
+    // There is no separate premature-answer failure: a caller-supplied
+    // iteration limit is the bound of a run that never produces a decision
+    // the agent can act on.
     QCOMPARE(agent.state(), MrSpawner::AgentState::Failed);
-    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(protocol.calls(), 4);
     QCOMPARE(finishedSpy.count(), 1);
     const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
     QVERIFY(!result.isSuccessful());
-    QVERIFY(result.error.contains(QStringLiteral("text announcement")));
+    QVERIFY(result.error.contains(QStringLiteral("iteration limit")));
+    QVERIFY(!result.error.contains(QStringLiteral("text announcement")));
 }
 
 void AgentTest::agentToolCallWithTrailingDecisionIsExecuted() {

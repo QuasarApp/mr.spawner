@@ -81,7 +81,10 @@ namespace MrSpawner {
  *     the Failed state only when the caller set a concrete limit
  *     (setMaxIterations) and the model does not complete the task within
  *     those steps, or when the model answers with a malformed tool call
- *     in every step (MaxInvalidDecisions),
+ *     in every step (MaxInvalidDecisions). A plain text announcement before
+ *     the first tool call is fed back without a separate failure limit
+ *     (issue #104); only the caller's iteration limit bounds that recovery
+ *     loop.
  *  - context sessions (issue #71, the backend-agnostic sessions model of
  *    the review of EndrII on issue #83): with a connected context storage
  *    (setContextStorage) the agent works in the context session of the
@@ -198,20 +201,6 @@ private:
      */
     static constexpr int MaxInvalidDecisions = 3;
 
-    /**
-     * @brief MaxPrematureAnswers the number of premature text answers the
-     * loop tolerates in a row before the task fails.
-     *
-     * A plain text answer before any tool call of the run (a status or
-     * intent announcement of the model, issue #104) is reported to the
-     * model as the observation, so the model can call the tool it
-     * announced or confirm the completion explicitly; a model that
-     * answers with announcements in every step does not complete the
-     * task, so the loop stops with the Failed state after this many
-     * consecutive premature answers.
-     */
-    static constexpr int MaxPrematureAnswers = 3;
-
     void setState(AgentState newState);
     void runLoop();
     ToolResult callModel(const QString &prompt);
@@ -285,7 +274,6 @@ private:
     // come (the review of EndrII on PR #58).
     bool m_yoloMode{true};
     int m_invalidDecisions{0};
-    int m_prematureAnswers{0};
     // The number of tool calls executed in the current run (issue #104):
     // a plain text answer is the final answer of the task only after a
     // tool call of the run, before that it is a premature announcement.
