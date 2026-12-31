@@ -458,6 +458,12 @@ QString toolCallDecision(const QString &toolName, const QString &input) {
             .arg(toolName, input);
 }
 
+QString doneDecision(const QString &answer) {
+    // The explicit completion object of issue #104: the only way a
+    // text answer completes the task before any tool call of the run.
+    return QStringLiteral("{\"done\": true, \"answer\": \"%1\"}").arg(answer);
+}
+
 }
 
 void AgentTest::test() {
@@ -480,6 +486,10 @@ void AgentTest::test() {
     agentInvalidDecisionsFailTheTask();
     agentXmlFunctionCallToolCallIsExecuted();
     agentMalformedXmlFunctionCallIsFedBack();
+    agentPrematureTextAnswerIsFedBack();
+    agentExplicitDoneCompletesWithoutTools();
+    agentMalformedDoneIsFedBack();
+    agentPrematureAnswersFailTheTask();
     agentIterationLimit();
     agentRunsUntilTheTaskIsDone();
     agentStateMetatypeIsRegisteredAutomatically();
@@ -552,7 +562,7 @@ void AgentTest::agentLoopCompletes() {
 void AgentTest::agentStreamingOutput() {
     FakeProtocol protocol;
     protocol.queueStep({false, {QStringLiteral("Hello "), QStringLiteral("world!")},
-                        QStringLiteral("Hello world!")});
+                        doneDecision(QStringLiteral("Hello world!"))});
 
     MrSpawner::Agent agent;
     agent.setProtocol(&protocol);
@@ -571,7 +581,7 @@ void AgentTest::agentStreamingOutput() {
 void AgentTest::agentReasoningOutput() {
     FakeProtocol protocol;
     protocol.queueStep({false, {QStringLiteral("Hello "), QStringLiteral("world!")},
-                        QStringLiteral("Hello world!"),
+                        doneDecision(QStringLiteral("Hello world!")),
                         {QStringLiteral("Let "), QStringLiteral("think")}});
 
     MrSpawner::Agent agent;
@@ -593,7 +603,7 @@ void AgentTest::agentReasoningOutput() {
 void AgentTest::agentProtocolManagerReasoningOutput() {
     FakeProtocol protocol;
     protocol.queueStep({false, {QStringLiteral("Hello "), QStringLiteral("world!")},
-                        QStringLiteral("Hello world!"),
+                        doneDecision(QStringLiteral("Hello world!")),
                         {QStringLiteral("Let "), QStringLiteral("think")}});
 
     FakeProtocolManager protocolManager;
@@ -664,8 +674,8 @@ void AgentTest::agentCancellationDuringToolCall() {
 
 void AgentTest::agentCancelWhenNoLoopRunsIsIgnored() {
     FakeProtocol protocol;
-    protocol.queueStep({false, {}, QStringLiteral("first run")});
-    protocol.queueStep({false, {}, QStringLiteral("second run")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("first run"))});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("second run"))});
 
     MrSpawner::Agent agent;
     agent.setProtocol(&protocol);
@@ -708,7 +718,7 @@ void AgentTest::agentCancelledRunDoesNotCancelTheNextRun() {
 
     FakeProtocol protocol;
     protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
-    protocol.queueStep({false, {}, QStringLiteral("second run")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("second run"))});
     agent.setToolManager(&toolManager);
     agent.setProtocol(&protocol);
 
@@ -729,7 +739,7 @@ void AgentTest::agentModelRetries() {
     FakeProtocol protocol;
     protocol.queueStep({true, {}, QString()});
     protocol.queueStep({true, {}, QString()});
-    protocol.queueStep({false, {}, QStringLiteral("ok")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("ok"))});
 
     MrSpawner::Agent agent;
     agent.setProtocol(&protocol);
@@ -1142,6 +1152,111 @@ void AgentTest::agentMalformedXmlFunctionCallIsFedBack() {
     QCOMPARE(agent.messages().at(5).content, QString("recovered"));
 }
 
+void AgentTest::agentPrematureTextAnswerIsFedBack() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The issue #104 scenario: the model announces the work it plans
+    // to do in plain text ("I will test all the tools now") instead of
+    // calling a tool. The announcement is not the final answer of the
+    // task: it is fed back as the observation, the model calls the
+    // tool, and the task completes with the result after the tool.
+    protocol.queueStep({false, {}, QStringLiteral("I will test all the tools now.")});
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("test all the tools")));
+
+    // The announcement did not end the task: the tool ran and the task
+    // completed with the answer after the observation of the tool.
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+
+    // The context carries the announcement as the assistant message,
+    // the premature observation and the tool result.
+    QCOMPARE(agent.messageCount(), 6);
+    QCOMPARE(agent.messages().at(1).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("not the final answer")));
+    QCOMPARE(agent.messages().at(3).role, MrSpawner::MessageRole::Assistant);
+    QCOMPARE(agent.messages().at(4).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(4).content.contains(QStringLiteral("echo:hi")));
+    QCOMPARE(agent.messages().at(5).content, QString("All done!"));
+}
+
+void AgentTest::agentExplicitDoneCompletesWithoutTools() {
+    FakeProtocol protocol;
+    // A task that needs no tools completes with the explicit
+    // completion object of issue #104, without any tool call.
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("The answer is 42."))});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("what is the answer?")));
+    QCOMPARE(protocol.calls(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 2);
+    QCOMPARE(agent.messages().at(1).content, QString("The answer is 42."));
+}
+
+void AgentTest::agentMalformedDoneIsFedBack() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // A completion object without the answer is a malformed decision:
+    // it is fed back, not accepted as the final answer.
+    protocol.queueStep({false, {}, QStringLiteral("{\"done\": true}")});
+    protocol.queueStep({false, {}, toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))});
+    protocol.queueStep({false, {}, QStringLiteral("recovered")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("recover the done decision")));
+
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 6);
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("not a valid tool call")));
+    QCOMPARE(agent.messages().at(5).content, QString("recovered"));
+}
+
+void AgentTest::agentPrematureAnswersFailTheTask() {
+    FakeProtocol protocol;
+    // The model answers with announcements in every step: the task
+    // does not move forward and the loop stops with the Failed state
+    // after the premature answer limit.
+    for (int i = 0; i < 5; ++i) {
+        protocol.queueStep({false, {}, QStringLiteral("I will do the work now.")});
+    }
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QSignalSpy finishedSpy(&agent, &MrSpawner::IAgent::finished);
+    QVERIFY(agent.start(QStringLiteral("premature answers")));
+
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Failed);
+    QCOMPARE(protocol.calls(), 3);
+    QCOMPARE(finishedSpy.count(), 1);
+    const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
+    QVERIFY(!result.isSuccessful());
+    QVERIFY(result.error.contains(QStringLiteral("text announcement")));
+}
+
 void AgentTest::agentIterationLimit() {
     MrSpawner::ToolManager toolManager;
     auto tool = QSharedPointer<FakeTool>::create();
@@ -1259,7 +1374,7 @@ void AgentTest::agentRequiresModelConnection() {
 
 void AgentTest::agentProtocolManagerQueries() {
     FakeProtocol protocol;
-    protocol.queueStep({false, {}, QStringLiteral("via manager")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("via manager"))});
 
     FakeProtocolManager protocolManager;
     // The protocol object is stack allocated in the test: the manager
@@ -1305,7 +1420,7 @@ void AgentTest::agentCancelAbortsTheManagerProtocol() {
 
 void AgentTest::agentSystemPromptIsSentOnce() {
     FakeProtocol protocol;
-    protocol.queueStep({false, {}, QStringLiteral("done")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("done"))});
 
     MrSpawner::Agent agent;
     agent.setProtocol(&protocol);
@@ -1418,7 +1533,7 @@ void AgentTest::agentRunsInContextSession() {
     QCOMPARE(agent.sessionId(), QString(QStringLiteral("my session")));
     QCOMPARE(agent.contextStorage(), static_cast<MrSpawner::IContextStorage *>(&storage));
 
-    protocol.queueStep({false, {}, QStringLiteral("4")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("4"))});
     QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 
@@ -1456,7 +1571,7 @@ void AgentTest::agentRunsInContextSession() {
     secondAgent.setProtocol(&protocol);
     secondAgent.setContextStorage(&storage);
     secondAgent.setSessionId(QStringLiteral("my session"));
-    protocol.queueStep({false, {}, QStringLiteral("done")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("done"))});
     QVERIFY(secondAgent.start(QStringLiteral("Continue.")));
     QCOMPARE(storage.sessions().size(), 1);
     QCOMPARE(session->messageCount(), 4);
@@ -1483,7 +1598,7 @@ void AgentTest::agentRestoresThePriorContextOfTheSession() {
     firstAgent.setProtocol(&protocol);
     firstAgent.setContextStorage(&storage);
     firstAgent.setSessionId(QStringLiteral("my session"));
-    protocol.queueStep({false, {}, QStringLiteral("My name is Qwen.")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("My name is Qwen."))});
     QVERIFY(firstAgent.start(QStringLiteral("My name is Qwen. Remember it.")));
     QCOMPARE(firstAgent.state(), MrSpawner::AgentState::Completed);
 
@@ -1492,7 +1607,7 @@ void AgentTest::agentRestoresThePriorContextOfTheSession() {
     secondAgent.setProtocol(&protocol);
     secondAgent.setContextStorage(&storage);
     secondAgent.setSessionId(QStringLiteral("my session"));
-    protocol.queueStep({false, {}, QStringLiteral("Qwen.")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("Qwen."))});
     QVERIFY(secondAgent.start(QStringLiteral("What is my name?")));
     QCOMPARE(secondAgent.state(), MrSpawner::AgentState::Completed);
 
@@ -1545,7 +1660,7 @@ void AgentTest::agentRestoresThePriorContextOfTheSession() {
     otherAgent.setProtocol(&protocol);
     otherAgent.setContextStorage(&storage);
     otherAgent.setSessionId(QStringLiteral("other session"));
-    protocol.queueStep({false, {}, QStringLiteral("done")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("done"))});
     QVERIFY(otherAgent.start(QStringLiteral("Hello")));
     const QString otherPrompt =
             protocol.lastRequest().parameters.value(QStringLiteral("prompt")).toString();
@@ -1579,7 +1694,7 @@ void AgentTest::agentSessionStateInvalidatedOnModelChange() {
     agent.setContextStorage(&storage);
     agent.setSessionId(QStringLiteral("my session"));
 
-    protocol.queueStep({false, {}, QStringLiteral("4")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("4"))});
     QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 
@@ -1592,7 +1707,7 @@ void AgentTest::agentSessionStateInvalidatedOnModelChange() {
     // The invalidation is reported in the log (the scoped message handler
     // window of the test) ...
     MessageHandlerGuard guard;
-    protocol.queueStep({false, {}, QStringLiteral("42")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("42"))});
     QVERIFY(agent.start(QStringLiteral("And now?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 
@@ -1638,7 +1753,7 @@ void AgentTest::agentSessionStateInvalidatedOnModelChange() {
     // The run with the (now compatible) model of the session asks the
     // protocol for the native session restore again (the resume of the
     // compatible run).
-    protocol.queueStep({false, {}, QStringLiteral("done")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("done"))});
     QVERIFY(agent.start(QStringLiteral("Again?")));
     QCOMPARE(protocol.restoreSessionCalls(), 2);
 }
@@ -1669,7 +1784,7 @@ void AgentTest::agentFingerprintIsKeptWhenTheStateSaveFails() {
 
     // The first run stores the fingerprint of model A (the default report
     // of the fake protocol is the current state).
-    protocol.queueStep({false, {}, QStringLiteral("4")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("4"))});
     QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 
@@ -1688,7 +1803,7 @@ void AgentTest::agentFingerprintIsKeptWhenTheStateSaveFails() {
     configurationB.insert(QStringLiteral("model"), QStringLiteral("model-b.gguf"));
     protocol.setConfiguration(configurationB);
 
-    protocol.queueStep({false, {}, QStringLiteral("42")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("42"))});
     QVERIFY(agent.start(QStringLiteral("And now?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 
@@ -1706,7 +1821,7 @@ void AgentTest::agentFingerprintIsKeptWhenTheStateSaveFails() {
     // A run whose state save succeeds stores the fingerprint of the new
     // model again (the report of the protocol gates the fingerprint).
     protocol.setSessionStateSaved(true);
-    protocol.queueStep({false, {}, QStringLiteral("done")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("done"))});
     QVERIFY(agent.start(QStringLiteral("Again?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
     QVERIFY2(session->state().value(QStringLiteral("fingerprint")).toString()
@@ -1756,7 +1871,7 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
     agent.setContextStorage(&storage);
     agent.setSessionId(QStringLiteral("my session"));
 
-    protocol.queueStep({false, {}, QStringLiteral("4")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("4"))});
     QVERIFY(agent.start(QStringLiteral("What is 2 + 2?")));
     QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
 
@@ -1802,7 +1917,7 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
     secondAgent.setContextStorage(&storage);
     secondAgent.setSessionId(QStringLiteral("my session"));
 
-    protocol.queueStep({false, {}, QStringLiteral("Qwen.")});
+    protocol.queueStep({false, {}, doneDecision(QStringLiteral("Qwen."))});
     QVERIFY(secondAgent.start(QStringLiteral("What is my name?")));
     QCOMPARE(secondAgent.state(), MrSpawner::AgentState::Completed);
 
@@ -1848,7 +1963,7 @@ void AgentTest::agentResumesTheNativeBackendSessionOfTheSession() {
     coldAgent.setContextStorage(&storage);
     coldAgent.setSessionId(QStringLiteral("my session"));
 
-    coldProtocol.queueStep({false, {}, QStringLiteral("done")});
+    coldProtocol.queueStep({false, {}, doneDecision(QStringLiteral("done"))});
     QVERIFY(coldAgent.start(QStringLiteral("Again?")));
     QCOMPARE(coldProtocol.restoreSessionCalls(), 1);
     QCOMPARE(coldProtocol.lastRestoreBackendSessionId(), QString(QStringLiteral("native-42")));

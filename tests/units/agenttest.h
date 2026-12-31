@@ -54,6 +54,10 @@ protected:
     void agentInvalidDecisionsFailTheTask();
     void agentXmlFunctionCallToolCallIsExecuted();
     void agentMalformedXmlFunctionCallIsFedBack();
+    void agentPrematureTextAnswerIsFedBack();
+    void agentExplicitDoneCompletesWithoutTools();
+    void agentMalformedDoneIsFedBack();
+    void agentPrematureAnswersFailTheTask();
     void agentIterationLimit();
     void agentRunsUntilTheTaskIsDone();
     void agentStateMetatypeIsRegisteredAutomatically();
