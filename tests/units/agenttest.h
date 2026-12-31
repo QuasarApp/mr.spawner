@@ -58,6 +58,8 @@ protected:
     void agentExplicitDoneCompletesWithoutTools();
     void agentMalformedDoneIsFedBack();
     void agentPrematureAnswersFailTheTask();
+    void agentToolCallWithTrailingDecisionIsExecuted();
+    void agentDoneWithTrailingTextCompletesWithoutTools();
     void agentIterationLimit();
     void agentRunsUntilTheTaskIsDone();
     void agentStateMetatypeIsRegisteredAutomatically();

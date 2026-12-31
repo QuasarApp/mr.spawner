@@ -754,13 +754,55 @@ Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &reque
         return !toolRequest.tool.isEmpty();
     };
 
-    if (parseToolCall(trimmed, request)) {
-        return Decision::ToolCall;
-    }
+    // The JSON object of the decision is extracted as the FIRST balanced
+    // object of the answer (string-aware brace counting), not as the span
+    // from the first '{' to the last '}': the model may carry a second
+    // JSON object after the decision of the step (a tool call followed by
+    // a completion object, or explanatory text with braces of its own),
+    // and the first-to-last span of such an answer is not one JSON object,
+    // so the decision would be fed back as malformed although its first
+    // object is a valid decision (the smoke test failure of issue #104:
+    // the model answered with the tool call JSON and the done JSON in one
+    // step, the step was fed back, and the next plain answer hit the
+    // premature guard instead of completing after the tool call).
+    auto extractFirstJsonObject = [](const QString &text, QString &object) -> bool {
+        const int begin = text.indexOf(QLatin1Char('{'));
+        if (begin < 0) {
+            return false;
+        }
 
-    const int begin = trimmed.indexOf(QLatin1Char('{'));
-    const int end = trimmed.lastIndexOf(QLatin1Char('}'));
-    if (begin >= 0 && end > begin && parseToolCall(trimmed.mid(begin, end - begin + 1), request)) {
+        int depth = 0;
+        bool inString = false;
+        for (int index = begin; index < text.size(); ++index) {
+            const QChar character = text.at(index);
+            if (inString) {
+                if (character == QLatin1Char('\\')) {
+                    ++index; // an escaped character inside the string
+                } else if (character == QLatin1Char('\"')) {
+                    inString = false;
+                }
+                continue;
+            }
+
+            if (character == QLatin1Char('\"')) {
+                inString = true;
+            } else if (character == QLatin1Char('{')) {
+                ++depth;
+            } else if (character == QLatin1Char('}')) {
+                --depth;
+                if (depth == 0) {
+                    object = text.mid(begin, index - begin + 1);
+                    return true;
+                }
+            }
+        }
+
+        return false; // the object is not closed: no complete JSON object
+    };
+
+    QString jsonObject;
+    if (parseToolCall(trimmed, request)
+            || (extractFirstJsonObject(trimmed, jsonObject) && parseToolCall(jsonObject, request))) {
         return Decision::ToolCall;
     }
 
@@ -794,8 +836,8 @@ Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &reque
         return 1; // a valid explicit completion
     };
     int completion = parseCompletion(trimmed, finalAnswer);
-    if (completion == 0 && begin >= 0 && end > begin) {
-        completion = parseCompletion(trimmed.mid(begin, end - begin + 1), finalAnswer);
+    if (completion == 0 && extractFirstJsonObject(trimmed, jsonObject)) {
+        completion = parseCompletion(jsonObject, finalAnswer);
     }
     if (completion == 1) {
         return Decision::FinalAnswer;

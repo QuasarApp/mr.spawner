@@ -490,6 +490,8 @@ void AgentTest::test() {
     agentExplicitDoneCompletesWithoutTools();
     agentMalformedDoneIsFedBack();
     agentPrematureAnswersFailTheTask();
+    agentToolCallWithTrailingDecisionIsExecuted();
+    agentDoneWithTrailingTextCompletesWithoutTools();
     agentIterationLimit();
     agentRunsUntilTheTaskIsDone();
     agentStateMetatypeIsRegisteredAutomatically();
@@ -1255,6 +1257,56 @@ void AgentTest::agentPrematureAnswersFailTheTask() {
     const MrSpawner::ToolResult result = finishedSpy.takeFirst().at(0).value<MrSpawner::ToolResult>();
     QVERIFY(!result.isSuccessful());
     QVERIFY(result.error.contains(QStringLiteral("text announcement")));
+}
+
+void AgentTest::agentToolCallWithTrailingDecisionIsExecuted() {
+    MrSpawner::ToolManager toolManager;
+    auto tool = QSharedPointer<FakeTool>::create();
+    QVERIFY(toolManager.registerTool(tool));
+
+    FakeProtocol protocol;
+    // The smoke test failure of issue #104: the model answered one step
+    // with the tool call JSON followed by the completion JSON. The first
+    // balanced JSON object of the answer is the decision of the step: the
+    // tool call is executed, and the next plain text answer (after the
+    // tool call of the run) completes the task.
+    protocol.queueStep({false, {},
+                         toolCallDecision(QStringLiteral("echo"), QStringLiteral("hi"))
+                                 + QLatin1Char('\n')
+                                 + doneDecision(QStringLiteral("4"))});
+    protocol.queueStep({false, {}, QStringLiteral("All done!")});
+
+    MrSpawner::Agent agent;
+    agent.setToolManager(&toolManager);
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("answer with a trailing decision")));
+    QCOMPARE(protocol.calls(), 2);
+    QCOMPARE(tool->executions(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 4);
+    QCOMPARE(agent.messages().at(2).role, MrSpawner::MessageRole::Tool);
+    QVERIFY(agent.messages().at(2).content.contains(QStringLiteral("echo:hi")));
+    QCOMPARE(agent.messages().at(3).content, QString("All done!"));
+}
+
+void AgentTest::agentDoneWithTrailingTextCompletesWithoutTools() {
+    FakeProtocol protocol;
+    // The completion object with trailing text after it still completes
+    // the task without tools: the first balanced JSON object of the
+    // answer is the completion of the step.
+    protocol.queueStep({false, {},
+                         doneDecision(QStringLiteral("42"))
+                                 + QStringLiteral(" (the answer)")});
+
+    MrSpawner::Agent agent;
+    agent.setProtocol(&protocol);
+
+    QVERIFY(agent.start(QStringLiteral("what is the answer?")));
+    QCOMPARE(protocol.calls(), 1);
+    QCOMPARE(agent.state(), MrSpawner::AgentState::Completed);
+    QCOMPARE(agent.messageCount(), 2);
+    QCOMPARE(agent.messages().at(1).content, QString("42"));
 }
 
 void AgentTest::agentIterationLimit() {
