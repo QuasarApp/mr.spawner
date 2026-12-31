@@ -367,10 +367,40 @@ ToolCallDecision parseToolCallDecision(const QString &decision) {
         return call;
     }
 
+    // The first balanced JSON object of the answer (string-aware brace
+    // counting), like Agent::parseDecision(): the model may carry a
+    // second JSON object after the decision of the step, and the span
+    // from the first '{' to the last '}' of such an answer is not one
+    // JSON object.
     const int begin = trimmed.indexOf(QLatin1Char('{'));
-    const int end = trimmed.lastIndexOf(QLatin1Char('}'));
-    if (begin >= 0 && end > begin && parseObject(trimmed.mid(begin, end - begin + 1), call)) {
-        return call;
+    if (begin >= 0) {
+        int depth = 0;
+        bool inString = false;
+        for (int index = begin; index < trimmed.size(); ++index) {
+            const QChar character = trimmed.at(index);
+            if (inString) {
+                if (character == QLatin1Char('\\')) {
+                    ++index; // an escaped character inside the string
+                } else if (character == QLatin1Char('\"')) {
+                    inString = false;
+                }
+                continue;
+            }
+
+            if (character == QLatin1Char('\"')) {
+                inString = true;
+            } else if (character == QLatin1Char('{')) {
+                ++depth;
+            } else if (character == QLatin1Char('}')) {
+                --depth;
+                if (depth == 0) {
+                    if (parseObject(trimmed.mid(begin, index - begin + 1), call)) {
+                        return call;
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     call.isToolCall = false;

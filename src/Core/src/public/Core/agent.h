@@ -38,8 +38,14 @@ namespace MrSpawner {
  *     call format the models that were trained with it answer with) is
  *     a tool call (the Acting state), an answer that carries a
  *     malformed tool call is an error of the decision step (it is
- *     reported to the model as the observation), any other answer is
- *     the final answer of the task (the Completed state),
+ *     reported to the model as the observation), an explicit
+ *     completion object ({\"done\": true, \"answer\": ...}) or a text
+ *     answer after a tool call of the run is the final answer of the
+ *     task (the Completed state), and a plain text answer before any
+ *     tool call of the run is a premature announcement of the model
+ *     (issue #104: reported to the model as the observation, so the
+ *     model calls the tool instead of ending the task with a status
+ *     text),
  *  4. the tool call is executed with the tool manager and its result
  *     (the output or the error message) is appended to the context as
  *     the observation of the next decision step (the Observing state).
@@ -75,7 +81,10 @@ namespace MrSpawner {
  *     the Failed state only when the caller set a concrete limit
  *     (setMaxIterations) and the model does not complete the task within
  *     those steps, or when the model answers with a malformed tool call
- *     in every step (MaxInvalidDecisions),
+ *     in every step (MaxInvalidDecisions). A plain text announcement before
+ *     the first tool call is fed back without a separate failure limit
+ *     (issue #104); only the caller's iteration limit bounds that recovery
+ *     loop.
  *  - context sessions (issue #71, the backend-agnostic sessions model of
  *    the review of EndrII on issue #83): with a connected context storage
  *    (setContextStorage) the agent works in the context session of the
@@ -165,15 +174,19 @@ private:
      * @brief The Decision kind of a parsed model answer
      *
      * The agent parses the answer of the model of a decision step as one
-     * of the three kinds: a valid tool call (the JSON object with the
+     * of the four kinds: a valid tool call (the JSON object with the
      * "tool" key or the XML function call format of issue #88), an
-     * answer that was meant as a tool call but is malformed, or the
-     * final answer text of the task.
+     * answer that was meant as a tool call but is malformed, the final
+     * answer text of the task (an explicit completion object or a text
+     * answer after a tool call of the run), or a plain text answer
+     * before any tool call of the run (a premature announcement of the
+     * model, issue #104).
      */
     enum class Decision {
-        FinalAnswer,     //!< the answer is the final answer text of the task
-        ToolCall,        //!< the answer is a valid tool call (JSON or XML)
-        InvalidToolCall  //!< the answer looks like a tool call, but it is malformed
+        FinalAnswer,      //!< the answer is the final answer text of the task
+        ToolCall,         //!< the answer is a valid tool call (JSON or XML)
+        InvalidToolCall,  //!< the answer looks like a tool call, but it is malformed
+        PrematureAnswer   //!< a plain text answer before any tool call of the run
     };
 
     /**
@@ -261,6 +274,10 @@ private:
     // come (the review of EndrII on PR #58).
     bool m_yoloMode{true};
     int m_invalidDecisions{0};
+    // The number of tool calls executed in the current run (issue #104):
+    // a plain text answer is the final answer of the task only after a
+    // tool call of the run, before that it is a premature announcement.
+    int m_toolCallsExecuted{0};
     // The context session system of the agent (issue #71): the context
     // storage that keeps the sessions of the agent context and the id of
     // the session the agent works in. The session of the run is resolved

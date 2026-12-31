@@ -196,7 +196,11 @@ mkdir -p "${CONFIG_DIR}/QuasarApp"
 # 4. The agent run: the final executable, the actual model and a very short
 #    task. The LlamaCpp plugin installs the llama.cpp runtime and starts the
 #    local model server with the model in its auto mode, the agent_loop agent
-#    queries the model with it and answers the task.
+#    queries the model with it and answers the task. The run gets 8 decision
+#    steps (not 4): a premature text answer or a malformed decision of the
+#    small model of the run is fed back as an observation and consumes a
+#    step of its own (issue #104), so a tight bound fails the run on a
+#    recovery step instead of on the task itself.
 log "The agent ${AGENT} runs the task: ${TASK}"
 RUN_EXIT=0
 (
@@ -210,7 +214,7 @@ RUN_EXIT=0
             -agent "${AGENT}" \
             -model "${MODEL_FILE}" \
             -task "${TASK}" \
-            -maxIterations 4
+            -maxIterations 8
     else
         # No `timeout` and no `gtimeout` on this host (stock macOS): the run
         # is not bounded by the script instead of failing with the exit code
@@ -220,7 +224,7 @@ RUN_EXIT=0
             -agent "${AGENT}" \
             -model "${MODEL_FILE}" \
             -task "${TASK}" \
-            -maxIterations 4
+            -maxIterations 8
     fi
 ) >> "${LOG_FILE}" 2>&1 || RUN_EXIT=$?
 

@@ -53,7 +53,9 @@ run:
 The loop stops with the `Failed` state only when the caller set a concrete limit
 and the model does not complete the task within those steps, or when the model
 answers with a malformed tool call in every step (`Agent::MaxInvalidDecisions`,
-3 steps).
+3 steps). A plain text announcement before the first tool call is fed back
+without a separate failure limit; the normal iteration limit bounds that
+recovery loop.
 
 ### 3. Run the agent with the tools, the skills and the MCP servers of the agent
 
@@ -112,6 +114,20 @@ session does not end with a tool call text as the answer of the agent; an
 answer in either format that is malformed is fed back to the model as the
 error observation instead of completing the task.
 
+A plain text answer before any tool call of the run is a premature
+announcement of the model (issue #104): a status or intent text ("I will
+test the tools now") is not the final result of the task, so it is fed
+back as the observation instead of ending the task with the `Completed`
+state - the model calls the tool it announced. A text answer completes
+the task only after a tool call of the run, or as the explicit completion
+object `{"done": true, "answer": "<final result>"}` for a task that needs
+no tools (the instructions of the agent require exactly one decision per
+step - a tool call or the explicit completion). A malformed completion
+object is fed back like a malformed tool call. Repeated announcements are
+fed back in the same way and do not fail the task after a fixed number of
+steps; the normal iteration limit bounds a run that never reaches a tool
+call or an explicit completion.
+
 ## The configuration of the plugin
 
 The plugin reads no configuration settings: the agent of the plugin takes its
@@ -137,6 +153,8 @@ the yolo mode of the default, and the approval gate asks with it disabled), the
 `observationMade` report of the tool results, the retries and the error
 recovery (the malformed JSON and the malformed XML function call decisions are
 fed back to the model, the XML function call of issue #88 is executed as a tool
-call), the metatype registration of the decision signals and the plugin
+call, the premature text announcement of issue #104 is fed back instead of
+completing the task and the explicit `{"done": true, "answer": ...}` completion
+completes a task without tools), the metatype registration of the decision signals and the plugin
 wiring of the plugin manager. The `documentationTest` slot verifies that this
 document exists and that the plugin it documents is a plugin of the project.

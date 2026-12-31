@@ -147,6 +147,7 @@ bool Agent::start(const QString &task) {
     m_activeTool.clear();
     m_activeProtocol = nullptr;
     m_invalidDecisions = 0;
+    m_toolCallsExecuted = 0;
     // The cancel request belongs to the running loop only: the new run
     // starts without a cancel request (cancel() is ignored when no loop
     // runs), so a cancelled run never cancels the next one.
@@ -360,8 +361,10 @@ void Agent::runLoop() {
 
         // The decision parsing: a JSON object with the "tool" key is a
         // tool call, an answer that carries a malformed tool call is an
-        // invalid decision, any other answer is the final answer of the
-        // task.
+        // invalid decision, an explicit completion object or a text
+        // answer after a tool call of the run is the final answer of the
+        // task, and a plain text answer before any tool call of the run
+        // is a premature announcement of the model (issue #104).
         ToolRequest request;
         QString finalAnswer;
         const Decision decision = parseDecision(modelResult.output, request, finalAnswer);
@@ -395,8 +398,10 @@ void Agent::runLoop() {
                                        QStringLiteral("The decision is not a valid tool call: the "
                                                       "answer must be a single JSON object with "
                                                       "the \"tool\" key, an XML function call "
-                                                      "(<function=name> ... </function>) or the "
-                                                      "final result text. "
+                                                      "(<function=name> ... </function>), the "
+                                                      "final result text after a tool call, or "
+                                                      "the explicit completion object "
+                                                      "{\"done\": true, \"answer\": <final result>}. "
                                                       "The invalid answer was: %1")
                                                .arg(modelResult.output.trimmed()),
                                        metadata);
@@ -404,7 +409,37 @@ void Agent::runLoop() {
             continue;
         }
 
-        // A valid decision resets the counter of the invalid decisions.
+        if (decision == Decision::PrematureAnswer) {
+            // The model answered with plain text before any tool call of
+            // the run (a status or intent announcement, issue #104): the
+            // answer is NOT the final answer of the task. Every such answer
+            // is reported to the model as the observation, so the model gets
+            // another decision step and can call the tool it announced or
+            // confirm the completion explicitly. There is no separate
+            // premature-answer failure limit: the caller's iteration limit,
+            // cancellation, a model error or a valid decision bounds the run.
+            appendMessage(ContextMessage(MessageRole::Assistant, modelResult.output));
+            setState(AgentState::Observing);
+            QJsonObject metadata;
+            metadata.insert(QStringLiteral("tool"), QStringLiteral("premature"));
+            ContextMessage observation(MessageRole::Tool,
+                                       QStringLiteral("The answer is not the final answer of the "
+                                                      "task yet: no tool call of this run has been "
+                                                      "executed and the answer does not confirm the "
+                                                      "completion. Answer with a single JSON object "
+                                                      "with the \"tool\" key and call the tool now "
+                                                      "instead of announcing that you will, or "
+                                                      "confirm the completion with the explicit "
+                                                      "object {\"done\": true, \"answer\": "
+                                                      "<final result>} when the task needs no "
+                                                      "tools. The answer was: %1")
+                                               .arg(modelResult.output.trimmed()),
+                                       metadata);
+            appendMessage(observation);
+            continue;
+        }
+
+        // A valid decision resets the counter of invalid decisions.
         m_invalidDecisions = 0;
 
         if (decision == Decision::FinalAnswer) {
@@ -422,6 +457,7 @@ void Agent::runLoop() {
         // the context and the agent executes the tool call with the
         // tool manager.
         appendMessage(ContextMessage(MessageRole::Assistant, modelResult.output));
+        ++m_toolCallsExecuted;
         m_activeTool = request.tool;
         setState(AgentState::Acting);
 
@@ -700,14 +736,96 @@ Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &reque
         return !toolRequest.tool.isEmpty();
     };
 
-    if (parseToolCall(trimmed, request)) {
+    // The JSON object of the decision is extracted as the FIRST balanced
+    // object of the answer (string-aware brace counting), not as the span
+    // from the first '{' to the last '}': the model may carry a second
+    // JSON object after the decision of the step (a tool call followed by
+    // a completion object, or explanatory text with braces of its own),
+    // and the first-to-last span of such an answer is not one JSON object,
+    // so the decision would be fed back as malformed although its first
+    // object is a valid decision (the smoke test failure of issue #104:
+    // the model answered with the tool call JSON and the done JSON in one
+    // step, the step was fed back, and the next plain answer hit the
+    // premature guard instead of completing after the tool call).
+    auto extractFirstJsonObject = [](const QString &text, QString &object) -> bool {
+        const int begin = text.indexOf(QLatin1Char('{'));
+        if (begin < 0) {
+            return false;
+        }
+
+        int depth = 0;
+        bool inString = false;
+        for (int index = begin; index < text.size(); ++index) {
+            const QChar character = text.at(index);
+            if (inString) {
+                if (character == QLatin1Char('\\')) {
+                    ++index; // an escaped character inside the string
+                } else if (character == QLatin1Char('\"')) {
+                    inString = false;
+                }
+                continue;
+            }
+
+            if (character == QLatin1Char('\"')) {
+                inString = true;
+            } else if (character == QLatin1Char('{')) {
+                ++depth;
+            } else if (character == QLatin1Char('}')) {
+                --depth;
+                if (depth == 0) {
+                    object = text.mid(begin, index - begin + 1);
+                    return true;
+                }
+            }
+        }
+
+        return false; // the object is not closed: no complete JSON object
+    };
+
+    QString jsonObject;
+    if (parseToolCall(trimmed, request)
+            || (extractFirstJsonObject(trimmed, jsonObject) && parseToolCall(jsonObject, request))) {
         return Decision::ToolCall;
     }
 
-    const int begin = trimmed.indexOf(QLatin1Char('{'));
-    const int end = trimmed.lastIndexOf(QLatin1Char('}'));
-    if (begin >= 0 && end > begin && parseToolCall(trimmed.mid(begin, end - begin + 1), request)) {
-        return Decision::ToolCall;
+    // The explicit completion of the task (issue #104): a JSON object
+    // with "done": true and a non-empty "answer" string. The completion
+    // is the only way a text answer completes the task before any tool
+    // call of the run: a plain text answer of the model is a status or
+    // intent announcement ("I will test the tools now"), not the final
+    // result, so accepting it would end the task after the first step
+    // (the issue #104 log). A "done" object that does not carry the
+    // answer is a malformed decision, fed back like a malformed tool
+    // call. The whole answer is tried first, then the JSON object
+    // inside the answer text, like the tool call parsing above.
+    auto parseCompletion = [](const QString &text, QString &answer) -> int {
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(text.toUtf8(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            return 0; // not a JSON object: no completion object
+        }
+        const QJsonObject object = document.object();
+        if (!object.contains(QStringLiteral("done"))
+                || !object.value(QStringLiteral("done")).isBool()) {
+            return 0; // no completion marker
+        }
+        if (!object.value(QStringLiteral("done")).toBool()
+                || !object.value(QStringLiteral("answer")).isString()
+                || object.value(QStringLiteral("answer")).toString().trimmed().isEmpty()) {
+            return 2; // a completion object without a usable answer
+        }
+        answer = object.value(QStringLiteral("answer")).toString().trimmed();
+        return 1; // a valid explicit completion
+    };
+    int completion = parseCompletion(trimmed, finalAnswer);
+    if (completion == 0 && extractFirstJsonObject(trimmed, jsonObject)) {
+        completion = parseCompletion(jsonObject, finalAnswer);
+    }
+    if (completion == 1) {
+        return Decision::FinalAnswer;
+    }
+    if (completion == 2) {
+        return Decision::InvalidToolCall;
     }
 
     // The XML function call format of the models that were trained with
@@ -735,7 +853,18 @@ Agent::Decision Agent::parseDecision(const QString &decision, ToolRequest &reque
         return Decision::InvalidToolCall;
     }
 
-    // Any other answer is the final answer of the task.
+    // A plain text answer is the final answer of the task only after a
+    // tool call of the run (the model did the work and reports the
+    // result). Before any tool call of the run a plain text answer is a
+    // premature announcement of the model (issue #104): it is fed back
+    // as the observation, so the model calls the tool it announced
+    // instead of ending the task with a status text. The explicit
+    // completion object above is the way to complete a task that needs
+    // no tools.
+    if (m_toolCallsExecuted == 0) {
+        return Decision::PrematureAnswer;
+    }
+
     finalAnswer = trimmed;
     return Decision::FinalAnswer;
 }
@@ -750,6 +879,14 @@ bool Agent::isToolCallAttempt(const QString &text) const {
     // An answer without any of the markers is a text answer of the
     // model (the final answer of the task).
     if (text.contains(QLatin1Char('{')) && text.contains(QStringLiteral("\"tool\""))) {
+        return true;
+    }
+
+    // The explicit completion object of issue #104 with a malformed
+    // shape (parseDecision() returns InvalidToolCall for it directly,
+    // this marker keeps the attempt detection complete for the other
+    // decision paths).
+    if (text.contains(QLatin1Char('{')) && text.contains(QStringLiteral("\"done\""))) {
         return true;
     }
 
@@ -885,10 +1022,18 @@ QString Agent::promptHeader() const {
     }
 
     prompt += QStringLiteral("## Instructions\n");
-    prompt += QStringLiteral("To call a tool, answer with a single JSON object: "
-                             "{\"tool\": \"<tool name>\", \"parameters\": {...}}. "
-                             "When the task is complete, answer with the final result text "
-                             "without any JSON.\n");
+    prompt += QStringLiteral("Answer with exactly one decision per step: either a single "
+                             "JSON object to call a tool: "
+                             "{\"tool\": \"<tool name>\", \"parameters\": {...}}, or, only "
+                             "when the task is actually done, the explicit completion "
+                             "object {\"done\": true, \"answer\": \"<final result>\"}. "
+                             "Do not answer with progress, status or intent text (for "
+                             "example \"I will test the tools now\"): such text is not a "
+                             "tool call and not the final result, it is sent back to you "
+                             "and the task is not considered done. Call the tool now "
+                             "instead of announcing that you will. After a tool call, "
+                             "a plain text answer with the final result is accepted "
+                             "too.\n");
 
     return prompt;
 }
